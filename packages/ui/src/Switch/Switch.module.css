@@ -1,0 +1,76 @@
+.row {
+  display: inline-flex;
+  gap: var(--space-12);
+  align-items: center;
+  cursor: pointer;
+}
+
+.label {
+  color: var(--color-text-primary);
+  font: var(--text-body);
+
+  /* Trim the line box to the capital and baseline so the text centres on the track optically,
+     not on its line-height (which leaves more room under the letters than above). */
+  text-box: trim-both cap alphabetic;
+}
+
+/* The switch is a real checkbox, drawn as a track with a knob (Penpot `form / switch`). On is
+   lime in both themes, via the switch.on-bg token. */
+.switch {
+  position: relative;
+  flex: none;
+  width: calc(var(--size-icon) + var(--space-16) + var(--space-8));
+  height: calc(var(--size-icon) + var(--space-6));
+  margin: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+  cursor: pointer;
+  appearance: none;
+  transition: background-color 150ms ease-out;
+}
+
+.switch::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--space-4);
+  width: var(--size-icon);
+  height: var(--size-icon);
+  margin-block: auto;
+  border-radius: var(--radius-full);
+
+  /* White in both themes: a dark knob on the lime track read as "off" in dark mode. */
+  background: var(--color-gray-0);
+  content: '';
+  transition: translate 150ms ease-out;
+}
+
+.switch:checked {
+  background: var(--color-switch-on-bg);
+}
+
+.switch:checked::before {
+  translate: var(--space-16) 0;
+}
+
+/* Right-to-left pages slide the knob the other way. */
+.switch:checked:dir(rtl)::before {
+  translate: calc(var(--space-16) * -1) 0;
+}
+
+.switch:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
+}
+
+.switch:disabled,
+.row:has(.switch:disabled) {
+  cursor: not-allowed;
+  opacity: var(--opacity-disabled);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switch::before {
+    transition: none;
+  }
+}

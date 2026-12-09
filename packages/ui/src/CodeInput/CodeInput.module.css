@@ -1,0 +1,50 @@
+/* One real input laid over six drawn cells. The input does the work (typing, paste, SMS autofill,
+   screen readers); the cells only show it. */
+.box {
+  position: relative;
+}
+
+.cells {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.cell {
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  max-width: calc(var(--space-24) * 2);
+  aspect-ratio: 6 / 7;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-strong);
+  color: var(--color-text-primary);
+  font: var(--text-title);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The cell the next digit goes into, while the input has focus. */
+.input:focus-visible + .cells .active {
+  box-shadow: inset 0 0 0 var(--border-width-ring) var(--color-text-primary);
+}
+
+.box[data-invalid='true'] .cell {
+  box-shadow: inset 0 0 0 var(--border-width-ring) var(--color-status-danger-text);
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font: var(--text-title);
+  opacity: 0;
+}
+
+.input:disabled + .cells {
+  opacity: var(--opacity-disabled);
+}

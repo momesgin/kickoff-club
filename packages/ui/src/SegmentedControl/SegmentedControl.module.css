@@ -1,0 +1,47 @@
+.group {
+  display: flex;
+  min-width: 0;
+  padding: var(--space-4);
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-sunken);
+}
+
+.segment {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--space-32);
+  padding: var(--space-8) var(--space-16);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  font: var(--font-weight-semibold) var(--font-size-13) / 1.2 var(--font-family-body);
+  text-align: center;
+  cursor: pointer;
+}
+
+/* Trim the line box to the capitals and baseline so the label centres optically, not on its
+   line-height (which leaves more room under the letters than above). text-box only applies to
+   block and inline boxes, not to the flex container, hence the span. */
+.text {
+  min-width: 0;
+  text-box: trim-both cap alphabetic;
+}
+
+.segment:has(:checked) {
+  background: var(--color-action-secondary-bg);
+  color: var(--color-action-secondary-text);
+}
+
+.segment:has(:focus-visible) {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
+}
+
+.segment:has(:disabled) {
+  cursor: not-allowed;
+  opacity: var(--opacity-disabled);
+}
