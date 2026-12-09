@@ -1,0 +1,17 @@
+.movement {
+  font: var(--font-weight-semibold) var(--font-size-11) / 1.2 var(--font-family-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.up {
+  color: var(--color-status-success-text);
+}
+
+.down {
+  color: var(--color-status-danger-text);
+}
+
+.same {
+  color: var(--color-text-secondary);
+}

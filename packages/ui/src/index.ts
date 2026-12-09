@@ -42,3 +42,9 @@ export { CLASH_BELOW, countTone, kitsClash, splitColours } from './SplitBar/spli
 export type { SplitTeam } from './SplitBar/split-colours.ts';
 export { ResultsCard } from './ResultsCard/ResultsCard.tsx';
 export type { ResultsCardProps, ResultStatus } from './ResultsCard/ResultsCard.tsx';
+export { Movement } from './Movement/Movement.tsx';
+export type { MovementProps } from './Movement/Movement.tsx';
+export { FormBars } from './FormBars/FormBars.tsx';
+export type { FormBarsProps } from './FormBars/FormBars.tsx';
+export { SeasonTable } from './SeasonTable/SeasonTable.tsx';
+export type { SeasonTableProps, StandingRow } from './SeasonTable/SeasonTable.tsx';

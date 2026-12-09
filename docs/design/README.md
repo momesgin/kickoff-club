@@ -21,3 +21,5 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`my-picks-composed.png`](my-picks-composed.png)         | The My picks list composed from those parts in Storybook, all open matches picked (#18)                              |
 | [`results-card.png`](results-card.png)                   | Results card: FT right and wrong, live, sealed, corrected, kit clash, draw (#19)                                     |
 | [`split-bar.png`](split-bar.png)                         | Split bar: kit colours, clash to second colour, clash to neutral, light kits, draw, one-sided, no picks, 320px (#19) |
+| [`season-table.png`](season-table.png)                   | Season table on a phone: your row, movement, last-5 form bars, ties as "=2", 320px stress with RTL name (#20)        |
+| [`season-table-desktop.png`](season-table-desktop.png)   | Season table on desktop with the optional week points and gap columns (#20)                                          |
