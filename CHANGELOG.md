@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0](https://github.com/momesgin/kickoff-club/compare/v0.1.0...v0.2.0) (2026-12-09)
+
+
+### Features
+
+* **tokens:** generate CSS variables and TS from tokens.json ([#76](https://github.com/momesgin/kickoff-club/issues/76)) ([9157b20](https://github.com/momesgin/kickoff-club/commit/9157b203ecb135c2f3f2d62837f4465a3d77e2d2))
+* **web:** show friendly time zone names ([#74](https://github.com/momesgin/kickoff-club/issues/74)) ([f81b427](https://github.com/momesgin/kickoff-club/commit/f81b4278e003c9ab772a935af2acd403ce70e5b1))
+
 ## 0.1.0 (2026-12-09)
 
 
