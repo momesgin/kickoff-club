@@ -1,0 +1,33 @@
+.main {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: 4rem 1.5rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+.text {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.link,
+.button {
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+}
+
+.button {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-border-default);
+  border-radius: 0.625rem;
+  background: var(--color-bg-surface);
+  cursor: pointer;
+}

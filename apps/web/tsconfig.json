@@ -1,7 +1,13 @@
 {
   "extends": "@kickoff/config/tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "jsx": "preserve",
+    // CSS Modules are typed as string maps, so `styles.main` would need `styles['main']`.
+    // Turning this one check off here keeps component code readable.
+    "noPropertyAccessFromIndexSignature": false,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "plugins": [{ "name": "next" }]
   },
-  "include": ["src", "*.ts"]
+  "include": ["next-env.d.ts", "src", "*.ts", ".next/types/**/*.ts"]
 }

@@ -34,6 +34,7 @@ You need Node.js 24 (see `.nvmrc`) and Corepack, which ships with Node.
 corepack enable     # installs the pnpm version pinned in package.json
 pnpm install
 pnpm check          # format check, lint, type check and tests for every workspace
+pnpm dev            # the web app on http://localhost:3000
 ```
 
 ### Local database

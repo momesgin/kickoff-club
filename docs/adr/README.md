@@ -13,5 +13,6 @@ changes, a new record supersedes the old one, so the history of our thinking sta
 | [0005](0005-style-components-with-css-modules.md)               | Style components with CSS Modules               | Accepted |
 | [0006](0006-wrap-outside-services-in-adapters.md)               | Wrap outside services in adapters               | Accepted |
 | [0007](0007-connect-with-node-postgres-and-test-with-pglite.md) | Connect with node-postgres and test with PGlite | Accepted |
+| [0008](0008-use-a-nonce-based-content-security-policy.md)       | Use a nonce-based Content Security Policy       | Accepted |
 
 New record: copy [`template.md`](template.md) to the next number and add it to this table.
