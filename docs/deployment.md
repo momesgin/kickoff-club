@@ -22,8 +22,10 @@ You need owner access to the GitHub repository. Each step is done once.
    repository only.
 3. Set **Root Directory** to `apps/web`. Vercel finds pnpm and the workspace by itself; leave the
    build and install commands as they are (`vercel.json` sets the build command).
-4. Under **Settings › Build and Deployment**, set the Node.js version to 24.x.
-5. Don't deploy yet: the first build needs the database.
+4. Press **Deploy**. This first build succeeds, but the site shows an error until the database
+   and secrets below are in place. That's expected.
+5. Once the project exists, open **Settings › Build and Deployment** and check that the Node.js
+   version is 24.x.
 
 ### 2. Neon database
 
