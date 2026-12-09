@@ -1,0 +1,73 @@
+/* Home always on the left, also on right-to-left pages. */
+.bar {
+  display: flex;
+  gap: var(--space-4);
+  direction: ltr;
+}
+
+.segment {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+
+  /* Room for a two-digit count, so a 1-in-20 side stays readable. */
+  min-inline-size: var(--space-32);
+  min-block-size: calc(var(--space-24) + var(--space-4));
+  padding-inline: var(--space-8);
+  border-radius: var(--radius-sm);
+  background: var(--kit-colour);
+  font: var(--font-weight-bold) var(--font-size-12) / 1 var(--font-family-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.home {
+  justify-content: flex-start;
+}
+
+.draw {
+  justify-content: center;
+}
+
+.away {
+  justify-content: flex-end;
+}
+
+/* The count's colour is picked per kit for contrast (white on red, ink on yellow). */
+.lightCount {
+  color: var(--color-gray-0);
+}
+
+.darkCount {
+  color: var(--color-gray-925);
+}
+
+/* Draws, and away kits that clash with home and have no usable second colour. */
+.neutral {
+  background: var(--color-chart-bar-muted);
+  color: var(--color-text-primary);
+}
+
+/* Nobody picked: an empty dashed track. */
+.empty {
+  border: var(--border-width-thin) dashed var(--color-chart-bar-empty);
+  background: none;
+}
+
+/* White kits vanish on a light card and very dark kits on a dark one. Same rule and selectors as
+   Shirt. */
+:global(:root[data-theme='light']) .outlineOnLight,
+:global(:root[data-theme='dark']) .outlineOnDark {
+  box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-strong);
+}
+
+@media (prefers-color-scheme: light) {
+  :global(:root:not([data-theme='light'], [data-theme='dark'])) .outlineOnLight {
+    box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-strong);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'], [data-theme='dark'])) .outlineOnDark {
+    box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-strong);
+  }
+}

@@ -1,0 +1,92 @@
+import { expect } from 'storybook/test';
+
+import { ResultsCard } from './ResultsCard.tsx';
+
+import type { Meta, StoryObj } from '@storybook/react-vite';
+
+const meta = {
+  title: 'Results/ResultsCard',
+  component: ResultsCard,
+  args: {
+    home: { name: 'Arsenal', colour: '#db0007' },
+    away: { name: 'Chelsea', colour: '#034694' },
+    status: 'final',
+    score: { home: 2, away: 1 },
+    split: { home: 7, away: 3 },
+    yourPick: 'home',
+    outcome: 'right',
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ maxWidth: 'calc(var(--size-input) + var(--space-40))' }}>
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof ResultsCard>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const FullTimeRight: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('FT')).toBeVisible();
+    await expect(canvas.getByText('7 backed Arsenal, 3 Chelsea')).toBeVisible();
+    await expect(canvas.getByText(/You: Arsenal/)).toHaveTextContent('You: Arsenal, right');
+  },
+};
+
+export const FullTimeWrong: Story = { args: { yourPick: 'away', outcome: 'wrong' } };
+
+export const Missed: Story = { args: { yourPick: null, outcome: 'wrong' } };
+
+export const Live: Story = {
+  args: { status: 'live', score: { home: 1, away: 1 }, minute: "67'", outcome: undefined },
+};
+
+/** Before kickoff nothing about anyone's picks shows, not even the split. */
+export const Sealed: Story = {
+  args: {
+    status: 'sealed',
+    score: undefined,
+    kickoff: { time: '15:00', date: 'Sat 13 Dec' },
+    yourPick: undefined,
+    outcome: undefined,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Picks sealed until kickoff')).toBeVisible();
+    await expect(canvas.queryByText(/backed/)).toBeNull();
+  },
+};
+
+export const Corrected: Story = {
+  args: {
+    status: 'corrected',
+    correction: 'The data feed showed 1–1. Mo (admin) fixed it at 14:05.',
+  },
+};
+
+/** Clashing reds: Man Utd's side of the bar uses their white second kit. */
+export const KitClash: Story = {
+  args: {
+    away: { name: 'Man Utd', colour: '#da291c', altColour: '#ffffff' },
+    split: { home: 6, away: 4 },
+  },
+};
+
+export const WithDraw: Story = {
+  args: { score: { home: 1, away: 1 }, split: { home: 4, draw: 3, away: 3 }, yourPick: 'draw' },
+};
+
+/** Long names truncate and the pick line wraps at 320px. */
+export const Stress: Story = {
+  args: {
+    home: { name: 'Wolverhampton Wanderers', colour: '#fdb913' },
+    away: { name: 'Brighton & Hove Albion', colour: '#0057b8' },
+    score: { home: 10, away: 11 },
+    split: { home: 18, away: 1 },
+    yourPick: 'away',
+    outcome: 'right',
+  },
+  globals: { viewport: { value: 'narrow' } },
+};
