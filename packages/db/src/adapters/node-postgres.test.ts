@@ -29,6 +29,16 @@ describe.runIf(testDatabaseUrl)('node-postgres adapter', () => {
     await expect(isDatabaseReachable(connection.db)).resolves.toBe(true);
   });
 
+  it('hands the new pool to onPoolCreated with the idle timeout applied', async () => {
+    const seen: unknown[] = [];
+    const tidy = connectNodePostgres(testDatabaseUrl ?? '', {
+      idleTimeoutMs: 5_000,
+      onPoolCreated: (pool) => seen.push(pool.options.idleTimeoutMillis),
+    });
+    await tidy.close();
+    expect(seen).toEqual([5_000]);
+  });
+
   it('reports unreachable after close, and closing twice is harmless', async () => {
     const short = connectNodePostgres(testDatabaseUrl ?? '');
     await short.close();

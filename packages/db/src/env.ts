@@ -6,6 +6,11 @@ const postgresUrl = z
 
 const dbEnvSchema = z.object({
   DATABASE_URL: postgresUrl,
+  /**
+   * Direct connection that skips the host's connection pooler, if it has one (Neon sets this).
+   * Migrations use it because poolers can drop the session state a migration relies on.
+   */
+  DATABASE_URL_UNPOOLED: postgresUrl.optional(),
 });
 
 export type DbEnv = z.infer<typeof dbEnvSchema>;

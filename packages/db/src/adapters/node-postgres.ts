@@ -9,6 +9,10 @@ import type { DatabaseConnection } from '../database.ts';
 export interface NodePostgresOptions {
   /** Most connections the pool opens. Keep it low on serverless, where each instance has its own. */
   readonly maxConnections?: number;
+  /** How long an unused connection stays open. Short on serverless, so idle instances let go. */
+  readonly idleTimeoutMs?: number;
+  /** Called once with the new pool, e.g. so the host can close idle connections before it sleeps. */
+  readonly onPoolCreated?: (pool: Pool) => void;
 }
 
 /**
@@ -17,9 +21,14 @@ export interface NodePostgresOptions {
  */
 export const connectNodePostgres = (
   connectionString: string,
-  { maxConnections = 5 }: NodePostgresOptions = {},
+  { maxConnections = 5, idleTimeoutMs = 10_000, onPoolCreated }: NodePostgresOptions = {},
 ): DatabaseConnection => {
-  const pool = new Pool({ connectionString, max: maxConnections });
+  const pool = new Pool({
+    connectionString,
+    max: maxConnections,
+    idleTimeoutMillis: idleTimeoutMs,
+  });
+  onPoolCreated?.(pool);
   const db = drizzle({ client: pool, schema });
   let closed = false;
 
