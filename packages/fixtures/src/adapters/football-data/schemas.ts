@@ -1,0 +1,54 @@
+import { z } from 'zod';
+
+// Only the fields we use. Zod drops the rest, and fails loudly if one we rely on changes shape,
+// so the sync stops with a clear error instead of writing bad data.
+
+const isoDate = z.iso.date();
+
+export const competitionSchema = z.object({
+  code: z.string(),
+  currentSeason: z.object({
+    id: z.number().int(),
+    startDate: isoDate,
+    endDate: isoDate,
+  }),
+});
+
+const teamSchema = z.object({
+  id: z.number().int(),
+  name: z.string().min(1),
+  shortName: z.string().min(1),
+  tla: z.string().min(1),
+});
+
+export const teamsSchema = z.object({
+  season: z.object({ id: z.number().int() }),
+  teams: z.array(teamSchema),
+});
+
+/** Every status the API documents. A new one fails the sync rather than being guessed at. */
+export const matchStatusSchema = z.enum([
+  'SCHEDULED',
+  'TIMED',
+  'IN_PLAY',
+  'PAUSED',
+  'FINISHED',
+  'SUSPENDED',
+  'POSTPONED',
+  'CANCELLED',
+  'AWARDED',
+]);
+
+const matchSchema = z.object({
+  id: z.number().int(),
+  utcDate: z.iso.datetime(),
+  status: matchStatusSchema,
+  matchday: z.number().int().positive(),
+  season: z.object({ id: z.number().int() }),
+  homeTeam: z.object({ id: z.number().int() }),
+  awayTeam: z.object({ id: z.number().int() }),
+});
+
+export const matchesSchema = z.object({ matches: z.array(matchSchema) });
+
+export type FootballDataMatchStatus = z.infer<typeof matchStatusSchema>;

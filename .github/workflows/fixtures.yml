@@ -1,0 +1,44 @@
+name: Sync fixtures
+
+on:
+  schedule:
+    # Every 6 hours, at a quiet minute rather than on the hour when GitHub's runners are busiest.
+    - cron: '17 */6 * * *'
+  # Run it by hand from the Actions tab, e.g. right after adding the secrets.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  DO_NOT_TRACK: 1
+
+jobs:
+  sync:
+    name: Sync ${{ matrix.competition }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The production environment holds the secrets and only lets main use them, so a workflow
+    # edited on a branch can't read the production database URL.
+    environment: production
+    strategy:
+      # One job per competition, so a failure in one doesn't stop the others.
+      fail-fast: false
+      # The free API plan allows 10 requests a minute across all jobs; each sync makes 3.
+      max-parallel: 1
+      matrix:
+        competition: [PL]
+    # Never run two syncs of the same competition at once.
+    concurrency:
+      group: fixtures-${{ matrix.competition }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Sync
+        run: pnpm --filter @kickoff/fixtures sync "$COMPETITION"
+        env:
+          COMPETITION: ${{ matrix.competition }}
+          FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}

@@ -1,0 +1,172 @@
+{
+  "count": 6,
+  "filters": {
+    "season": "2026"
+  },
+  "competition": {
+    "id": 2021,
+    "name": "Premier League",
+    "code": "PL",
+    "type": "LEAGUE",
+    "emblem": "https://crests.football-data.org/PL.png"
+  },
+  "season": {
+    "id": 2600,
+    "startDate": "2026-08-22",
+    "endDate": "2027-05-30",
+    "currentMatchday": 15,
+    "winner": null
+  },
+  "teams": [
+    {
+      "id": 57,
+      "name": "Arsenal FC",
+      "shortName": "Arsenal",
+      "tla": "ARS",
+      "crest": "https://crests.football-data.org/57.png",
+      "address": null,
+      "website": null,
+      "founded": null,
+      "clubColors": "Red / White",
+      "venue": null,
+      "runningCompetitions": [
+        {
+          "id": 2021,
+          "name": "Premier League",
+          "code": "PL",
+          "type": "LEAGUE",
+          "emblem": "https://crests.football-data.org/PL.png"
+        }
+      ],
+      "coach": {},
+      "squad": [],
+      "staff": [],
+      "lastUpdated": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": 61,
+      "name": "Chelsea FC",
+      "shortName": "Chelsea",
+      "tla": "CHE",
+      "crest": "https://crests.football-data.org/61.png",
+      "address": null,
+      "website": null,
+      "founded": null,
+      "clubColors": "Royal Blue / White",
+      "venue": null,
+      "runningCompetitions": [
+        {
+          "id": 2021,
+          "name": "Premier League",
+          "code": "PL",
+          "type": "LEAGUE",
+          "emblem": "https://crests.football-data.org/PL.png"
+        }
+      ],
+      "coach": {},
+      "squad": [],
+      "staff": [],
+      "lastUpdated": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": 64,
+      "name": "Liverpool FC",
+      "shortName": "Liverpool",
+      "tla": "LIV",
+      "crest": "https://crests.football-data.org/64.png",
+      "address": null,
+      "website": null,
+      "founded": null,
+      "clubColors": "Red / White",
+      "venue": null,
+      "runningCompetitions": [
+        {
+          "id": 2021,
+          "name": "Premier League",
+          "code": "PL",
+          "type": "LEAGUE",
+          "emblem": "https://crests.football-data.org/PL.png"
+        }
+      ],
+      "coach": {},
+      "squad": [],
+      "staff": [],
+      "lastUpdated": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": 66,
+      "name": "Manchester United FC",
+      "shortName": "Man United",
+      "tla": "MUN",
+      "crest": "https://crests.football-data.org/66.png",
+      "address": null,
+      "website": null,
+      "founded": null,
+      "clubColors": "Red / White",
+      "venue": null,
+      "runningCompetitions": [
+        {
+          "id": 2021,
+          "name": "Premier League",
+          "code": "PL",
+          "type": "LEAGUE",
+          "emblem": "https://crests.football-data.org/PL.png"
+        }
+      ],
+      "coach": {},
+      "squad": [],
+      "staff": [],
+      "lastUpdated": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": 1076,
+      "name": "Coventry City FC",
+      "shortName": "Coventry",
+      "tla": "COV",
+      "crest": "https://crests.football-data.org/1076.png",
+      "address": null,
+      "website": null,
+      "founded": null,
+      "clubColors": "Sky Blue / White",
+      "venue": null,
+      "runningCompetitions": [
+        {
+          "id": 2021,
+          "name": "Premier League",
+          "code": "PL",
+          "type": "LEAGUE",
+          "emblem": "https://crests.football-data.org/PL.png"
+        }
+      ],
+      "coach": {},
+      "squad": [],
+      "staff": [],
+      "lastUpdated": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": 322,
+      "name": "Hull City AFC",
+      "shortName": "Hull",
+      "tla": "HUL",
+      "crest": "https://crests.football-data.org/322.png",
+      "address": null,
+      "website": null,
+      "founded": null,
+      "clubColors": "Amber / Black",
+      "venue": null,
+      "runningCompetitions": [
+        {
+          "id": 2021,
+          "name": "Premier League",
+          "code": "PL",
+          "type": "LEAGUE",
+          "emblem": "https://crests.football-data.org/PL.png"
+        }
+      ],
+      "coach": {},
+      "squad": [],
+      "staff": [],
+      "lastUpdated": "2026-12-01T08:00:00Z"
+    }
+  ]
+}

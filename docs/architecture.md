@@ -23,7 +23,7 @@ flowchart LR
   end
 
   subgraph "GitHub Actions"
-    Sync["Fixture and score sync<br/>(scheduled)"]
+    Sync["packages/fixtures<br/>fixture sync (scheduled)"]
     Agent["apps/agent<br/>weekly recap"]
   end
 
@@ -62,6 +62,7 @@ flowchart LR
 | `packages/core`       | Anywhere              | nothing (pure logic, no I/O)                        |
 | `packages/db`         | Server only           | `core`                                              |
 | `packages/email`      | Server only           | `tokens`, `core`                                    |
+| `packages/fixtures`   | GitHub Actions (cron) | `core`, `db`                                        |
 | `packages/mcp-server` | Server only           | `core`, `db`                                        |
 | `packages/config`     | Tooling               | nothing                                             |
 

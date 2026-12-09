@@ -13,7 +13,7 @@ Turborepo). Read this before changing code; the README covers setup.
 ## Layout
 
 - `apps/` are things we deploy or run: `web` (Next.js), `agent` (Claude Agent SDK harness).
-- `packages/` is shared code: `tokens`, `ui`, `core`, `db`, `email`, `mcp-server`, `config`.
+- `packages/` is shared code: `tokens`, `ui`, `core`, `db`, `email`, `fixtures`, `mcp-server`, `config`.
 - `core` is pure logic with no I/O. Anything that talks to the network or the database lives
   elsewhere.
 - Workspaces import each other by package name (`@kickoff/core`), never by relative path across

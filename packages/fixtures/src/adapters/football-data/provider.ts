@@ -1,0 +1,76 @@
+import { z } from 'zod';
+
+import { FootballDataError, type FootballDataClient } from './client.ts';
+import {
+  competitionSchema,
+  matchesSchema,
+  teamsSchema,
+  type FootballDataMatchStatus,
+} from './schemas.ts';
+
+import type { FixturesProvider, ProviderSeason } from '../../provider.ts';
+import type { MatchStatus } from '@kickoff/core';
+
+const STATUS: Readonly<Record<FootballDataMatchStatus, MatchStatus>> = {
+  // TIMED means the kickoff time is confirmed; SCHEDULED means it may still move.
+  SCHEDULED: 'scheduled',
+  TIMED: 'scheduled',
+  IN_PLAY: 'live',
+  PAUSED: 'live',
+  FINISHED: 'finished',
+  // A result decided off the pitch still settles the match.
+  AWARDED: 'finished',
+  // Suspended (abandoned) matches are replayed or resumed later, like postponed ones.
+  SUSPENDED: 'postponed',
+  POSTPONED: 'postponed',
+  CANCELLED: 'cancelled',
+};
+
+/** Fixtures from football-data.org v4: three requests per season (competition, teams, matches). */
+export const createFootballDataProvider = (client: FootballDataClient): FixturesProvider => ({
+  async currentSeason(competitionCode) {
+    const base = `/competitions/${encodeURIComponent(competitionCode)}`;
+    const competition = parse(competitionSchema, await client.get(base), base);
+    const seasonId = competition.currentSeason.id;
+    const teams = parse(teamsSchema, await client.get(`${base}/teams`), `${base}/teams`);
+    const { matches } = parse(
+      matchesSchema,
+      await client.get(`${base}/matches`),
+      `${base}/matches`,
+    );
+
+    if (teams.season.id !== seasonId || matches.some((m) => m.season.id !== seasonId)) {
+      // The API rolled over to a new season between our requests. The next run will be consistent.
+      throw new FootballDataError(`${base}: season changed while syncing, try again`);
+    }
+
+    const season: ProviderSeason = {
+      externalId: String(seasonId),
+      startsOn: competition.currentSeason.startDate,
+      endsOn: competition.currentSeason.endDate,
+      teams: teams.teams.map((team) => ({
+        externalId: String(team.id),
+        name: team.name,
+        shortName: team.shortName,
+        code: team.tla,
+      })),
+      matches: matches.map((match) => ({
+        externalId: String(match.id),
+        round: match.matchday,
+        kickoffAt: new Date(match.utcDate),
+        status: STATUS[match.status],
+        homeTeamExternalId: String(match.homeTeam.id),
+        awayTeamExternalId: String(match.awayTeam.id),
+      })),
+    };
+    return season;
+  },
+});
+
+function parse<T>(schema: z.ZodType<T>, body: unknown, path: string): T {
+  const result = schema.safeParse(body);
+  if (!result.success) {
+    throw new FootballDataError(`${path}: unexpected response\n${z.prettifyError(result.error)}`);
+  }
+  return result.data;
+}
