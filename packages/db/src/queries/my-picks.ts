@@ -5,6 +5,7 @@ import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
+import { users } from '../schema/users.ts';
 
 import type { Database } from '../database.ts';
 
@@ -29,6 +30,40 @@ export const listPlayerPools = (db: Database, userId: string) =>
     .orderBy(asc(sql`lower(${pools.name})`), asc(pools.id));
 
 export type PlayerPool = Awaited<ReturnType<typeof listPlayerPools>>[number];
+
+/**
+ * Who a pick receipt goes to and what it is about: the player's address, time zone and receipt
+ * setting, the pool's name and the round's label and number. Null unless the membership is the
+ * person's own, still active, and the round belongs to the pool's season.
+ */
+export const findReceiptContext = async (
+  db: Database,
+  { userId, membershipId, roundId }: { userId: string; membershipId: string; roundId: string },
+) => {
+  const [row] = await db
+    .select({
+      email: users.email,
+      timeZone: users.timeZone,
+      receiptEmails: users.receiptEmails,
+      poolName: pools.name,
+      roundLabel: competitions.roundLabel,
+      roundNumber: rounds.number,
+    })
+    .from(memberships)
+    .innerJoin(users, eq(users.id, memberships.userId))
+    .innerJoin(pools, eq(pools.id, memberships.poolId))
+    .innerJoin(seasons, eq(seasons.id, pools.seasonId))
+    .innerJoin(competitions, eq(competitions.id, seasons.competitionId))
+    .innerJoin(rounds, and(eq(rounds.id, roundId), eq(rounds.seasonId, seasons.id)))
+    .where(
+      and(
+        eq(memberships.id, membershipId),
+        eq(memberships.userId, userId),
+        eq(memberships.status, 'active'),
+      ),
+    );
+  return row ?? null;
+};
 
 /**
  * The round to pick now: the open round with the earliest deadline. Between rounds, when none is

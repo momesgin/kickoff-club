@@ -12,3 +12,24 @@
   gap: var(--space-12);
   padding: var(--space-16);
 }
+
+.emailPreview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.emailSubject {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--color-text-secondary);
+}
+
+/* A phone-width frame, as tall as the story canvas. */
+.emailFrame {
+  inline-size: 100%;
+  max-inline-size: calc(var(--space-64) * 7);
+  block-size: 100dvh;
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+}

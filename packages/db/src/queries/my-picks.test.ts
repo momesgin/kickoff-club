@@ -8,6 +8,7 @@ import { memberships } from '../schema/pools.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
   findCurrentRound,
+  findReceiptContext,
   listMyRoundPicks,
   listPlayerPools,
   saveSealedPicks,
@@ -73,6 +74,48 @@ describe('my picks queries', () => {
         .where(eq(memberships.id, membership.id));
 
       expect(await listPlayerPools(connection.db, user.id)).toEqual([]);
+    });
+  });
+
+  describe('findReceiptContext', () => {
+    it('gives the address, setting, pool and round for the player’s own membership', async () => {
+      const { user, pool, membership, round } = await setUp();
+
+      expect(
+        await findReceiptContext(connection.db, {
+          userId: user.id,
+          membershipId: membership.id,
+          roundId: round.id,
+        }),
+      ).toEqual({
+        email: user.email,
+        timeZone: 'UTC',
+        receiptEmails: true,
+        poolName: pool.name,
+        roundLabel: 'Matchweek',
+        roundNumber: 15,
+      });
+    });
+
+    it('is null for someone else’s membership or a round from another season', async () => {
+      const { user, membership, round } = await setUp();
+      const stranger = await make.user();
+      const otherRound = await make.round(16);
+
+      expect(
+        await findReceiptContext(connection.db, {
+          userId: stranger.id,
+          membershipId: membership.id,
+          roundId: round.id,
+        }),
+      ).toBeNull();
+      expect(
+        await findReceiptContext(connection.db, {
+          userId: user.id,
+          membershipId: membership.id,
+          roundId: otherRound.id,
+        }),
+      ).toBeNull();
     });
   });
 

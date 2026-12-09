@@ -20,6 +20,8 @@ export const users = pgTable(
     timeZone: text('time_zone').notNull().default('UTC'),
     /** Set when the person finishes the first sign-in step (name and time zone). */
     onboardedAt: timestamp('onboarded_at', { withTimezone: true }),
+    /** Email a receipt when picks are submitted. On by default; turned off in Settings. */
+    receiptEmails: boolean('receipt_emails').notNull().default(true),
     ...timestamps,
   },
   (t) => [
