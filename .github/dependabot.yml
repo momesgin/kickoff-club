@@ -16,6 +16,15 @@ updates:
       prefix: 'chore(deps)'
     labels: ['type: chore', 'area: infra']
     open-pull-requests-limit: 10
+    ignore:
+      # typescript-eslint supports TypeScript up to 6.0 for now. Remove this once
+      # it supports 7, then upgrade both together.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      # @types/node must match the Node.js major in .nvmrc (24). Bump it by hand
+      # together with .nvmrc when we move to the next LTS.
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
     groups:
       # One PR per week for all minor and patch updates of dev tooling,
       # instead of a dozen tiny ones.
