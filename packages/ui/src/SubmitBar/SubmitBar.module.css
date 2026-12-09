@@ -1,0 +1,53 @@
+.bar {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  padding: var(--space-8) var(--space-12) var(--space-6) var(--space-16);
+  border-block-start: var(--border-width-thin) solid var(--color-border-default);
+  background: var(--color-bg-surface);
+}
+
+.info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.title,
+.deadline {
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title {
+  color: var(--color-text-primary);
+  font: var(--text-body-strong);
+}
+
+.deadline {
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+}
+
+/* Same box as a button, so nothing jumps when the count turns into "Submit picks". */
+.count {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: var(--size-tap);
+  padding: var(--space-12) var(--space-16);
+  margin: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-sunken);
+  color: var(--color-text-secondary);
+  font: var(--text-body-strong);
+  white-space: nowrap;
+}
+
+.submit {
+  flex: none;
+}

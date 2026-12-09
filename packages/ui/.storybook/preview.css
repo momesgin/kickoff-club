@@ -1,3 +1,11 @@
+/* Same reset as apps/web/src/app/globals.css, so stories measure boxes the way the app does
+   (padding inside min-height, not added to it). */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 /* The page behind every story, so components sit on the same background as in the app. */
 body {
   margin: 0;

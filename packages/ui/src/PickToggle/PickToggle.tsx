@@ -28,6 +28,8 @@ export interface PickToggleProps {
   /** What the group is called for screen readers. Defaults to "Home vs Away". */
   legend?: string;
   drawLabel?: string;
+  /** Ids of elements that describe the match, e.g. a "Postponed" note under it. */
+  'aria-describedby'?: string;
   /** Form field name. Generated when left out. */
   name?: string;
   className?: string;
@@ -50,6 +52,7 @@ export function PickToggle({
   drawLabel = 'Draw',
   name,
   className,
+  'aria-describedby': describedBy,
 }: PickToggleProps) {
   const generatedNameId = useId();
   const [ownPick, setOwnPick] = useState<Pick | null>(defaultValue ?? null);
@@ -79,6 +82,7 @@ export function PickToggle({
     <fieldset
       className={[styles.toggle, withDraw && styles.withDraw, className].filter(Boolean).join(' ')}
       disabled={locked}
+      aria-describedby={describedBy}
     >
       <legend className={a11y.visuallyHidden}>{legend ?? `${home.name} vs ${away.name}`}</legend>
       <div className={styles.track}>

@@ -1,0 +1,14 @@
+/* Page chrome for composition stories only; the real page layout lives in apps/web. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  background: var(--color-bg-page);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-16);
+}
