@@ -1,0 +1,16 @@
+name: Chore
+description: Tooling, config, docs or maintenance with no user-facing change.
+labels: ['type: chore']
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ]
