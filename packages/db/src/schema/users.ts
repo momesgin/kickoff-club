@@ -1,11 +1,11 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, pgTable, text } from 'drizzle-orm/pg-core';
+import { boolean, check, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
 import { id, timestamps } from './columns.ts';
 
 /**
  * People who signed in. Kept to what the app needs: no phone, address or birthday. The column
- * set matches what Better Auth expects (#9), which adds its session and account tables there.
+ * set matches what Better Auth expects; its session and account tables are in `auth.ts`.
  */
 export const users = pgTable(
   'users',
@@ -18,6 +18,8 @@ export const users = pgTable(
     image: text('image'),
     /** IANA zone such as `Europe/London`, used to show kickoff times and send reminders. */
     timeZone: text('time_zone').notNull().default('UTC'),
+    /** Set when the person finishes the first sign-in step (name and time zone). */
+    onboardedAt: timestamp('onboarded_at', { withTimezone: true }),
     ...timestamps,
   },
   (t) => [
