@@ -23,7 +23,7 @@ This is a [pnpm](https://pnpm.io) workspace managed with [Turborepo](https://tur
 | `packages/config`     | Shared TypeScript and Vitest settings                                |
 | `packages/mcp-server` | Kickoff Club MCP server that exposes picks and standings to Claude   |
 
-Shared tooling config sits at the root: `eslint.config.js` and `.prettierrc.json`; TypeScript and Vitest settings live in
+Shared tooling config sits at the root: `eslint.config.js`, `stylelint.config.js` and `.prettierrc.json`; TypeScript and Vitest settings live in
 `packages/config` (`@kickoff/config`).
 
 ## Getting started
@@ -35,7 +35,12 @@ corepack enable     # installs the pnpm version pinned in package.json
 pnpm install
 pnpm check          # format check, lint, type check and tests for every workspace
 pnpm dev            # the web app on http://localhost:3000
+pnpm storybook      # the component library on http://localhost:6006
 ```
+
+The component tests in `packages/ui` render each story in a headless Chromium. Install it once
+with `pnpm --filter @kickoff/ui exec playwright install chromium`. The published Storybook for
+`main` is at https://momesgin.github.io/kickoff-club/.
 
 ### Local database
 

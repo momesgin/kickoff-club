@@ -1,15 +1,15 @@
 /* Shared by the sign-in, code and welcome steps. The full designs arrive with #31. */
 .main {
   display: grid;
-  gap: 1.5rem;
+  gap: var(--space-24);
   max-width: 24rem;
   margin-inline: auto;
-  padding: 4rem 1.5rem;
+  padding: var(--space-64) var(--space-24);
 }
 
 .title {
   margin: 0;
-  font-size: 1.75rem;
+  font: var(--text-title);
 }
 
 .text {
@@ -19,35 +19,34 @@
 
 .form {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--space-12);
 }
 
 .label {
-  font-weight: 600;
+  font: var(--text-body-strong);
 }
 
 .input {
   width: 100%;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--color-border-default);
-  border-radius: 0.625rem;
+  padding: var(--space-12) var(--space-16);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-md);
   background: var(--color-bg-surface);
   color: inherit;
   font: inherit;
 }
 
 .code {
-  font-size: 1.5rem;
-  letter-spacing: 0.4em;
+  font: var(--text-title);
+  letter-spacing: var(--space-10);
   text-align: center;
 }
 
 .primary,
 .secondary {
-  padding: 0.75rem 1rem;
-  border-radius: 0.625rem;
-  font: inherit;
-  font-weight: 600;
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-md);
+  font: var(--text-body-strong);
   cursor: pointer;
 }
 
@@ -58,14 +57,14 @@
 }
 
 .secondary {
-  border: 1px solid var(--color-border-default);
+  border: var(--border-width-thin) solid var(--color-border-default);
   background: var(--color-bg-surface);
   color: inherit;
 }
 
 .primary:disabled,
 .secondary:disabled {
-  opacity: 0.6;
+  opacity: var(--opacity-disabled);
   cursor: progress;
 }
 
@@ -82,5 +81,5 @@
 
 .link {
   color: inherit;
-  font-weight: 600;
+  font: var(--text-body-strong);
 }

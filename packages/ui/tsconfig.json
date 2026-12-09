@@ -1,7 +1,12 @@
 {
   "extends": "@kickoff/config/tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    // CSS Modules are typed as string maps; allow `styles.main` as in the web app.
+    "noPropertyAccessFromIndexSignature": false,
+    // vite/client declares CSS Modules imports (`import styles from './X.module.css'`).
+    "types": ["node", "vite/client"]
   },
-  "include": ["src", "*.ts"]
+  "include": ["src", ".storybook/*.ts", "*.ts"]
 }

@@ -12,9 +12,33 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "storybook": "storybook dev --port 6006",
+    "build-storybook": "storybook build"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@kickoff/config": "workspace:*"
+    "@kickoff/config": "workspace:*",
+    "@kickoff/tokens": "workspace:*",
+    "@storybook/addon-a11y": "11.0.3",
+    "@storybook/addon-docs": "11.0.3",
+    "@storybook/addon-themes": "11.0.3",
+    "@storybook/addon-vitest": "11.0.3",
+    "@storybook/react-vite": "11.0.3",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitest/browser-playwright": "5.1.2",
+    "@vitest/coverage-v8": "5.1.2",
+    "jsdom": "31.0.1",
+    "playwright": "1.63.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "storybook": "11.0.3",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
   }
 }

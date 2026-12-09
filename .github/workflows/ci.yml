@@ -65,7 +65,8 @@ jobs:
             test-database-url: postgres://kickoff:kickoff@localhost:5432/kickoff_test
           - name: Build
             root: 'true'
-            task: build
+            # Storybook builds too, so a story that breaks the static build fails the PR.
+            task: build build-storybook
     # A throwaway Postgres that lives only as long as the job. An empty image name (every matrix
     # entry without `postgres`) means GitHub doesn't start the container at all.
     services:
@@ -90,8 +91,13 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
-          key: turbo-${{ matrix.task }}-${{ github.sha }}
-          restore-keys: turbo-${{ matrix.task }}-
+          key: turbo-${{ matrix.name }}-${{ github.sha }}
+          restore-keys: turbo-${{ matrix.name }}-
+
+      # Story tests render every story in a real browser. Only the headless shell is needed.
+      - name: Install Chromium for story tests
+        if: matrix.task == 'test:coverage'
+        run: pnpm --filter @kickoff/ui exec playwright install --with-deps --only-shell chromium
 
       - name: Root files
         run: ${{ matrix.root }}

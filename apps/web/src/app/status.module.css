@@ -1,15 +1,15 @@
 .main {
   display: grid;
-  gap: 1rem;
+  gap: var(--space-16);
   justify-items: start;
   max-width: 40rem;
   margin-inline: auto;
-  padding: 4rem 1.5rem;
+  padding: var(--space-64) var(--space-24);
 }
 
 .title {
   margin: 0;
-  font-size: 1.75rem;
+  font: var(--text-title);
 }
 
 .text {
@@ -20,14 +20,13 @@
 .link,
 .button {
   color: inherit;
-  font: inherit;
-  font-weight: 600;
+  font: var(--text-body-strong);
 }
 
 .button {
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--color-border-default);
-  border-radius: 0.625rem;
+  padding: var(--space-8) var(--space-16);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-md);
   background: var(--color-bg-surface);
   cursor: pointer;
 }
