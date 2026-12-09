@@ -43,6 +43,8 @@ Button/
 - Stories run as tests (`pnpm --filter @kickoff/ui test`) in a real Chromium: a story that throws,
   fails its `play` function or has an accessibility violation fails CI.
 - Components mirror the Penpot library by name and variants.
+- `src/compositions/` holds stories only: several components put together like a real screen,
+  with fake data. Nothing there is exported. See its README.
 - Support light and dark themes, keyboard use and screen readers.
 - Home team is always on the left, away on the right.
 

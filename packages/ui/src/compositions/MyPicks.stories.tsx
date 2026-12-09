@@ -1,3 +1,4 @@
+// A composition story: real components with fake data, not a component (see ./README.md).
 import { Fragment, useState } from 'react';
 import { expect, userEvent } from 'storybook/test';
 
