@@ -24,8 +24,8 @@ You need owner access to the GitHub repository. Each step is done once.
    build and install commands as they are (`vercel.json` sets the build command).
 4. Press **Deploy**. This first build succeeds, but the site shows an error until the database
    and secrets below are in place. That's expected.
-5. Once the project exists, open **Settings › Build and Deployment** and check that the Node.js
-   version is 24.x.
+5. Node.js: Vercel picks 24.x from `engines` in the root `package.json` (`<25`), so there is
+   nothing to set.
 
 ### 2. Neon database
 
