@@ -48,6 +48,27 @@ aside.
 
 Scopes match folders: `web`, `agent`, `ui`, `tokens`, `core`, `db`, `email`, `mcp`, `config`.
 
+## Releases
+
+Versions follow the milestones: `v0.1.0` closes Foundation, `v0.2.0` Design system in code, and so
+on to `v0.5.0`; `v1.0.0` comes after Agent and MCP. [release-please](https://github.com/googleapis/release-please)
+does the bookkeeping:
+
+1. Every merge to `main` updates one open **release PR**, `chore(main): release X.Y.Z`. It bumps
+   the version in `package.json` and adds the merged PR titles to [`CHANGELOG.md`](CHANGELOG.md):
+   `feat` under Features, `fix` under Bug fixes, `docs` under Documentation. `chore`, `ci`,
+   `test` and `refactor` stay out of the changelog.
+2. While a milestone is in progress, leave that PR open. It keeps collecting changes.
+3. When the milestone's last issue is merged, merge the release PR. That tags `vX.Y.Z` and
+   publishes a GitHub release with the same notes.
+
+Before 1.0, a `feat` bumps the minor version (0.1.0 → 0.2.0) and a `fix` the patch (0.1.0 →
+0.1.1), so each milestone release is the next minor. To cut 1.0.0, add `"release-as": "1.0.0"` to
+the package in `release-please-config.json` in the last PR of Agent and MCP, then remove it after.
+
+The workflow uses a fine-grained token in the `RELEASE_PLEASE_TOKEN` secret, because pull
+requests opened with GitHub's built-in token don't run CI, and `main` needs CI to pass.
+
 ## Code conventions
 
 [`CLAUDE.md`](CLAUDE.md) lists the conventions every change follows, whether a person or an AI
