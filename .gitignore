@@ -5,6 +5,8 @@ node_modules/
 dist/
 .next/
 next-env.d.ts
+# Written by `next dev` for AI coding agents. Our agent conventions live in CLAUDE.md.
+apps/web/AGENTS.md
 out/
 storybook-static/
 *.tsbuildinfo

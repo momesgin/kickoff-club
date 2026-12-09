@@ -1,0 +1,86 @@
+/* Shared by the sign-in, code and welcome steps. The full designs arrive with #31. */
+.main {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 24rem;
+  margin-inline: auto;
+  padding: 4rem 1.5rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+.text {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border-default);
+  border-radius: 0.625rem;
+  background: var(--color-bg-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.code {
+  font-size: 1.5rem;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+
+.primary,
+.secondary {
+  padding: 0.75rem 1rem;
+  border-radius: 0.625rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary {
+  border: 0;
+  background: var(--color-text-primary);
+  color: var(--color-bg-surface);
+}
+
+.secondary {
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-surface);
+  color: inherit;
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-status-danger-text);
+}
+
+.divider {
+  margin: 0;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.link {
+  color: inherit;
+  font-weight: 600;
+}

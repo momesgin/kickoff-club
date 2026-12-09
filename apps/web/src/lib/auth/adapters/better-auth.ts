@@ -1,0 +1,160 @@
+import { schema } from '@kickoff/db';
+import { signInCodeEmail } from '@kickoff/email';
+import { betterAuth } from 'better-auth';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { nextCookies } from 'better-auth/next-js';
+import { emailOTP } from 'better-auth/plugins';
+
+import { initialName } from '../session.ts';
+
+import type { CurrentUser } from '../session.ts';
+import type { Database } from '@kickoff/db';
+import type { EmailSender } from '@kickoff/email';
+
+export interface AuthOptions {
+  readonly db: Database;
+  readonly email: EmailSender;
+  readonly secret: string;
+  readonly baseUrl: string;
+  readonly google?: { readonly clientId: string; readonly clientSecret: string } | undefined;
+  /** Rate limits are on everywhere except unit tests that need many requests. */
+  readonly rateLimit?: boolean;
+}
+
+/** How long an email code works. Short, because it is all that stands between a stranger and an account. */
+export const codeLifetimeSeconds = 5 * 60;
+
+const day = 60 * 60 * 24;
+
+/**
+ * Configures Better Auth (ADR 0009). This file is the only place that knows about it: the rest
+ * of the app uses the functions in `lib/auth/server.ts` and `lib/auth/client.ts`.
+ */
+export const createBetterAuth = ({
+  db,
+  email,
+  secret,
+  baseUrl,
+  google,
+  rateLimit = true,
+}: AuthOptions) =>
+  betterAuth({
+    secret,
+    baseURL: baseUrl,
+    database: drizzleAdapter(db, {
+      provider: 'pg',
+      schema: {
+        user: schema.users,
+        session: schema.sessions,
+        account: schema.accounts,
+        verification: schema.verifications,
+        rateLimit: schema.rateLimits,
+      },
+    }),
+    // Postgres generates every id (uuid), as for our own tables.
+    advanced: {
+      database: { generateId: false },
+      // CSRF: refuse cookie-carrying requests from other origins. On by default, except that the
+      // library turns it off when NODE_ENV is "test"; set it explicitly so tests check the real thing.
+      disableOriginCheck: false,
+    },
+    telemetry: { enabled: false },
+
+    user: {
+      additionalFields: {
+        // Owned by the app (the welcome step writes them), never by sign-in requests.
+        timeZone: { type: 'string', required: false, input: false },
+        onboardedAt: { type: 'date', required: false, input: false },
+      },
+    },
+
+    session: {
+      expiresIn: 30 * day,
+      // Extend a session at most once a day while it's in use.
+      updateAge: day,
+    },
+
+    socialProviders: google
+      ? {
+          google: {
+            clientId: google.clientId,
+            clientSecret: google.clientSecret,
+            // Let people with several Google accounts choose which one.
+            prompt: 'select_account',
+          },
+        }
+      : {},
+
+    // Counters live in Postgres so every server instance shares them.
+    rateLimit: {
+      enabled: rateLimit,
+      storage: 'database',
+      window: 60,
+      max: 100,
+      customRules: {
+        // Each code is an email we pay for and a chance to spam someone's inbox: at most 5 per
+        // IP address every 10 minutes. Checking codes keeps the plugin's default (3 a minute),
+        // on top of the 3 wrong tries each code allows.
+        '/email-otp/send-verification-otp': { window: 10 * 60, max: 5 },
+      },
+    },
+
+    databaseHooks: {
+      user: {
+        create: {
+          // Every account needs a display name (the database insists). Start from the Google
+          // name or the email; the welcome step lets the person change it.
+          before: (user) =>
+            Promise.resolve({
+              data: {
+                ...user,
+                name: initialName(user.name, user.email),
+                email: user.email.toLowerCase(),
+              },
+            }),
+        },
+      },
+    },
+
+    plugins: [
+      emailOTP({
+        otpLength: 6,
+        expiresIn: codeLifetimeSeconds,
+        allowedAttempts: 3,
+        // Codes are stored hashed, so a database leak doesn't hand out working codes.
+        storeOTP: 'hashed',
+        sendVerificationOTP: async ({ email: to, otp }) => {
+          const link = `${baseUrl}/sign-in/code#${new URLSearchParams({ email: to, code: otp }).toString()}`;
+          await email.send(
+            signInCodeEmail({ to, code: otp, link, expiresInMinutes: codeLifetimeSeconds / 60 }),
+          );
+        },
+      }),
+      // Lets server actions set the session cookie. Must be the last plugin.
+      nextCookies(),
+    ],
+  });
+
+export type BetterAuth = ReturnType<typeof createBetterAuth>;
+
+/** Reads the session for a request's headers and maps it to the app's own user type. */
+export const readCurrentUser = async (
+  auth: BetterAuth,
+  headers: Headers,
+): Promise<CurrentUser | null> => {
+  const session = await auth.api.getSession({ headers });
+  if (!session) return null;
+  const { user } = session;
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    timeZone: user.timeZone ?? 'UTC',
+    onboarded: user.onboardedAt instanceof Date,
+  };
+};
+
+/** Ends the session for a request's headers. */
+export const endSession = async (auth: BetterAuth, headers: Headers): Promise<void> => {
+  await auth.api.signOut({ headers });
+};

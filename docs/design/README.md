@@ -8,3 +8,5 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`design-my-picks.png`](design-my-picks.png)           | Phone My picks screen, the main screen of the app             |
 | [`design-theme-setting.png`](design-theme-setting.png) | Profile › Appearance: the System / Light / Dark setting (#32) |
 | [`app-shell.png`](app-shell.png)                       | The app shell as built in #8, for comparison                  |
+| [`design-sign-in.png`](design-sign-in.png)             | Phone sign-in: email, code and name steps (light)             |
+| [`sign-in-flow.png`](sign-in-flow.png)                 | The sign-in flow as built in #9 (dark, before UI components)  |

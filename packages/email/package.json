@@ -16,5 +16,8 @@
   },
   "devDependencies": {
     "@kickoff/config": "workspace:*"
+  },
+  "dependencies": {
+    "resend": "6.42.0"
   }
 }
