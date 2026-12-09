@@ -88,6 +88,26 @@ teams, rounds and matches from football-data.org every 6 hours.
 GitHub pauses scheduled workflows in a repository with no activity for 60 days; re-enable it
 from the Actions tab if that happens.
 
+### 8. Your league's pool
+
+Until the admin screens exist (#41), a script creates the real pool with its players. It runs
+from your computer, so the member list (names and emails) never goes into the repository.
+
+1. Copy `packages/db/seed/pool.example.json` to `packages/db/seed/pool.json` (git ignores every
+   other `.json` in that folder) and fill in the pool, its admin and the players. Names are 1 to
+   30 characters; each player can change theirs on the welcome step.
+2. Run it against production after step 7 has loaded the season:
+
+   ```sh
+   DATABASE_URL='<production URL from step 7>' pnpm --filter @kickoff/db db:seed-pool seed/pool.json
+   ```
+
+3. Tell the players to sign in at the app's address with that email. Their first emailed code
+   confirms the address and asks for their name and time zone.
+
+It's safe to run again: add a late player to the file and rerun. It never changes a name,
+role or rule that's already there.
+
 ## Day to day
 
 - **A migration in a PR** runs on that PR's preview branch first. Keep migrations backwards

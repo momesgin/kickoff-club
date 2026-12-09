@@ -18,3 +18,5 @@ export {
 export type { PlayerPool, SavePicksResult, SealedPicksInput } from './my-picks.ts';
 export { consumeRequestLimit } from './request-limits.ts';
 export type { RequestLimit } from './request-limits.ts';
+export { seedPool } from './seed-pool.ts';
+export type { SeedPerson, SeedPoolInput, SeedPoolResult } from './seed-pool.ts';
