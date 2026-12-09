@@ -39,6 +39,48 @@ describe('parseEnv', () => {
     ).toBe('re_x');
   });
 
+  it('uses BETTER_AUTH_URL as the app address when it is set', () => {
+    const env = parseEnv(base);
+    expect(env.appUrl).toBe('http://localhost:3000');
+    expect(env.trustedOrigins).toEqual(['http://localhost:3000']);
+  });
+
+  it('on a Vercel preview, uses the branch address and trusts the deployment address too', () => {
+    const env = parseEnv({
+      ...base,
+      BETTER_AUTH_URL: undefined,
+      VERCEL_ENV: 'preview',
+      VERCEL_URL: 'kickoff-abc123-mo.vercel.app',
+      VERCEL_BRANCH_URL: 'kickoff-git-feat-x-mo.vercel.app',
+    });
+    expect(env.appUrl).toBe('https://kickoff-git-feat-x-mo.vercel.app');
+    expect(env.trustedOrigins).toEqual([
+      'https://kickoff-git-feat-x-mo.vercel.app',
+      'https://kickoff-abc123-mo.vercel.app',
+    ]);
+  });
+
+  it('in Vercel production, uses the production domain', () => {
+    const env = parseEnv({
+      ...base,
+      BETTER_AUTH_URL: '',
+      VERCEL_ENV: 'production',
+      VERCEL_URL: 'kickoff-abc123-mo.vercel.app',
+      VERCEL_PROJECT_PRODUCTION_URL: 'kickoff.club',
+    });
+    expect(env.appUrl).toBe('https://kickoff.club');
+    expect(env.trustedOrigins).toEqual([
+      'https://kickoff.club',
+      'https://kickoff-abc123-mo.vercel.app',
+    ]);
+  });
+
+  it('requires BETTER_AUTH_URL away from Vercel', () => {
+    expect(() => parseEnv({ ...base, BETTER_AUTH_URL: undefined })).toThrow(
+      /required unless running on Vercel/,
+    );
+  });
+
   it('lists every problem and never prints a value', () => {
     const secret = 'postgres://user:hunter2@db';
     const run = () => parseEnv({ DATABASE_URL: `${secret} bad`, BETTER_AUTH_SECRET: 'hunter2' });

@@ -12,8 +12,16 @@ const schema = z
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     /** Signs session cookies. Generate with `openssl rand -base64 32`. */
     BETTER_AUTH_SECRET: z.string().min(32, 'must be at least 32 characters'),
-    /** The app's public address, e.g. `http://localhost:3000`. Links in emails point here. */
-    BETTER_AUTH_URL: z.url(),
+    /**
+     * The app's public address, e.g. `http://localhost:3000`. Links in emails point here. Optional
+     * on Vercel, which tells each deployment its own address (see `appUrl` below).
+     */
+    BETTER_AUTH_URL: optional.pipe(z.url().optional()),
+    // Set by Vercel on every deployment ("system environment variables"). Hostnames, no scheme.
+    VERCEL_ENV: z.enum(['production', 'preview', 'development']).optional(),
+    VERCEL_URL: optional,
+    VERCEL_BRANCH_URL: optional,
+    VERCEL_PROJECT_PRODUCTION_URL: optional,
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,
     RESEND_API_KEY: optional,
@@ -32,7 +40,36 @@ const schema = z
     if (env.NODE_ENV === 'production' && !env.RESEND_API_KEY) {
       ctx.addIssue({ code: 'custom', path: ['RESEND_API_KEY'], message: 'required in production' });
     }
+    if (!env.BETTER_AUTH_URL && !vercelAppHost(env)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['BETTER_AUTH_URL'],
+        message: 'required unless running on Vercel',
+      });
+    }
+  })
+  .transform((env) => {
+    const host = vercelAppHost(env);
+    const appUrl = env.BETTER_AUTH_URL ?? `https://${host ?? ''}`;
+    // Every address this deployment answers on. A preview has two (its own and its branch's), and
+    // sign-in must work from both; everything else is refused by the CSRF origin check.
+    const origins = [env.VERCEL_URL, env.VERCEL_BRANCH_URL, host]
+      .filter((name) => name !== undefined)
+      .map((name) => `https://${name}`);
+    return { ...env, appUrl, trustedOrigins: [...new Set([new URL(appUrl).origin, ...origins])] };
   });
+
+/** The stable address of a Vercel deployment: the production domain, or the branch's preview. */
+function vercelAppHost(env: {
+  VERCEL_ENV?: string | undefined;
+  VERCEL_URL?: string | undefined;
+  VERCEL_BRANCH_URL?: string | undefined;
+  VERCEL_PROJECT_PRODUCTION_URL?: string | undefined;
+}): string | undefined {
+  if (env.VERCEL_ENV === 'production') return env.VERCEL_PROJECT_PRODUCTION_URL;
+  if (env.VERCEL_ENV === 'preview') return env.VERCEL_BRANCH_URL ?? env.VERCEL_URL;
+  return undefined;
+}
 
 export type Env = z.infer<typeof schema>;
 
