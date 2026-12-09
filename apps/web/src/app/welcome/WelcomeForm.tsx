@@ -7,9 +7,11 @@ import { useBrowserValue } from '../../lib/browser.ts';
 import styles from '../sign-in/auth.module.css';
 import { saveWelcome } from './actions.ts';
 
+import type { TimeZoneOption } from '../../lib/onboarding/time-zones.ts';
+
 interface WelcomeFormProps {
   readonly initialName: string;
-  readonly timeZones: readonly string[];
+  readonly timeZones: readonly TimeZoneOption[];
 }
 
 export function WelcomeForm({ initialName, timeZones }: WelcomeFormProps) {
@@ -20,7 +22,8 @@ export function WelcomeForm({ initialName, timeZones }: WelcomeFormProps) {
     'UTC',
   );
   const [chosen, setChosen] = useState<string | null>(null);
-  const timeZone = chosen ?? (timeZones.includes(browserZone) ? browserZone : 'UTC');
+  const timeZone =
+    chosen ?? (timeZones.some((zone) => zone.value === browserZone) ? browserZone : 'UTC');
 
   return (
     <form action={action} className={styles.form}>
@@ -65,8 +68,8 @@ export function WelcomeForm({ initialName, timeZones }: WelcomeFormProps) {
         className={styles.input}
       >
         {timeZones.map((zone) => (
-          <option key={zone} value={zone}>
-            {zone.replaceAll('_', ' ')}
+          <option key={zone.value} value={zone.value}>
+            {zone.label}
           </option>
         ))}
       </select>
