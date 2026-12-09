@@ -14,6 +14,11 @@ describe('readLinkFragment', () => {
     expect(readLinkFragment('#email=mo%40example.com&code=12ab').code).toBeNull();
   });
 
+  it('ignores an email that does not look like one', () => {
+    expect(readLinkFragment('#email=%3Cscript%3E&code=482913').email).toBeNull();
+    expect(readLinkFragment(`#email=${'a'.repeat(250)}%40example.com`).email).toBeNull();
+  });
+
   it('copes with no fragment', () => {
     expect(readLinkFragment('')).toEqual({ email: null, code: null });
   });

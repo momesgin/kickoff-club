@@ -18,7 +18,10 @@ Use **Better Auth** with its Drizzle adapter, the email OTP plugin and Google as
 
 - Codes are 6 digits, live 5 minutes, allow 3 wrong tries and are stored hashed.
 - The email also has a link that fills in the code. The code travels in the URL fragment (`#`),
-  which browsers never send to the server, so it can't end up in logs.
+  which browsers never send to the server, so it can't end up in logs. The link only fills in
+  the form; the person still taps Sign in. Anyone can craft a link with their own email and
+  code, and signing in from it automatically would put a victim in the attacker's account
+  (login CSRF).
 - Sessions are database rows behind an HTTP-only, `SameSite=Lax`, `Secure` cookie. They last 30
   days, and use extends them once a day.
 - CSRF: requests that carry the cookie must come from our own origin. We set this explicitly,

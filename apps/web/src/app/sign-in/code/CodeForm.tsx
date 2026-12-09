@@ -23,8 +23,7 @@ export function CodeForm() {
   const [start] = useState(readStart);
   const [code, setCode] = useState(start.code ?? '');
   const [error, setError] = useState<string | null>(null);
-  // Busy from the start when the link carried a code: it is checked straight away.
-  const [busy, setBusy] = useState(Boolean(start.email && start.code));
+  const [busy, setBusy] = useState(false);
 
   const onResult = (result: AuthResult) => {
     if (!result.ok) {
@@ -37,15 +36,13 @@ export function CodeForm() {
     router.refresh();
   };
 
-  // State only changes in the callback, once the check returns, so this can also run on load.
-  const verify = (email: string, value: string) => verifyEmailCode(email, value).then(onResult);
-
-  // Once, after the first render: take the code out of the address bar and history, keep the
-  // email for this tab, and if the link carried a code, sign straight in.
+  // Once, after the first render: take the code out of the address bar and history, and keep
+  // the email for this tab. A link never signs in by itself: anyone can send a link with their
+  // own email and code, which would quietly sign you in to their account (login CSRF). The link
+  // fills in the form and you tap Sign in after seeing which email it is for.
   const onLoad = useEffectEvent(() => {
     if (window.location.hash) history.replaceState(null, '', window.location.pathname);
     if (start.email) rememberEmail(start.email);
-    if (start.email && start.code) void verify(start.email, start.code);
   });
 
   useEffect(() => {
@@ -69,12 +66,16 @@ export function CodeForm() {
     event.preventDefault();
     setBusy(true);
     setError(null);
-    void verify(email, code);
+    void verifyEmailCode(email, code).then(onResult);
   };
 
   return (
     <form className={styles.form} onSubmit={onSubmit}>
-      <p className={styles.text}>We sent a 6-digit code to {email}. It works for 5 minutes.</p>
+      <p className={styles.text}>
+        {start.code
+          ? `Signing in as ${email}. The code from your email is filled in.`
+          : `We sent a 6-digit code to ${email}. It works for 5 minutes.`}
+      </p>
       <label className={styles.label} htmlFor="code">
         Code
       </label>
