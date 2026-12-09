@@ -107,6 +107,10 @@ erDiagram
     }
 ```
 
+Sign-in adds four more tables (`sessions`, `accounts`, `verifications`, `rate_limits`), left out of
+the diagram. Their columns follow Better Auth's conventions (ADR 0009), and only the auth adapter
+uses them.
+
 ## How it fits the product
 
 - **Generic names.** Competition, season, round and match rather than league, matchweek and
