@@ -1,0 +1,17 @@
+{
+  "name": "@kickoff/email",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Email templates and the sender used for receipts and reminders.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  }
+}

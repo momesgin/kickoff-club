@@ -1,0 +1,39 @@
+{
+  "name": "kickoff-club",
+  "private": true,
+  "description": "Weekly sports picks with friends, sealed until kickoff.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.28.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:coverage": "turbo run test:coverage",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm format:check && pnpm lint:root && pnpm typecheck:root && turbo run lint typecheck test",
+    "lint:root": "eslint \"*.{js,ts}\" --max-warnings 0",
+    "typecheck:root": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-import-resolver-typescript": "4.4.6",
+    "eslint-plugin-import-x": "4.19.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "turbo": "2.11.14",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  }
+}

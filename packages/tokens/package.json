@@ -1,0 +1,17 @@
+{
+  "name": "@kickoff/tokens",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Design tokens from the Penpot file, compiled to CSS variables and TypeScript.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  }
+}

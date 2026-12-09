@@ -1,0 +1,17 @@
+{
+  "name": "@kickoff/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Postgres schema, migrations and typed queries.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  }
+}

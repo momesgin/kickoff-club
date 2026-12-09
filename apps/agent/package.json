@@ -1,0 +1,17 @@
+{
+  "name": "@kickoff/agent",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Claude Agent SDK harness for scheduled jobs such as the weekly recap.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  }
+}

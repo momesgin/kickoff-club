@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Pin exact versions when adding a dependency, so upgrades only happen through
+# reviewed Dependabot PRs.
+saveExact: true
+
+# Fail the install if a package's "engines" field doesn't match our Node version.
+engineStrict: true
