@@ -10,7 +10,7 @@ export const sharedVitestConfig = defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/*.{test,spec,stories}.{ts,tsx}', 'src/**/index.ts'],
+      exclude: ['src/**/*.{test,spec,stories}.{ts,tsx}', 'src/**/index.ts', 'src/scripts/**'],
       reporter: ['text', 'json-summary', 'lcov'],
     },
   },
