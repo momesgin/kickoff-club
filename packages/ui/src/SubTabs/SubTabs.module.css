@@ -1,0 +1,73 @@
+/* Penpot nav / sub-tabs: equal tabs over a hairline; the current one is bold and underlined. */
+.subTabs {
+  background: var(--color-bg-surface);
+  border-block-end: var(--border-width-thin) solid var(--color-border-default);
+}
+
+/* Scrolls sideways instead of squashing when the labels don't fit (320px, long words). */
+.list {
+  display: flex;
+  gap: var(--space-4);
+  padding: 0 var(--space-12);
+  margin: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.item {
+  flex: 1 0 auto;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  align-items: stretch;
+  padding-block-start: var(--space-16);
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--text-small-letter-spacing);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tab::after {
+  block-size: var(--border-width-ring);
+  content: '';
+}
+
+.tab:hover,
+.tab[aria-current='page'] {
+  color: var(--color-text-primary);
+}
+
+.tab[aria-current='page'] {
+  font-weight: var(--font-weight-bold);
+}
+
+.tab[aria-current='page']::after {
+  background: var(--color-nav-active);
+}
+
+.tab:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: calc(var(--border-width-ring) * -1);
+  border-radius: var(--radius-sm);
+}
+
+/* Reserve the bold width so tabs don't shift when the current one changes. */
+.label {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.label::after {
+  height: 0;
+  overflow: hidden;
+  font-weight: var(--font-weight-bold);
+  visibility: hidden;
+  content: attr(data-label);
+}

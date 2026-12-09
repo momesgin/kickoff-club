@@ -1,0 +1,147 @@
+import { Avatar } from '../Avatar/Avatar.tsx';
+import { Icon } from '../Icon/Icon.tsx';
+import { Logo } from '../Logo/Logo.tsx';
+import a11y from '../shared/a11y.module.css';
+import { PlainLink } from '../shared/link.tsx';
+import styles from './AppHeader.module.css';
+
+import type { LinkComponent, NavItem } from '../shared/link.tsx';
+
+export interface AppHeaderUser {
+  /** The signed-in player's display name, for the avatar's initials. */
+  name: string;
+  /** Where the avatar goes: the profile page. */
+  href: string;
+}
+
+interface CommonProps {
+  /** Shows the avatar as a link to the profile. Leave out when nobody is signed in. */
+  user?: AppHeaderUser;
+  /** Renders links. Pass `next/link` in the app; defaults to a plain `<a>`. */
+  linkAs?: LinkComponent;
+  className?: string;
+}
+
+export interface PoolHeaderProps extends CommonProps {
+  /** The pool header: logo, pool switcher and (on desktop) the main tabs. */
+  variant?: 'pool';
+  poolName: string;
+  /** Opens the pool switcher. */
+  onPoolClick?: () => void;
+  /** Whether the pool switcher is open, so screen readers hear "expanded". */
+  poolMenuOpen?: boolean;
+  /** The main tabs, shown in the header on wide screens (the bottom nav takes over on phones). */
+  tabs?: readonly NavItem[];
+  /** The current tab's id, or `profile` when the profile page is open (rings the avatar). */
+  active?: string;
+}
+
+export interface HomeHeaderProps extends CommonProps {
+  /** Logo and wordmark only: the landing and sign-in pages, and a player with no pool yet. */
+  variant: 'home';
+}
+
+export interface BackHeaderProps extends CommonProps {
+  /** A sub-page on a phone: a back link and the page title. */
+  variant: 'back';
+  /** The page title. It is the page's `<h1>`, so don't add another. */
+  title: string;
+  backHref: string;
+  /** Read by screen readers for the back link, e.g. "Back to My picks". */
+  backLabel?: string;
+}
+
+export type AppHeaderProps = PoolHeaderProps | HomeHeaderProps | BackHeaderProps;
+
+/** At and above this width the header carries the tabs. Matches `BottomNav`. */
+export const WIDE_FROM = '48rem';
+
+/**
+ * The dark bar at the top of every page (Penpot `nav / app-header`). One component covers the
+ * Penpot phone, phone-home and desktop variants: the pool header changes layout with the screen
+ * width in CSS, so the server renders the same HTML for every device.
+ */
+export function AppHeader(props: AppHeaderProps) {
+  const Link = props.linkAs ?? PlainLink;
+  const classes = [styles.header, props.className].filter(Boolean).join(' ');
+  const profileActive =
+    props.variant !== 'home' && props.variant !== 'back' && props.active === 'profile';
+
+  const avatar = props.user && (
+    <Link
+      href={props.user.href}
+      className={[styles.profile, profileActive && styles.profileActive].filter(Boolean).join(' ')}
+      aria-current={profileActive ? 'page' : undefined}
+    >
+      <Avatar name={props.user.name} size="sm" you />
+      <span className={a11y.visuallyHidden}>Your profile</span>
+    </Link>
+  );
+
+  if (props.variant === 'back') {
+    return (
+      <header className={classes}>
+        <Link href={props.backHref} className={styles.back} aria-label={props.backLabel ?? 'Back'}>
+          <Icon name="chevron-left" />
+        </Link>
+        <h1 className={styles.title} dir="auto">
+          {props.title}
+        </h1>
+      </header>
+    );
+  }
+
+  if (props.variant === 'home') {
+    return (
+      <header className={classes}>
+        <Logo wordmark />
+        {avatar}
+      </header>
+    );
+  }
+
+  const { poolName, onPoolClick, poolMenuOpen, active } = props;
+  const tabs = props.tabs ?? [];
+
+  return (
+    <header className={[classes, styles.pool].join(' ')}>
+      <div className={styles.brand}>
+        <Logo className={styles.narrowOnly} />
+        <Logo wordmark className={styles.wideOnly} />
+        <button
+          type="button"
+          className={styles.poolButton}
+          onClick={onPoolClick}
+          aria-haspopup="true"
+          aria-expanded={poolMenuOpen ?? false}
+          aria-label={`${poolName}, switch pool`}
+        >
+          <span className={styles.poolName} dir="auto">
+            {poolName}
+          </span>
+          <Icon name="chevron-down" className={styles.chevron} />
+        </button>
+      </div>
+      {tabs.length > 0 && (
+        <nav className={[styles.tabs, styles.wideOnly].join(' ')} aria-label="Main">
+          <ul className={styles.tabList}>
+            {tabs.map((tab) => (
+              <li key={tab.id}>
+                <Link
+                  href={tab.href}
+                  className={styles.tab}
+                  aria-current={tab.id === active ? 'page' : undefined}
+                >
+                  <span className={styles.tabLabel} data-label={tab.label}>
+                    {tab.label}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      {avatar}
+    </header>
+  );
+}

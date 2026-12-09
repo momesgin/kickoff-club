@@ -1,0 +1,118 @@
+import { expect, fn, userEvent } from 'storybook/test';
+
+import { adminTabs } from '../shared/nav-fixtures.ts';
+import { AppHeader } from './AppHeader.tsx';
+
+import type { PoolHeaderProps } from './AppHeader.tsx';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+
+const meta = {
+  title: 'Nav/AppHeader',
+  component: AppHeader,
+  parameters: { layout: 'fullscreen' },
+  args: {
+    poolName: 'Sunday League',
+    tabs: adminTabs,
+    active: 'picks',
+    user: { name: 'Mo', href: '#profile' },
+    onPoolClick: fn(),
+  },
+  globals: { viewport: { value: 'phone' } },
+} satisfies Meta<PoolHeaderProps>;
+
+export default meta;
+type Story = StoryObj<PoolHeaderProps>;
+
+/** Phone: logo, pool switcher and avatar. The tabs move to the bottom nav. */
+export const Phone: Story = {
+  play: async ({ args, canvas }) => {
+    await expect(canvas.queryByRole('navigation')).toBeNull();
+    await userEvent.click(canvas.getByRole('button', { name: 'Sunday League, switch pool' }));
+    await expect(args.onPoolClick).toHaveBeenCalledOnce();
+  },
+};
+
+/** Desktop: wordmark, pool pill and the main tabs with a lime underline on the current one. */
+export const Desktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas }) => {
+    const nav = canvas.getByRole('navigation', { name: 'Main' });
+    await expect(nav).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'My picks' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  },
+};
+
+/** Player without admin rights: no Manage tab. */
+export const DesktopPlayer: Story = {
+  args: { tabs: adminTabs.slice(0, 3), active: 'table' },
+  globals: { viewport: { value: 'desktop' } },
+};
+
+/** On the profile page no tab is current; the avatar gets a white ring instead. */
+export const DesktopProfile: Story = {
+  args: { active: 'profile' },
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Your profile' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  },
+};
+
+/** Pool switcher open: screen readers hear "expanded". */
+export const PoolMenuOpen: Story = {
+  args: { poolMenuOpen: true },
+};
+
+/** Landing, sign-in and a player with no pool yet: logo and wordmark only. */
+export const Home: Story = {
+  render: ({ user }) => <AppHeader variant="home" user={user} />,
+};
+
+export const SignedOut: Story = {
+  render: () => <AppHeader variant="home" />,
+};
+
+/** A sub-page on a phone: back link and title. */
+export const Back: Story = {
+  render: () => (
+    <AppHeader variant="back" title="Profile" backHref="#picks" backLabel="Back to My picks" />
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'Back to My picks' })).toBeVisible();
+  },
+};
+
+/** 40-character pool name at 320px: it truncates, the avatar keeps its place. */
+export const Stress: Story = {
+  args: { poolName: 'The Thursday Night Five-a-Side Prophets' },
+  globals: { viewport: { value: 'narrow' } },
+};
+
+/** A right-to-left pool name keeps its own direction inside the left-to-right header. */
+export const StressRightToLeft: Story = {
+  args: { poolName: 'دوری یکشنبه‌ها' },
+  globals: { viewport: { value: 'narrow' } },
+};
+
+/** A long sub-page title at 320px truncates. */
+export const StressBack: Story = {
+  globals: { viewport: { value: 'narrow' } },
+  render: () => (
+    <AppHeader
+      variant="back"
+      title="Notifications and email preferences for this pool"
+      backHref="#"
+    />
+  ),
+};
+
+export const StressDesktop: Story = {
+  args: { poolName: 'The Thursday Night Five-a-Side Prophets', user: { name: 'Mo', href: '#' } },
+  globals: { viewport: { value: 'desktop' } },
+};
