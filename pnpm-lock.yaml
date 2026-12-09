@@ -353,6 +353,22 @@ importers:
         specifier: workspace:*
         version: link:../config
 
+  packages/fixtures:
+    dependencies:
+      '@kickoff/core':
+        specifier: workspace:*
+        version: link:../core
+      '@kickoff/db':
+        specifier: workspace:*
+        version: link:../db
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@kickoff/config':
+        specifier: workspace:*
+        version: link:../config
+
   packages/mcp-server:
     devDependencies:
       '@kickoff/config':

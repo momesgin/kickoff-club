@@ -69,6 +69,25 @@ only accepts redirect addresses registered in advance.
 Redeploy from the Vercel dashboard, or merge any PR. The build log shows `Migrations applied.`
 before the Next.js build.
 
+### 7. Fixture sync
+
+The scheduled **Sync fixtures** workflow (`.github/workflows/fixtures.yml`) loads the season's
+teams, rounds and matches from football-data.org every 6 hours.
+
+1. Register at [football-data.org](https://www.football-data.org/client/register) (free plan,
+   10 requests a minute). The API key arrives by email.
+2. In GitHub, open **Settings › Environments › New environment** and name it `production`. Under
+   **Deployment branches and tags**, choose **Selected branches and tags** and add `main`.
+3. In that environment, add two secrets:
+   - `FOOTBALL_DATA_API_KEY`: the key from step 1.
+   - `DATABASE_URL`: the production connection string, from **Vercel › Storage › your Neon
+     database › .env.local** (the pooled `DATABASE_URL`, not a preview branch).
+4. Run it once by hand: **Actions › Sync fixtures › Run workflow**. The run's summary page lists
+   what it added or changed.
+
+GitHub pauses scheduled workflows in a repository with no activity for 60 days; re-enable it
+from the Actions tab if that happens.
+
 ## Day to day
 
 - **A migration in a PR** runs on that PR's preview branch first. Keep migrations backwards

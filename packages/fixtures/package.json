@@ -1,0 +1,27 @@
+{
+  "name": "@kickoff/fixtures",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Fixtures provider interface, its adapters and the sync job that loads them into the database.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "sync": "node --env-file-if-exists=../../.env src/scripts/sync.ts",
+    "record": "node --env-file-if-exists=../../.env src/scripts/record.ts"
+  },
+  "devDependencies": {
+    "@kickoff/config": "workspace:*"
+  },
+  "dependencies": {
+    "@kickoff/core": "workspace:*",
+    "@kickoff/db": "workspace:*",
+    "zod": "4.6.7"
+  }
+}
