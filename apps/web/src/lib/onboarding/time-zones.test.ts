@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import { timeZoneLabel, timeZoneOptions } from './time-zones.ts';
+import { timeZoneCity, timeZoneLabel, timeZoneOptions } from './time-zones.ts';
 
 const winter = new Date('2026-01-15T12:00:00Z');
 const summer = new Date('2026-07-15T12:00:00Z');
@@ -41,5 +41,13 @@ describe('timeZoneOptions', () => {
       'America/Los_Angeles',
       'America/Vancouver',
     ]);
+  });
+});
+
+describe('timeZoneCity', () => {
+  it('names the city, with spaces', () => {
+    expect(timeZoneCity('America/Vancouver')).toBe('Vancouver');
+    expect(timeZoneCity('America/Argentina/Buenos_Aires')).toBe('Buenos Aires');
+    expect(timeZoneCity('UTC')).toBe('UTC');
   });
 });

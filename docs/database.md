@@ -70,6 +70,10 @@ erDiagram
         text name "max 30"
         text email UK "lower case"
         text time_zone
+        bool receipt_emails
+        reminder_timing reminder "off, day_before, two_hours"
+        bool reveal_alerts
+        bool weekly_recap
     }
     pools {
         uuid id PK

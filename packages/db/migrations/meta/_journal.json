@@ -36,6 +36,13 @@
       "when": 1796855380005,
       "tag": "0004_receipt_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796859352806,
+      "tag": "0005_email_preferences",
+      "breakpoints": true
     }
   ]
 }

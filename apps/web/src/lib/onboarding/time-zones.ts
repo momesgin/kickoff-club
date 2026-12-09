@@ -19,6 +19,10 @@ const offsetMinutes = (zone: string, at: Date): number => {
   return (sign === '-' ? -1 : 1) * (Number(hours) * 60 + Number(minutes));
 };
 
+/** The short name on the profile page: the city, e.g. `Vancouver` for `America/Vancouver`. */
+export const timeZoneCity = (zone: string): string =>
+  zone === 'UTC' ? 'UTC' : (zone.split('/').at(-1) ?? zone).replaceAll('_', ' ');
+
 /**
  * A readable name for an IANA time zone. The ids name a city under its continent
  * (`America/Vancouver` is Vancouver, Canada), which people misread as a country, so we lead with
@@ -26,7 +30,7 @@ const offsetMinutes = (zone: string, at: Date): number => {
  */
 export const timeZoneLabel = (zone: string, at: Date, locale = 'en'): string => {
   if (zone === 'UTC') return 'UTC · Coordinated Universal Time';
-  const city = (zone.split('/').at(-1) ?? zone).replaceAll('_', ' ');
+  const city = timeZoneCity(zone);
   const name = zoneName(zone, 'longGeneric', at, locale);
   const offset = zoneName(zone, 'shortOffset', at, locale).replace('-', '−');
   return name && name !== offset ? `${city} · ${name} (${offset})` : `${city} (${offset})`;

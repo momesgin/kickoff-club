@@ -36,3 +36,6 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`landing-phone.png`](landing-phone.png)                     | Landing on a phone in light and dark themes (same on purpose), with an invite, and with an invite link that no longer works (#31) |
 | [`landing-desktop.png`](landing-desktop.png)                 | Landing on desktop, and the invite version (#31)                                                                                  |
 | [`sign-in-steps.png`](sign-in-steps.png)                     | Email and code steps in light and dark (#31)                                                                                      |
+| [`profile-phone.png`](profile-phone.png)                     | Profile on a phone, light and dark: identity in the header, theme, email settings, details, league, delete, sign out (#32)        |
+| [`profile-desktop.png`](profile-desktop.png)                 | Profile on desktop, light and dark, with the identity card and sign out on the side (#32)                                         |
+| [`profile-subpages.png`](profile-subpages.png)               | Display name, time zone (dark) and delete account pages (#32)                                                                     |
