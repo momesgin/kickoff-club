@@ -1,7 +1,8 @@
 {
   "extends": "@kickoff/config/tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    "jsx": "react-jsx"
   },
   "include": ["src", "*.ts"]
 }

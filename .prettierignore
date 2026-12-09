@@ -6,3 +6,4 @@ dist/
 storybook-static/
 # Written by release-please on every release PR.
 CHANGELOG.md
+**/__snapshots__/

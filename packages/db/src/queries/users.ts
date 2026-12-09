@@ -23,3 +23,18 @@ export const completeOnboarding = async (
     .set({ name, timeZone, onboardedAt: now, updatedAt: now })
     .where(eq(users.id, userId));
 };
+
+/** Turns pick receipt emails on or off (Settings). */
+export const setReceiptEmails = async (
+  db: Database,
+  {
+    userId,
+    enabled,
+    now,
+  }: { readonly userId: string; readonly enabled: boolean; readonly now: Date },
+): Promise<void> => {
+  await db
+    .update(users)
+    .set({ receiptEmails: enabled, updatedAt: now })
+    .where(eq(users.id, userId));
+};

@@ -29,6 +29,13 @@
       "when": 1796853654505,
       "tag": "0003_request_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796855380005,
+      "tag": "0004_receipt_emails",
+      "breakpoints": true
     }
   ]
 }

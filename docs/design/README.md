@@ -32,3 +32,4 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`states.png`](states.png)                                   | Empty, load failed and offline cards, loading skeleton, danger/warning/info notices (#23)                            |
 | [`my-picks-phone.png`](my-picks-phone.png)                   | My picks on a phone after picking: kickoff groups, a postponed match, submit bar joined to the tab bar (#28)         |
 | [`my-picks-desktop.png`](my-picks-desktop.png)               | My picks on desktop (#28)                                                                                            |
+| [`pick-receipt-email.png`](pick-receipt-email.png)           | Pick receipt email: sealed at submit (light, dark), and with the picks once they open (light, dark) (#29)            |
