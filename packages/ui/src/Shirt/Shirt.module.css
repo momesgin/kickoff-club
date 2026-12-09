@@ -1,0 +1,32 @@
+.shirt {
+  flex: none;
+  width: var(--size-shirt);
+  height: var(--size-shirt);
+}
+
+.kit {
+  fill: var(--kit-colour);
+  stroke: transparent;
+  stroke-width: var(--border-width-thin);
+  stroke-linejoin: round;
+}
+
+/* White kits vanish on light cards and very dark kits on dark ones, so those get an outline,
+   but only in the theme where they need it. The theme selectors mirror tokens.css. */
+.outline .kit,
+:global(:root[data-theme='light']) .outlineOnLight .kit,
+:global(:root[data-theme='dark']) .outlineOnDark .kit {
+  stroke: var(--color-border-strong);
+}
+
+@media (prefers-color-scheme: light) {
+  :global(:root:not([data-theme='light'], [data-theme='dark'])) .outlineOnLight .kit {
+    stroke: var(--color-border-strong);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'], [data-theme='dark'])) .outlineOnDark .kit {
+    stroke: var(--color-border-strong);
+  }
+}
