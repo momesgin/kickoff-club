@@ -1,0 +1,24 @@
+/* The label / control / hint / error stack shared by form fields (Penpot "step-form" field). */
+.field {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.label {
+  color: var(--color-text-primary);
+  font: var(--text-body-strong);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-status-danger-text);
+  font: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+}

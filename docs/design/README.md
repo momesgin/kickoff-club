@@ -14,3 +14,4 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`icons-and-logo.png`](icons-and-logo.png)               | Icon set at 20 and 16px, logo in brand and one-colour tones (#13)                  |
 | [`button.png`](button.png)                               | Button kinds with disabled and loading, icons, outline on the dark header (#14)    |
 | [`atoms.png`](atoms.png)                                 | Badge kinds, avatar sizes and you, kit shirts with auto outline, check badge (#15) |
+| [`form-controls.png`](form-controls.png)                 | Text field with error, code input, segmented control, switch, score steppers (#16) |

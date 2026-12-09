@@ -1,0 +1,80 @@
+import { expect, userEvent } from 'storybook/test';
+
+import { TextField } from './TextField.tsx';
+
+import type { Meta, StoryObj } from '@storybook/react-vite';
+
+const meta = {
+  title: 'Form/TextField',
+  component: TextField,
+  args: { label: 'Pool name', placeholder: 'Sunday League' },
+  decorators: [
+    (Story) => (
+      <div style={{ maxWidth: 'var(--size-input)' }}>
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof TextField>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    // Clicking the label focuses the input, and typing works.
+    await userEvent.click(canvas.getByText('Pool name'));
+    const input = canvas.getByRole('textbox', { name: 'Pool name' });
+    await expect(input).toHaveFocus();
+    await userEvent.type(input, 'Friday Five');
+    await expect(input).toHaveValue('Friday Five');
+  },
+};
+
+export const WithHint: Story = {
+  args: { hint: 'Up to 40 characters. Players see this everywhere.', maxLength: 40 },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('textbox')).toHaveAccessibleDescription(
+      'Up to 40 characters. Players see this everywhere.',
+    );
+  },
+};
+
+export const WithError: Story = {
+  args: {
+    defaultValue: 'x',
+    hint: 'Up to 40 characters.',
+    error: 'Pool names need at least 3 characters.',
+  },
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole('textbox');
+    await expect(input).toBeInvalid();
+    await expect(input).toHaveAccessibleDescription(
+      'Up to 40 characters. Pool names need at least 3 characters.',
+    );
+  },
+};
+
+export const Disabled: Story = { args: { disabled: true, defaultValue: 'Sunday League' } };
+
+export const Email: Story = {
+  args: { label: 'Email', type: 'email', autoComplete: 'email', placeholder: 'you@example.com' },
+};
+
+/** Long label, hint and value at 320px with text at 200%. */
+export const Stress: Story = {
+  args: {
+    label: 'What should players call this pool when they invite their friends?',
+    hint: 'Players see this name in every email, on the table and in the weekly recap.',
+    error: 'That name is already used by another pool you run. Pick something different.',
+    defaultValue: 'The Very Long Sunday League Pool Name',
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ fontSize: '200%' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  globals: { viewport: { value: 'narrow' } },
+};
