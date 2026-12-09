@@ -8,3 +8,7 @@ saveExact: true
 
 # Fail the install if a package's "engines" field doesn't match our Node version.
 engineStrict: true
+
+# Don't install a version until it has been public for a day. Most malicious
+# releases are spotted and removed within hours.
+minimumReleaseAge: 1440
