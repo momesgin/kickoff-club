@@ -4,13 +4,14 @@ Each record captures one significant decision: the context, what we chose, what 
 and what follows from it. Records are never rewritten after they're accepted. When a decision
 changes, a new record supersedes the old one, so the history of our thinking stays readable.
 
-| #                                                   | Decision                            | Status   |
-| --------------------------------------------------- | ----------------------------------- | -------- |
-| [0001](0001-record-architecture-decisions.md)       | Record architecture decisions       | Accepted |
-| [0002](0002-use-a-pnpm-turborepo-monorepo.md)       | Use a pnpm + Turborepo monorepo     | Accepted |
-| [0003](0003-choose-the-application-stack.md)        | Choose the application stack        | Accepted |
-| [0004](0004-seal-picks-with-timelock-encryption.md) | Seal picks with timelock encryption | Accepted |
-| [0005](0005-style-components-with-css-modules.md)   | Style components with CSS Modules   | Accepted |
-| [0006](0006-wrap-outside-services-in-adapters.md)   | Wrap outside services in adapters   | Accepted |
+| #                                                               | Decision                                        | Status   |
+| --------------------------------------------------------------- | ----------------------------------------------- | -------- |
+| [0001](0001-record-architecture-decisions.md)                   | Record architecture decisions                   | Accepted |
+| [0002](0002-use-a-pnpm-turborepo-monorepo.md)                   | Use a pnpm + Turborepo monorepo                 | Accepted |
+| [0003](0003-choose-the-application-stack.md)                    | Choose the application stack                    | Accepted |
+| [0004](0004-seal-picks-with-timelock-encryption.md)             | Seal picks with timelock encryption             | Accepted |
+| [0005](0005-style-components-with-css-modules.md)               | Style components with CSS Modules               | Accepted |
+| [0006](0006-wrap-outside-services-in-adapters.md)               | Wrap outside services in adapters               | Accepted |
+| [0007](0007-connect-with-node-postgres-and-test-with-pglite.md) | Connect with node-postgres and test with PGlite | Accepted |
 
 New record: copy [`template.md`](template.md) to the next number and add it to this table.

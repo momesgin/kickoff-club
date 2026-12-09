@@ -12,3 +12,14 @@ engineStrict: true
 # Don't install a version until it has been public for a day. Most malicious
 # releases are spotted and removed within hours.
 minimumReleaseAge: 1440
+
+# drizzle-kit still pulls esbuild 0.18 through the deprecated @esbuild-kit loader. That version
+# has a dev-server advisory (GHSA-67mh-4wv8-2f99). We never run esbuild's server, but we lift it
+# to the patched line so the audit stays clean. Remove once drizzle-kit drops @esbuild-kit.
+overrides:
+  '@esbuild-kit/core-utils>esbuild': 0.25.12
+
+# Install scripts are off unless listed here. esbuild's only checks its binary, which already
+# arrives as a platform package, so we deny it rather than run third-party code on install.
+allowBuilds:
+  esbuild: false

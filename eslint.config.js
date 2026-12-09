@@ -85,6 +85,12 @@ export default defineConfig(
             {
               group: [
                 '@neondatabase/*',
+                'pg',
+                '@electric-sql/pglite',
+                'drizzle-orm/node-postgres',
+                'drizzle-orm/node-postgres/*',
+                'drizzle-orm/pglite',
+                'drizzle-orm/pglite/*',
                 'resend',
                 '@anthropic-ai/*',
                 'tlock-js',

@@ -1,3 +1,7 @@
-// @kickoff/db: Postgres schema, migrations and typed queries.
-// Intentionally empty. The first feature issue for this workspace fills it in.
-export {};
+export { connectNodePostgres } from './adapters/node-postgres.ts';
+export type { NodePostgresOptions } from './adapters/node-postgres.ts';
+export type { Database, DatabaseConnection, Schema } from './database.ts';
+export { loadDbEnv } from './env.ts';
+export type { DbEnv } from './env.ts';
+export { isDatabaseReachable } from './health.ts';
+export { migrationsFolder } from './paths.ts';
