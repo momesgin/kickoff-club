@@ -1,0 +1,14 @@
+{
+  "competition": "premier-league",
+  "pool": {
+    "name": "Friday Five-a-side",
+    "description": "Pick the winner of every Premier League match. Picks lock at the first kickoff.",
+    "prize": "Winner takes the pot at the end of the season."
+  },
+  "rules": { "pickStyle": "home_away", "pointsPerCorrectPick": 1, "missedPickPoints": 0 },
+  "admin": { "name": "Sam", "email": "sam@example.com" },
+  "players": [
+    { "name": "Ali", "email": "ali@example.com" },
+    { "name": "Kam", "email": "kam@example.com" }
+  ]
+}

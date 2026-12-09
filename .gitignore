@@ -36,3 +36,7 @@ Thumbs.db
 
 # Vercel
 .vercel/
+
+# Real member lists for the pool seed (#30): people's emails, never committed
+packages/db/seed/*.json
+!packages/db/seed/pool.example.json
