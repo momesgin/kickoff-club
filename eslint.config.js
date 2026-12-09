@@ -8,6 +8,7 @@ import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescrip
 import { importX } from 'eslint-plugin-import-x';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 import reactHooks from 'eslint-plugin-react-hooks';
+import storybook from 'eslint-plugin-storybook';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
@@ -135,6 +136,19 @@ export default defineConfig(
   {
     // Tool config files are expected to use default exports.
     files: ['**/*.config.{js,ts,mjs}', 'packages/config/vitest.ts'],
+    rules: { 'import-x/no-default-export': 'off' },
+  },
+
+  // Storybook rules for stories and its config folder. The plugin's rule types are written
+  // against an older ESLint API, so TypeScript can't match them to ESLint 10's config type even
+  // though ESLint runs them fine; the cast only changes what the type checker sees.
+  /** @type {import('eslint').Linter.Config[]} */ (
+    /** @type {unknown} */ (storybook.configs['flat/recommended'])
+  ),
+
+  {
+    // Storybook reads stories and its own config from default exports (Component Story Format).
+    files: ['**/*.stories.tsx', '**/.storybook/*.{ts,tsx}'],
     rules: { 'import-x/no-default-export': 'off' },
   },
 

@@ -8,6 +8,7 @@ Turborepo). Read this before changing code; the README covers setup.
 - `pnpm check`: format check, lint, type check and unit tests. Run it before every commit.
 - `pnpm turbo run test --filter=@kickoff/<name>`: one workspace only.
 - `pnpm format`: fix formatting.
+- `pnpm storybook`: browse the components at http://localhost:6006.
 
 ## Layout
 
@@ -36,8 +37,11 @@ Button/
   Button.test.tsx       unit tests
 ```
 
-- Styles use design tokens only: `var(--space-4)`, `var(--color-text)`. No raw hex colours or
-  pixel sizes. Stylelint enforces this once it lands (#12).
+- Styles use design tokens only: `var(--space-4)`, `var(--color-text-primary)`. No raw colours,
+  px/rem sizes or bare font values; Stylelint (`pnpm lint:css`) rejects them everywhere.
+- CSS Modules class names are camelCase (`styles.submitBar`).
+- Stories run as tests (`pnpm --filter @kickoff/ui test`) in a real Chromium: a story that throws,
+  fails its `play` function or has an accessibility violation fails CI.
 - Components mirror the Penpot library by name and variants.
 - Support light and dark themes, keyboard use and screen readers.
 - Home team is always on the left, away on the right.

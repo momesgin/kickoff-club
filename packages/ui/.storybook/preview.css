@@ -1,0 +1,8 @@
+/* The page behind every story, so components sit on the same background as in the app. */
+body {
+  margin: 0;
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font: var(--text-body);
+  -webkit-font-smoothing: antialiased;
+}

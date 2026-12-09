@@ -1,0 +1,59 @@
+/* Layout for the token reference stories. Not a component: nothing outside these stories uses it. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-64) * 3), 1fr));
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-8);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+}
+
+.swatch {
+  height: var(--space-64);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+}
+
+.name {
+  font: var(--text-body-strong);
+}
+
+.meta {
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: calc(var(--space-64) * 2) 1fr;
+  gap: var(--space-16);
+  align-items: center;
+}
+
+.bar {
+  height: var(--space-16);
+  border-radius: var(--radius-xs);
+  background: var(--color-text-primary);
+}
+
+.sample {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
