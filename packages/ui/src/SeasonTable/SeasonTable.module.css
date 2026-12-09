@@ -1,0 +1,140 @@
+.card {
+  container-type: inline-size;
+  padding: var(--space-4);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+
+/* Fixed layout: column widths come from the header, so a long name truncates instead of
+   pushing the numbers off screen. */
+.table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+/* Scoped to .table: bare element selectors in a CSS module would style every table. */
+.table th,
+.table td {
+  padding: var(--space-8) var(--space-4);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.table thead th {
+  padding-block: var(--space-10);
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-inline-start: var(--space-12);
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-inline-end: var(--space-12);
+}
+
+/* Widths include the cell padding (border-box): rank + movement, five 10px bars, numbers. */
+.rankCol {
+  inline-size: calc(var(--space-64) + var(--space-2));
+}
+
+.formCol {
+  inline-size: calc(var(--space-64) + var(--space-6));
+}
+
+.table .numberCol {
+  inline-size: var(--space-40);
+  text-align: end;
+}
+
+/* Season points reach three digits in a heading-size font. */
+.table .pointsCol {
+  inline-size: calc(var(--space-40) + var(--space-12));
+  text-align: end;
+}
+
+.rankCell {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.rank {
+  min-inline-size: var(--space-24);
+  color: var(--color-text-secondary);
+  font: var(--font-weight-semibold) var(--font-size-13) / 1.2 var(--font-family-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.playerCell {
+  font-weight: inherit;
+}
+
+.player {
+  display: flex;
+  gap: var(--space-10);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.nameLine {
+  display: flex;
+  gap: var(--space-4);
+  align-items: baseline;
+  min-inline-size: 0;
+}
+
+.name {
+  min-inline-size: 0;
+  overflow-x: clip;
+  font: var(--text-body-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.youTag {
+  flex: none;
+  font: var(--text-body-strong);
+}
+
+.table .number {
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.table .points {
+  font: var(--text-heading);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* Your row: the whole row tinted, rounded at its two ends. */
+.you > * {
+  background: var(--color-bg-you);
+}
+
+.you > :first-child {
+  border-start-start-radius: var(--radius-lg);
+  border-end-start-radius: var(--radius-lg);
+}
+
+.you > :last-child {
+  border-start-end-radius: var(--radius-lg);
+  border-end-end-radius: var(--radius-lg);
+}
+
+/* On the narrowest phones the avatar gives its room to the name. */
+@container (max-width: 21rem) {
+  .avatar {
+    display: none;
+  }
+}
