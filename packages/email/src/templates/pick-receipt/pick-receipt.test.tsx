@@ -51,6 +51,8 @@ describe('pickReceiptEmail', () => {
     expect(email.subject).toBe('Matchweek 15: 2 of 3 picks sealed');
     expect(email.text).toContain('2 of 3 picks sealed for Matchweek 15 in Friday Five-a-side.');
     expect(email.text).toContain('- Chelsea v Everton: Picked, sealed until kickoff');
+    expect(email.html).toContain('only the device you picked on can show them');
+    expect(email.text).toContain('We’ll email you the full list when they open.');
     expect(email.text).toContain('- Leeds v Brentford: No pick');
     for (const part of [email.text, email.html]) {
       expect(part).not.toContain('You picked');

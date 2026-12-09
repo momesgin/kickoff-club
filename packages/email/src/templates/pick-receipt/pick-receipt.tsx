@@ -1,6 +1,6 @@
 import { render } from '@react-email/render';
 
-import { PickReceipt, receiptSummary } from './PickReceipt.tsx';
+import { PickReceipt, receiptLead, receiptSummary } from './PickReceipt.tsx';
 
 import type { EmailMessage } from '../../sender.ts';
 import type { PickReceiptProps, ReceiptMatch } from './PickReceipt.tsx';
@@ -31,9 +31,9 @@ const pickText = ({ home, away, pick, note }: ReceiptMatch): string => {
  * The plain-text part, written out rather than converted from the HTML, so it reads well on its
  * own (a converted table loses which side was picked).
  */
-const plainText = (input: PickReceiptInput, intro: string): string =>
+const plainText = (input: PickReceiptInput): string =>
   [
-    intro,
+    receiptLead(input),
     ...input.groups.flatMap((group) => [
       '',
       group.label,
@@ -48,7 +48,7 @@ const plainText = (input: PickReceiptInput, intro: string): string =>
 /** The pick receipt as a ready-to-send email (HTML and plain text). */
 export const pickReceiptEmail = async (input: PickReceiptInput): Promise<EmailMessage> => {
   const { to, ...props } = input;
-  const { sealed, picked, total, preview } = receiptSummary(props);
+  const { sealed, picked, total } = receiptSummary(props);
   const subject = sealed
     ? `${props.roundTitle}: ${String(picked)} of ${String(total)} picks sealed`
     : `Your ${props.roundTitle} picks`;
@@ -56,7 +56,7 @@ export const pickReceiptEmail = async (input: PickReceiptInput): Promise<EmailMe
   return {
     to,
     subject,
-    text: plainText(input, preview),
+    text: plainText(input),
     html: await render(<PickReceipt {...props} />),
   };
 };

@@ -211,13 +211,21 @@ export const receiptSummary = ({ groups, roundTitle, poolName }: PickReceiptProp
   };
 };
 
+/** The sentence under the title, in both the HTML and the plain-text part. */
+export const receiptLead = (props: PickReceiptProps): string => {
+  const { sealed, preview } = receiptSummary(props);
+  return sealed
+    ? `${preview} Nobody can read them, not even the pool admin, until they open at ${props.deadline}. Until then, only the device you picked on can show them. We’ll email you the full list when they open.`
+    : `${props.poolName}. Picks locked at ${props.deadline}.`;
+};
+
 /**
  * The pick receipt (#29): every match of the round, one per row like My picks, with the player's
  * pick. Before kickoff the picks are sealed, so the rows say "Sealed" instead of naming a side.
  */
 export function PickReceipt(props: PickReceiptProps) {
-  const { poolName, roundTitle, deadline, groups, picksUrl, settingsUrl } = props;
-  const { sealed, preview } = receiptSummary(props);
+  const { roundTitle, groups, picksUrl, settingsUrl } = props;
+  const { preview } = receiptSummary(props);
 
   return (
     <EmailDocument
@@ -235,9 +243,7 @@ export function PickReceipt(props: PickReceiptProps) {
           {roundTitle} picks
         </p>
         <p className="kc-muted" style={s.lead}>
-          {sealed
-            ? `${preview.replace(/\.$/, '')}. Nobody can read them, not even the pool admin, until they open at ${deadline}.`
-            : `${poolName}. Picks locked at ${deadline}.`}
+          {receiptLead(props)}
         </p>
         {groups.map((group) => (
           <div key={group.label}>

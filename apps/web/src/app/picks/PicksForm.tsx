@@ -126,7 +126,7 @@ export function PicksForm(props: PicksFormProps) {
           }}
         >
           Your picks are encrypted on this device before they’re sent. Nobody can read them, not
-          even the pool admin, until the first kickoff.
+          even the pool admin, until the first kickoff. Until then, only this device can show them.
         </Notice>
       )}
       {feedback && (
