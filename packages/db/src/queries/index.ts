@@ -4,10 +4,19 @@ export { listRoundMatches } from './matches.ts';
 export type { RoundMatch } from './matches.ts';
 export { listActiveMembers } from './members.ts';
 export type { ActiveMember } from './members.ts';
+export { listPoolSummaries } from './pools.ts';
+export type { PoolSummary } from './pools.ts';
 export { saveSealedPick } from './picks.ts';
 export type { SavePickResult, SealedPickInput } from './picks.ts';
-export { completeOnboarding, setReceiptEmails } from './users.ts';
-export type { OnboardingInput } from './users.ts';
+export {
+  completeOnboarding,
+  deleteAccount,
+  findProfile,
+  renameUser,
+  setTimeZone,
+  updateEmailPreferences,
+} from './users.ts';
+export type { DeleteAccountResult, EmailPreferences, OnboardingInput, Profile } from './users.ts';
 export { saveSeasonFixtures } from './fixtures.ts';
 export type { FixtureChange, SaveFixturesResult, SeasonFixtures } from './fixtures.ts';
 export {

@@ -1,0 +1,190 @@
+/* Profile and its sub-pages (Penpot `phone / profile` and `desktop / profile`). */
+.screen {
+  min-height: 100dvh;
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+}
+
+/* On phones the identity card sits in the dark header, under the back row. */
+.phoneHeader {
+  background: var(--color-bg-header-start);
+}
+
+.main {
+  display: grid;
+  gap: var(--space-24);
+  max-width: 62.5rem;
+  margin-inline: auto;
+  padding: var(--space-20) var(--space-16) var(--space-40);
+}
+
+.pageTitle {
+  margin: 0;
+  font: var(--text-title);
+  letter-spacing: var(--text-title-letter-spacing);
+}
+
+.columns,
+.settings,
+.side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-24);
+}
+
+.section {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.sectionTitle {
+  margin: 0;
+  padding-inline: var(--space-4);
+  color: var(--color-text-secondary);
+  font: var(--text-overline);
+  letter-spacing: var(--text-overline-letter-spacing);
+  text-transform: var(--text-overline-text-transform);
+}
+
+.card {
+  overflow: hidden;
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+}
+
+.identity {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  color: var(--color-text-on-header);
+}
+
+.phoneHeader > .identity {
+  padding: var(--space-4) var(--space-16) var(--space-20);
+}
+
+.side > .identity {
+  padding: var(--space-16);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-header-start);
+}
+
+.who {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.who p {
+  margin: 0;
+}
+
+.name {
+  font: var(--text-heading);
+  letter-spacing: var(--text-heading-letter-spacing);
+  overflow-wrap: anywhere;
+}
+
+.whoLine {
+  color: var(--color-text-on-header-muted);
+  font: var(--text-caption);
+  overflow-wrap: anywhere;
+}
+
+/* Sub-pages: one form in a narrow column. */
+.form {
+  display: grid;
+  gap: var(--space-16);
+  max-width: 30rem;
+}
+
+.field {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.label {
+  font: var(--text-body-strong);
+  letter-spacing: var(--text-body-strong-letter-spacing);
+}
+
+.hint,
+.error {
+  margin: 0;
+  font: var(--text-caption);
+  letter-spacing: var(--text-caption-letter-spacing);
+}
+
+.hint {
+  color: var(--color-text-secondary);
+}
+
+.error {
+  color: var(--color-status-danger-text);
+}
+
+.select {
+  width: 100%;
+  min-height: var(--size-tap);
+  padding: var(--space-12) var(--space-16);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-strong);
+  color: var(--color-text-primary);
+  font: var(--text-body);
+}
+
+.select:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--border-width-ring) var(--color-focus-ring);
+}
+
+.prose {
+  display: grid;
+  gap: var(--space-12);
+  font: var(--text-body);
+}
+
+.prose p,
+.prose ul {
+  margin: 0;
+}
+
+.prose ul {
+  display: grid;
+  gap: var(--space-4);
+  padding-inline-start: var(--space-20);
+}
+
+.wideOnly {
+  display: none;
+}
+
+@media (width >= 48rem) {
+  .phoneOnly {
+    display: none;
+  }
+
+  .wideOnly {
+    display: block;
+  }
+
+  .pageTitle.wideOnly {
+    display: block;
+  }
+
+  .main {
+    padding: var(--space-32) var(--space-24) var(--space-64);
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: var(--space-40);
+  }
+
+  .side.wideOnly {
+    display: grid;
+  }
+}

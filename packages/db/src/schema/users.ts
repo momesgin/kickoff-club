@@ -1,7 +1,10 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { boolean, check, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
 import { id, timestamps } from './columns.ts';
+
+/** When to send the deadline reminder: never, a day before, or two hours before. */
+export const reminderTiming = pgEnum('reminder_timing', ['off', 'day_before', 'two_hours']);
 
 /**
  * People who signed in. Kept to what the app needs: no phone, address or birthday. The column
@@ -22,6 +25,12 @@ export const users = pgTable(
     onboardedAt: timestamp('onboarded_at', { withTimezone: true }),
     /** Email a receipt when picks are submitted. On by default; turned off in Settings. */
     receiptEmails: boolean('receipt_emails').notNull().default(true),
+    /** Remind before the deadline, only if the person hasn't picked yet (#33). */
+    reminder: reminderTiming('reminder').notNull().default('two_hours'),
+    /** Email when everyone's picks open at the deadline (#39). */
+    revealAlerts: boolean('reveal_alerts').notNull().default(true),
+    /** The weekly recap Claude writes after the round's last game (#49). */
+    weeklyRecap: boolean('weekly_recap').notNull().default(true),
     ...timestamps,
   },
   (t) => [

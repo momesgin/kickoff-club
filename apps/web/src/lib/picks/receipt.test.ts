@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { completeOnboarding, saveSealedPicks, setReceiptEmails } from '@kickoff/db';
+import { completeOnboarding, saveSealedPicks, updateEmailPreferences } from '@kickoff/db';
 import { createTestDatabase, fixtures } from '@kickoff/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -94,7 +94,11 @@ describe('sealedReceipt', () => {
 
   it('sends nothing to someone who turned receipts off', async () => {
     const { ids } = await setUp();
-    await setReceiptEmails(connection.db, { userId: ids.userId, enabled: false, now: friday });
+    await updateEmailPreferences(connection.db, {
+      userId: ids.userId,
+      changes: { receiptEmails: false },
+      now: friday,
+    });
 
     expect(await sealedReceipt(connection.db, { ...ids, appUrl, now: friday })).toBeNull();
   });

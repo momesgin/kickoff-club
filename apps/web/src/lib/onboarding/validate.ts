@@ -16,20 +16,33 @@ timeZones.add('UTC');
 /** The time zones offered on the welcome step, from the runtime's own list. */
 export const supportedTimeZones = (): string[] => [...timeZones].sort();
 
-/** Checks the welcome form. Names are trimmed and inner runs of spaces collapsed. */
+type Field<T> = { ok: true; value: T } | { ok: false; error: string };
+
+/** A display name: trimmed, inner runs of spaces collapsed, 1 to 30 characters. */
+export const parseName = (raw: FormDataEntryValue | null): Field<string> => {
+  const name = typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ') : '';
+  if (name.length === 0) return { ok: false, error: 'Enter the name other players will see.' };
+  if (name.length > maxNameLength)
+    return { ok: false, error: `Use ${String(maxNameLength)} characters or fewer.` };
+  return { ok: true, value: name };
+};
+
+/** An IANA time zone this runtime knows. */
+export const parseTimeZone = (raw: FormDataEntryValue | null): Field<string> =>
+  typeof raw === 'string' && timeZones.has(raw)
+    ? { ok: true, value: raw }
+    : { ok: false, error: 'Choose a time zone from the list.' };
+
+/** Checks the welcome form. */
 export const validateWelcome = (form: FormData): WelcomeResult => {
-  const rawName = form.get('name');
-  const rawZone = form.get('timeZone');
-  const name = typeof rawName === 'string' ? rawName.trim().replace(/\s+/g, ' ') : '';
-  const timeZone = typeof rawZone === 'string' ? rawZone : '';
+  const name = parseName(form.get('name'));
+  const timeZone = parseTimeZone(form.get('timeZone'));
 
   const errors: Partial<Record<keyof WelcomeInput, string>> = {};
-  if (name.length === 0) errors.name = 'Enter the name other players will see.';
-  else if (name.length > maxNameLength)
-    errors.name = `Use ${String(maxNameLength)} characters or fewer.`;
-  if (!timeZones.has(timeZone)) errors.timeZone = 'Choose a time zone from the list.';
+  if (!name.ok) errors.name = name.error;
+  if (!timeZone.ok) errors.timeZone = timeZone.error;
 
-  return Object.keys(errors).length > 0
-    ? { ok: false, errors }
-    : { ok: true, value: { name, timeZone } };
+  return name.ok && timeZone.ok
+    ? { ok: true, value: { name: name.value, timeZone: timeZone.value } }
+    : { ok: false, errors };
 };
