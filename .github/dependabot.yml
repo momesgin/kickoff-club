@@ -1,0 +1,41 @@
+# Dependabot opens PRs to keep dependencies and GitHub Actions up to date.
+# Docs: https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+version: 2
+
+updates:
+  - package-ecosystem: npm # also covers pnpm (it reads pnpm-lock.yaml)
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Wait a few days before proposing a new release. Most compromised packages
+    # are caught and pulled within hours, so we stay clear of them.
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: 'chore(deps)'
+    labels: ['type: chore', 'area: infra']
+    open-pull-requests-limit: 10
+    groups:
+      # One PR per week for all minor and patch updates of dev tooling,
+      # instead of a dozen tiny ones.
+      dev-tooling:
+        dependency-type: development
+        update-types: [minor, patch]
+      production:
+        dependency-type: production
+        update-types: [patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: 'ci(deps)'
+    labels: ['type: ci', 'area: infra']
+    groups:
+      actions:
+        patterns: ['*']
