@@ -1,0 +1,62 @@
+# Kickoff Club
+
+Weekly sports picks with friends. Pick a side for every match, your picks stay sealed until kickoff,
+and the table updates itself when the results come in. Built for the Premier League first, designed
+to take other competitions later.
+
+> Status: early development. The build plan lives in the GitHub milestones and issues.
+
+## Repository layout
+
+This is a [pnpm](https://pnpm.io) workspace managed with [Turborepo](https://turborepo.com).
+`apps/` holds things we deploy or run; `packages/` holds code the apps share.
+
+| Path                  | What it is                                                           |
+| --------------------- | -------------------------------------------------------------------- |
+| `apps/web`            | Next.js web app: pages, server actions and API routes                |
+| `apps/agent`          | Claude Agent SDK harness for scheduled jobs such as the weekly recap |
+| `packages/tokens`     | Design tokens from the Penpot file, compiled to CSS variables        |
+| `packages/ui`         | React components that mirror the Penpot library, with Storybook      |
+| `packages/core`       | Pure domain logic: scoring, deadlines and sealed picks               |
+| `packages/db`         | Postgres schema, migrations and typed queries                        |
+| `packages/email`      | Email templates and sender                                           |
+| `packages/config`     | Shared TypeScript and Vitest settings                                |
+| `packages/mcp-server` | Kickoff Club MCP server that exposes picks and standings to Claude   |
+
+Shared tooling config sits at the root: `eslint.config.js` and `.prettierrc.json`; TypeScript and Vitest settings live in
+`packages/config` (`@kickoff/config`).
+
+## Getting started
+
+You need Node.js 24 (see `.nvmrc`) and Corepack, which ships with Node.
+
+```sh
+corepack enable     # installs the pnpm version pinned in package.json
+pnpm install
+pnpm check          # format check, lint, type check and tests for every workspace
+```
+
+## Scripts
+
+| Command              | What it does                                |
+| -------------------- | ------------------------------------------- |
+| `pnpm dev`           | Runs every app in watch mode                |
+| `pnpm build`         | Builds every workspace, in dependency order |
+| `pnpm lint`          | ESLint with zero warnings allowed           |
+| `pnpm typecheck`     | TypeScript in strict mode, no output        |
+| `pnpm test`          | Unit tests with Vitest                      |
+| `pnpm test:coverage` | Unit tests with a coverage report           |
+| `pnpm format`        | Formats every file with Prettier            |
+| `pnpm check`         | Everything CI runs, in one go               |
+
+Run a task for one workspace with a filter, for example `pnpm turbo run test --filter=@kickoff/core`.
+
+## How this project is built
+
+Development is done with [Claude Code](https://claude.com/claude-code), with every change reviewed
+by a human before it merges. Each change starts as a GitHub issue and lands as one small pull request
+with a Conventional Commit title.
+
+## License
+
+[MIT](LICENSE)
