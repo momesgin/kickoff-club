@@ -1,0 +1,31 @@
+/* Penpot card / stat-card: value over caption, 12/16 padding. The label comes first in the HTML
+   (dt before dd) and is moved under the value visually. */
+.card {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-2);
+  align-items: flex-start;
+  min-inline-size: 0;
+  padding: var(--space-12) var(--space-16);
+  margin: 0;
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.value {
+  max-inline-size: 100%;
+  margin: 0;
+  overflow-x: clip;
+  color: var(--color-text-primary);
+  font: var(--text-title);
+  letter-spacing: var(--text-title-letter-spacing);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.label {
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  letter-spacing: var(--text-caption-letter-spacing);
+}

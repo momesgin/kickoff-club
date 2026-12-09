@@ -1,0 +1,63 @@
+/* Penpot list / settings-row: 12/16 padding, text on the start side, control on the end. */
+.row {
+  display: flex;
+  gap: var(--space-16);
+  align-items: center;
+  padding: var(--space-12) var(--space-16);
+  color: var(--color-text-primary);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.label {
+  font: var(--text-body);
+  letter-spacing: var(--text-body-letter-spacing);
+}
+
+.hint {
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  letter-spacing: var(--text-caption-letter-spacing);
+}
+
+.link {
+  text-decoration: none;
+}
+
+.link:hover {
+  background: var(--color-bg-sunken);
+}
+
+.link:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: calc(var(--border-width-ring) * -1);
+}
+
+.value {
+  flex: none;
+  max-inline-size: 40%;
+  overflow-x: clip;
+  color: var(--color-text-secondary);
+  font: var(--text-body);
+  letter-spacing: var(--text-body-letter-spacing);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+/* Choice: the segmented control goes under the text, full width. */
+.stacked {
+  flex-direction: column;
+  gap: var(--space-12);
+  align-items: stretch;
+}

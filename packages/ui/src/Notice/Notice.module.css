@@ -1,0 +1,56 @@
+/* Penpot feedback / notice: icon, message, optional close. Danger and warning are tinted cards;
+   info is plain text on the page. */
+.notice {
+  display: flex;
+  gap: var(--space-12);
+  align-items: flex-start;
+  padding: var(--space-12) var(--space-16);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+  border-radius: var(--radius-lg);
+}
+
+.danger {
+  color: var(--color-status-danger-text);
+  background: var(--color-status-danger-bg);
+}
+
+.warning {
+  color: var(--color-status-warning-text);
+  background: var(--color-status-warning-bg);
+}
+
+.info {
+  color: var(--color-text-secondary);
+}
+
+.icon {
+  flex: none;
+}
+
+.message {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A 44px tap target around the icon, pulled into the padding so the card keeps its size. */
+.dismiss {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-tap);
+  block-size: var(--size-tap);
+  padding: 0;
+  margin: calc(var(--space-12) * -1);
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-full);
+}
+
+.dismiss:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: calc(var(--border-width-ring) * -1);
+}

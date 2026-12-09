@@ -1,0 +1,88 @@
+/* Penpot card / pool-card: 16 padding, 12 gap; tile + name, a row of stats, a full-width button. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.top {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+}
+
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: calc(var(--space-40) + var(--space-4));
+  block-size: calc(var(--space-40) + var(--space-4));
+  background: var(--color-bg-tile);
+  border-radius: var(--radius-md);
+}
+
+/* The 32px mark at 28, as in Penpot. */
+.logo svg {
+  inline-size: calc(var(--space-24) + var(--space-4));
+  block-size: calc(var(--space-24) + var(--space-4));
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.name {
+  margin: 0;
+  color: var(--color-text-primary);
+  font: var(--text-heading);
+  letter-spacing: var(--text-heading-letter-spacing);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}
+
+.badge {
+  flex: none;
+  align-self: flex-start;
+}
+
+/* Three equal columns; the label sits under the value visually but is read first. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+  margin: 0;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.statValue {
+  margin: 0;
+  color: var(--color-text-primary);
+  font: var(--text-heading);
+  letter-spacing: var(--text-heading-letter-spacing);
+}
+
+.statLabel {
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  letter-spacing: var(--text-caption-letter-spacing);
+}

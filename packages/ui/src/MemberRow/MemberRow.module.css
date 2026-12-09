@@ -1,0 +1,35 @@
+/* Penpot list / member-row: avatar, name and meta, role badge, ⋮. */
+.left .name {
+  color: var(--color-text-secondary);
+}
+
+.youTag {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-medium);
+}
+
+/* A 44px tap target around the 20px icon; negative margin keeps the row's 16px edge. */
+.options {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-tap);
+  block-size: var(--size-tap);
+  padding: 0;
+  margin-inline-end: calc(var(--space-12) * -1);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-full);
+}
+
+.options:hover {
+  color: var(--color-text-primary);
+  background: var(--color-bg-sunken);
+}
+
+.options:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: calc(var(--border-width-ring) * -1);
+}

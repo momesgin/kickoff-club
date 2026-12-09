@@ -1,0 +1,13 @@
+/* Penpot list / file-row: a portrait thumbnail (screenshots are tall), text, status badge. */
+.fileRow {
+  padding-block: var(--space-10);
+}
+
+.thumbnail {
+  flex: none;
+  inline-size: calc(var(--space-32) + var(--space-4));
+  block-size: calc(var(--space-40) + var(--space-4));
+  object-fit: cover;
+  background: var(--color-bg-sunken);
+  border-radius: var(--radius-sm);
+}
