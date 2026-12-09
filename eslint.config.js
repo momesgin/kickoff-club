@@ -74,7 +74,7 @@ export default defineConfig(
 
   {
     // Tool config files are expected to use default exports.
-    files: ['**/*.config.{js,ts,mjs}', '**/vitest.shared.ts'],
+    files: ['**/*.config.{js,ts,mjs}', 'packages/config/vitest.ts'],
     rules: { 'import-x/no-default-export': 'off' },
   },
 

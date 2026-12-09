@@ -20,10 +20,11 @@ This is a [pnpm](https://pnpm.io) workspace managed with [Turborepo](https://tur
 | `packages/core`       | Pure domain logic: scoring, deadlines and sealed picks               |
 | `packages/db`         | Postgres schema, migrations and typed queries                        |
 | `packages/email`      | Email templates and sender                                           |
+| `packages/config`     | Shared TypeScript and Vitest settings                                |
 | `packages/mcp-server` | Kickoff Club MCP server that exposes picks and standings to Claude   |
 
-Shared tooling config sits at the root: `tsconfig.base.json`, `eslint.config.js`,
-`vitest.shared.ts` and `.prettierrc.json`.
+Shared tooling config sits at the root: `eslint.config.js` and `.prettierrc.json`; TypeScript and Vitest settings live in
+`packages/config` (`@kickoff/config`).
 
 ## Getting started
 
