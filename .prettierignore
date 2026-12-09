@@ -4,3 +4,5 @@ dist/
 .next/
 .turbo/
 storybook-static/
+# Written by release-please on every release PR.
+CHANGELOG.md
