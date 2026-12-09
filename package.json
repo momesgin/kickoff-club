@@ -18,7 +18,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm format:check && pnpm lint:root && pnpm typecheck:root && turbo run lint typecheck test",
-    "lint:root": "eslint \"*.{js,ts}\" --max-warnings 0",
+    "lint:root": "eslint \"*.{js,ts}\" \"scripts/**/*.ts\" --max-warnings 0",
     "typecheck:root": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {

@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Read-only by default. A job that needs more asks for it explicitly.
+permissions:
+  contents: read
+
+# A new push to the same PR cancels the run that is still going for the old commit.
+# Runs on main are never cancelled, so every merged commit gets a full result.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Opt out of Turborepo's anonymous usage telemetry.
+  TURBO_TELEMETRY_DISABLED: 1
+  DO_NOT_TRACK: 1
+
+jobs:
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: pnpm format:check
+
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # Let every check finish, so one red job doesn't hide another's result.
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint
+            root: pnpm lint:root
+            task: lint
+          - name: Type check
+            root: pnpm typecheck:root
+            task: typecheck
+          - name: Unit tests
+            root: 'true'
+            task: test:coverage
+          - name: Build
+            root: 'true'
+            task: build
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+
+      # Turborepo skips any task whose inputs haven't changed since a cached run.
+      - name: Restore Turborepo cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ matrix.task }}-${{ github.sha }}
+          restore-keys: turbo-${{ matrix.task }}-
+
+      - name: Root files
+        run: ${{ matrix.root }}
+
+      - name: All workspaces
+        run: pnpm turbo run ${{ matrix.task }} --cache-dir=.turbo/cache
+
+      - name: Coverage summary
+        if: matrix.task == 'test:coverage' && always()
+        run: node scripts/coverage-summary.ts >> "$GITHUB_STEP_SUMMARY"
+
+  # One stable name to mark as required in branch protection, however the
+  # jobs above change over time.
+  ci:
+    name: CI result
+    if: always()
+    needs: [format, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail if any job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - run: echo "All checks passed."
