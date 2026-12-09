@@ -1,6 +1,13 @@
+import { existsSync } from 'node:fs';
+
 import { staticSecurityHeaders } from './src/lib/security/headers.ts';
 
 import type { NextConfig } from 'next';
+
+// One .env for the whole repo, at the root (Next.js itself only looks in apps/web). Variables
+// already set, for example by Vercel, win.
+const rootEnv = new URL('../../.env', import.meta.url);
+if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const nextConfig: NextConfig = {
   // Don't advertise the framework in an X-Powered-By header.

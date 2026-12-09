@@ -14,6 +14,7 @@
   --color-border-default: #e4e4e7;
   --color-accent-brand: #c8ff00;
   --color-focus-ring: #17171c;
+  --color-status-danger-text: #b3261e;
 }
 
 /* Dark: chosen explicitly, or "system" (no data-theme) on a device set to dark. */
@@ -26,6 +27,7 @@
     --color-text-secondary: #a1a1aa;
     --color-border-default: #303038;
     --color-focus-ring: #c8ff00;
+    --color-status-danger-text: #ff8a80;
   }
 }
 
@@ -37,4 +39,5 @@
   --color-text-secondary: #a1a1aa;
   --color-border-default: #303038;
   --color-focus-ring: #c8ff00;
+  --color-status-danger-text: #ff8a80;
 }
