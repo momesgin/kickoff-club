@@ -1,0 +1,78 @@
+# Deployment
+
+Production and previews run on Vercel with a Neon Postgres database. Why it is set up this way:
+[ADR 0010](adr/0010-deploy-on-vercel-with-neon.md).
+
+| What             | Where it happens                                                        |
+| ---------------- | ----------------------------------------------------------------------- |
+| Pull request     | Vercel builds a preview and comments its address on the PR              |
+| Preview database | Neon branch `preview/<git branch>`, a copy of production                |
+| Merge to `main`  | Vercel builds and promotes the production deployment                    |
+| Migrations       | In the build, before `next build`; a failure stops the deploy           |
+| Function region  | Portland, Oregon, `pdx1` (`apps/web/vercel.json`), next to the database |
+
+## One-time setup
+
+You need owner access to the GitHub repository. Each step is done once.
+
+### 1. Vercel project
+
+1. Sign in at [vercel.com](https://vercel.com) with GitHub (the Hobby plan is enough).
+2. **Add New › Project**, import `kickoff-club`, and allow the Vercel GitHub app on that
+   repository only.
+3. Set **Root Directory** to `apps/web`. Vercel finds pnpm and the workspace by itself; leave the
+   build and install commands as they are (`vercel.json` sets the build command).
+4. Press **Deploy**. This first build succeeds, but the site shows an error until the database
+   and secrets below are in place. That's expected.
+5. Open **Settings › Build and Deployment › Node.js Version** and pick **24.x**. Vercel's default
+   is newer than we support, and the install stops on the `engines` check in `package.json`.
+
+### 2. Neon database
+
+1. In the Vercel project, open **Storage › Create Database › Neon**.
+2. Region: **Portland, West (pdx1)** (AWS `us-west-2`), the same place as the functions. Plan: Free.
+3. Connect it to the project for **Production** and **Preview**, and turn on
+   **database branch for each preview deployment**. This sets `DATABASE_URL` and
+   `DATABASE_URL_UNPOOLED` for you.
+
+### 3. Environment variables
+
+In **Settings › Environment Variables**. Mark secrets as sensitive.
+
+| Variable               | Production                         | Preview         |
+| ---------------------- | ---------------------------------- | --------------- |
+| `BETTER_AUTH_SECRET`   | `openssl rand -base64 32`          | a different one |
+| `RESEND_API_KEY`       | from Resend (step 4)               | same key        |
+| `EMAIL_FROM`           | `Kickoff Club <hello@your-domain>` | same            |
+| `GOOGLE_CLIENT_ID`     | optional (step 5)                  | leave unset     |
+| `GOOGLE_CLIENT_SECRET` | optional (step 5)                  | leave unset     |
+
+Leave `BETTER_AUTH_URL` unset: each deployment knows its own address. Set it only for a custom
+domain that isn't the project's main one.
+
+### 4. Email (Resend)
+
+Sign in at [resend.com](https://resend.com) and create an API key with "sending access" only.
+Until you verify a domain you own, Resend only delivers to your own address, so other players
+won't get codes. Add the domain under **Domains** and copy the DNS records it shows to your DNS
+provider.
+
+### 5. Google sign-in (optional)
+
+In [Google Cloud Console › Credentials](https://console.cloud.google.com/apis/credentials) create
+an OAuth client ID (type Web application) with the redirect URI
+`https://<production domain>/api/auth/callback/google`. Previews can't use Google, because Google
+only accepts redirect addresses registered in advance.
+
+### 6. First deploy
+
+Redeploy from the Vercel dashboard, or merge any PR. The build log shows `Migrations applied.`
+before the Next.js build.
+
+## Day to day
+
+- **A migration in a PR** runs on that PR's preview branch first. Keep migrations backwards
+  compatible: the old deployment serves traffic while the new one builds.
+- **A failed production deploy** leaves the previous one live. Fix forward with a new PR.
+- **Rolling back** code: **Deployments › … › Promote** on an older deployment. This doesn't undo
+  migrations, which is why they must stay compatible.

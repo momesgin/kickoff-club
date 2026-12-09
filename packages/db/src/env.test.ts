@@ -13,6 +13,15 @@ describe('loadDbEnv', () => {
     expect(loadDbEnv({ DATABASE_URL: url }).DATABASE_URL).toBe(url);
   });
 
+  it('reads the optional direct connection used for migrations', () => {
+    const pooled = 'postgres://user:secret@ep-1-pooler.neon.tech/app';
+    const direct = 'postgres://user:secret@ep-1.neon.tech/app';
+    expect(loadDbEnv({ DATABASE_URL: pooled, DATABASE_URL_UNPOOLED: direct })).toEqual({
+      DATABASE_URL: pooled,
+      DATABASE_URL_UNPOOLED: direct,
+    });
+  });
+
   it('rejects a missing DATABASE_URL', () => {
     expect(() => loadDbEnv({})).toThrow(/DATABASE_URL/);
   });

@@ -102,6 +102,7 @@ export default defineConfig(
                 'tlock-js',
                 'better-auth',
                 'better-auth/*',
+                '@vercel/*',
               ],
               message: 'Import the interface from an adapters/ folder instead of the vendor SDK.',
             },

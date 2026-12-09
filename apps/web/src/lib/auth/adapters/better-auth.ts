@@ -16,6 +16,8 @@ export interface AuthOptions {
   readonly email: EmailSender;
   readonly secret: string;
   readonly baseUrl: string;
+  /** Other origins (besides `baseUrl`) allowed to send sign-in requests, e.g. a preview's address. */
+  readonly trustedOrigins?: readonly string[];
   readonly google?: { readonly clientId: string; readonly clientSecret: string } | undefined;
   /** Rate limits are on everywhere except unit tests that need many requests. */
   readonly rateLimit?: boolean;
@@ -35,12 +37,14 @@ export const createBetterAuth = ({
   email,
   secret,
   baseUrl,
+  trustedOrigins = [],
   google,
   rateLimit = true,
 }: AuthOptions) =>
   betterAuth({
     secret,
     baseURL: baseUrl,
+    trustedOrigins: [...trustedOrigins],
     database: drizzleAdapter(db, {
       provider: 'pg',
       schema: {

@@ -24,12 +24,14 @@ const emailSender = (): EmailSender => {
 /** The configured auth server, created on first use so builds don't need secrets. */
 export const auth = (): BetterAuth => {
   if (!instance) {
-    const { BETTER_AUTH_SECRET, BETTER_AUTH_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = env();
+    const { BETTER_AUTH_SECRET, appUrl, trustedOrigins, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } =
+      env();
     instance = createBetterAuth({
       db: database().db,
       email: emailSender(),
       secret: BETTER_AUTH_SECRET,
-      baseUrl: BETTER_AUTH_URL,
+      baseUrl: appUrl,
+      trustedOrigins,
       google:
         GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET
           ? { clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET }
