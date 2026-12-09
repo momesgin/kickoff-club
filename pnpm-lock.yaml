@@ -260,6 +260,9 @@ importers:
       '@kickoff/email':
         specifier: workspace:*
         version: link:../../packages/email
+      '@kickoff/tokens':
+        specifier: workspace:*
+        version: link:../../packages/tokens
       '@vercel/functions':
         specifier: 3.12.2
         version: 3.12.2
