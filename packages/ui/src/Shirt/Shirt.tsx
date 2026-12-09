@@ -1,6 +1,7 @@
 import { kitOutline } from './kit-contrast.ts';
 import styles from './Shirt.module.css';
 
+import type { KitBackground } from './kit-contrast.ts';
 import type { CSSProperties } from 'react';
 
 export interface ShirtProps {
@@ -11,14 +12,16 @@ export interface ShirtProps {
    * (white kits in light, very dark kits in dark). `true` / `false` force it.
    */
   outline?: 'auto' | boolean;
+  /** What the shirt sits on, for the `auto` outline: a card, or the picked team box. */
+  on?: KitBackground;
   /** The team name for screen readers. Leave it out when the name is shown next to the shirt. */
   label?: string;
   className?: string;
 }
 
 /** A team shirt in its kit colour (Penpot `shirt`). */
-export function Shirt({ colour, outline = 'auto', label, className }: ShirtProps) {
-  const auto = outline === 'auto' ? kitOutline(colour) : undefined;
+export function Shirt({ colour, outline = 'auto', on = 'card', label, className }: ShirtProps) {
+  const auto = outline === 'auto' ? kitOutline(colour, on) : undefined;
   const classes = [
     styles.shirt,
     outline === true && styles.outline,
