@@ -5,7 +5,7 @@ import { bodyFont, displayFont } from './fonts.ts';
 
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import './theme.css';
+import '@kickoff/tokens/tokens.css';
 import './globals.css';
 
 export const metadata: Metadata = {
