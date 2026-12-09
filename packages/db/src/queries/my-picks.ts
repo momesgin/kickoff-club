@@ -1,0 +1,184 @@
+import { roundWindow, type MatchStatus, type RoundWindow } from '@kickoff/core';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+
+import { competitions, rounds, seasons } from '../schema/competitions.ts';
+import { matches } from '../schema/matches.ts';
+import { picks } from '../schema/picks.ts';
+import { memberships, poolRules, pools } from '../schema/pools.ts';
+
+import type { Database } from '../database.ts';
+
+/** The pools a person plays in, with what the picks page needs to know about each. */
+export const listPlayerPools = (db: Database, userId: string) =>
+  db
+    .select({
+      membershipId: memberships.id,
+      role: memberships.role,
+      poolId: pools.id,
+      poolName: pools.name,
+      seasonId: pools.seasonId,
+      roundLabel: competitions.roundLabel,
+      pickStyle: poolRules.pickStyle,
+    })
+    .from(memberships)
+    .innerJoin(pools, eq(pools.id, memberships.poolId))
+    .innerJoin(poolRules, eq(poolRules.poolId, pools.id))
+    .innerJoin(seasons, eq(seasons.id, pools.seasonId))
+    .innerJoin(competitions, eq(competitions.id, seasons.competitionId))
+    .where(and(eq(memberships.userId, userId), eq(memberships.status, 'active')))
+    .orderBy(asc(sql`lower(${pools.name})`), asc(pools.id));
+
+export type PlayerPool = Awaited<ReturnType<typeof listPlayerPools>>[number];
+
+/**
+ * The round to pick now: the open round with the earliest deadline. Between rounds, when none is
+ * open, the one that locked most recently, so the page shows the picks that are in. Null for a
+ * season with no fixtures yet.
+ */
+export const findCurrentRound = async (
+  db: Database,
+  seasonId: string,
+  now: Date,
+): Promise<{ id: string; number: number; window: RoundWindow } | null> => {
+  const rows = await db
+    .select({
+      roundId: rounds.id,
+      number: rounds.number,
+      kickoffAt: matches.kickoffAt,
+      status: matches.status,
+    })
+    .from(rounds)
+    .innerJoin(matches, eq(matches.roundId, rounds.id))
+    .where(eq(rounds.seasonId, seasonId));
+
+  const byRound = new Map<
+    string,
+    { number: number; matches: { kickoffAt: Date; status: MatchStatus }[] }
+  >();
+  for (const row of rows) {
+    const round = byRound.get(row.roundId) ?? { number: row.number, matches: [] };
+    round.matches.push({ kickoffAt: row.kickoffAt, status: row.status });
+    byRound.set(row.roundId, round);
+  }
+
+  interface Candidate {
+    id: string;
+    number: number;
+    window: RoundWindow;
+    deadline: number;
+  }
+  let open: Candidate | null = null as Candidate | null;
+  let locked: Candidate | null = null as Candidate | null;
+  for (const [id, round] of byRound) {
+    const window = roundWindow(round.matches, now);
+    if (window.state === 'empty') continue;
+    const candidate: Candidate = {
+      id,
+      number: round.number,
+      window,
+      deadline: window.deadline.getTime(),
+    };
+    if (window.state === 'open') {
+      if (open === null || candidate.deadline < open.deadline) open = candidate;
+    } else if (locked === null || candidate.deadline > locked.deadline) {
+      locked = candidate;
+    }
+  }
+  const chosen = open ?? locked;
+  return chosen === null ? null : { id: chosen.id, number: chosen.number, window: chosen.window };
+};
+
+/**
+ * A player's picks for a round, as the server knows them: whether each match has a sealed pick,
+ * and the side only once it has been revealed after the deadline.
+ */
+export const listMyRoundPicks = (db: Database, membershipId: string, roundId: string) =>
+  db
+    .select({ matchId: picks.matchId, side: picks.side, updatedAt: picks.updatedAt })
+    .from(picks)
+    .innerJoin(matches, eq(matches.id, picks.matchId))
+    .where(and(eq(picks.membershipId, membershipId), eq(matches.roundId, roundId)));
+
+export interface SealedPicksInput {
+  readonly membershipId: string;
+  readonly roundId: string;
+  readonly picks: readonly { matchId: string; ciphertext: string; drandRound: number }[];
+  /** Server time of the request. Passed in so tests are deterministic. */
+  readonly now: Date;
+}
+
+export type SavePicksResult =
+  | { readonly status: 'saved'; readonly saved: number }
+  | { readonly status: 'locked' }
+  | { readonly status: 'invalid'; readonly reason: string };
+
+/**
+ * Stores a player's sealed picks for a round, all or nothing. Refuses them all once the round's
+ * deadline (its first kickoff) has passed, a match that isn't in the round or isn't scheduled,
+ * and a membership that isn't active. Never overwrites a revealed pick.
+ *
+ * The round's matches are read with a share lock, so a kickoff or status change can't land
+ * between the deadline check and the write.
+ */
+export const saveSealedPicks = async (
+  db: Database,
+  input: SealedPicksInput,
+): Promise<SavePicksResult> =>
+  db.transaction(async (tx) => {
+    const [membership] = await tx
+      .select({ id: memberships.id })
+      .from(memberships)
+      .where(and(eq(memberships.id, input.membershipId), eq(memberships.status, 'active')));
+    if (!membership) return { status: 'invalid', reason: 'Not an active member of this pool.' };
+
+    const roundMatches = await tx
+      .select({ id: matches.id, kickoffAt: matches.kickoffAt, status: matches.status })
+      .from(matches)
+      .where(eq(matches.roundId, input.roundId))
+      .for('share');
+    if (roundWindow(roundMatches, input.now).state !== 'open') return { status: 'locked' };
+
+    const pickable = new Set(roundMatches.filter((m) => m.status === 'scheduled').map((m) => m.id));
+    const matchIds = input.picks.map((p) => p.matchId);
+    if (new Set(matchIds).size !== matchIds.length) {
+      return { status: 'invalid', reason: 'A match was picked twice.' };
+    }
+    if (matchIds.some((id) => !pickable.has(id))) {
+      return { status: 'invalid', reason: 'A pick is for a match that can’t be picked.' };
+    }
+    if (matchIds.length === 0) return { status: 'saved', saved: 0 };
+
+    const revealed = await tx
+      .select({ matchId: picks.matchId })
+      .from(picks)
+      .where(
+        and(
+          eq(picks.membershipId, input.membershipId),
+          inArray(picks.matchId, matchIds),
+          sql`${picks.revealedAt} is not null`,
+        ),
+      );
+    if (revealed.length > 0) return { status: 'locked' };
+
+    await tx
+      .insert(picks)
+      .values(
+        input.picks.map((p) => ({
+          membershipId: input.membershipId,
+          matchId: p.matchId,
+          ciphertext: p.ciphertext,
+          drandRound: p.drandRound,
+          createdAt: input.now,
+          updatedAt: input.now,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: [picks.membershipId, picks.matchId],
+        set: {
+          ciphertext: sql`excluded.ciphertext`,
+          drandRound: sql`excluded.drand_round`,
+          updatedAt: input.now,
+        },
+      });
+    return { status: 'saved', saved: matchIds.length };
+  });

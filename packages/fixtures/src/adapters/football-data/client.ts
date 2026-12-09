@@ -1,12 +1,12 @@
 /** Something went wrong talking to football-data.org. Never includes the API key. */
 export class FootballDataError extends Error {
-  constructor(
-    message: string,
-    /** HTTP status, when the API answered. */
-    readonly status?: number,
-  ) {
+  /** HTTP status, when the API answered. */
+  readonly status: number | undefined;
+
+  constructor(message: string, status?: number) {
     super(message);
     this.name = 'FootballDataError';
+    this.status = status;
   }
 }
 

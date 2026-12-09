@@ -22,6 +22,13 @@
       "when": 1796792069482,
       "tag": "0002_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796853654505,
+      "tag": "0003_request_limits",
+      "breakpoints": true
     }
   ]
 }
