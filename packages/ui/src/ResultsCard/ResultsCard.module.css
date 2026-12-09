@@ -1,0 +1,103 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+  padding: var(--space-16);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+
+/* Home left, away right, also on right-to-left pages. */
+.scoreRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: center;
+  direction: ltr;
+}
+
+.team {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  align-items: center;
+  min-width: 0;
+}
+
+.name {
+  max-width: 100%;
+  overflow-x: clip;
+  font: var(--text-body-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.centre {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.score {
+  font: var(--text-title);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sealed {
+  display: flex;
+  gap: var(--space-6);
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+}
+
+.pickLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+}
+
+.yourPick {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-weight: var(--font-weight-bold);
+}
+
+.right {
+  color: var(--color-status-success-text);
+}
+
+.wrong {
+  color: var(--color-status-danger-text);
+}
+
+.correction {
+  display: flex;
+  gap: var(--space-6);
+  align-items: flex-start;
+  margin: 0;
+}
+
+.note {
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+}
+
+/* The badge keeps its word; the note beside it wraps. */
+.correctionBadge {
+  flex: none;
+}

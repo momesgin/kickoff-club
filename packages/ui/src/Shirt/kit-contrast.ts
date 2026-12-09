@@ -1,14 +1,45 @@
 import { dark, light } from '@kickoff/tokens';
 
-/** WCAG relative luminance of a `#rrggbb` colour, 0 (black) to 1 (white). */
-export function luminance(hex: string): number {
+type Triple = [number, number, number];
+
+/** The red, green and blue of a `#rrggbb` colour as linear light, 0 to 1. */
+function linearRgb(hex: string): Triple {
   const match = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim());
   if (!match) throw new Error(`Expected a #rrggbb colour, got "${hex}"`);
-  const [r, g, b] = match.slice(1).map((part) => {
+  return match.slice(1).map((part) => {
     const channel = Number.parseInt(part, 16) / 255;
     return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
+  }) as Triple;
+}
+
+/** WCAG relative luminance of a `#rrggbb` colour, 0 (black) to 1 (white). */
+export function luminance(hex: string): number {
+  const [r, g, b] = linearRgb(hex);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** CIE L*a*b* (D65 white), where distances roughly match how different colours look. */
+export function lab(hex: string): Triple {
+  const [r, g, b] = linearRgb(hex);
+  const xyz: Triple = [
+    (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047,
+    0.2126 * r + 0.7152 * g + 0.0722 * b,
+    (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883,
+  ];
+  const [fx, fy, fz] = xyz.map((t) =>
+    t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 / 116) * t + 16 / 116,
+  ) as Triple;
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+
+/**
+ * How different two colours look (CIE76 delta E). About 2 is barely noticeable; red against
+ * green is over 100. Unlike the contrast ratio, it also tells apart colours of equal brightness.
+ */
+export function colourDistance(a: string, b: string): number {
+  const [l1, a1, b1] = lab(a);
+  const [l2, a2, b2] = lab(b);
+  return Math.hypot(l1 - l2, a1 - a2, b1 - b2);
 }
 
 /** WCAG contrast ratio between two colours, 1 (identical) to 21 (black on white). */
