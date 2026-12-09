@@ -15,3 +15,5 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`button.png`](button.png)                               | Button kinds with disabled and loading, icons, outline on the dark header (#14)    |
 | [`atoms.png`](atoms.png)                                 | Badge kinds, avatar sizes and you, kit shirts with auto outline, check badge (#15) |
 | [`form-controls.png`](form-controls.png)                 | Text field with error, code input, segmented control, switch, score steppers (#16) |
+| [`pick-toggle.png`](pick-toggle.png)                     | Pick toggle: no pick, home, away, draw, locked, hard kits, 320px stress (#17)      |
+| [`pick-toggle.gif`](pick-toggle.gif)                     | The picked box sliding between home, away and draw (#17)                           |

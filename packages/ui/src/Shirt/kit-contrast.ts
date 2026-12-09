@@ -24,10 +24,24 @@ export function contrast(a: string, b: string): number {
  */
 export const OUTLINE_BELOW = 1.6;
 
-/** Which themes a kit colour needs an outline in, judged against each theme's card colour. */
-export function kitOutline(colour: string): { light: boolean; dark: boolean } {
+/**
+ * What the shirt sits on: a `card` (bg.surface), or the `picked` team box (accent.picked, black
+ * in light and lime in dark).
+ */
+export type KitBackground = 'card' | 'picked';
+
+const backgrounds = {
+  card: { light: light.bgSurface, dark: dark.bgSurface },
+  picked: { light: light.accentPicked, dark: dark.accentPicked },
+} as const;
+
+/** Which themes a kit colour needs an outline in, judged against what it sits on in each. */
+export function kitOutline(
+  colour: string,
+  on: KitBackground = 'card',
+): { light: boolean; dark: boolean } {
   return {
-    light: contrast(colour, light.bgSurface) < OUTLINE_BELOW,
-    dark: contrast(colour, dark.bgSurface) < OUTLINE_BELOW,
+    light: contrast(colour, backgrounds[on].light) < OUTLINE_BELOW,
+    dark: contrast(colour, backgrounds[on].dark) < OUTLINE_BELOW,
   };
 }

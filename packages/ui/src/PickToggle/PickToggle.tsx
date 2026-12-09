@@ -1,0 +1,117 @@
+import { useId, useState } from 'react';
+
+import { CheckBadge } from '../CheckBadge/CheckBadge.tsx';
+import a11y from '../shared/a11y.module.css';
+import { Shirt } from '../Shirt/Shirt.tsx';
+import styles from './PickToggle.module.css';
+
+export type Pick = 'home' | 'draw' | 'away';
+
+export interface PickTeam {
+  /** Short display name from the fixtures data, e.g. "Man Utd". */
+  name: string;
+  /** Kit colour as `#rrggbb`. */
+  colour: string;
+}
+
+export interface PickToggleProps {
+  home: PickTeam;
+  away: PickTeam;
+  /** `home-draw-away` adds a Draw option in the middle, for competitions that score draws. */
+  format?: 'home-away' | 'home-draw-away';
+  /** Controlled pick; `null` means none yet. Use `defaultValue` to let the toggle keep state. */
+  value?: Pick | null;
+  defaultValue?: Pick;
+  onChange?: (pick: Pick) => void;
+  /** After kickoff: the pick shows but can't change. */
+  locked?: boolean;
+  /** What the group is called for screen readers. Defaults to "Home vs Away". */
+  legend?: string;
+  drawLabel?: string;
+  /** Form field name. Generated when left out. */
+  name?: string;
+  className?: string;
+}
+
+/**
+ * Pick the winner of one match (Penpot `match / pick-toggle`). A group of real radio buttons, so
+ * arrow keys, forms and screen readers work natively; the picked box is one "thumb" that slides
+ * between them. Home is always on the left, also on right-to-left pages.
+ */
+export function PickToggle({
+  home,
+  away,
+  format = 'home-away',
+  value,
+  defaultValue,
+  onChange,
+  locked = false,
+  legend,
+  drawLabel = 'Draw',
+  name,
+  className,
+}: PickToggleProps) {
+  const generatedNameId = useId();
+  const [ownPick, setOwnPick] = useState<Pick | null>(defaultValue ?? null);
+  const pick = value === undefined ? ownPick : value;
+  const withDraw = format === 'home-draw-away';
+
+  const radio = (option: Pick) => (
+    <input
+      className={a11y.visuallyHidden}
+      type="radio"
+      name={name ?? generatedNameId}
+      value={option}
+      checked={pick === option}
+      onChange={() => {
+        setOwnPick(option);
+        onChange?.(option);
+      }}
+    />
+  );
+  const check = <CheckBadge className={styles.check} />;
+  const shirt = (side: 'home' | 'away') => {
+    const team = side === 'home' ? home : away;
+    return <Shirt colour={team.colour} on={pick === side ? 'picked' : 'card'} />;
+  };
+
+  return (
+    <fieldset
+      className={[styles.toggle, withDraw && styles.withDraw, className].filter(Boolean).join(' ')}
+      disabled={locked}
+    >
+      <legend className={a11y.visuallyHidden}>{legend ?? `${home.name} vs ${away.name}`}</legend>
+      <div className={styles.track}>
+        <span className={styles.thumb} aria-hidden="true" />
+        <label className={[styles.option, styles.home].join(' ')}>
+          {radio('home')}
+          {shirt('home')}
+          <span className={styles.team} dir="auto">
+            {home.name}
+          </span>
+          {check}
+        </label>
+        {withDraw && (
+          <label className={[styles.option, styles.draw].join(' ')}>
+            {radio('draw')}
+            {check}
+            <span className={styles.drawLabel}>{drawLabel}</span>
+          </label>
+        )}
+        <label className={[styles.option, styles.away].join(' ')}>
+          {radio('away')}
+          {check}
+          <span className={styles.team} dir="auto">
+            {away.name}
+          </span>
+          {shirt('away')}
+        </label>
+        {!withDraw && (
+          <span className={styles.vs} aria-hidden="true">
+            VS
+          </span>
+        )}
+      </div>
+    </fieldset>
+  );
+}

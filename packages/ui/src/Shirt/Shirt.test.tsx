@@ -25,6 +25,12 @@ describe('kit contrast', () => {
     expect(kitOutline('#670e36')).toEqual({ light: false, dark: true });
   });
 
+  it('judges kits on the picked box against black (light) and lime (dark)', () => {
+    expect(kitOutline('#241f20', 'picked')).toEqual({ light: true, dark: false });
+    expect(kitOutline('#ffffff', 'picked')).toEqual({ light: false, dark: true });
+    expect(kitOutline('#c8ff00', 'picked')).toEqual({ light: false, dark: true });
+  });
+
   it('leaves strong colours alone in both themes', () => {
     expect(kitOutline('#ef0107')).toEqual({ light: false, dark: false });
     expect(kitOutline('#fdb913')).toEqual({ light: false, dark: false });
