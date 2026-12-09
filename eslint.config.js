@@ -101,6 +101,7 @@ export default defineConfig(
                 'resend',
                 '@anthropic-ai/*',
                 'tlock-js',
+                'drand-client',
                 'better-auth',
                 'better-auth/*',
                 '@vercel/*',
