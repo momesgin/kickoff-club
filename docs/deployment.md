@@ -3,13 +3,13 @@
 Production and previews run on Vercel with a Neon Postgres database. Why it is set up this way:
 [ADR 0010](adr/0010-deploy-on-vercel-with-neon.md).
 
-| What             | Where it happens                                              |
-| ---------------- | ------------------------------------------------------------- |
-| Pull request     | Vercel builds a preview and comments its address on the PR    |
-| Preview database | Neon branch `preview/<git branch>`, a copy of production      |
-| Merge to `main`  | Vercel builds and promotes the production deployment          |
-| Migrations       | In the build, before `next build`; a failure stops the deploy |
-| Function region  | London, `lhr1` (`apps/web/vercel.json`), next to the database |
+| What             | Where it happens                                                        |
+| ---------------- | ----------------------------------------------------------------------- |
+| Pull request     | Vercel builds a preview and comments its address on the PR              |
+| Preview database | Neon branch `preview/<git branch>`, a copy of production                |
+| Merge to `main`  | Vercel builds and promotes the production deployment                    |
+| Migrations       | In the build, before `next build`; a failure stops the deploy           |
+| Function region  | Portland, Oregon, `pdx1` (`apps/web/vercel.json`), next to the database |
 
 ## One-time setup
 
@@ -30,7 +30,7 @@ You need owner access to the GitHub repository. Each step is done once.
 ### 2. Neon database
 
 1. In the Vercel project, open **Storage › Create Database › Neon**.
-2. Region: **London (aws-eu-west-2)**, to match `lhr1`. Plan: Free.
+2. Region: **US West 2 (Oregon, aws-us-west-2)**, to match `pdx1`. Plan: Free.
 3. Connect it to the project for **Production** and **Preview**, and turn on
    **database branch for each preview deployment**. This sets `DATABASE_URL` and
    `DATABASE_URL_UNPOOLED` for you.

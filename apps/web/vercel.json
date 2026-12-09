@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "regions": ["lhr1"],
+  "regions": ["pdx1"],
   "buildCommand": "pnpm --filter @kickoff/db run db:migrate && pnpm run build"
 }
