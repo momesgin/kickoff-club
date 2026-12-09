@@ -1,0 +1,39 @@
+import { cookies } from 'next/headers';
+
+import { parseTheme, themeAttribute, themeCookie } from '../lib/theme/theme.ts';
+import { bodyFont, displayFont } from './fonts.ts';
+
+import type { Metadata, Viewport } from 'next';
+import type { ReactNode } from 'react';
+import './theme.css';
+import './globals.css';
+
+export const metadata: Metadata = {
+  title: { default: 'Kickoff Club', template: '%s · Kickoff Club' },
+  description: 'Weekly sports picks with friends, sealed until kickoff.',
+  // Private pools: keep the app out of search results until there is a public landing page.
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f4f4f5' },
+    { media: '(prefers-color-scheme: dark)', color: '#141418' },
+  ],
+};
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // Reading the theme cookie here means the server sends the right colours in the first response:
+  // no script runs before paint, so there is nothing to flash.
+  const theme = parseTheme((await cookies()).get(themeCookie)?.value);
+
+  return (
+    <html
+      lang="en"
+      data-theme={themeAttribute(theme)}
+      className={`${displayFont.variable} ${bodyFont.variable}`}
+    >
+      <body>{children}</body>
+    </html>
+  );
+}
