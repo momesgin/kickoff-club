@@ -1,0 +1,131 @@
+// @vitest-environment node
+import { createTlockTimelock, encodePick, QUICKNET, roundAt, sealPick } from '@kickoff/core';
+import { listMyRoundPicks } from '@kickoff/db';
+import { createTestDatabase, fixtures } from '@kickoff/db/testing';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { SUBMIT_LIMIT, submitPicks } from './submit.ts';
+
+import type { DatabaseConnection } from '@kickoff/db';
+
+const kickoff = new Date('2026-12-12T12:30:00Z');
+const friday = new Date('2026-12-11T10:00:00Z');
+
+describe('submitPicks', () => {
+  let connection: DatabaseConnection;
+  let make: ReturnType<typeof fixtures>;
+  const timelock = createTlockTimelock();
+
+  beforeAll(async () => {
+    connection = await createTestDatabase();
+    make = fixtures(connection.db);
+  });
+
+  afterAll(async () => {
+    await connection.close();
+  });
+
+  const setUp = async () => {
+    const round = await make.round();
+    const user = await make.user();
+    const pool = await make.pool(round.seasonId, user.id);
+    const membership = await make.membership({ poolId: pool.id, userId: user.id });
+    const match = await make.match({ roundId: round.id, kickoffAt: kickoff });
+    const seal = async (deadline = kickoff) =>
+      (
+        await sealPick(
+          timelock,
+          QUICKNET,
+          { membershipId: membership.id, matchId: match.id, side: 'home' },
+          deadline,
+        )
+      ).ciphertext;
+    const input = async (ciphertext?: string) => ({
+      membershipId: membership.id,
+      roundId: round.id,
+      picks: [{ matchId: match.id, ciphertext: ciphertext ?? (await seal()) }],
+    });
+    return { round, user, membership, match, seal, input };
+  };
+
+  it('stores picks sealed to the deadline’s drand round', async () => {
+    const { user, membership, round, input } = await setUp();
+
+    expect(await submitPicks(connection.db, user.id, await input(), friday)).toEqual({
+      status: 'saved',
+      saved: 1,
+    });
+    const [stored] = await listMyRoundPicks(connection.db, membership.id, round.id);
+    expect(stored?.side).toBeNull();
+  });
+
+  it('refuses a pick sealed to an earlier round, which would open before kickoff', async () => {
+    const { user, seal, input } = await setUp();
+    const early = await seal(new Date(kickoff.getTime() - 60_000));
+
+    expect(await submitPicks(connection.db, user.id, await input(early), friday)).toMatchObject({
+      status: 'invalid',
+    });
+  });
+
+  it('refuses a plain pick sent instead of a sealed one', async () => {
+    const { user, input } = await setUp();
+    expect(await submitPicks(connection.db, user.id, await input('home'), friday)).toMatchObject({
+      status: 'invalid',
+    });
+  });
+
+  it('refuses someone else’s membership', async () => {
+    const { input } = await setUp();
+    const stranger = await make.user();
+    expect(await submitPicks(connection.db, stranger.id, await input(), friday)).toMatchObject({
+      status: 'invalid',
+    });
+  });
+
+  it('refuses input in the wrong shape', async () => {
+    const { user } = await setUp();
+    expect(
+      await submitPicks(connection.db, user.id, { picks: [{ side: 'home' }] }, friday),
+    ).toMatchObject({ status: 'invalid' });
+  });
+
+  it('locks at the deadline', async () => {
+    const { user, input } = await setUp();
+    expect(await submitPicks(connection.db, user.id, await input(), kickoff)).toEqual({
+      status: 'locked',
+    });
+  });
+
+  it('limits how often someone can submit', async () => {
+    const { user, input } = await setUp();
+    const body = await input();
+    const results = [];
+    for (let i = 0; i <= SUBMIT_LIMIT.limit; i += 1) {
+      results.push((await submitPicks(connection.db, user.id, body, friday)).status);
+    }
+    expect(results.at(-1)).toBe('rate-limited');
+    expect(results.slice(0, -1).every((s) => s === 'saved')).toBe(true);
+  });
+
+  it('checks against the chain it is given', async () => {
+    const { user, membership, match, round } = await setUp();
+    const otherChain = { ...QUICKNET, hash: 'a'.repeat(64) };
+    const ciphertext = await timelock.seal(
+      roundAt(QUICKNET, kickoff),
+      encodePick({ membershipId: membership.id, matchId: match.id, side: 'away' }),
+    );
+    const result = await submitPicks(
+      connection.db,
+      user.id,
+      {
+        membershipId: membership.id,
+        roundId: round.id,
+        picks: [{ matchId: match.id, ciphertext }],
+      },
+      friday,
+      otherChain,
+    );
+    expect(result).toMatchObject({ status: 'invalid' });
+  });
+});

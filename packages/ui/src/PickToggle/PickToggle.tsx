@@ -1,3 +1,5 @@
+'use client';
+
 import { useId, useState } from 'react';
 
 import { CheckBadge } from '../CheckBadge/CheckBadge.tsx';

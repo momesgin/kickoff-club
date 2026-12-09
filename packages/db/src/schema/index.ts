@@ -4,5 +4,6 @@ export * from './competitions.ts';
 export * from './matches.ts';
 export * from './picks.ts';
 export * from './pools.ts';
+export * from './request-limits.ts';
 export * from './teams.ts';
 export * from './users.ts';

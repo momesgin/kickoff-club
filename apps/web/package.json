@@ -9,7 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "next typegen && eslint . --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
@@ -22,9 +22,11 @@
     "jsdom": "31.0.1"
   },
   "dependencies": {
+    "@kickoff/core": "workspace:*",
     "@kickoff/db": "workspace:*",
     "@kickoff/email": "workspace:*",
     "@kickoff/tokens": "workspace:*",
+    "@kickoff/ui": "workspace:*",
     "@vercel/functions": "3.12.2",
     "better-auth": "1.7.30",
     "next": "16.5.1",

@@ -55,9 +55,11 @@ export const createBetterAuth = ({
         rateLimit: schema.rateLimits,
       },
     }),
-    // Postgres generates every id (uuid), as for our own tables.
+    // Every id column is a uuid. "uuid" (not false, which leaves it to the database default)
+    // also makes the ids Better Auth derives from hashes, such as the lock it takes when an
+    // unverified account signs in, come out as uuids instead of base64 that Postgres rejects.
     advanced: {
-      database: { generateId: false },
+      database: { generateId: 'uuid' },
       // CSRF: refuse cookie-carrying requests from other origins. On by default, except that the
       // library turns it off when NODE_ENV is "test"; set it explicitly so tests check the real thing.
       disableOriginCheck: false,

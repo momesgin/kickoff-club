@@ -97,6 +97,22 @@ describe('Better Auth adapter', () => {
     });
   });
 
+  it('signs in a player whose account exists but whose email is not verified yet', async () => {
+    // Accounts made outside sign-in (seed data, imported players) start unverified. Better Auth
+    // then takes a lock row in verifications whose id it derives from a hash, so the ids it
+    // derives must fit our uuid column.
+    await connection.db
+      .insert(schema.users)
+      .values({ name: 'Seeded', email: 'seeded@example.com', emailVerified: false });
+
+    await requestCode('seeded@example.com');
+    const response = await signIn('seeded@example.com', lastCode());
+
+    expect(response.status).toBe(200);
+    const user = await readCurrentUser(auth, new Headers({ cookie: sessionCookie(response) }));
+    expect(user).toMatchObject({ email: 'seeded@example.com' });
+  });
+
   it('sets a secure, HTTP-only, same-site session cookie', async () => {
     await requestCode('cookie@example.com');
     const response = await signIn('cookie@example.com', lastCode());

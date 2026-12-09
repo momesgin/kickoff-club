@@ -30,3 +30,5 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`cards-and-rows.png`](cards-and-rows.png)                   | Pool card, stat cards, pool rows, member rows (player, co-admin, imported, left) (#23)                               |
 | [`settings-and-admin-rows.png`](settings-and-admin-rows.png) | Settings rows (switch, value, choice, plain), action rows (remind, sent, approve), file rows, activity log (#23)     |
 | [`states.png`](states.png)                                   | Empty, load failed and offline cards, loading skeleton, danger/warning/info notices (#23)                            |
+| [`my-picks-phone.png`](my-picks-phone.png)                   | My picks on a phone after picking: kickoff groups, a postponed match, submit bar joined to the tab bar (#28)         |
+| [`my-picks-desktop.png`](my-picks-desktop.png)               | My picks on desktop (#28)                                                                                            |

@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useEffectEvent, useId, useRef } from 'react';
 
 import styles from './Sheet.module.css';

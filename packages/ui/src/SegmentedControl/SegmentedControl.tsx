@@ -1,3 +1,5 @@
+'use client';
+
 import { useId } from 'react';
 
 import a11y from '../shared/a11y.module.css';

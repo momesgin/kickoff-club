@@ -28,12 +28,14 @@ export interface BeaconSource {
 
 /** The round isn't published yet, so nobody can open what was sealed to it. */
 export class TooEarlyError extends Error {
-  constructor(
-    readonly round: number,
-    readonly opensAt: Date,
-  ) {
+  readonly round: number;
+  readonly opensAt: Date;
+
+  constructor(round: number, opensAt: Date) {
     super(`Sealed until drand round ${String(round)} at ${opensAt.toISOString()}.`);
     this.name = 'TooEarlyError';
+    this.round = round;
+    this.opensAt = opensAt;
   }
 }
 

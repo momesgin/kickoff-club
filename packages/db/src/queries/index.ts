@@ -8,3 +8,12 @@ export { completeOnboarding } from './users.ts';
 export type { OnboardingInput } from './users.ts';
 export { saveSeasonFixtures } from './fixtures.ts';
 export type { FixtureChange, SaveFixturesResult, SeasonFixtures } from './fixtures.ts';
+export {
+  findCurrentRound,
+  listMyRoundPicks,
+  listPlayerPools,
+  saveSealedPicks,
+} from './my-picks.ts';
+export type { PlayerPool, SavePicksResult, SealedPicksInput } from './my-picks.ts';
+export { consumeRequestLimit } from './request-limits.ts';
+export type { RequestLimit } from './request-limits.ts';
