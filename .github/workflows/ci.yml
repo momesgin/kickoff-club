@@ -94,10 +94,26 @@ jobs:
           key: turbo-${{ matrix.name }}-${{ github.sha }}
           restore-keys: turbo-${{ matrix.name }}-
 
-      # Story tests render every story in a real browser. Only the headless shell is needed.
-      - name: Install Chromium for story tests
+      # Story tests render every story in a real browser; only Chromium's headless shell is needed.
+      # No --with-deps: that apt-installs large font packages from a mirror that is sometimes very
+      # slow (minutes per package), and the runner image already has Chrome's libraries. The
+      # browser download is cached per Playwright version, so most runs skip it entirely.
+      - name: Read the Playwright version
+        id: playwright
         if: matrix.task == 'test:coverage'
-        run: pnpm --filter @kickoff/ui exec playwright install --with-deps --only-shell chromium
+        run: echo "version=$(pnpm --filter @kickoff/ui exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Chromium
+        id: chromium-cache
+        if: matrix.task == 'test:coverage'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium for story tests
+        if: matrix.task == 'test:coverage' && steps.chromium-cache.outputs.cache-hit != 'true'
+        run: pnpm --filter @kickoff/ui exec playwright install --only-shell chromium
 
       - name: Root files
         run: ${{ matrix.root }}
