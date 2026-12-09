@@ -1,0 +1,83 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { Landing } from './Landing.tsx';
+
+import type { PoolInvite } from '@kickoff/db';
+
+const auth = vi.hoisted(() => ({
+  signInWithGoogle: vi.fn(),
+  failureMessages: { unknown: 'Something went wrong. Please try again.' },
+}));
+vi.mock('../../lib/auth/client.ts', () => auth);
+
+const invite: PoolInvite = {
+  poolName: 'Office League',
+  adminName: 'Dan P',
+  playerCount: 8,
+  competitionName: 'Premier League',
+  pickStyle: 'home_draw_away',
+};
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe('Landing', () => {
+  it('offers Google first and email second', () => {
+    render(<Landing googleEnabled />);
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Pick. Seal. Win.');
+    const google = screen.getByRole('button', { name: 'Continue with Google' });
+    const email = screen.getByRole('link', { name: 'Continue with email' });
+    expect(email.getAttribute('href')).toBe('/sign-in');
+    expect(google.compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('makes email the main button when Google is not set up', () => {
+    render(<Landing googleEnabled={false} />);
+
+    expect(screen.queryByRole('button', { name: 'Continue with Google' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Continue with email' }).className).toMatch(/primary/u);
+  });
+
+  it('shows an example table with made-up players, never real ones', () => {
+    render(<Landing googleEnabled />);
+
+    const table = screen.getByRole('table');
+    expect(within(table).getAllByRole('row')).toHaveLength(5);
+    expect(within(table).getAllByText('up 2 places')).toHaveLength(2);
+    expect(within(table).getByText('Sam (you)')).toBeTruthy();
+  });
+
+  it('says who invited you, to which pool, and who approves the request', () => {
+    render(<Landing googleEnabled invite={invite} />);
+
+    const card = screen.getByRole('region', { name: 'Your invite' });
+    expect(within(card).getByText('Dan P invited you to')).toBeTruthy();
+    expect(within(card).getByText('Office League')).toBeTruthy();
+    expect(within(card).getByText('8 players · Premier League · Home, Draw or Away')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sign in. Pick. Join in.');
+    expect(screen.getByText(/Then Dan P approves your request/u)).toBeTruthy();
+  });
+
+  it('explains a link that no longer works', () => {
+    render(<Landing googleEnabled inviteGone />);
+
+    expect(screen.getByRole('status').textContent).toMatch(/doesn.t work anymore/u);
+    expect(screen.queryByRole('region', { name: 'Your invite' })).toBeNull();
+  });
+
+  it('shows why Google sign-in could not start', async () => {
+    auth.signInWithGoogle.mockResolvedValue({ ok: false, reason: 'unknown' });
+    render(<Landing googleEnabled />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Something went wrong. Please try again.',
+    );
+    expect(auth.signInWithGoogle).toHaveBeenCalledWith('/');
+  });
+});
