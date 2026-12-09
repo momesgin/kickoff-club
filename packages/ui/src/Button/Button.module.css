@@ -1,0 +1,112 @@
+/* Mirrors the Penpot "button" component: Kind × State. Pressed and disabled are opacity steps,
+   as in Penpot; the outline kinds draw their border inside the box (inset shadow) so every kind
+   has the same size. */
+.button {
+  display: inline-flex;
+  gap: var(--space-8);
+  align-items: center;
+  justify-content: center;
+  min-height: var(--size-tap);
+  padding: var(--space-12) var(--space-16);
+  border: 0;
+  border-radius: var(--radius-md);
+  font: var(--text-body-strong);
+  letter-spacing: var(--text-body-strong-letter-spacing);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
+}
+
+.fullWidth {
+  display: flex;
+  width: 100%;
+}
+
+/* --- Kinds ------------------------------------------------------------------------------- */
+.primary {
+  background: var(--color-action-primary-bg);
+  color: var(--color-action-primary-text);
+}
+
+.secondary {
+  background: var(--color-action-secondary-bg);
+  color: var(--color-action-secondary-text);
+}
+
+.outline {
+  background: transparent;
+  box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+
+.outlineOnDark {
+  background: var(--color-bg-header-start);
+  box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-strong);
+  color: var(--color-text-on-header);
+}
+
+.neutral {
+  background: var(--color-bg-sunken);
+  color: var(--color-text-secondary);
+}
+
+/* --- States ------------------------------------------------------------------------------ */
+.button:disabled,
+.button[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+.button:disabled,
+.button[aria-disabled='true']:not([aria-busy='true']) {
+  opacity: var(--opacity-disabled);
+}
+
+.button[aria-busy='true'] {
+  cursor: progress;
+}
+
+/* Pressing never applies to a disabled or busy button (see :not), so it can come last. */
+.button:active:not(:disabled, [aria-disabled='true']) {
+  opacity: var(--opacity-pressed);
+}
+
+/* Penpot draws the pressed outline button with a sunken fill instead of fading it. */
+.outline:active:not(:disabled, [aria-disabled='true']) {
+  background: var(--color-bg-sunken);
+  opacity: 1;
+}
+
+/* --- Parts ------------------------------------------------------------------------------- */
+.label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.spinner {
+  flex: none;
+  width: var(--size-icon-sm);
+  height: var(--size-icon-sm);
+  border: var(--border-width-ring) solid currentcolor;
+  border-right-color: transparent;
+  border-radius: var(--radius-full);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Still shows that something is happening, just calmly. */
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
