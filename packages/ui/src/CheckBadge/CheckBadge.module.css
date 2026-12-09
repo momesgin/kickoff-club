@@ -1,0 +1,11 @@
+/* A small round tick. The ring takes the picked colour so the badge reads as cut out of the
+   picked team box it sits on. */
+.checkBadge {
+  flex: none;
+  width: var(--size-check-badge);
+  height: var(--size-check-badge);
+  border-radius: var(--radius-full);
+  background: var(--color-check-badge-bg);
+  box-shadow: 0 0 0 var(--border-width-ring) var(--color-accent-picked);
+  color: var(--color-check-badge-icon);
+}
