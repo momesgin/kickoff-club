@@ -73,6 +73,33 @@ export default defineConfig(
   },
 
   {
+    // Outside services are wrapped by our own interfaces. Their SDKs may only be
+    // imported inside an adapters/ folder, so switching provider touches one file.
+    files: ['**/*.{ts,tsx}'],
+    ignores: ['**/adapters/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '@neondatabase/*',
+                'resend',
+                '@anthropic-ai/*',
+                'tlock-js',
+                'better-auth',
+                'better-auth/*',
+              ],
+              message: 'Import the interface from an adapters/ folder instead of the vendor SDK.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  {
     // Tool config files are expected to use default exports.
     files: ['**/*.config.{js,ts,mjs}', 'packages/config/vitest.ts'],
     rules: { 'import-x/no-default-export': 'off' },
