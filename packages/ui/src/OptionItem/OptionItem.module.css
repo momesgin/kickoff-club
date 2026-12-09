@@ -1,0 +1,39 @@
+/* Penpot list / option-item: a surface card, label over a secondary description. */
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+  inline-size: 100%;
+  padding: var(--space-8) var(--space-16);
+  color: var(--color-text-primary);
+  text-align: start;
+  cursor: pointer;
+  background: var(--color-bg-surface);
+  border: 0;
+  border-radius: var(--radius-md);
+}
+
+.option:hover {
+  background: var(--color-bg-sunken);
+}
+
+.option:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: calc(var(--border-width-ring) * -1);
+}
+
+.label {
+  font: var(--text-body-strong);
+  letter-spacing: var(--text-body-strong-letter-spacing);
+}
+
+.danger .label {
+  color: var(--color-status-danger-text);
+}
+
+.description {
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}

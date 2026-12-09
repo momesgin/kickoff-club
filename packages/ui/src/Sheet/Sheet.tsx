@@ -1,0 +1,146 @@
+import { useEffect, useEffectEvent, useId, useRef } from 'react';
+
+import styles from './Sheet.module.css';
+
+import type { ReactNode, RefObject } from 'react';
+
+export interface SheetProps {
+  open: boolean;
+  /** Called when the sheet asks to close: Escape, a tap outside, or a choice made inside. */
+  onClose: () => void;
+  /** Names the sheet for screen readers and shows as its heading on phones. */
+  title: string;
+  /** A line under the title, e.g. "Full time · data feed says 1–1". */
+  subtitle?: string;
+  /**
+   * The button that opened it. On wide screens the sheet becomes a dropdown under this element;
+   * without one it stays a sheet. Focus goes back to it on close either way.
+   */
+  anchorRef?: RefObject<HTMLElement | null>;
+  /**
+   * `list` (default): plain rows on the surface colour, like the pool switcher. `options`: card
+   * rows on the page colour, for `OptionItem`s.
+   */
+  variant?: 'list' | 'options';
+  /** Hide the title on screen when the dropdown's context already says it (it is still read). */
+  hideTitleWhenAnchored?: boolean;
+  children: ReactNode;
+  className?: string;
+}
+
+/**
+ * A bottom sheet on phones and an anchored dropdown on wide screens (Penpot `overlay /
+ * pool-switcher`, `overlay / options-sheet`). Built on the native modal `<dialog>`: the browser
+ * makes the page behind it inert (the focus trap), closes it on Escape and puts focus back on the
+ * button that opened it. We add closing on a tap outside, and the anchoring.
+ */
+export function Sheet({
+  open,
+  onClose,
+  title,
+  subtitle,
+  anchorRef,
+  variant = 'list',
+  hideTitleWhenAnchored = false,
+  children,
+  className,
+}: SheetProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const subtitleId = useId();
+  // CSS anchor names are global, so each sheet gets its own from useId (minus the colons).
+  const anchorName = `--sheet-${useId().replaceAll(':', '')}`;
+  const anchored = anchorRef !== undefined;
+
+  // Open and close the native dialog to match the `open` prop.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // Start on the sheet itself rather than its first row: a ring on the first choice reads as
+      // "already chosen", and screen readers announce the sheet's name first. Tab reaches the rows.
+      dialog.focus();
+    }
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  // Every way of closing goes through the owner's `onClose`, so its state stays the one source of
+  // truth: Escape, other close requests (the Android back gesture), and a tap on the backdrop.
+  // The dialog element itself only receives clicks on the backdrop, as the content fills it.
+  const requestClose = useEffectEvent(() => {
+    onClose();
+  });
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      requestClose();
+    };
+    const onCancel = (event: Event) => {
+      event.preventDefault();
+      requestClose();
+    };
+    const onClick = (event: MouseEvent) => {
+      if (event.target === dialog) requestClose();
+    };
+    dialog.addEventListener('keydown', onKeyDown);
+    dialog.addEventListener('cancel', onCancel);
+    dialog.addEventListener('click', onClick);
+    return () => {
+      dialog.removeEventListener('keydown', onKeyDown);
+      dialog.removeEventListener('cancel', onCancel);
+      dialog.removeEventListener('click', onClick);
+    };
+  }, []);
+
+  // Name the trigger as this sheet's anchor, for `position-anchor` in the CSS.
+  useEffect(() => {
+    const anchor = anchorRef?.current;
+    if (!anchor) return;
+    anchor.style.setProperty('anchor-name', anchorName);
+    return () => {
+      anchor.style.removeProperty('anchor-name');
+    };
+  }, [anchorRef, anchorName]);
+
+  const classes = [styles.sheet, styles[variant], anchored && styles.anchored, className]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <dialog
+      ref={dialogRef}
+      tabIndex={-1}
+      className={classes}
+      style={anchored ? { positionAnchor: anchorName } : undefined}
+      aria-labelledby={titleId}
+      aria-describedby={subtitle ? subtitleId : undefined}
+      // Other close requests (the Android back gesture) close the dialog natively; tell the owner.
+      onClose={() => {
+        if (open) onClose();
+      }}
+    >
+      <div className={styles.content}>
+        <div className={styles.grabber} aria-hidden="true" />
+        <div
+          className={[styles.header, hideTitleWhenAnchored && anchored && styles.titleHidden]
+            .filter(Boolean)
+            .join(' ')}
+        >
+          <h2 id={titleId} className={styles.title} dir="auto">
+            {title}
+          </h2>
+          {subtitle && (
+            <p id={subtitleId} className={styles.subtitle}>
+              {subtitle}
+            </p>
+          )}
+        </div>
+        <div className={styles.body}>{children}</div>
+      </div>
+    </dialog>
+  );
+}

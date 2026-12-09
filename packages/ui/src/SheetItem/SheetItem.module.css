@@ -1,0 +1,41 @@
+/* Penpot list / sheet-item: 12/16 padding, body text, check at the end. */
+.item {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: var(--size-tap);
+  padding: var(--space-12) var(--space-16);
+  color: var(--color-text-primary);
+  font: var(--text-body);
+  letter-spacing: var(--text-body-letter-spacing);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+}
+
+.item:hover {
+  background: var(--color-bg-sunken);
+}
+
+.item:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: calc(var(--border-width-ring) * -1);
+}
+
+.danger {
+  color: var(--color-status-danger-text);
+}
+
+.label {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.check {
+  flex: none;
+}

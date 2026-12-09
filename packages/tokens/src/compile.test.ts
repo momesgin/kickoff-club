@@ -85,6 +85,34 @@ describe('compileCss', () => {
     expect(css).toContain("--font-family-body: var(--font-body, 'Inter'), system-ui, sans-serif;");
   });
 
+  it('turns a drop shadow into box-shadow, resolving its colour per theme', () => {
+    const withShadow: TokenFile = {
+      ...fixture,
+      'mode/light': {
+        shadow: {
+          overlay: {
+            $type: 'boxShadow',
+            $value: { x: '0', y: '8', blur: '24', spread: '0', color: '#00000029' },
+          },
+        },
+      },
+      'mode/dark': {
+        shadow: {
+          overlay: {
+            $type: 'boxShadow',
+            $value: { x: '0', y: '8', blur: '24', spread: '0', color: '{color.gray.925}' },
+          },
+        },
+      },
+    };
+    const shadowCss = compileCss(withShadow);
+    expect(shadowCss).toMatch(/:root \{[^}]*--shadow-overlay: 0 8px 24px 0 #00000029;/);
+    expect(shadowCss).toMatch(
+      /:root\[data-theme='dark'\] \{[^}]*--shadow-overlay: 0 8px 24px 0 #17171c;/,
+    );
+    expect(compileTs(withShadow)).not.toContain('shadow');
+  });
+
   it('fails loudly on a broken reference', () => {
     const broken: TokenFile = {
       ...fixture,
