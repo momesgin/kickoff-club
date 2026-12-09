@@ -30,7 +30,7 @@ You need owner access to the GitHub repository. Each step is done once.
 ### 2. Neon database
 
 1. In the Vercel project, open **Storage › Create Database › Neon**.
-2. Region: **US West 2 (Oregon, aws-us-west-2)**, to match `pdx1`. Plan: Free.
+2. Region: **Portland, West (pdx1)** (AWS `us-west-2`), the same place as the functions. Plan: Free.
 3. Connect it to the project for **Production** and **Preview**, and turn on
    **database branch for each preview deployment**. This sets `DATABASE_URL` and
    `DATABASE_URL_UNPOOLED` for you.
