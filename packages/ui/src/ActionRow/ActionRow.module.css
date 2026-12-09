@@ -1,0 +1,10 @@
+/* Penpot list / action-row: 10/16 padding, buttons at the end. */
+.actionRow {
+  padding-block: var(--space-10);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-8);
+}

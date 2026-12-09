@@ -14,6 +14,32 @@
   text-box: trim-both cap alphabetic;
 }
 
+/* With a description: label over description, the switch pushed to the far end (settings rows). */
+.described {
+  display: flex;
+  gap: var(--space-16);
+  justify-content: space-between;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.labelLine {
+  color: var(--color-text-primary);
+  font: var(--text-body);
+  letter-spacing: var(--text-body-letter-spacing);
+}
+
+.description {
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  letter-spacing: var(--text-caption-letter-spacing);
+}
+
 /* The switch is a real checkbox, drawn as a track with a knob (Penpot `form / switch`). On is
    lime in both themes, via the switch.on-bg token. */
 .switch {

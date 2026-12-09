@@ -3,27 +3,30 @@
 Exports from the Penpot design system file, light theme on the left and dark on the right. The
 Penpot file is the source of truth; these images show reviewers what a change is aiming at.
 
-| Image                                                    | What it shows                                                                                                        |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| [`design-my-picks.png`](design-my-picks.png)             | Phone My picks screen, the main screen of the app                                                                    |
-| [`design-theme-setting.png`](design-theme-setting.png)   | Profile › Appearance: the System / Light / Dark setting (#32)                                                        |
-| [`app-shell.png`](app-shell.png)                         | The app shell as built in #8, for comparison                                                                         |
-| [`design-sign-in.png`](design-sign-in.png)               | Phone sign-in: email, code and name steps (light)                                                                    |
-| [`sign-in-flow.png`](sign-in-flow.png)                   | The sign-in flow as built in #9 (dark, before UI components)                                                         |
-| [`storybook-foundations.png`](storybook-foundations.png) | Storybook colour tokens in light and dark (#12)                                                                      |
-| [`icons-and-logo.png`](icons-and-logo.png)               | Icon set at 20 and 16px, logo in brand and one-colour tones (#13)                                                    |
-| [`button.png`](button.png)                               | Button kinds with disabled and loading, icons, outline on the dark header (#14)                                      |
-| [`atoms.png`](atoms.png)                                 | Badge kinds, avatar sizes and you, kit shirts with auto outline, check badge (#15)                                   |
-| [`form-controls.png`](form-controls.png)                 | Text field with error, code input, segmented control, switch, score steppers (#16)                                   |
-| [`pick-toggle.png`](pick-toggle.png)                     | Pick toggle: no pick, home, away, draw, locked, hard kits, 320px stress (#17)                                        |
-| [`pick-toggle.gif`](pick-toggle.gif)                     | The picked box sliding between home, away and draw (#17)                                                             |
-| [`match-list.png`](match-list.png)                       | Date header, match row locked and postponed, submit bar counting, ready and locked (#18)                             |
-| [`my-picks-composed.png`](my-picks-composed.png)         | The My picks list composed from those parts in Storybook, all open matches picked (#18)                              |
-| [`results-card.png`](results-card.png)                   | Results card: FT right and wrong, live, sealed, corrected, kit clash, draw (#19)                                     |
-| [`split-bar.png`](split-bar.png)                         | Split bar: kit colours, clash to second colour, clash to neutral, light kits, draw, one-sided, no picks, 320px (#19) |
-| [`season-table.png`](season-table.png)                   | Season table on a phone: your row, movement, last-5 form bars, ties as "=2", 320px stress with RTL name (#20)        |
-| [`season-table-desktop.png`](season-table-desktop.png)   | Season table on desktop with the optional week points and gap columns (#20)                                          |
-| [`navigation.png`](navigation.png)                       | Phone navigation: pool header, back header, home header, Manage sub-tabs, bottom nav for players and admins (#21)    |
-| [`navigation-desktop.png`](navigation-desktop.png)       | Desktop header with the main tabs, and on the profile page (avatar ring, no tab current) (#21)                       |
-| [`sheets.png`](sheets.png)                               | Bottom sheets on a phone: pool switcher, member actions, match options sheet with a danger option (#22)              |
-| [`sheets-desktop.png`](sheets-desktop.png)               | The same sheets as dropdowns anchored to their button on desktop (#22)                                               |
+| Image                                                        | What it shows                                                                                                        |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| [`design-my-picks.png`](design-my-picks.png)                 | Phone My picks screen, the main screen of the app                                                                    |
+| [`design-theme-setting.png`](design-theme-setting.png)       | Profile › Appearance: the System / Light / Dark setting (#32)                                                        |
+| [`app-shell.png`](app-shell.png)                             | The app shell as built in #8, for comparison                                                                         |
+| [`design-sign-in.png`](design-sign-in.png)                   | Phone sign-in: email, code and name steps (light)                                                                    |
+| [`sign-in-flow.png`](sign-in-flow.png)                       | The sign-in flow as built in #9 (dark, before UI components)                                                         |
+| [`storybook-foundations.png`](storybook-foundations.png)     | Storybook colour tokens in light and dark (#12)                                                                      |
+| [`icons-and-logo.png`](icons-and-logo.png)                   | Icon set at 20 and 16px, logo in brand and one-colour tones (#13)                                                    |
+| [`button.png`](button.png)                                   | Button kinds with disabled and loading, icons, outline on the dark header (#14)                                      |
+| [`atoms.png`](atoms.png)                                     | Badge kinds, avatar sizes and you, kit shirts with auto outline, check badge (#15)                                   |
+| [`form-controls.png`](form-controls.png)                     | Text field with error, code input, segmented control, switch, score steppers (#16)                                   |
+| [`pick-toggle.png`](pick-toggle.png)                         | Pick toggle: no pick, home, away, draw, locked, hard kits, 320px stress (#17)                                        |
+| [`pick-toggle.gif`](pick-toggle.gif)                         | The picked box sliding between home, away and draw (#17)                                                             |
+| [`match-list.png`](match-list.png)                           | Date header, match row locked and postponed, submit bar counting, ready and locked (#18)                             |
+| [`my-picks-composed.png`](my-picks-composed.png)             | The My picks list composed from those parts in Storybook, all open matches picked (#18)                              |
+| [`results-card.png`](results-card.png)                       | Results card: FT right and wrong, live, sealed, corrected, kit clash, draw (#19)                                     |
+| [`split-bar.png`](split-bar.png)                             | Split bar: kit colours, clash to second colour, clash to neutral, light kits, draw, one-sided, no picks, 320px (#19) |
+| [`season-table.png`](season-table.png)                       | Season table on a phone: your row, movement, last-5 form bars, ties as "=2", 320px stress with RTL name (#20)        |
+| [`season-table-desktop.png`](season-table-desktop.png)       | Season table on desktop with the optional week points and gap columns (#20)                                          |
+| [`navigation.png`](navigation.png)                           | Phone navigation: pool header, back header, home header, Manage sub-tabs, bottom nav for players and admins (#21)    |
+| [`navigation-desktop.png`](navigation-desktop.png)           | Desktop header with the main tabs, and on the profile page (avatar ring, no tab current) (#21)                       |
+| [`sheets.png`](sheets.png)                                   | Bottom sheets on a phone: pool switcher, member actions, match options sheet with a danger option (#22)              |
+| [`sheets-desktop.png`](sheets-desktop.png)                   | The same sheets as dropdowns anchored to their button on desktop (#22)                                               |
+| [`cards-and-rows.png`](cards-and-rows.png)                   | Pool card, stat cards, pool rows, member rows (player, co-admin, imported, left) (#23)                               |
+| [`settings-and-admin-rows.png`](settings-and-admin-rows.png) | Settings rows (switch, value, choice, plain), action rows (remind, sent, approve), file rows, activity log (#23)     |
+| [`states.png`](states.png)                                   | Empty, load failed and offline cards, loading skeleton, danger/warning/info notices (#23)                            |

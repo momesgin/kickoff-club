@@ -1,0 +1,43 @@
+/* Penpot feedback / empty-state: a centred card, icon circle, heading, body, optional button. */
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  align-items: center;
+  padding: var(--space-32) var(--space-24);
+  text-align: center;
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--space-40) + var(--space-8));
+  block-size: calc(var(--space-40) + var(--space-8));
+  color: var(--color-text-primary);
+  background: var(--color-bg-sunken);
+  border-radius: var(--radius-full);
+}
+
+.heading {
+  margin: 0;
+  color: var(--color-text-primary);
+  font: var(--text-heading);
+  letter-spacing: var(--text-heading-letter-spacing);
+}
+
+.body {
+  max-inline-size: calc(var(--space-64) * 5);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}
+
+.action {
+  display: flex;
+  gap: var(--space-8);
+  justify-content: center;
+}

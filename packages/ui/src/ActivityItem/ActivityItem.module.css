@@ -1,0 +1,23 @@
+/* Penpot list / activity-item: icon circle at the top, sentence then time. */
+.item {
+  align-items: flex-start;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-avatar);
+  block-size: var(--size-avatar);
+  color: var(--color-text-secondary);
+  background: var(--color-bg-sunken);
+  border-radius: var(--radius-full);
+}
+
+.sentence {
+  margin: 0;
+  color: var(--color-text-primary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+  overflow-wrap: anywhere;
+}

@@ -24,4 +24,11 @@ describe('Switch', () => {
     render(<Switch label="Reminders" hideLabel />);
     expect(screen.getByRole('switch', { name: 'Reminders' })).toBeTruthy();
   });
+
+  it('puts a description inside the label, so tapping it toggles too', () => {
+    render(<Switch label="Receipt email" description="A copy of your picks" />);
+    const toggle = screen.getByRole('switch', { name: /^Receipt email/ });
+    fireEvent.click(screen.getByText('A copy of your picks'));
+    expect((toggle as HTMLInputElement).checked).toBe(true);
+  });
 });
