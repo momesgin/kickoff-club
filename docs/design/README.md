@@ -25,3 +25,5 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`season-table-desktop.png`](season-table-desktop.png)   | Season table on desktop with the optional week points and gap columns (#20)                                          |
 | [`navigation.png`](navigation.png)                       | Phone navigation: pool header, back header, home header, Manage sub-tabs, bottom nav for players and admins (#21)    |
 | [`navigation-desktop.png`](navigation-desktop.png)       | Desktop header with the main tabs, and on the profile page (avatar ring, no tab current) (#21)                       |
+| [`sheets.png`](sheets.png)                               | Bottom sheets on a phone: pool switcher, member actions, match options sheet with a danger option (#22)              |
+| [`sheets-desktop.png`](sheets-desktop.png)               | The same sheets as dropdowns anchored to their button on desktop (#22)                                               |

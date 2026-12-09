@@ -17,7 +17,8 @@ type TokenType =
   | 'fontFamilies'
   | 'fontWeights'
   | 'fontSizes'
-  | 'typography';
+  | 'typography'
+  | 'boxShadow';
 
 interface RawToken {
   readonly $type: TokenType;
@@ -100,6 +101,7 @@ export const cssName = (token: Pick<Token, 'path' | 'type'>): string => {
 
 /** The CSS value of a single-value token, with the units from docs/design-tokens.md. */
 const cssValue = (token: Token, lookup: ReadonlyMap<string, Token>): string => {
+  if (token.type === 'boxShadow') return shadow(token, lookup);
   if (typeof token.value !== 'string') throw new Error(`${token.path}: expected a single value`);
   const ref = reference.exec(token.value)?.[1];
   // Keep references as var() so the relationship (bg.page = gray.50) stays visible in devtools.
@@ -129,6 +131,26 @@ const cssValue = (token: Token, lookup: ReadonlyMap<string, Token>): string => {
     case 'typography':
       throw new Error(`${token.path}: typography is compiled separately`);
   }
+};
+
+/**
+ * A Tokens Studio drop shadow (`{ x, y, blur, spread, color }`, lengths in px) as a CSS
+ * `box-shadow`. The colour may reference a colour token.
+ */
+const shadow = (token: Token, lookup: ReadonlyMap<string, Token>): string => {
+  const fields = token.value;
+  if (typeof fields === 'string') throw new Error(`${token.path}: expected a shadow object`);
+  const field = (name: string): string => {
+    const raw = fields[name];
+    if (raw === undefined) throw new Error(`${token.path}: missing ${name}`);
+    return raw;
+  };
+  const length = (name: string) => {
+    const px = number(resolve(field(name), lookup), token.path);
+    return px === 0 ? '0' : `${String(px)}px`;
+  };
+  const colour = resolve(field('color'), lookup).toLowerCase();
+  return [length('x'), length('y'), length('blur'), length('spread'), colour].join(' ');
 };
 
 interface TextStyle {
@@ -247,10 +269,12 @@ export const compileTs = (file: TokenFile): string => {
   const colours = (set: Token[]) => {
     const setLookup = lookupOf(core, set);
     return Object.fromEntries(
-      set.map((token) => [
-        camel(token.path),
-        resolve(token.value as string, setLookup).toLowerCase(),
-      ]),
+      set
+        .filter((token) => token.type === 'color')
+        .map((token) => [
+          camel(token.path),
+          resolve(token.value as string, setLookup).toLowerCase(),
+        ]),
     );
   };
   const textStyles = Object.fromEntries(

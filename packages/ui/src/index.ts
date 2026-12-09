@@ -62,3 +62,13 @@ export { SubTabs } from './SubTabs/SubTabs.tsx';
 export type { SubTabsProps } from './SubTabs/SubTabs.tsx';
 export { PlainLink } from './shared/link.tsx';
 export type { LinkComponent, LinkProps, NavItem } from './shared/link.tsx';
+export { Sheet } from './Sheet/Sheet.tsx';
+export type { SheetProps } from './Sheet/Sheet.tsx';
+export { SheetItem } from './SheetItem/SheetItem.tsx';
+export type {
+  SheetButtonItemProps,
+  SheetItemProps,
+  SheetLinkItemProps,
+} from './SheetItem/SheetItem.tsx';
+export { OptionItem } from './OptionItem/OptionItem.tsx';
+export type { OptionItemProps } from './OptionItem/OptionItem.tsx';

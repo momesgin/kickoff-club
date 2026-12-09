@@ -120,6 +120,7 @@
   --color-bg-header-end: var(--color-gray-850);
   --color-bg-tile: var(--color-gray-925);
   --color-bg-you: var(--color-lime-50);
+  --color-bg-scrim: #17171c66;
   --color-border-default: var(--color-gray-200);
   --color-border-strong: var(--color-gray-300);
   --color-border-on-header: var(--color-gray-600);
@@ -148,6 +149,7 @@
   --color-chart-bar-empty: var(--color-gray-300);
   --color-nav-active: var(--color-gray-925);
   --color-switch-on-bg: var(--color-lime-400);
+  --shadow-overlay: 0 8px 24px 0 #00000029;
 }
 
 /* Dark: chosen explicitly, or "system" (no data-theme) on a device set to dark. */
@@ -161,6 +163,7 @@
     --color-bg-header-end: var(--color-gray-850);
     --color-bg-tile: var(--color-gray-975);
     --color-bg-you: var(--color-lime-950);
+    --color-bg-scrim: #00000099;
     --color-border-default: var(--color-gray-750);
     --color-border-strong: var(--color-gray-700);
     --color-border-on-header: var(--color-gray-600);
@@ -189,6 +192,7 @@
     --color-chart-bar-empty: var(--color-gray-700);
     --color-nav-active: var(--color-lime-400);
     --color-switch-on-bg: var(--color-lime-400);
+    --shadow-overlay: 0 8px 24px 0 #00000080;
   }
 }
 
@@ -201,6 +205,7 @@
   --color-bg-header-end: var(--color-gray-850);
   --color-bg-tile: var(--color-gray-975);
   --color-bg-you: var(--color-lime-950);
+  --color-bg-scrim: #00000099;
   --color-border-default: var(--color-gray-750);
   --color-border-strong: var(--color-gray-700);
   --color-border-on-header: var(--color-gray-600);
@@ -229,4 +234,5 @@
   --color-chart-bar-empty: var(--color-gray-700);
   --color-nav-active: var(--color-lime-400);
   --color-switch-on-bg: var(--color-lime-400);
+  --shadow-overlay: 0 8px 24px 0 #00000080;
 }
