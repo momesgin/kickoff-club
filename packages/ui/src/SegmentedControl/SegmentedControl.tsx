@@ -59,7 +59,7 @@ export function SegmentedControl<Value extends string>({
               : { checked: option.value === value })}
             onChange={() => onChange?.(option.value)}
           />
-          {option.label}
+          <span className={styles.text}>{option.label}</span>
         </label>
       ))}
     </fieldset>

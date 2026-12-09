@@ -42,7 +42,7 @@ export const WithHint: Story = {
 
 export const WithError: Story = {
   args: {
-    defaultValue: 'x',
+    defaultValue: 'Fr',
     hint: 'Up to 40 characters.',
     error: 'Pool names need at least 3 characters.',
   },

@@ -8,6 +8,10 @@
 .label {
   color: var(--color-text-primary);
   font: var(--text-body);
+
+  /* Trim the line box to the capital and baseline so the text centres on the track optically,
+     not on its line-height (which leaves more room under the letters than above). */
+  text-box: trim-both cap alphabetic;
 }
 
 /* The switch is a real checkbox, drawn as a track with a knob (Penpot `form / switch`). On is
@@ -27,10 +31,11 @@
 
 .switch::before {
   position: absolute;
-  inset-block-start: var(--space-2);
+  inset-block: 0;
   inset-inline-start: var(--space-4);
   width: var(--size-icon);
   height: var(--size-icon);
+  margin-block: auto;
   border-radius: var(--radius-full);
 
   /* White in both themes: a dark knob on the lime track read as "off" in dark mode. */

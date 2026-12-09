@@ -23,6 +23,14 @@
   cursor: pointer;
 }
 
+/* Trim the line box to the capitals and baseline so the label centres optically, not on its
+   line-height (which leaves more room under the letters than above). text-box only applies to
+   block and inline boxes, not to the flex container, hence the span. */
+.text {
+  min-width: 0;
+  text-box: trim-both cap alphabetic;
+}
+
 .segment:has(:checked) {
   background: var(--color-action-secondary-bg);
   color: var(--color-action-secondary-text);
