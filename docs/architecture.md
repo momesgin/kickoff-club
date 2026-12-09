@@ -98,5 +98,7 @@ sequenceDiagram
 - **Anything that talks to a service** (database host, email, football data, drand, Claude): an
   adapter behind our own interface, so a provider can be swapped by writing one new adapter. See
   [ADR 0006](adr/0006-wrap-outside-services-in-adapters.md).
+- **Data model**: tables, relationships and the rules Postgres enforces are in
+  [database.md](database.md).
 - **Secrets**: environment variables in Vercel and GitHub, validated at startup. Never in the
   repository.

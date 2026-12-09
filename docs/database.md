@@ -1,0 +1,151 @@
+# Database
+
+Postgres, defined in TypeScript with Drizzle in [`packages/db/src/schema`](../packages/db/src/schema)
+and changed only through generated SQL migrations in
+[`packages/db/migrations`](../packages/db/migrations). This page explains the shape of the data;
+the schema files are the source of truth.
+
+## Entities
+
+```mermaid
+erDiagram
+    competitions ||--o{ seasons : "has"
+    seasons ||--o{ rounds : "has"
+    rounds ||--o{ matches : "groups"
+    teams ||--o{ matches : "plays home"
+    teams ||--o{ matches : "plays away"
+    matches ||--o| results : "ends with"
+    seasons ||--o{ pools : "is picked in"
+    pools ||--|| pool_rules : "scores by"
+    rounds |o--o{ pool_rules : "counts from"
+    users |o--o{ pools : "created"
+    pools ||--o{ memberships : "has"
+    users |o--o{ memberships : "holds"
+    memberships ||--o{ picks : "makes"
+    matches ||--o{ picks : "is picked in"
+
+    competitions {
+        uuid id PK
+        text slug UK
+        text name
+        text round_label "Matchweek, Round, Gameweek"
+        text external_id UK "fixtures API code"
+    }
+    seasons {
+        uuid id PK
+        uuid competition_id FK
+        text name "2026/27"
+        date starts_on
+        date ends_on
+    }
+    rounds {
+        uuid id PK
+        uuid season_id FK
+        int number
+    }
+    teams {
+        uuid id PK
+        text name
+        text short_name
+        text code "ARS"
+        text main_colour "#RRGGBB"
+        text backup_colour "#RRGGBB"
+    }
+    matches {
+        uuid id PK
+        uuid round_id FK
+        uuid home_team_id FK
+        uuid away_team_id FK
+        timestamptz kickoff_at
+        match_status status
+    }
+    results {
+        uuid match_id PK, FK
+        int home_score
+        int away_score
+        match_side outcome "generated from the score"
+    }
+    users {
+        uuid id PK
+        text name "max 30"
+        text email UK "lower case"
+        text time_zone
+    }
+    pools {
+        uuid id PK
+        uuid season_id FK
+        text name "max 40"
+        text prize_note
+        text invite_code UK
+        uuid created_by FK
+    }
+    pool_rules {
+        uuid pool_id PK, FK
+        pick_style pick_style
+        int points_per_correct_pick
+        int missed_pick_points
+        uuid starts_from_round_id FK
+        timestamptz locked_at
+    }
+    memberships {
+        uuid id PK
+        uuid pool_id FK
+        uuid user_id FK "null for an imported placeholder"
+        text placeholder_name
+        membership_role role
+        membership_status status
+    }
+    picks {
+        uuid id PK
+        uuid membership_id FK
+        uuid match_id FK
+        text ciphertext "timelock sealed"
+        bigint drand_round
+        match_side side "null until revealed"
+        timestamptz revealed_at
+        pick_source source
+    }
+```
+
+## How it fits the product
+
+- **Generic names.** Competition, season, round and match rather than league, matchweek and
+  fixture, so other competitions fit without a schema change. What a round is called on screen
+  comes from `competitions.round_label`.
+- **Competition data is shared.** One copy of every season, round, team and match, synced from the
+  fixtures API (`external_id` columns), whichever pools use it.
+- **Pools hold no money.** The prize is a note. Rules live in their own table and lock when the
+  pool's first round kicks off.
+- **Placeholders.** An import can create a membership with only a name. When that person joins, the
+  membership gets their `user_id`, and their imported picks come with it.
+- **Sealed picks.** A pick arrives as timelock ciphertext. `side` stays null until the reveal at the
+  deadline fills it in (ADR 0004). Check constraints make sure a pick is either sealed or revealed,
+  and that `side` and `revealed_at` are set together.
+- **Postponed matches** keep their round and their picks; the picks count when the match is played.
+- **Deleting an account** deletes that person's memberships and picks. Pools they created stay,
+  with `created_by` cleared.
+
+## Rules the database enforces
+
+The app checks these too, but the database is the last line: a bug can't write data that breaks
+them.
+
+| Rule                                                   | How                                          |
+| ------------------------------------------------------ | -------------------------------------------- |
+| A team never plays itself                              | `matches_teams_differ` check                 |
+| The outcome always matches the score                   | `results.outcome` is a generated column      |
+| One pick per player per match                          | unique `(membership_id, match_id)`           |
+| A person joins a pool at most once                     | partial unique index on `(pool_id, user_id)` |
+| Display names 1 to 30 characters, pool names 1 to 40   | length checks                                |
+| Kit colours are `#RRGGBB`                              | regex checks                                 |
+| Emails are stored in lower case, so they match exactly | `users_email_lowercase` check                |
+| No pick is saved after kickoff                         | `saveSealedPick` checks inside a transaction |
+
+## Changing the schema
+
+1. Edit the table files in `packages/db/src/schema`.
+2. `pnpm --filter @kickoff/db db:generate --name=<what_changed>` writes a new SQL migration.
+   Read it: it is what runs in production.
+3. `pnpm --filter @kickoff/db db:migrate` applies it to your local database.
+
+Never edit a migration that has been merged; add a new one.

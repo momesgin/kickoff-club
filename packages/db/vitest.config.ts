@@ -1,12 +1,18 @@
 import { sharedVitestConfig } from '@kickoff/config/vitest';
-import { defineProject, mergeConfig } from 'vitest/config';
+import { defineConfig, mergeConfig } from 'vitest/config';
 
 export default mergeConfig(
   sharedVitestConfig,
-  defineProject({
+  // defineConfig, not defineProject: coverage settings are only allowed at the root config.
+  defineConfig({
     test: {
       // PGlite boots a whole Postgres in WebAssembly, which can take a few seconds on CI.
       hookTimeout: 30_000,
+      coverage: {
+        // Table declarations and test helpers hold no logic of their own; the constraint and
+        // query tests exercise them.
+        exclude: ['src/schema/**', 'src/testing/**'],
+      },
     },
   }),
 );
