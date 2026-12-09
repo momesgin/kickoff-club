@@ -36,6 +36,19 @@ pnpm install
 pnpm check          # format check, lint, type check and tests for every workspace
 ```
 
+### Local database
+
+The app talks to Postgres. For development, run one in Docker:
+
+```sh
+cp .env.example .env   # local settings; .env is git-ignored
+pnpm db:up             # starts Postgres 18 on localhost:5432
+pnpm --filter @kickoff/db db:migrate
+```
+
+Without Docker, the tests still run: they use an in-memory Postgres
+([PGlite](https://pglite.dev)). With `TEST_DATABASE_URL` set they also test against the real server.
+
 ## Scripts
 
 | Command              | What it does                                |
@@ -47,6 +60,8 @@ pnpm check          # format check, lint, type check and tests for every workspa
 | `pnpm test`          | Unit tests with Vitest                      |
 | `pnpm test:coverage` | Unit tests with a coverage report           |
 | `pnpm format`        | Formats every file with Prettier            |
+| `pnpm db:up`         | Starts the local Postgres in Docker         |
+| `pnpm db:down`       | Stops it (the data is kept)                 |
 | `pnpm check`         | Everything CI runs, in one go               |
 
 Run a task for one workspace with a filter, for example `pnpm turbo run test --filter=@kickoff/core`.
