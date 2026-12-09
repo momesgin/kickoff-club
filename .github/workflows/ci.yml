@@ -59,9 +59,27 @@ jobs:
           - name: Unit tests
             root: 'true'
             task: test:coverage
+            # Only this job gets a real Postgres, for the database adapter tests.
+            postgres: postgres:18-alpine
+            test-database-url: postgres://kickoff:kickoff@localhost:5432/kickoff_test
           - name: Build
             root: 'true'
             task: build
+    # A throwaway Postgres that lives only as long as the job. An empty image name (every matrix
+    # entry without `postgres`) means GitHub doesn't start the container at all.
+    services:
+      postgres:
+        image: ${{ matrix.postgres || '' }}
+        env:
+          POSTGRES_USER: kickoff
+          POSTGRES_PASSWORD: kickoff
+          POSTGRES_DB: kickoff_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U kickoff" --health-interval 2s --health-timeout 5s
+          --health-retries 15
+    env:
+      TEST_DATABASE_URL: ${{ matrix.test-database-url || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
