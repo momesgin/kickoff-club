@@ -1,0 +1,46 @@
+.logo {
+  display: inline-flex;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.mark {
+  flex: none;
+  width: var(--space-32);
+  height: var(--space-32);
+}
+
+.lg .mark {
+  width: var(--space-64);
+  height: var(--space-64);
+}
+
+/* Brand colours: a white K with the lime check, for the dark header and tiles. */
+.brand .letter {
+  fill: var(--color-text-on-header);
+}
+
+.brand .check {
+  fill: var(--color-accent-brand);
+}
+
+/* One colour: the whole mark takes the text colour (black on light pages, white on dark). */
+.mono .letter,
+.mono .check {
+  fill: currentcolor;
+}
+
+.wordmark {
+  font: var(--text-heading);
+  letter-spacing: var(--text-heading-letter-spacing);
+  white-space: nowrap;
+}
+
+.lg .wordmark {
+  font: var(--text-display);
+  letter-spacing: var(--text-display-letter-spacing);
+}
+
+.brand .wordmark {
+  color: var(--color-text-on-header);
+}

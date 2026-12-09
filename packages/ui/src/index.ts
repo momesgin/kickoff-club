@@ -1,3 +1,7 @@
 // @kickoff/ui: React components that mirror the Penpot component library, with Storybook stories.
-// Intentionally empty. The first feature issue for this workspace fills it in.
-export {};
+export { Icon } from './Icon/Icon.tsx';
+export type { IconProps } from './Icon/Icon.tsx';
+export { iconNames } from './Icon/icons.ts';
+export type { IconName } from './Icon/icons.ts';
+export { BRAND_NAME, Logo } from './Logo/Logo.tsx';
+export type { LogoProps } from './Logo/Logo.tsx';

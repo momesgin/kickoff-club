@@ -1,0 +1,43 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { Icon } from './Icon.tsx';
+import { iconNames, icons } from './icons.ts';
+
+describe('Icon', () => {
+  it('is hidden from screen readers when it has no label', () => {
+    const { container } = render(<Icon name="check" />);
+    const svg = container.querySelector('svg');
+    expect(svg?.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('is announced by its label when it has one', () => {
+    render(<Icon name="lock" label="Locked" />);
+    expect(screen.getByRole('img', { name: 'Locked' })).toBeTruthy();
+  });
+
+  it('draws outline icons with the text colour as stroke', () => {
+    const { container } = render(<Icon name="close" />);
+    const path = container.querySelector('path');
+    expect(path?.getAttribute('stroke')).toBe('currentColor');
+    expect(path?.getAttribute('fill')).toBe('none');
+  });
+
+  it('draws solid icons with the text colour as fill', () => {
+    const { container } = render(<Icon name="more-vertical" />);
+    expect(container.querySelector('path')?.getAttribute('fill')).toBe('currentColor');
+  });
+
+  it('adds the small size class only when asked', () => {
+    const { container: md } = render(<Icon name="plus" />);
+    const { container: sm } = render(<Icon name="plus" size="sm" />);
+    expect(md.querySelector('svg')?.getAttribute('class')).not.toContain('sm');
+    expect(sm.querySelector('svg')?.getAttribute('class')).toContain('sm');
+  });
+
+  it('lists every icon in the library', () => {
+    expect(iconNames).toHaveLength(Object.keys(icons).length);
+    expect(iconNames).toContain('chevron-right');
+  });
+});
