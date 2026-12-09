@@ -1,0 +1,184 @@
+/* Penpot nav / app-header. Phone: 56 tall, padding 12/16. Desktop: 64 tall, padding 24, tabs. */
+.header {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+  min-block-size: calc(var(--space-32) + var(--space-24));
+  padding: var(--space-12) var(--space-16);
+  color: var(--color-text-on-header);
+  background: var(--color-bg-header-start);
+}
+
+/* The header is dark in both themes, so the usual focus ring (near-black in light) would vanish. */
+.header :focus-visible {
+  outline: var(--border-width-ring) solid var(--color-accent-brand);
+  outline-offset: var(--space-2);
+}
+
+.title {
+  min-inline-size: 0;
+  margin: 0;
+  overflow-x: clip;
+  font: var(--text-heading);
+  letter-spacing: var(--text-heading-letter-spacing);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--space-32);
+  block-size: var(--space-32);
+  color: inherit;
+  border-radius: var(--radius-full);
+}
+
+/* Logo and pool switcher, side by side. */
+.brand {
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--space-8);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.poolButton {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+  min-inline-size: 0;
+  padding: 0;
+  color: inherit;
+  font: var(--text-body-strong);
+  letter-spacing: var(--text-body-strong-letter-spacing);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+}
+
+.poolName {
+  min-inline-size: 0;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}
+
+.chevron {
+  flex: none;
+}
+
+.profile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  margin-inline-start: auto;
+  text-decoration: none;
+  border-radius: var(--radius-full);
+}
+
+/* On the profile page the avatar gets a white ring instead of a tab underline. */
+.profileActive > * {
+  box-shadow: 0 0 0 var(--border-width-ring) var(--color-text-on-header);
+}
+
+.tabs {
+  align-self: stretch;
+}
+
+.tabList {
+  display: flex;
+  gap: var(--space-4);
+  block-size: 100%;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+/* Label, then a 3px underline that only the current tab fills. */
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  justify-content: flex-end;
+  block-size: 100%;
+  padding-inline: var(--space-12);
+  color: var(--color-text-on-header-muted);
+  font: var(--text-body-strong);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--text-body-strong-letter-spacing);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tab::after {
+  block-size: var(--border-width-ring);
+  margin-block-end: var(--space-8);
+  content: '';
+  border-radius: var(--radius-xs);
+}
+
+.tab:hover,
+.tab[aria-current='page'] {
+  color: var(--color-text-on-header);
+}
+
+.tab[aria-current='page'] {
+  font-weight: var(--font-weight-semibold);
+}
+
+.tab[aria-current='page']::after {
+  background: var(--color-accent-brand);
+}
+
+/* Reserve the semibold width so a tab doesn't change size when it becomes current. */
+.tabLabel {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.tabLabel::after {
+  height: 0;
+  overflow: hidden;
+  font-weight: var(--font-weight-semibold);
+  visibility: hidden;
+  content: attr(data-label);
+}
+
+.wideOnly {
+  display: none;
+}
+
+@media (width >= 48rem) {
+  .pool {
+    gap: var(--space-24);
+    min-block-size: var(--space-64);
+    padding-block: 0;
+    padding-inline: var(--space-24);
+  }
+
+  .narrowOnly {
+    display: none;
+  }
+
+  .wideOnly {
+    display: flex;
+  }
+
+  .pool .brand {
+    gap: var(--space-12);
+  }
+
+  /* On desktop the pool switcher is an outlined pill next to the wordmark. */
+  .pool .poolButton {
+    gap: var(--space-6);
+    padding: var(--space-6) var(--space-10) var(--space-6) var(--space-12);
+    font: var(--text-small);
+    letter-spacing: var(--text-small-letter-spacing);
+    border: var(--border-width-thin) solid var(--color-border-on-header);
+    border-radius: var(--radius-full);
+  }
+}

@@ -1,0 +1,70 @@
+/* Penpot nav / bottom-nav: surface bar with a top border; the bottom padding clears the iPhone
+   home indicator. */
+.nav {
+  padding: 0 var(--space-12) var(--space-24);
+  background: var(--color-bg-surface);
+  border-block-start: var(--border-width-thin) solid var(--color-border-default);
+}
+
+.list {
+  display: flex;
+  gap: var(--space-6);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.item {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+/* A 3px indicator on top, then icon and label. Only the current tab fills the indicator. */
+.link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: center;
+  padding-block-end: var(--space-6);
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  letter-spacing: var(--text-caption-letter-spacing);
+  text-decoration: none;
+}
+
+.link::before {
+  inline-size: 100%;
+  max-inline-size: var(--space-64);
+  block-size: var(--border-width-ring);
+  margin-block-end: var(--space-6);
+  content: '';
+  border-radius: var(--radius-xs);
+}
+
+.link[aria-current='page'] {
+  color: var(--color-nav-active);
+  font-weight: var(--font-weight-bold);
+}
+
+.link[aria-current='page']::before {
+  background: var(--color-nav-active);
+}
+
+.link:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: calc(var(--border-width-ring) * -1);
+  border-radius: var(--radius-sm);
+}
+
+.label {
+  max-inline-size: 100%;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (width >= 48rem) {
+  .nav {
+    display: none;
+  }
+}
