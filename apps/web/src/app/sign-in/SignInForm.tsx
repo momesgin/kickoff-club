@@ -1,32 +1,30 @@
 'use client';
 
+import { Button, TextField } from '@kickoff/ui';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { failureMessages, requestEmailCode, signInWithGoogle } from '../../lib/auth/client.ts';
+import { failureMessages, requestEmailCode } from '../../lib/auth/client.ts';
 import styles from './auth.module.css';
 import { rememberEmail } from './pending-email.ts';
 
 import type { SubmitEvent } from 'react';
 
-interface SignInFormProps {
-  readonly googleEnabled: boolean;
-}
-
-export function SignInForm({ googleEnabled }: SignInFormProps) {
+/** The email step (Penpot `phone / sign-in-email`): asks for an address and sends a code. */
+export function SignInForm() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const onEmail = async (event: SubmitEvent<HTMLFormElement>) => {
+  const onSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const value = new FormData(event.currentTarget).get('email');
     const email = typeof value === 'string' ? value.trim() : '';
     setBusy(true);
     setError(null);
     const result = await requestEmailCode(email);
-    setBusy(false);
     if (!result.ok) {
+      setBusy(false);
       setError(failureMessages[result.reason]);
       return;
     }
@@ -34,54 +32,21 @@ export function SignInForm({ googleEnabled }: SignInFormProps) {
     router.push('/sign-in/code');
   };
 
-  const onGoogle = async () => {
-    setBusy(true);
-    setError(null);
-    const result = await signInWithGoogle('/');
-    // On success the browser is already leaving for Google.
-    if (!result.ok) {
-      setBusy(false);
-      setError(failureMessages[result.reason]);
-    }
-  };
-
   return (
-    <>
-      {googleEnabled && (
-        <>
-          <button
-            type="button"
-            className={styles.secondary}
-            onClick={() => void onGoogle()}
-            disabled={busy}
-          >
-            Continue with Google
-          </button>
-          <p className={styles.divider}>or</p>
-        </>
-      )}
-      <form className={styles.form} onSubmit={(event) => void onEmail(event)}>
-        <label className={styles.label} htmlFor="email">
-          Email
-        </label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          required
-          maxLength={254}
-          className={styles.input}
-        />
-        <button type="submit" className={styles.primary} disabled={busy}>
-          {busy ? 'Sending…' : 'Email me a code'}
-        </button>
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
-        )}
-      </form>
-    </>
+    <form className={styles.form} onSubmit={(event) => void onSubmit(event)}>
+      <TextField
+        label="Email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        inputMode="email"
+        required
+        maxLength={254}
+        error={error ?? undefined}
+      />
+      <Button type="submit" kind="secondary" fullWidth loading={busy}>
+        Send my code
+      </Button>
+    </form>
   );
 }

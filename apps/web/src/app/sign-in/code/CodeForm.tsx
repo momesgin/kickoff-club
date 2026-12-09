@@ -1,5 +1,6 @@
 'use client';
 
+import { Button, buttonClassName, CodeInput } from '@kickoff/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useState } from 'react';
@@ -52,13 +53,12 @@ export function CodeForm() {
   const { email } = start;
   if (!email) {
     return (
-      <p>
-        Start again from{' '}
-        <Link href="/sign-in" className={styles.link}>
-          sign in
-        </Link>{' '}
-        to get a code.
-      </p>
+      <>
+        <p className={styles.text}>Start again from sign in to get a code.</p>
+        <Link href="/sign-in" className={buttonClassName({ kind: 'secondary', fullWidth: true })}>
+          Sign in
+        </Link>
+      </>
     );
   }
 
@@ -70,40 +70,37 @@ export function CodeForm() {
   };
 
   return (
-    <form className={styles.form} onSubmit={onSubmit}>
+    <>
       <p className={styles.text}>
         {start.code
           ? `Signing in as ${email}. The code from your email is filled in.`
-          : `We sent a 6-digit code to ${email}. It works for 5 minutes.`}
+          : `We sent a 6-digit code to ${email}. It works for 5 minutes. You can also tap the link in that email.`}
       </p>
-      <label className={styles.label} htmlFor="code">
-        Code
-      </label>
-      <input
-        id="code"
-        name="code"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        pattern="\d{6}"
-        maxLength={6}
-        required
-        value={code}
-        onChange={(event) => {
-          setCode(event.target.value.replace(/\D/g, ''));
-        }}
-        className={[styles.input, styles.code].join(' ')}
-      />
-      <button type="submit" className={styles.primary} disabled={busy || code.length !== 6}>
-        {busy ? 'Checking…' : 'Sign in'}
-      </button>
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
-      <Link href="/sign-in" className={styles.link}>
-        Use a different email or get a new code
-      </Link>
-    </form>
+      <form className={styles.form} onSubmit={onSubmit}>
+        <CodeInput
+          label="6-digit code"
+          name="code"
+          value={code}
+          onValueChange={setCode}
+          error={error ?? undefined}
+          required
+        />
+        <Button
+          type="submit"
+          kind="secondary"
+          fullWidth
+          loading={busy}
+          disabled={code.length !== 6}
+        >
+          Sign in
+        </Button>
+        <Link href="/sign-in" className={buttonClassName({ kind: 'outline', fullWidth: true })}>
+          Use a different email
+        </Link>
+      </form>
+      <p className={styles.footnote}>
+        Nothing yet? Check your spam folder, or go back and ask for a new code.
+      </p>
+    </>
   );
 }

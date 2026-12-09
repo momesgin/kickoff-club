@@ -1,0 +1,252 @@
+/*
+ * The landing page sits on the dark header colours in both themes. Those tokens don't change
+ * with the theme, but a few the page's components use do. They are pinned here so the page looks
+ * the same in both themes: the dark-theme status colours and focus ring (the light-theme ones are
+ * too dim on this background), and the light-theme outline and avatar colours that Penpot shows.
+ */
+.page {
+  --color-status-success-text: var(--color-green-300);
+  --color-status-danger-text: var(--color-red-300);
+  --color-status-danger-bg: var(--color-red-950);
+  --color-focus-ring: var(--color-lime-400);
+  --color-border-strong: var(--color-gray-300);
+  --color-bg-sunken: var(--color-gray-100);
+  --color-text-primary: var(--color-gray-925);
+
+  min-height: 100dvh;
+  padding: var(--space-16) var(--space-24) var(--space-24);
+  background: var(--color-bg-header-start);
+  color: var(--color-text-on-header);
+}
+
+.topBar,
+.main {
+  max-width: 62.5rem;
+  margin-inline: auto;
+}
+
+.topBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.signInLink {
+  display: none;
+  color: var(--color-text-on-header);
+  font: var(--text-body-strong);
+  text-decoration: none;
+}
+
+.signInLink:hover {
+  text-decoration: underline;
+}
+
+.main {
+  display: grid;
+  gap: var(--space-24);
+  padding-block-start: var(--space-24);
+}
+
+.lead,
+.showcase {
+  /* Phone order (Penpot): headline, example table, reasons, then the buttons at the bottom. */
+  display: contents;
+}
+
+.actions {
+  display: grid;
+  order: 1;
+  gap: var(--space-12);
+}
+
+/* An invite is about joining: on a phone the example table would push the buttons down. */
+.invite .showcase {
+  display: none;
+}
+
+.card {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  margin: 0;
+  padding: var(--space-12) var(--space-16);
+  border: var(--border-width-thin) solid var(--color-border-on-header);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-header-end);
+}
+
+.inviteText {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.inviteText p {
+  margin: 0;
+}
+
+.muted,
+.footnote {
+  color: var(--color-text-on-header-muted);
+}
+
+.muted {
+  font: var(--text-small);
+}
+
+.poolName {
+  font: var(--text-heading);
+  overflow-wrap: anywhere;
+}
+
+.headline {
+  margin: 0;
+  font: var(--text-title);
+  letter-spacing: var(--text-title-letter-spacing);
+}
+
+.accent {
+  color: var(--color-accent-brand);
+}
+
+.body {
+  margin: 0;
+  font: var(--text-body);
+}
+
+.footnote {
+  margin: 0;
+  font: var(--text-caption);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-status-danger-text);
+  font: var(--text-small);
+}
+
+.example {
+  display: grid;
+  align-items: stretch;
+  gap: var(--space-8);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tableHead {
+  display: flex;
+  gap: var(--space-8);
+  justify-content: space-between;
+  align-items: center;
+}
+
+.overline {
+  color: var(--color-text-on-header-muted);
+  font: var(--text-overline);
+  letter-spacing: var(--text-overline-letter-spacing);
+  text-transform: var(--text-overline-text-transform);
+}
+
+.table td {
+  padding: var(--space-4) var(--space-0);
+  padding-inline-end: var(--space-12);
+  font: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.player {
+  /* Takes the spare width, so movement and points sit at the end as in Penpot. */
+  width: 100%;
+  font-weight: var(--font-weight-semibold);
+}
+
+.table .points {
+  padding-inline-end: var(--space-0);
+  font-weight: var(--font-weight-bold);
+  text-align: end;
+}
+
+.reasons {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reason {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+  font: var(--text-body);
+}
+
+.check {
+  flex: none;
+  color: var(--color-accent-brand);
+}
+
+.wideOnly {
+  display: none;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: var(--space-0);
+  height: var(--space-0);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (width >= 48rem) {
+  .page {
+    padding-block: var(--space-16) var(--space-40);
+  }
+
+  .signInLink {
+    display: inline;
+  }
+
+  .main {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+    gap: var(--space-64);
+    padding-block-start: var(--space-40);
+  }
+
+  .lead,
+  .showcase,
+  .invite .showcase {
+    display: grid;
+    align-content: start;
+    gap: var(--space-24);
+  }
+
+  .actions {
+    order: 0;
+    max-width: 21.5rem;
+  }
+
+  /* Desktop headline: one word per line at the biggest size (Penpot font.size.60). */
+  .headline {
+    font: var(--text-display);
+    font-size: var(--font-size-60);
+    letter-spacing: var(--text-display-letter-spacing);
+  }
+
+  .headline span {
+    display: block;
+  }
+
+  .phoneOnly {
+    display: none;
+  }
+
+  .wideOnly {
+    display: block;
+  }
+}

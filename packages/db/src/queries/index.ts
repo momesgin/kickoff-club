@@ -1,3 +1,5 @@
+export { findPoolInvite } from './invites.ts';
+export type { PoolInvite } from './invites.ts';
 export { listRoundMatches } from './matches.ts';
 export type { RoundMatch } from './matches.ts';
 export { listActiveMembers } from './members.ts';
