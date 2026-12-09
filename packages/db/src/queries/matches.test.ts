@@ -1,0 +1,65 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { results } from '../schema/matches.ts';
+import { createTestDatabase, fixtures } from '../testing/index.ts';
+import { listRoundMatches } from './matches.ts';
+
+import type { DatabaseConnection } from '../database.ts';
+
+describe('listRoundMatches', () => {
+  let connection: DatabaseConnection;
+  let make: ReturnType<typeof fixtures>;
+
+  beforeAll(async () => {
+    connection = await createTestDatabase();
+    make = fixtures(connection.db);
+  });
+
+  afterAll(async () => {
+    await connection.close();
+  });
+
+  it('returns the round’s matches in kickoff order with both teams', async () => {
+    const round = await make.round();
+    const arsenal = await make.team({ name: 'Arsenal', shortName: 'Arsenal', code: 'ARS' });
+    const chelsea = await make.team({ name: 'Chelsea', shortName: 'Chelsea', code: 'CHE' });
+    const late = await make.match({
+      roundId: round.id,
+      kickoffAt: new Date('2026-12-13T17:30:00Z'),
+    });
+    const early = await make.match({
+      roundId: round.id,
+      kickoffAt: new Date('2026-12-13T12:30:00Z'),
+      homeTeamId: arsenal.id,
+      awayTeamId: chelsea.id,
+    });
+
+    const list = await listRoundMatches(connection.db, round.id);
+
+    expect(list.map((m) => m.id)).toEqual([early.id, late.id]);
+    expect(list[0]?.home).toMatchObject({ name: 'Arsenal', code: 'ARS' });
+    expect(list[0]?.away).toMatchObject({ name: 'Chelsea', code: 'CHE' });
+  });
+
+  it('gives null for a match without a result and the outcome for one with', async () => {
+    const round = await make.round();
+    const kickoffAt = new Date('2026-12-06T15:00:00Z');
+    const played = await make.match({ roundId: round.id, kickoffAt, status: 'finished' });
+    await make.match({ roundId: round.id, kickoffAt });
+    await connection.db.insert(results).values({ matchId: played.id, homeScore: 1, awayScore: 1 });
+
+    const list = await listRoundMatches(connection.db, round.id);
+    const byId = new Map(list.map((m) => [m.id, m.result]));
+
+    expect(byId.get(played.id)).toEqual({ homeScore: 1, awayScore: 1, outcome: 'draw' });
+    expect([...byId.values()].filter((r) => r === null)).toHaveLength(1);
+  });
+
+  it('leaves out matches from other rounds', async () => {
+    const round = await make.round();
+    const other = await make.round();
+    await make.match({ roundId: other.id, kickoffAt: new Date() });
+
+    await expect(listRoundMatches(connection.db, round.id)).resolves.toEqual([]);
+  });
+});

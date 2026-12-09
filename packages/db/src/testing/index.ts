@@ -12,3 +12,5 @@ export const createTestDatabase = async (): Promise<DatabaseConnection> => {
   await connection.migrate(migrationsFolder);
   return connection;
 };
+
+export { fixtures } from './fixtures.ts';
