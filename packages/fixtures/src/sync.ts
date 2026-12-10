@@ -10,7 +10,6 @@ import {
 import { matchesOn, pollDays } from './live-window.ts';
 import { NEUTRAL_KIT } from './teams/team-details.ts';
 
-
 import type { CompetitionConfig } from './competitions.ts';
 import type { FixturesProvider, ProviderMatch, ProviderSeason } from './provider.ts';
 
