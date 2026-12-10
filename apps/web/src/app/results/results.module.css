@@ -43,7 +43,7 @@
 }
 
 /* Two cards side by side on phones; the round rank joins them on wide screens. */
-.stats {
+.statCards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: var(--space-12);
@@ -61,6 +61,23 @@
   gap: var(--space-12);
 }
 
+.everyoneSection {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.sectionTitle {
+  margin: 0;
+  font: var(--text-heading);
+  letter-spacing: var(--text-heading-letter-spacing);
+}
+
+.sectionNote {
+  margin: 0 0 var(--space-8);
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+}
+
 .bottomNav {
   position: sticky;
   inset-block-end: 0;
@@ -68,8 +85,23 @@
 }
 
 @media (width < 48rem) {
-  .stats > .wideOnly {
+  .phoneHidden,
+  .statCards > .wideOnly,
+  .sectionNote {
     display: none;
+  }
+
+  /* The switch above already names the view. */
+  .sectionTitle {
+    position: absolute;
+    width: var(--border-width-thin);
+    height: var(--border-width-thin);
+    padding: 0;
+    margin: calc(var(--border-width-thin) * -1);
+    overflow: hidden;
+    white-space: nowrap;
+    border: 0;
+    clip-path: inset(50%);
   }
 }
 
@@ -111,16 +143,28 @@
     padding: var(--space-24) var(--space-24) var(--space-64);
   }
 
+  .viewSwitch {
+    display: none;
+  }
+
   .stats {
     position: sticky;
     inset-block-start: var(--space-24);
-    grid-template-columns: minmax(0, 1fr);
     grid-column: 2;
     grid-row: 1;
+  }
+
+  .statCards {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .results {
     grid-column: 1;
     grid-row: 1;
+  }
+
+  .everyone {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }

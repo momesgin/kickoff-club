@@ -88,6 +88,31 @@ export const listRoundPickSplits = async (
 };
 
 /**
+ * Every active player's revealed picks in a round, for the Everyone's picks grid. Sealed picks
+ * have no side yet, so they never show.
+ */
+export const listRoundPicks = async (
+  db: Database,
+  poolId: string,
+  roundId: string,
+): Promise<{ membershipId: string; matchId: string; side: Side }[]> => {
+  const rows = await db
+    .select({ membershipId: picks.membershipId, matchId: picks.matchId, side: picks.side })
+    .from(picks)
+    .innerJoin(matches, eq(matches.id, picks.matchId))
+    .innerJoin(memberships, eq(memberships.id, picks.membershipId))
+    .where(
+      and(
+        eq(matches.roundId, roundId),
+        eq(memberships.poolId, poolId),
+        eq(memberships.status, 'active'),
+        isNotNull(picks.side),
+      ),
+    );
+  return rows.flatMap((row) => (row.side === null ? [] : [{ ...row, side: row.side }]));
+};
+
+/**
  * A pool's table rows for every scored round, with each player's name: their account name, or
  * the name an import gave them before they joined. A round has rows once its picks are all
  * revealed.

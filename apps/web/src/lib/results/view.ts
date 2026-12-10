@@ -3,7 +3,13 @@ import { formatKickoff, placeLabel, rankByPoints, roundWindow, winningSide } fro
 import { shirtColours } from '../picks/view.ts';
 
 import type { MatchStatus, PickStyle, Side } from '@kickoff/core';
-import type { RoundState, ResultsCardProps } from '@kickoff/ui';
+import type {
+  PicksMatch,
+  PlayerPick,
+  PlayerPicks,
+  RoundState,
+  ResultsCardProps,
+} from '@kickoff/ui';
 
 const DAY = 24 * 60 * 60 * 1000;
 /**
@@ -189,6 +195,9 @@ export interface RoundStats {
   readonly yourRank?: RoundStat;
 }
 
+/** A player's name, or the name an import gave them. */
+const nameOf = (row: StandingRowInput) => row.name ?? row.placeholderName ?? 'A player';
+
 /** "Ana", "Ana and Ben", "3 players": who tops the round, short enough for a stat card. */
 const namesOf = (names: readonly string[]): string => {
   if (names.length <= 2) return names.join(' and ');
@@ -226,9 +235,7 @@ export const roundStats = ({
       value: namesOf(
         top
           .toSorted((a, b) => Number(b.membershipId === you) - Number(a.membershipId === you))
-          .map((row) =>
-            row.membershipId === you ? 'You' : (row.name ?? row.placeholderName ?? 'A player'),
-          ),
+          .map((row) => (row.membershipId === you ? 'You' : nameOf(row))),
       ),
       label: `${state === 'live' ? 'Leading' : 'Round winner'} · ${of(topCorrect)}`,
     },
@@ -262,4 +269,77 @@ export const roundDetail = (round: RoundSummary, stats: RoundStats, timeZone: st
   }
   const [day = ''] = formatKickoff(round.deadline, timeZone).split(', ');
   return `${day} · ${stateWords[round.state]}`;
+};
+
+export interface EveryonesPicksInput {
+  readonly matches: readonly (ResultMatch & {
+    readonly home: TeamRow & { readonly code: string };
+    readonly away: TeamRow & { readonly code: string };
+  })[];
+  readonly standings: readonly StandingRowInput[];
+  readonly picks: readonly { membershipId: string; matchId: string; side: Side }[];
+  readonly pickStyle: PickStyle;
+  readonly you: string;
+}
+
+/**
+ * The round leaderboard with every player's picks: players by points this round (ties share a
+ * place), each pick marked right or wrong once its match is finished. Only for revealed rounds:
+ * the standings only exist once every pick is open.
+ */
+export const everyonesPicks = (
+  input: EveryonesPicksInput,
+): { matches: PicksMatch[]; players: PlayerPicks[] } => {
+  const sorted = [...input.matches].sort((a, b) => a.kickoffAt.getTime() - b.kickoffAt.getTime());
+  const matches = sorted.map((match) => {
+    const colours = shirtColours(match.home, match.away);
+    return {
+      id: match.id,
+      home: { code: match.home.code, name: match.home.shortName, colour: colours.home },
+      away: { code: match.away.code, name: match.away.shortName, colour: colours.away },
+    };
+  });
+  const winners = new Map(
+    sorted.flatMap((match) =>
+      match.status === 'finished' && match.result !== null
+        ? [
+            [
+              match.id,
+              winningSide(input.pickStyle, {
+                home: match.result.homeScore,
+                away: match.result.awayScore,
+              }),
+            ] as const,
+          ]
+        : [],
+    ),
+  );
+
+  const rows = [...input.standings].sort(
+    (a, b) => b.roundPoints - a.roundPoints || nameOf(a).localeCompare(nameOf(b)),
+  );
+  const ranks = rankByPoints(rows.map((row) => row.roundPoints));
+  const players = rows.map((row, i): PlayerPicks => {
+    const rank = ranks[i] ?? 1;
+    const picks: Record<string, PlayerPick> = {};
+    for (const pick of input.picks) {
+      if (pick.membershipId !== row.membershipId) continue;
+      const winner = winners.get(pick.matchId);
+      picks[pick.matchId] =
+        winner === undefined
+          ? { side: pick.side }
+          : { side: pick.side, outcome: winner === pick.side ? 'right' : 'wrong' };
+    }
+    return {
+      id: row.membershipId,
+      name: nameOf(row),
+      rank,
+      tied: ranks.filter((other) => other === rank).length > 1,
+      correct: row.correct,
+      points: row.roundPoints,
+      you: row.membershipId === input.you,
+      picks,
+    };
+  });
+  return { matches, players };
 };
