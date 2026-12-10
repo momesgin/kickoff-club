@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+
+import { membersView } from './members.ts';
+
+import type { MemberInput } from './members.ts';
+
+const base = {
+  role: 'player',
+  status: 'active',
+  joinedAt: new Date('2026-12-01T10:00:00Z'),
+  leftAt: null,
+  totalPoints: 83,
+} as const;
+
+const members: MemberInput[] = [
+  { ...base, membershipId: 'm-mo', userId: 'u-mo', name: 'Mo', role: 'admin', totalPoints: 87 },
+  { ...base, membershipId: 'm-ka', userId: 'u-ka', name: 'Kaveh', role: 'co_admin' },
+  { ...base, membershipId: 'm-mi', userId: 'u-mi', name: 'Michael', totalPoints: 1 },
+  { ...base, membershipId: 'm-al', userId: null, name: 'Ali F', joinedAt: null, totalPoints: 40 },
+  {
+    ...base,
+    membershipId: 'm-le',
+    userId: 'u-le',
+    name: 'Lee',
+    status: 'left',
+    leftAt: new Date('2026-11-03T10:00:00Z'),
+  },
+];
+
+describe('membersView', () => {
+  it('describes each row for the admin and offers what they may do', () => {
+    const rows = membersView(members, { userId: 'u-mo', role: 'admin' });
+    expect(rows.map(({ name, meta, kind, actions }) => ({ name, meta, kind, actions }))).toEqual([
+      { name: 'Mo', meta: 'Admin · 87 pts', kind: 'player', actions: [] },
+      {
+        name: 'Kaveh',
+        meta: '83 pts',
+        kind: 'co-admin',
+        actions: ['remove-co-admin', 'make-admin', 'remove'],
+      },
+      {
+        name: 'Michael',
+        meta: '1 pt',
+        kind: 'player',
+        actions: ['make-co-admin', 'make-admin', 'remove'],
+      },
+      {
+        name: 'Ali F',
+        meta: 'Imported · not joined yet · 40 pts',
+        kind: 'placeholder',
+        actions: [],
+      },
+      { name: 'Lee', meta: 'Left on 3 Nov · 83 pts kept', kind: 'left', actions: [] },
+    ]);
+    expect(rows[2]?.summary).toBe('Player · 1 pt · joined 1 Dec');
+  });
+
+  it('lets a co-admin remove players only', () => {
+    const rows = membersView(members, { userId: 'u-ka', role: 'co_admin' });
+    expect(rows.map((row) => [row.name, row.actions])).toEqual([
+      ['Mo', []],
+      ['Kaveh', []],
+      ['Michael', ['remove']],
+      ['Ali F', []],
+      ['Lee', []],
+    ]);
+    expect(rows[0]?.meta).toBe('Admin · 87 pts');
+    expect(rows[1]?.meta).toBe('83 pts');
+  });
+});

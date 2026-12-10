@@ -48,3 +48,4 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`create-pool-page.png`](create-pool-page.png)               | Create a pool, rules step on a phone (light, top; dark, scrolled to the bottom) (#41)                                             |
 | [`join-pool-page.png`](join-pool-page.png)                   | Join a pool from an invite (light), waiting for approval (dark), and the admin's Invite players page (light, dark) (#42)          |
 | [`invite-players-page.png`](invite-players-page.png)         | Invite players with the QR code and email invites (light, dark) (#42)                                                             |
+| [`manage-members-page.png`](manage-members-page.png)         | Manage › Members: the admin's ⋮ sheet on a player (light) and a co-admin's view (dark) (#43)                                      |

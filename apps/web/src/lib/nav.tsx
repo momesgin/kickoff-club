@@ -18,11 +18,17 @@ export function AppLink({ href, children, ...props }: LinkProps) {
   );
 }
 
-export type TabId = PoolTab;
+export type TabId = PoolTab | 'manage';
 
-/** A pool's tabs, in the bottom nav on phones and the header on wide screens. */
-export const playerTabs = (poolId: string): readonly BottomNavItem<TabId>[] => [
+/**
+ * A pool's tabs, in the bottom nav on phones and the header on wide screens. Admins and
+ * co-admins get a fourth, Manage.
+ */
+export const playerTabs = (poolId: string, admin = false): readonly BottomNavItem<TabId>[] => [
   { id: 'picks', label: 'My picks', href: poolHref(poolId, 'picks'), icon: 'picks' },
   { id: 'results', label: 'Results', href: poolHref(poolId, 'results'), icon: 'results' },
   { id: 'table', label: 'Table', href: poolHref(poolId, 'table'), icon: 'table' },
+  ...(admin
+    ? [{ id: 'manage', label: 'Manage', href: `/pools/${poolId}/manage`, icon: 'manage' } as const]
+    : []),
 ];
