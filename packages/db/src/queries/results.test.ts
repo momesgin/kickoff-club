@@ -4,7 +4,12 @@ import { rounds } from '../schema/competitions.ts';
 import { picks } from '../schema/picks.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
-import { listPoolStandings, listRoundPickSplits, listSeasonRounds } from './results.ts';
+import {
+  listPoolStandings,
+  listRoundPickSplits,
+  listRoundPicks,
+  listSeasonRounds,
+} from './results.ts';
 
 import type { DatabaseConnection } from '../database.ts';
 
@@ -97,6 +102,19 @@ describe('results queries', () => {
         { matchId: late.id, side: 'away', players: 1 },
       ]),
     );
+  });
+
+  it('lists each active player’s revealed picks', async () => {
+    const { round, pool, anaIn, benIn, caiIn, early, late } = await setUp();
+    await connection.db.insert(picks).values([
+      { membershipId: anaIn.id, matchId: early.id, side: 'home', revealedAt },
+      { membershipId: benIn.id, matchId: early.id, side: 'away', revealedAt },
+      { membershipId: caiIn.id, matchId: late.id, ciphertext: 'sealed', drandRound: 1 },
+    ]);
+
+    expect(await listRoundPicks(connection.db, pool.id, round.id)).toEqual([
+      { membershipId: anaIn.id, matchId: early.id, side: 'home' },
+    ]);
   });
 
   it('lists the pool’s table rows with names, imported players included', async () => {

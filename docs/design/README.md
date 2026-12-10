@@ -41,3 +41,4 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`profile-subpages.png`](profile-subpages.png)               | Display name, time zone (dark) and delete account pages (#32)                                                                     |
 | [`deadline-reminder-email.png`](deadline-reminder-email.png) | Deadline reminder email, light and dark (#33)                                                                                     |
 | [`results-page.png`](results-page.png)                       | Results on a phone (light, dark) and desktop: round title, round winner, kickoff groups, how the pool picked (#36)                |
+| [`everyones-picks.png`](everyones-picks.png)                 | Everyone’s picks: phone tab with a row opened (light, dark) and the desktop grid under the results (#37)                          |

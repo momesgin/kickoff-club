@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultRound, resultCards, roundDetail, roundStats, summariseRounds } from './view.ts';
+import {
+  defaultRound,
+  everyonesPicks,
+  resultCards,
+  roundDetail,
+  roundStats,
+  summariseRounds,
+} from './view.ts';
 
 import type { ResultCardsInput, ResultMatch, RoundSummary } from './view.ts';
 
@@ -291,5 +298,71 @@ describe('roundDetail', () => {
   it('falls back to the date and state', () => {
     expect(roundDetail(round('sealed'), {}, 'Europe/London')).toBe('Sun 6 Dec · Sealed');
     expect(roundDetail(round('final'), {}, 'Europe/London')).toBe('Sun 6 Dec · Full time');
+  });
+});
+
+describe('everyonesPicks', () => {
+  const team = (shortName: string, code: string, mainColour: string) => ({
+    shortName,
+    code,
+    mainColour,
+    backupColour: '#FFFFFF',
+  });
+  const liv = team('Liverpool', 'LIV', '#C8102E');
+  const bre = team('Brentford', 'BRE', '#E30613');
+  const row = (membershipId: string, name: string, roundPoints: number) => ({
+    membershipId,
+    name,
+    placeholderName: null,
+    roundPoints,
+    correct: roundPoints,
+  });
+
+  it('ranks players by round points and marks finished picks', () => {
+    const { matches, players } = everyonesPicks({
+      matches: [
+        {
+          id: 'later',
+          kickoffAt: at('2026-12-13T15:00:00Z'),
+          status: 'live',
+          home: bre,
+          away: liv,
+          result: { homeScore: 0, awayScore: 0 },
+        },
+        {
+          id: 'first',
+          kickoffAt: at('2026-12-13T12:30:00Z'),
+          status: 'finished',
+          home: liv,
+          away: bre,
+          result: { homeScore: 1, awayScore: 1 },
+        },
+      ],
+      standings: [row('b', 'Ben', 0), row('c', 'Cai', 1), row('a', 'Ana', 1)],
+      picks: [
+        { membershipId: 'a', matchId: 'first', side: 'away' },
+        { membershipId: 'a', matchId: 'later', side: 'home' },
+        { membershipId: 'b', matchId: 'first', side: 'home' },
+      ],
+      pickStyle: 'home_away',
+      you: 'b',
+    });
+
+    expect(matches.map((m) => [m.id, m.home.code, m.away.code, m.away.colour])).toEqual([
+      ['first', 'LIV', 'BRE', '#FFFFFF'],
+      ['later', 'BRE', 'LIV', '#FFFFFF'],
+    ]);
+    expect(players.map((p) => [p.name, p.rank, p.tied, p.you])).toEqual([
+      ['Ana', 1, true, false],
+      ['Cai', 1, true, false],
+      ['Ben', 3, false, true],
+    ]);
+    // A draw is the away pick's in home/away pools; a live match has no outcome yet.
+    expect(players[0]?.picks).toEqual({
+      first: { side: 'away', outcome: 'right' },
+      later: { side: 'home' },
+    });
+    expect(players[2]?.picks).toEqual({ first: { side: 'home', outcome: 'wrong' } });
+    expect(players[1]?.picks).toEqual({});
   });
 });

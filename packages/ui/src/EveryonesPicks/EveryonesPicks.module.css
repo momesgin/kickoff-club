@@ -1,0 +1,218 @@
+/* Penpot results / everyones-picks (phone rows) and the desktop Results grid. */
+.card {
+  padding: var(--space-4);
+  color: var(--color-text-primary);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.list,
+.picks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list > li + li {
+  border-block-start: var(--border-width-thin) solid var(--color-border-default);
+}
+
+.row {
+  border-radius: var(--radius-md);
+}
+
+.summary {
+  display: flex;
+  gap: var(--space-10);
+  align-items: center;
+  min-block-size: var(--size-tap);
+  padding: var(--space-8) var(--space-12);
+  cursor: pointer;
+  border-radius: var(--radius-md);
+  list-style: none;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: calc(var(--border-width-ring) * -1);
+}
+
+.rank {
+  flex: none;
+  min-inline-size: var(--space-24);
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-x: clip;
+  font: var(--text-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.you .name {
+  font: var(--text-body-strong);
+}
+
+.score {
+  flex: none;
+  font: var(--text-body-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.chevron {
+  flex: none;
+  transition: rotate 150ms ease-out;
+}
+
+.row[open] .chevron {
+  rotate: 180deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+.you {
+  background: var(--color-bg-you);
+}
+
+.picks {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-4) var(--space-12) var(--space-12) calc(var(--space-24) + var(--space-12));
+}
+
+.pick {
+  display: flex;
+  gap: var(--space-8);
+  align-items: baseline;
+  justify-content: space-between;
+  font: var(--text-caption);
+}
+
+.fixture {
+  min-inline-size: 0;
+  color: var(--color-text-secondary);
+}
+
+.picked {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-4);
+  align-items: center;
+  font: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.right {
+  color: var(--color-status-success-text);
+}
+
+.wrongText {
+  color: var(--color-status-danger-text);
+}
+
+.showAll {
+  margin: var(--space-8) var(--space-12) var(--space-12);
+  inline-size: calc(100% - var(--space-24));
+}
+
+/* Grid: scrolls sideways if a round has more matches than fit. */
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table th,
+.table td {
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.table thead th {
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  font-weight: var(--font-weight-regular);
+}
+
+.table .playerCol,
+.table .playerCell {
+  padding-inline-start: var(--space-12);
+  text-align: start;
+}
+
+.table .playerCell {
+  font-weight: inherit;
+}
+
+.table .pointsCol,
+.table .points {
+  padding-inline-end: var(--space-12);
+  text-align: end;
+}
+
+.codes {
+  display: grid;
+}
+
+.player {
+  display: flex;
+  gap: var(--space-10);
+  align-items: center;
+  min-inline-size: calc(var(--space-64) * 3);
+}
+
+.table .points {
+  font: var(--text-body-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.none {
+  color: var(--color-text-secondary);
+}
+
+.draw {
+  font: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.wrong {
+  opacity: var(--opacity-disabled);
+}
+
+.table .you > th,
+.table .you > td {
+  background: var(--color-bg-you);
+}
+
+.wide {
+  display: none;
+}
+
+@media (width >= 48rem) {
+  .phone {
+    display: none;
+  }
+
+  .wide {
+    display: block;
+  }
+}

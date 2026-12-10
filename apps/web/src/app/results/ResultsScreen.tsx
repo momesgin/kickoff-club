@@ -4,9 +4,18 @@ import {
   listPoolStandings,
   listRoundMatches,
   listRoundPickSplits,
+  listRoundPicks,
   listSeasonRounds,
 } from '@kickoff/db';
-import { AppHeader, BottomNav, Divider, EmptyState, ResultsCard, StatCard } from '@kickoff/ui';
+import {
+  AppHeader,
+  BottomNav,
+  Divider,
+  EmptyState,
+  EveryonesPicks,
+  ResultsCard,
+  StatCard,
+} from '@kickoff/ui';
 import { notFound } from 'next/navigation';
 
 import { requireUser } from '../../lib/auth/server.ts';
@@ -14,6 +23,7 @@ import { database } from '../../lib/db.ts';
 import { AppLink, playerTabs } from '../../lib/nav.tsx';
 import {
   defaultRound,
+  everyonesPicks,
   resultCards,
   roundDetail,
   roundStats,
@@ -21,6 +31,7 @@ import {
 } from '../../lib/results/view.ts';
 import { LiveRefresh } from './LiveRefresh.tsx';
 import styles from './results.module.css';
+import { ResultsViews } from './ResultsViews.tsx';
 import { RoundSwitcher } from './RoundSwitcher.tsx';
 
 import type { RoundSummary } from '../../lib/results/view.ts';
@@ -79,11 +90,12 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
   }
 
   const sealed = round.state === 'sealed';
-  const [matches, splits, poolStandings, mine] = await Promise.all([
+  const [matches, splits, poolStandings, mine, roundPicks] = await Promise.all([
     listRoundMatches(db, round.id),
     sealed ? [] : listRoundPickSplits(db, pool.poolId, round.id),
     listPoolStandings(db, pool.poolId),
     sealed ? [] : listMyRoundPicks(db, pool.membershipId, round.id),
+    sealed ? [] : listRoundPicks(db, pool.poolId, round.id),
   ]);
   const statsFor = (summary: RoundSummary) =>
     roundStats({
@@ -96,6 +108,8 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
           ?.matches.filter((match) => match.status === 'finished').length ?? 0,
     });
   const standings = poolStandings.filter((row) => row.roundId === round.id);
+  // The reveal job writes the round's table once every pick in it is open.
+  const revealed = standings.length > 0;
   const myPicks = new Map<string, Side>();
   for (const pick of mine) if (pick.side) myPicks.set(pick.matchId, pick.side);
 
@@ -103,13 +117,22 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
     round,
     matches,
     pickStyle: pool.pickStyle,
-    // The reveal job writes the round's table once every pick in it is open.
-    revealed: standings.length > 0,
+    revealed,
     splits,
     mine: myPicks,
     timeZone: user.timeZone,
   });
   const stats = statsFor(round);
+  const counted = matches.filter((match) => match.status === 'finished').length;
+  const everyone = revealed
+    ? everyonesPicks({
+        matches,
+        standings,
+        picks: roundPicks,
+        pickStyle: pool.pickStyle,
+        you: pool.membershipId,
+      })
+    : undefined;
 
   const name = (summary: RoundSummary) => `${pool.roundLabel} ${String(summary.number)}`;
   const link = (summary: RoundSummary | undefined) =>
@@ -138,34 +161,52 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
           />
         </div>
 
-        <div className={styles.columns}>
-          {stats.winner && (
-            <section className={styles.stats} aria-label="This round">
-              <StatCard value={stats.winner.value} label={stats.winner.label} />
-              {stats.yourCorrect && (
-                <StatCard value={stats.yourCorrect.value} label={stats.yourCorrect.label} />
-              )}
-              {stats.yourRank && (
-                <StatCard
-                  className={styles.wideOnly}
-                  value={stats.yourRank.value}
-                  label={stats.yourRank.label}
-                />
-              )}
-            </section>
-          )}
-
-          <div className={styles.results}>
-            {groups.map((group) => (
-              <section key={group.label} className={styles.group}>
-                <Divider as="h3" label={group.label} />
-                {group.cards.map(({ id, ...card }) => (
-                  <ResultsCard key={id} {...card} />
-                ))}
+        <ResultsViews
+          stats={
+            stats.winner && (
+              <section className={styles.statCards} aria-label="This round">
+                <StatCard value={stats.winner.value} label={stats.winner.label} />
+                {stats.yourCorrect && (
+                  <StatCard value={stats.yourCorrect.value} label={stats.yourCorrect.label} />
+                )}
+                {stats.yourRank && (
+                  <StatCard
+                    className={styles.wideOnly}
+                    value={stats.yourRank.value}
+                    label={stats.yourRank.label}
+                  />
+                )}
               </section>
-            ))}
-          </div>
-        </div>
+            )
+          }
+          matches={groups.map((group) => (
+            <section key={group.label} className={styles.group}>
+              <Divider as="h3" label={group.label} />
+              {group.cards.map(({ id, ...card }) => (
+                <ResultsCard key={id} {...card} />
+              ))}
+            </section>
+          ))}
+          everyone={
+            everyone && (
+              <section className={styles.everyoneSection} aria-labelledby="everyone-heading">
+                <h2 id="everyone-heading" className={styles.sectionTitle}>
+                  Everyone’s picks and round leaderboard
+                </h2>
+                <p className={styles.sectionNote}>
+                  Sorted by points this round, with your row pinned at the top. Each shirt is the
+                  team picked; faded ones were wrong.
+                </p>
+                <EveryonesPicks
+                  caption={`Everyone’s picks in ${name(round)}`}
+                  matches={everyone.matches}
+                  players={everyone.players}
+                  counted={counted}
+                />
+              </section>
+            )
+          }
+        />
       </main>
       <BottomNav
         className={styles.bottomNav}
