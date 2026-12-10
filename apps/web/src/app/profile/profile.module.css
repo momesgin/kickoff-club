@@ -55,6 +55,7 @@
 
 .identity {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-12);
   align-items: center;
   color: var(--color-text-on-header);
@@ -90,6 +91,36 @@
   color: var(--color-text-on-header-muted);
   font: var(--text-caption);
   overflow-wrap: anywhere;
+}
+
+/* Season numbers under the name: Rank, Points, Correct, Best round. */
+.stats {
+  display: grid;
+  flex: 1 0 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-8);
+  margin: var(--space-8) 0 0;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-4);
+
+  /* Values line up at the top even when a label wraps. */
+  justify-content: flex-end;
+}
+
+.stat dd {
+  margin: 0;
+  font: var(--text-heading);
+  letter-spacing: var(--text-heading-letter-spacing);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat dt {
+  color: var(--color-text-on-header-muted);
+  font: var(--text-caption);
 }
 
 /* Sub-pages: one form in a narrow column. */

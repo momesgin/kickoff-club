@@ -121,6 +121,7 @@ export const listPoolStandings = (db: Database, poolId: string) =>
   db
     .select({
       roundId: roundStandings.roundId,
+      roundNumber: rounds.number,
       membershipId: roundStandings.membershipId,
       userId: memberships.userId,
       name: users.name,
@@ -131,8 +132,10 @@ export const listPoolStandings = (db: Database, poolId: string) =>
       missed: roundStandings.missed,
       totalPoints: roundStandings.totalPoints,
       rank: roundStandings.rank,
+      updatedAt: roundStandings.updatedAt,
     })
     .from(roundStandings)
+    .innerJoin(rounds, eq(rounds.id, roundStandings.roundId))
     .innerJoin(memberships, eq(memberships.id, roundStandings.membershipId))
     .leftJoin(users, eq(users.id, memberships.userId))
     .where(and(eq(roundStandings.poolId, poolId), eq(memberships.status, 'active')))

@@ -17,6 +17,7 @@ export const listPlayerPools = (db: Database, userId: string) =>
       role: memberships.role,
       poolId: pools.id,
       poolName: pools.name,
+      prizeNote: pools.prizeNote,
       seasonId: pools.seasonId,
       roundLabel: competitions.roundLabel,
       pickStyle: poolRules.pickStyle,
