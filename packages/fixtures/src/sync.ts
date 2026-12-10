@@ -1,15 +1,15 @@
 import {
-  findScoreWindow,
   saveMatchUpdates,
   saveSeasonFixtures,
   type Database,
   type FixtureChange,
   type MatchScore,
   type SaveFixturesResult,
-  type ScoreWindow,
 } from '@kickoff/db';
 
+import { matchesOn, pollDays } from './live-window.ts';
 import { NEUTRAL_KIT } from './teams/team-details.ts';
+
 
 import type { CompetitionConfig } from './competitions.ts';
 import type { FixturesProvider, ProviderMatch, ProviderSeason } from './provider.ts';
@@ -77,17 +77,18 @@ export const syncCompetition = async (
 
 export interface LiveSyncResult {
   readonly competition: string;
-  /** The days polled, or null when no match was on and the provider wasn't asked. */
-  readonly window: ScoreWindow | null;
+  /** How many matches are on. With none, the database wasn't touched. */
+  readonly matchesOn: number;
   readonly changes: readonly SyncChange[];
   /** Provider matches we don't have yet; the next season sync adds them. */
   readonly unknown: readonly string[];
 }
 
 /**
- * Brings the status and score of today's matches up to date. Asks the database first whether any
- * match is on, and only then makes one request to the provider, so running it every few minutes
- * all week costs nothing on days without football.
+ * Brings the status and score of the matches on right now up to date. It asks the provider first
+ * (one request) and only touches the database while a match is on. The free database sleeps after
+ * 5 idle minutes and has a monthly compute allowance, so a run every 5 minutes that queried it
+ * would keep it awake all week and use the allowance up.
  */
 export const syncLiveScores = async (
   provider: FixturesProvider,
@@ -95,15 +96,16 @@ export const syncLiveScores = async (
   competition: CompetitionConfig,
   now: Date,
 ): Promise<LiveSyncResult> => {
-  const window = await findScoreWindow(db, competition.code, now);
-  if (window === null) {
-    return { competition: competition.name, window, changes: [], unknown: [] };
+  const { from, to } = pollDays(now);
+  const matches = await provider.matchesBetween(competition.code, from, to);
+  const on = matchesOn(matches, now);
+  if (on.length === 0) {
+    return { competition: competition.name, matchesOn: 0, changes: [], unknown: [] };
   }
-  const matches = await provider.matchesBetween(competition.code, window.from, window.to);
   const saved = await saveMatchUpdates(db, matches);
   return {
     competition: competition.name,
-    window,
+    matchesOn: on.length,
     changes: labelled(saved.changes, matches),
     unknown: saved.unknown,
   };
@@ -149,15 +151,11 @@ export const formatSyncSummary = (result: SyncResult): string => {
 
 /** A Markdown summary of a live score sync, for the GitHub Actions run page. */
 export const formatLiveSummary = (result: LiveSyncResult): string => {
-  if (result.window === null) return `### ${result.competition}\n\nNo matches on.\n`;
-  const days =
-    result.window.from === result.window.to
-      ? result.window.from
-      : `${result.window.from} to ${result.window.to}`;
+  if (result.matchesOn === 0) return `### ${result.competition}\n\nNo matches on.\n`;
   const lines = [
     `### ${result.competition}`,
     '',
-    `${String(result.window.matches)} matches on (${days}), ${String(result.changes.length)} changed.`,
+    `${String(result.matchesOn)} on, ${String(result.changes.length)} changed.`,
     ...changesTable(result.changes),
   ];
   if (result.unknown.length > 0) {

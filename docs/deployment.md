@@ -86,9 +86,11 @@ teams, rounds and matches from football-data.org every 6 hours.
    what it added or changed.
 
 The **Live scores** workflow (`.github/workflows/live-scores.yml`) uses the same two secrets. It
-runs every 5 minutes, but only asks football-data.org for scores while a match is on (from
-kickoff to 3 hours later), so most runs end after one database query. Nothing to set up beyond
-the secrets above. On the free plan the API's live scores can lag a few minutes behind.
+runs every 5 minutes and asks football-data.org for the last 12 hours of matches (one request),
+but only opens the database while a match is on (from kickoff to 3 hours later). The free Neon
+plan sleeps after 5 idle minutes and allows 100 compute hours a month, so a job that queried it
+every 5 minutes would keep it awake and use the month up in about 17 days. Nothing to set up
+beyond the secrets above. On the free plan the API's live scores can lag a few minutes behind.
 
 GitHub pauses scheduled workflows in a repository with no activity for 60 days; re-enable it
 from the Actions tab if that happens.

@@ -3,8 +3,8 @@ name: Live scores
 on:
   schedule:
     # Every 5 minutes, GitHub's shortest schedule, off the minutes its runners are busiest on.
-    # Runs can start late at busy times. On days without football a run ends after one database
-    # query and makes no API request.
+    # Runs can start late at busy times. Each run makes one API request and only opens the
+    # database while a match is on, so the free database can sleep the rest of the week.
     - cron: '2-59/5 * * * *'
   workflow_dispatch:
 
@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       # One request per run per competition, well inside the free plan's 10 a minute, even when a
-      # fixtures sync (3 requests) runs at the same time.
+      # fixtures sync (3 requests) runs at the same time. The plan has no daily limit.
       max-parallel: 1
       matrix:
         competition: [PL]

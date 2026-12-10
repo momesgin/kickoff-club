@@ -1,5 +1,6 @@
 // Brings the scores of a competition's matches that are on right now up to date. Run every few
-// minutes by the scheduled GitHub Action:
+// minutes by the scheduled GitHub Action. The pool connects lazily, so a run with no match on
+// never opens a database connection:
 //   pnpm --filter @kickoff/fixtures live PL
 import { appendFile } from 'node:fs/promises';
 
