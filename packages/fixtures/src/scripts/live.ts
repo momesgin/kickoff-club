@@ -32,6 +32,10 @@ try {
   // Only write the run page when something happened, so quiet runs stay quiet.
   const stepSummary = process.env['GITHUB_STEP_SUMMARY'];
   if (stepSummary && result.changes.length > 0) await appendFile(stepSummary, summary);
+  // Tells the workflow whether to run the reveal job: only while matches are on, when the
+  // database is awake anyway.
+  const output = process.env['GITHUB_OUTPUT'];
+  if (output) await appendFile(output, `on=${String(result.matchesOn > 0)}\n`);
 } finally {
   await connection.close();
 }

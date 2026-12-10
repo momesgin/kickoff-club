@@ -41,3 +41,10 @@ export function roundAt(chain: DrandChain, at: Date): number {
   const sinceGenesis = time / 1000 - chain.genesisTime;
   return Math.max(1, Math.ceil(sinceGenesis / chain.period) + 1);
 }
+
+/** The latest round published at `at`: everything sealed to it, or to an earlier round, can open. */
+export function latestRound(chain: DrandChain, at: Date): number {
+  const time = at.getTime();
+  if (Number.isNaN(time)) throw new RangeError('Expected a valid date.');
+  return Math.floor((time / 1000 - chain.genesisTime) / chain.period) + 1;
+}

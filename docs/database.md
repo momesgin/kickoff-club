@@ -25,6 +25,9 @@ erDiagram
     matches ||--o{ picks : "is picked in"
     memberships ||--o{ reminders_sent : "was reminded"
     rounds ||--o{ reminders_sent : "for"
+    pools ||--o{ round_standings : "ranks"
+    rounds ||--o{ round_standings : "after"
+    memberships ||--o{ round_standings : "places"
 
     competitions {
         uuid id PK
@@ -44,6 +47,7 @@ erDiagram
         uuid id PK
         uuid season_id FK
         int number
+        timestamptz locked_at "deadline, once passed"
     }
     teams {
         uuid id PK
@@ -71,6 +75,17 @@ erDiagram
         uuid membership_id PK, FK
         uuid round_id PK, FK
         timestamptz sent_at "at most one reminder per player per round"
+    }
+    round_standings {
+        uuid round_id PK, FK
+        uuid membership_id PK, FK
+        uuid pool_id FK
+        int round_points
+        int correct
+        int wrong
+        int missed
+        int total_points
+        int rank "shared on equal points"
     }
     users {
         uuid id PK
@@ -136,6 +151,12 @@ uses them.
 - **Sealed picks.** A pick arrives as timelock ciphertext. `side` stays null until the reveal at the
   deadline fills it in (ADR 0004). Check constraints make sure a pick is either sealed or revealed,
   and that `side` and `revealed_at` are set together.
+- **Locking and revealing.** At a round's deadline the reveal job records it in
+  `rounds.locked_at`, so the round stays locked even if its first match is postponed later, then
+  opens the picks.
+- **Tables are a cache.** `round_standings` holds every pool's table after each round, rebuilt
+  from the picks and results whenever a result changes. Movement and form come from earlier rounds'
+  rows. Rounds count only once all their picks are open.
 - **Postponed matches** keep their round and their picks; the picks count when the match is played.
 - **Deleting an account** deletes that person's memberships and picks. Pools they created stay,
   with `created_by` cleared.

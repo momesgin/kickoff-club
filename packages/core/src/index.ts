@@ -2,3 +2,4 @@
 export * from './deadlines/index.ts';
 export * from './scoring/index.ts';
 export * from './sealing/index.ts';
+export * from './standings/index.ts';
