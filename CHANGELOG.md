@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.4.0](https://github.com/momesgin/kickoff-club/compare/v0.3.0...v0.4.0) (2026-12-10)
+
+
+### Features
+
+* **core:** reveal picks and score the round at the deadline ([#111](https://github.com/momesgin/kickoff-club/issues/111)) ([5a9e88b](https://github.com/momesgin/kickoff-club/commit/5a9e88b3bed3ead450b714e2d2cd6e93ffbb2a57))
+* **infra:** sync live scores and results ([#107](https://github.com/momesgin/kickoff-club/issues/107)) ([b879c24](https://github.com/momesgin/kickoff-club/commit/b879c24d5e0adad7b29b69e0396bee265c8f5e9f))
+* **web:** add Everyone's picks to Results ([#113](https://github.com/momesgin/kickoff-club/issues/113)) ([8299163](https://github.com/momesgin/kickoff-club/commit/8299163f8955eeb8c9b6cde2a01708b2b95f3677))
+* **web:** add Results page ([#112](https://github.com/momesgin/kickoff-club/issues/112)) ([32a1039](https://github.com/momesgin/kickoff-club/commit/32a1039db233997a5fb7069b06096948cc6a8336))
+* **web:** add the Season table page ([#114](https://github.com/momesgin/kickoff-club/issues/114)) ([bf777a7](https://github.com/momesgin/kickoff-club/commit/bf777a7f753d50c4cf1107f70743e026100ad9bf))
+* **web:** email players when picks open ([#115](https://github.com/momesgin/kickoff-club/issues/115)) ([4b1fdb8](https://github.com/momesgin/kickoff-club/commit/4b1fdb84078ddfc1c86e6f82be755071957a5271))
+
+
+### Bug fixes
+
+* **infra:** let the database sleep between live score runs ([#109](https://github.com/momesgin/kickoff-club/issues/109)) ([7e2b536](https://github.com/momesgin/kickoff-club/commit/7e2b536044ef6311af8355bede3cfb3d37ecfa9b))
+* **infra:** run deadline reminders hourly so the database can sleep ([#110](https://github.com/momesgin/kickoff-club/issues/110)) ([fc2f0bf](https://github.com/momesgin/kickoff-club/commit/fc2f0bf68f10f695eba2122efc1d795f042a2a34))
+
 ## [0.3.0](https://github.com/momesgin/kickoff-club/compare/v0.2.1...v0.3.0) (2026-12-10)
 
 
