@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.5.0](https://github.com/momesgin/kickoff-club/compare/v0.4.0...v0.5.0) (2026-12-10)
+
+
+### Features
+
+* **import:** read league screenshots with claude haiku and check them ([#126](https://github.com/momesgin/kickoff-club/issues/126)) ([75230ee](https://github.com/momesgin/kickoff-club/commit/75230eef8472ba639e26027d63a96a865f4272b3))
+* **web:** add the create pool flow ([#118](https://github.com/momesgin/kickoff-club/issues/118)) ([0d73ba4](https://github.com/momesgin/kickoff-club/commit/0d73ba4dd968f9cae58ebddc74cf94ee38ffa764))
+* **web:** add Your pools home and pool switcher ([#116](https://github.com/momesgin/kickoff-club/issues/116)) ([10a03f8](https://github.com/momesgin/kickoff-club/commit/10a03f89d53fb40c1cdd605b468eab1833755a15))
+* **web:** ask to join a pool from its invite link ([#119](https://github.com/momesgin/kickoff-club/issues/119)) ([bc77e62](https://github.com/momesgin/kickoff-club/commit/bc77e62bfff3beec45eec06cc6ecbc22a7fd7968))
+* **web:** invite players by email and QR code ([#120](https://github.com/momesgin/kickoff-club/issues/120)) ([042c3be](https://github.com/momesgin/kickoff-club/commit/042c3be8226eaec1a9dbf35eaf53de28eced5b6e))
+* **web:** manage matchweek with who has picked and remind ([#124](https://github.com/momesgin/kickoff-club/issues/124)) ([8befe5a](https://github.com/momesgin/kickoff-club/commit/8befe5aa00013d16ab34ea8eaba2d1bdee818d93))
+* **web:** manage settings with pool name, prize note and rules ([#125](https://github.com/momesgin/kickoff-club/issues/125)) ([8440481](https://github.com/momesgin/kickoff-club/commit/8440481b83ba3b8fa30fb9f854acb0a2b11e5ce4))
+* **web:** manage tab with members, co-admins and admin handover ([#122](https://github.com/momesgin/kickoff-club/issues/122)) ([e038ac3](https://github.com/momesgin/kickoff-club/commit/e038ac3808aad15a8f50e6eb1e7c31540c110bac))
+* **web:** match imported screenshots to matchweeks and players, and save the picks ([#128](https://github.com/momesgin/kickoff-club/issues/128)) ([6c9031e](https://github.com/momesgin/kickoff-club/commit/6c9031e8ce1e3db33253beea20663a7f1982f156))
+* **web:** merge, rename and delete imported players in manage ([#123](https://github.com/momesgin/kickoff-club/issues/123)) ([e3f54bb](https://github.com/momesgin/kickoff-club/commit/e3f54bb5e63f02024fc4aa09dc75bd096963d650))
+* **web:** upload league screenshots for import, with monthly spend caps ([#127](https://github.com/momesgin/kickoff-club/issues/127)) ([2572194](https://github.com/momesgin/kickoff-club/commit/2572194c9ef0fadc7a8db69f29ef96dc4133cad7))
+
 ## [0.4.0](https://github.com/momesgin/kickoff-club/compare/v0.3.0...v0.4.0) (2026-12-10)
 
 
