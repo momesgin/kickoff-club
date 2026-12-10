@@ -12,11 +12,16 @@ const auth = vi.hoisted(() => ({
 vi.mock('../../lib/auth/client.ts', () => auth);
 
 const invite: PoolInvite = {
+  poolId: '0b8a6f0e-6d8e-4c1a-9a51-2f6a3b9d7c10',
   poolName: 'Office League',
   adminName: 'Dan P',
   playerCount: 8,
   competitionName: 'Premier League',
+  seasonName: '2026/27',
+  roundLabel: 'Matchweek',
   pickStyle: 'home_draw_away',
+  pointsPerCorrectPick: 1,
+  prizeNote: '£10 each, winner takes all',
 };
 
 afterEach(() => {

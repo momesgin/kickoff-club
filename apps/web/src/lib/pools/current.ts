@@ -37,6 +37,7 @@ export const choosePool = <Pool extends { readonly poolId: string }>(
 interface NamedPool {
   readonly poolId: string;
   readonly poolName: string;
+  readonly role?: 'admin' | 'co_admin' | 'player';
 }
 
 /**
@@ -44,6 +45,11 @@ interface NamedPool {
  * out membership ids and the rest of the pool rows.
  */
 export const switcherOf = (pools: readonly NamedPool[], current: NamedPool) => ({
-  current: { poolId: current.poolId, poolName: current.poolName },
+  current: {
+    poolId: current.poolId,
+    poolName: current.poolName,
+    // Admins and co-admins get their tools in the switcher.
+    admin: current.role !== undefined && current.role !== 'player',
+  },
   pools: pools.map(({ poolId, poolName }) => ({ poolId, poolName })),
 });

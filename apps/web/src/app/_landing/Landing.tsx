@@ -1,8 +1,8 @@
 import { Avatar, Badge, buttonClassName, Icon, Logo, Movement } from '@kickoff/ui';
 import Link from 'next/link';
 
+import { approver, inviteLead, inviteMeta } from '../../lib/pools/invite.ts';
 import { GoogleButton } from './GoogleButton.tsx';
-import { approver, inviteLead, inviteMeta } from './invite.ts';
 import styles from './Landing.module.css';
 
 import type { PoolInvite } from '@kickoff/db';

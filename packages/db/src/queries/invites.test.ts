@@ -32,11 +32,16 @@ describe('findPoolInvite', () => {
     await make.membership({ poolId: pool.id, placeholderName: 'Imported Ira' });
 
     await expect(findPoolInvite(connection.db, pool.inviteCode)).resolves.toEqual({
+      poolId: pool.id,
       poolName: 'Friday Five-a-side',
       adminName: 'Dan P',
       playerCount: 3,
       competitionName: 'Test League',
+      seasonName: '2026/27',
+      roundLabel: 'Matchweek',
       pickStyle: 'home_away',
+      pointsPerCorrectPick: 1,
+      prizeNote: null,
     });
   });
 
