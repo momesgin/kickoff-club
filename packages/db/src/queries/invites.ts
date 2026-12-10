@@ -6,14 +6,24 @@ import { users } from '../schema/users.ts';
 
 import type { Database } from '../database.ts';
 
-/** What someone sees before signing in from an invite link. Nothing about the players' picks. */
+/**
+ * What someone sees from an invite link: who runs the pool and its rules. Nothing about the
+ * players or their picks.
+ */
 export interface PoolInvite {
+  readonly poolId: string;
   readonly poolName: string;
   /** The display name of the pool's admin, or null if the pool has no active admin. */
   readonly adminName: string | null;
   readonly playerCount: number;
   readonly competitionName: string;
+  readonly seasonName: string;
+  /** What the competition calls a round: "Matchweek", "Round", "Gameweek". */
+  readonly roundLabel: string;
   readonly pickStyle: 'home_away' | 'home_draw_away';
+  readonly pointsPerCorrectPick: number;
+  /** The admin's prize note, shown to signed-in visitors before they ask to join. */
+  readonly prizeNote: string | null;
 }
 
 /**
@@ -28,8 +38,12 @@ export const findPoolInvite = async (
     .select({
       id: pools.id,
       poolName: pools.name,
+      prizeNote: pools.prizeNote,
       competitionName: competitions.name,
+      seasonName: seasons.name,
+      roundLabel: competitions.roundLabel,
       pickStyle: poolRules.pickStyle,
+      pointsPerCorrectPick: poolRules.pointsPerCorrectPick,
     })
     .from(pools)
     .innerJoin(seasons, eq(seasons.id, pools.seasonId))
@@ -52,10 +66,15 @@ export const findPoolInvite = async (
   ]);
 
   return {
+    poolId: pool.id,
     poolName: pool.poolName,
     adminName: admin?.name ?? null,
     playerCount: players?.total ?? 0,
     competitionName: pool.competitionName,
+    seasonName: pool.seasonName,
+    roundLabel: pool.roundLabel,
     pickStyle: pool.pickStyle ?? 'home_away',
+    pointsPerCorrectPick: pool.pointsPerCorrectPick ?? 1,
+    prizeNote: pool.prizeNote,
   };
 };

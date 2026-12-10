@@ -1,5 +1,6 @@
 import {
   findCurrentRound,
+  listMyPendingPools,
   listMyPlaces,
   listMyRoundPicks,
   listPoolSummaries,
@@ -28,10 +29,11 @@ export default async function YourPoolsPage() {
   const user = await requireUser();
   const { db } = database();
   const now = new Date();
-  const [{ pools, pool: current }, summaries, places] = await Promise.all([
+  const [{ pools, pool: current }, summaries, places, pending] = await Promise.all([
     loadLastPool(user.id),
     listPoolSummaries(db, user.id),
     listMyPlaces(db, user.id),
+    listMyPendingPools(db, user.id),
   ]);
 
   // One look at the fixtures per season and per round, however many pools share them.
@@ -104,14 +106,31 @@ export default async function YourPoolsPage() {
               </li>
             ))}
           </ul>
-        ) : (
+        ) : pending.length === 0 ? (
           <EmptyState
             heading="You’re not in a pool yet"
             body="Ask a friend for their pool’s invite link, or start your own and invite them."
           />
+        ) : null}
+        {pending.length > 0 && (
+          <ul className={styles.list} aria-label="Waiting to join">
+            {pending.map((row) => (
+              <li key={row.poolId}>
+                <PoolRow
+                  name={row.poolName}
+                  meta="Pending · waiting for the admin to approve"
+                  href={`/join/${row.inviteCode}`}
+                  linkAs={AppLink}
+                />
+              </li>
+            ))}
+          </ul>
         )}
         <Link href="/pools/new" className={buttonClassName({ fullWidth: true })}>
           Create a pool
+        </Link>
+        <Link href="/join" className={buttonClassName({ kind: 'outline', fullWidth: true })}>
+          Join with a link or code
         </Link>
         <p className={styles.note}>
           Anyone can create a pool. You’ll be its admin, and you play like everyone else.

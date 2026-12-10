@@ -45,14 +45,24 @@ describe('poolIdInPath', () => {
 
 describe('switcherOf', () => {
   it('keeps only the ids and names that the browser needs', () => {
-    const work = { poolId: 'b', poolName: 'Work pool', membershipId: 'm2' };
+    const work = {
+      poolId: 'b',
+      poolName: 'Work pool',
+      membershipId: 'm2',
+      role: 'player' as const,
+    };
     const rows = [{ poolId: 'a', poolName: 'Sunday Picks', membershipId: 'm1' }, work];
     expect(switcherOf(rows, work)).toEqual({
-      current: { poolId: 'b', poolName: 'Work pool' },
+      current: { poolId: 'b', poolName: 'Work pool', admin: false },
       pools: [
         { poolId: 'a', poolName: 'Sunday Picks' },
         { poolId: 'b', poolName: 'Work pool' },
       ],
     });
+  });
+
+  it('marks pools the player runs', () => {
+    const own = { poolId: 'a', poolName: 'Sunday Picks', role: 'co_admin' as const };
+    expect(switcherOf([own], own).current.admin).toBe(true);
   });
 });

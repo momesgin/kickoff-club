@@ -37,4 +37,16 @@ describe('proxy', () => {
     again.cookies.set('kc-pool', id);
     expect(proxy(again).cookies.get('kc-pool')).toBe(undefined);
   });
+
+  it('remembers an invite for an hour so it survives signing in', () => {
+    const invited = proxy(new NextRequest('https://kickoff.test/join/abc-123'));
+    const cookie = invited.cookies.get('kc-invite');
+    expect(cookie?.value).toBe('abc-123');
+    expect(cookie?.httpOnly).toBe(true);
+    expect(cookie?.maxAge).toBe(3600);
+
+    expect(proxy(new NextRequest('https://kickoff.test/join')).cookies.get('kc-invite')).toBe(
+      undefined,
+    );
+  });
 });

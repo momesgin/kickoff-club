@@ -46,3 +46,4 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`picks-open-email.png`](picks-open-email.png)               | “Picks are open” email with your picks (light, dark) and the short alert-only version (#39)                                       |
 | [`your-pools-page.png`](your-pools-page.png)                 | Your pools on a phone (light) and the pool switcher sheet over the table (dark) (#40)                                             |
 | [`create-pool-page.png`](create-pool-page.png)               | Create a pool, rules step on a phone (light, top; dark, scrolled to the bottom) (#41)                                             |
+| [`join-pool-page.png`](join-pool-page.png)                   | Join a pool from an invite (light), waiting for approval (dark), and the admin's Invite players page (light, dark) (#42)          |

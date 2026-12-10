@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { poolCookie, poolCookieMaxAge, poolIdInPath } from './lib/pools/current.ts';
+import { inviteCodeInPath, inviteCookie, inviteCookieMaxAge } from './lib/pools/invite.ts';
 import { buildContentSecurityPolicy, createNonce } from './lib/security/headers.ts';
 
 import type { NextRequest } from 'next/server';
@@ -8,7 +9,8 @@ import type { NextRequest } from 'next/server';
 /**
  * Runs before every page request. It creates a nonce, puts it in the Content-Security-Policy, and
  * passes the policy on to rendering, where Next.js adds the nonce to its own scripts and styles.
- * On a pool's pages it also remembers that pool as the last one opened (pages can't set cookies).
+ * On a pool's pages it also remembers that pool as the last one opened, and on an invite link the
+ * invite, so it survives signing in (pages can't set cookies).
  */
 export function proxy(request: NextRequest): NextResponse {
   const csp = buildContentSecurityPolicy({
@@ -22,17 +24,24 @@ export function proxy(request: NextRequest): NextResponse {
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set('Content-Security-Policy', csp);
 
-  // Only a hint for where `/` lands; the page itself checks the player is in the pool.
-  const poolId = poolIdInPath(request.nextUrl.pathname);
-  if (poolId !== undefined && request.cookies.get(poolCookie)?.value !== poolId) {
-    response.cookies.set(poolCookie, poolId, {
+  const remember = (name: string, value: string, maxAge: number) => {
+    if (request.cookies.get(name)?.value === value) return;
+    response.cookies.set(name, value, {
       httpOnly: true,
+      // Lax: the cookie still comes back from the Google round trip and the code email's link.
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
       path: '/',
-      maxAge: poolCookieMaxAge,
+      maxAge,
     });
-  }
+  };
+
+  // Only hints for where `/` lands; the pages themselves check membership and the code.
+  const { pathname } = request.nextUrl;
+  const poolId = poolIdInPath(pathname);
+  if (poolId !== undefined) remember(poolCookie, poolId, poolCookieMaxAge);
+  const inviteCode = inviteCodeInPath(pathname);
+  if (inviteCode !== undefined) remember(inviteCookie, inviteCode, inviteCookieMaxAge);
   return response;
 }
 

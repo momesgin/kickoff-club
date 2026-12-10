@@ -11,7 +11,12 @@ import type { TabId } from '../../lib/nav.tsx';
 export interface PoolHeaderProps {
   readonly user: { readonly name: string };
   /** The pool the tabs show. */
-  readonly current: { readonly poolId: string; readonly poolName: string };
+  readonly current: {
+    readonly poolId: string;
+    readonly poolName: string;
+    /** Runs the pool: the switcher adds the admin's tools. */
+    readonly admin?: boolean;
+  };
   /** Every pool the player is in, the current one included. */
   readonly pools: readonly { readonly poolId: string; readonly poolName: string }[];
   /** The current tab, or `profile` on the profile pages. */
@@ -64,6 +69,11 @@ export function PoolHeader({ user, current, pools, active }: PoolHeaderProps) {
           </SheetItem>
         ))}
         <Divider />
+        {current.admin && (
+          <SheetItem href={`/pools/${current.poolId}/invite`} linkAs={AppLink}>
+            Invite players
+          </SheetItem>
+        )}
         <SheetItem href="/pools" linkAs={AppLink}>
           All pools
         </SheetItem>

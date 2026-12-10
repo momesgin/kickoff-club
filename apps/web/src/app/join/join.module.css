@@ -1,0 +1,133 @@
+/* Join a pool (Penpot `phone / join`, `phone / join-waiting`). */
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  color: var(--color-text-primary);
+  background: var(--color-bg-page);
+}
+
+.main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-16);
+  width: 100%;
+  max-width: 40rem;
+  padding: var(--space-16);
+  margin-inline: auto;
+}
+
+.card {
+  display: grid;
+  gap: var(--space-16);
+  padding: var(--space-20) var(--space-16);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.pool {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+}
+
+/* The pool's first letter, as on the pool rows. Near-black in both themes. */
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-avatar-lg);
+  block-size: var(--size-avatar-lg);
+  color: var(--color-text-on-header);
+  font: var(--font-weight-bold) var(--font-size-17) / 1 var(--font-family-display);
+  background: var(--color-bg-tile);
+  border-radius: var(--radius-md);
+}
+
+.poolText {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.poolName {
+  margin: 0;
+  font: var(--text-body-strong);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}
+
+.rules {
+  display: grid;
+  gap: var(--space-12);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.rule {
+  display: flex;
+  gap: var(--space-12);
+  align-items: flex-start;
+  font: var(--text-body);
+}
+
+.ruleIcon {
+  flex: none;
+  margin-block-start: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.waiting {
+  display: grid;
+  gap: var(--space-12);
+  justify-items: center;
+  padding: var(--space-32) var(--space-24);
+  text-align: center;
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.waitingIcon {
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-avatar-lg);
+  block-size: var(--size-avatar-lg);
+  background: var(--color-bg-sunken);
+  border-radius: var(--radius-full);
+}
+
+.waitingTitle {
+  margin: 0;
+  font: var(--text-heading);
+  letter-spacing: var(--text-heading-letter-spacing);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+/* The main action stays at the bottom of the screen, as on the other forms. */
+.actions {
+  position: sticky;
+  inset-block-end: 0;
+  display: grid;
+  gap: var(--space-12);
+  width: 100%;
+  max-width: 40rem;
+  padding: var(--space-12) var(--space-16) var(--space-16);
+  margin-inline: auto;
+  background: var(--color-bg-page);
+  border-block-start: var(--border-width-thin) solid var(--color-border-default);
+}

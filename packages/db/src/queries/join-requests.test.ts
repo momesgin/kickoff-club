@@ -1,0 +1,181 @@
+import { and, eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { memberships } from '../schema/pools.ts';
+import { createTestDatabase, fixtures } from '../testing/index.ts';
+import {
+  answerJoinRequest,
+  findInviteCode,
+  findMembershipStatus,
+  isPoolAdmin,
+  listJoinRequests,
+  listMyPendingPools,
+  requestToJoin,
+} from './join-requests.ts';
+
+import type { DatabaseConnection } from '../database.ts';
+
+const at = (iso: string) => new Date(iso);
+
+describe('join request queries', () => {
+  let connection: DatabaseConnection;
+  let make: ReturnType<typeof fixtures>;
+
+  beforeAll(async () => {
+    connection = await createTestDatabase();
+    make = fixtures(connection.db);
+  });
+
+  afterAll(async () => {
+    await connection.close();
+  });
+
+  const setup = async () => {
+    const round = await make.round();
+    const admin = await make.user('Admin');
+    const pool = await make.pool(round.seasonId, admin.id);
+    await make.membership({ poolId: pool.id, userId: admin.id, role: 'admin' });
+    return { pool, admin };
+  };
+
+  const statusOf = async (poolId: string, userId: string) => {
+    const [row] = await connection.db
+      .select({ status: memberships.status, leftAt: memberships.leftAt })
+      .from(memberships)
+      .where(and(eq(memberships.poolId, poolId), eq(memberships.userId, userId)));
+    return row;
+  };
+
+  it('asks once, then reports the waiting request', async () => {
+    const { pool } = await setup();
+    const sam = await make.user('Sam');
+    const ask = { inviteCode: pool.inviteCode, userId: sam.id, now: at('2026-12-10T12:00:00Z') };
+
+    expect(await requestToJoin(connection.db, ask)).toEqual({
+      status: 'requested',
+      poolId: pool.id,
+    });
+    expect(await requestToJoin(connection.db, ask)).toEqual({
+      status: 'pending',
+      poolId: pool.id,
+    });
+    expect(await statusOf(pool.id, sam.id)).toEqual({ status: 'pending', leftAt: null });
+    expect(await findMembershipStatus(connection.db, pool.id, sam.id)).toBe('pending');
+    expect(await findMembershipStatus(connection.db, pool.id, (await make.user()).id)).toBe(
+      undefined,
+    );
+  });
+
+  it('tells members they are in and unknown codes apart', async () => {
+    const { pool, admin } = await setup();
+    const now = at('2026-12-10T12:00:00Z');
+    expect(
+      await requestToJoin(connection.db, { inviteCode: pool.inviteCode, userId: admin.id, now }),
+    ).toEqual({ status: 'member', poolId: pool.id });
+    expect(
+      await requestToJoin(connection.db, { inviteCode: 'nope', userId: admin.id, now }),
+    ).toEqual({ status: 'not-found' });
+  });
+
+  it('lets the admin see requests oldest first, approve one and decline another', async () => {
+    const { pool, admin } = await setup();
+    const [kim, lee] = [await make.user('Kim'), await make.user('Lee')];
+    await requestToJoin(connection.db, {
+      inviteCode: pool.inviteCode,
+      userId: lee.id,
+      now: at('2026-12-10T09:00:00Z'),
+    });
+    await requestToJoin(connection.db, {
+      inviteCode: pool.inviteCode,
+      userId: kim.id,
+      now: at('2026-12-10T10:00:00Z'),
+    });
+
+    const requests = await listJoinRequests(connection.db, pool.id);
+    expect(requests.map((row) => [row.name, row.email])).toEqual([
+      ['Lee', lee.email],
+      ['Kim', kim.email],
+    ]);
+    const [leeRequest, kimRequest] = requests;
+    if (!leeRequest || !kimRequest) throw new Error('requests missing');
+
+    const now = at('2026-12-10T12:00:00Z');
+    expect(
+      await answerJoinRequest(connection.db, {
+        poolId: pool.id,
+        membershipId: leeRequest.membershipId,
+        approve: true,
+        now,
+      }),
+    ).toBe(true);
+    expect(
+      await answerJoinRequest(connection.db, {
+        poolId: pool.id,
+        membershipId: kimRequest.membershipId,
+        approve: false,
+        now,
+      }),
+    ).toBe(true);
+    // Already answered: nothing left to change.
+    expect(
+      await answerJoinRequest(connection.db, {
+        poolId: pool.id,
+        membershipId: leeRequest.membershipId,
+        approve: false,
+        now,
+      }),
+    ).toBe(false);
+
+    expect(await statusOf(pool.id, lee.id)).toEqual({ status: 'active', leftAt: null });
+    expect(await statusOf(pool.id, kim.id)).toEqual({ status: 'left', leftAt: now });
+    expect(await listJoinRequests(connection.db, pool.id)).toEqual([]);
+    expect(await isPoolAdmin(connection.db, pool.id, admin.id)).toBe(true);
+    expect(await findInviteCode(connection.db, pool.id)).toBe(pool.inviteCode);
+    expect(await isPoolAdmin(connection.db, pool.id, lee.id)).toBe(false);
+  });
+
+  it('turns a declined or departed player back into a request when they ask again', async () => {
+    const { pool } = await setup();
+    const ola = await make.user('Ola');
+    await make.membership({
+      poolId: pool.id,
+      userId: ola.id,
+      status: 'left',
+      leftAt: at('2026-11-01T00:00:00Z'),
+    });
+
+    expect(
+      await requestToJoin(connection.db, {
+        inviteCode: pool.inviteCode,
+        userId: ola.id,
+        now: at('2026-12-10T12:00:00Z'),
+      }),
+    ).toEqual({ status: 'requested', poolId: pool.id });
+    expect(await statusOf(pool.id, ola.id)).toEqual({ status: 'pending', leftAt: null });
+  });
+
+  it('refuses to answer a request from another pool', async () => {
+    const { pool } = await setup();
+    const other = await setup();
+    const max = await make.user('Max');
+    await requestToJoin(connection.db, {
+      inviteCode: pool.inviteCode,
+      userId: max.id,
+      now: at('2026-12-10T12:00:00Z'),
+    });
+    const [request] = await listJoinRequests(connection.db, pool.id);
+    if (!request) throw new Error('request missing');
+
+    expect(
+      await answerJoinRequest(connection.db, {
+        poolId: other.pool.id,
+        membershipId: request.membershipId,
+        approve: true,
+        now: at('2026-12-10T12:00:00Z'),
+      }),
+    ).toBe(false);
+    expect(await listMyPendingPools(connection.db, max.id)).toEqual([
+      { poolId: pool.id, poolName: pool.name, inviteCode: pool.inviteCode },
+    ]);
+  });
+});

@@ -2,6 +2,16 @@ export { createPool, listOpenSeasons } from './create-pool.ts';
 export type { CreatePoolInput, CreatePoolResult, OpenSeason } from './create-pool.ts';
 export { findPoolInvite } from './invites.ts';
 export type { PoolInvite } from './invites.ts';
+export {
+  answerJoinRequest,
+  findInviteCode,
+  findMembershipStatus,
+  isPoolAdmin,
+  listJoinRequests,
+  listMyPendingPools,
+  requestToJoin,
+} from './join-requests.ts';
+export type { JoinRequest, JoinRequestResult } from './join-requests.ts';
 export { listRoundMatches } from './matches.ts';
 export type { RoundMatch } from './matches.ts';
 export { listActiveMembers } from './members.ts';
