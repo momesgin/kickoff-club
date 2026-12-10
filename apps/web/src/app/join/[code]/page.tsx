@@ -1,5 +1,5 @@
 import { findPoolInvite, type PoolInvite } from '@kickoff/db';
-import { AppHeader, buttonClassName, EmptyState, Icon } from '@kickoff/ui';
+import { AppHeader, buttonClassName, EmptyState, Icon, Notice } from '@kickoff/ui';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
@@ -71,6 +71,11 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
         ) : (
           <>
             <PoolPreview invite={state.invite} />
+            {state.kind === 'invited' && (
+              <Notice kind="info" icon="check">
+                You were invited by email, so you’re in as soon as you join.
+              </Notice>
+            )}
             {state.kind === 'pending' && (
               <section className={styles.waiting} aria-labelledby="waiting-title">
                 <span className={styles.waitingIcon}>
@@ -87,7 +92,9 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
           </>
         )}
       </main>
-      {state.kind === 'open' && <AskToJoin code={code} />}
+      {(state.kind === 'open' || state.kind === 'invited') && (
+        <AskToJoin code={code} invited={state.kind === 'invited'} />
+      )}
       {state.kind === 'pending' && (
         <div className={styles.actions}>
           <Link href="/pools" className={buttonClassName({ kind: 'outline', fullWidth: true })}>

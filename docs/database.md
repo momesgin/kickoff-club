@@ -21,6 +21,7 @@ erDiagram
     users |o--o{ pools : "created"
     pools ||--o{ memberships : "has"
     users |o--o{ memberships : "holds"
+    pools ||--o{ pool_email_invites : "invited by email"
     memberships ||--o{ picks : "makes"
     matches ||--o{ picks : "is picked in"
     memberships ||--o{ reminders_sent : "was reminded"
@@ -155,6 +156,8 @@ uses them.
   pool's first round kicks off.
 - **Placeholders.** An import can create a membership with only a name. When that person joins, the
   membership gets their `user_id`, and their imported picks come with it.
+- **Email invites.** `pool_email_invites` holds an address an admin invited until it is used or
+  cancelled. Signing in with that address, verified, joins the pool without approval.
 - **Sealed picks.** A pick arrives as timelock ciphertext. `side` stays null until the reveal at the
   deadline fills it in (ADR 0004). Check constraints make sure a pick is either sealed or revealed,
   and that `side` and `revealed_at` are set together.
@@ -173,16 +176,17 @@ uses them.
 The app checks these too, but the database is the last line: a bug can't write data that breaks
 them.
 
-| Rule                                                   | How                                          |
-| ------------------------------------------------------ | -------------------------------------------- |
-| A team never plays itself                              | `matches_teams_differ` check                 |
-| The outcome always matches the score                   | `results.outcome` is a generated column      |
-| One pick per player per match                          | unique `(membership_id, match_id)`           |
-| A person joins a pool at most once                     | partial unique index on `(pool_id, user_id)` |
-| Display names 1 to 30 characters, pool names 1 to 40   | length checks                                |
-| Kit colours are `#RRGGBB`                              | regex checks                                 |
-| Emails are stored in lower case, so they match exactly | `users_email_lowercase` check                |
-| No pick is saved after kickoff                         | `saveSealedPick` checks inside a transaction |
+| Rule                                                   | How                                                                     |
+| ------------------------------------------------------ | ----------------------------------------------------------------------- |
+| A team never plays itself                              | `matches_teams_differ` check                                            |
+| The outcome always matches the score                   | `results.outcome` is a generated column                                 |
+| One pick per player per match                          | unique `(membership_id, match_id)`                                      |
+| A person joins a pool at most once                     | partial unique index on `(pool_id, user_id)`                            |
+| Display names 1 to 30 characters, pool names 1 to 40   | length checks                                                           |
+| Kit colours are `#RRGGBB`                              | regex checks                                                            |
+| Emails are stored in lower case, so they match exactly | `users_email_lowercase` and `pool_email_invites_email_lowercase` checks |
+| An address is invited to a pool at most once           | unique `(pool_id, email)` on `pool_email_invites`                       |
+| No pick is saved after kickoff                         | `saveSealedPick` checks inside a transaction                            |
 
 ## Changing the schema
 

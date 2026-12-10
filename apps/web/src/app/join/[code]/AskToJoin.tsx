@@ -13,8 +13,11 @@ const messages: Record<NonNullable<AskToJoinState>['status'], string> = {
   'rate-limited': 'That’s a lot of requests in a short time. Try again in an hour.',
 };
 
-/** The "Ask to join" button at the bottom of the invite page. */
-export function AskToJoin({ code }: { readonly code: string }) {
+/**
+ * The button at the bottom of the invite page: "Ask to join", or "Join pool" for someone the
+ * admin invited by email.
+ */
+export function AskToJoin({ code, invited }: { readonly code: string; readonly invited: boolean }) {
   const [error, setError] = useState<AskToJoinState>(null);
   const [pending, startTransition] = useTransition();
 
@@ -35,7 +38,7 @@ export function AskToJoin({ code }: { readonly code: string }) {
           });
         }}
       >
-        Ask to join
+        {invited ? 'Join pool' : 'Ask to join'}
       </Button>
     </div>
   );
