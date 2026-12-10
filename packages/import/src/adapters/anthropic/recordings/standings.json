@@ -1,0 +1,19 @@
+{
+  "id": "msg_recorded",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"kind\": \"standings\", \"matches\": [], \"has_result_colours\": false, \"picks\": [], \"standings\": [{\"rank\": 1, \"name\": \"Priya\", \"won\": 21, \"lost\": 9, \"points\": 21}, {\"rank\": 2, \"name\": \"Dara\", \"won\": 19, \"lost\": 11, \"points\": 19}, {\"rank\": 3, \"name\": \"tom b\", \"won\": 17, \"lost\": 13, \"points\": 17}], \"doubts\": []}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1210,
+    "output_tokens": 480
+  }
+}

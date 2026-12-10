@@ -1,0 +1,38 @@
+import type { Screenshot } from './screenshot.ts';
+
+/** An uploaded screenshot. Only JPEG and PNG: what phones and group chats save. */
+export interface ScreenshotImage {
+  readonly data: Uint8Array;
+  readonly mediaType: 'image/jpeg' | 'image/png';
+}
+
+export interface TokenUsage {
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+}
+
+export interface ScreenshotReading {
+  readonly screenshot: Screenshot;
+  /** The model that read it, for the cost and the record. */
+  readonly model: string;
+  readonly usage: TokenUsage;
+}
+
+/** Why a screenshot couldn't be read: the reader declined, ran out of room, or failed. */
+export class ScreenshotReadError extends Error {
+  override readonly name = 'ScreenshotReadError';
+  readonly reason: 'declined' | 'too-long' | 'unreadable';
+
+  constructor(reason: 'declined' | 'too-long' | 'unreadable') {
+    super(`The screenshot couldn't be read (${reason}).`);
+    this.reason = reason;
+  }
+}
+
+/**
+ * Reads one league screenshot into a `Screenshot`. The app depends on this interface only; the
+ * Claude adapter lives in `adapters/anthropic` (ADR 0006), so another reader is one new folder.
+ */
+export interface ScreenshotReader {
+  read(image: ScreenshotImage): Promise<ScreenshotReading>;
+}

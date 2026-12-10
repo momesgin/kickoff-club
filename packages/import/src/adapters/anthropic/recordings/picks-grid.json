@@ -1,0 +1,19 @@
+{
+  "id": "msg_recorded",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"kind\": \"picks_grid\", \"matches\": [{\"home\": \"Arsenal\", \"away\": \"Chelsea\"}, {\"home\": \"Everton\", \"away\": \"Brighton\"}, {\"home\": \"Spurs\", \"away\": \"Man Utd\"}], \"has_result_colours\": true, \"picks\": [{\"name\": \"Dara\", \"cells\": [{\"pick\": \"Home\", \"highlighted\": true}, {\"pick\": \"Away\", \"highlighted\": true}, {\"pick\": \"Home\", \"highlighted\": false}]}, {\"name\": \"Priya\", \"cells\": [{\"pick\": \"Home\", \"highlighted\": true}, {\"pick\": \"Home\", \"highlighted\": false}, {\"pick\": \"Away\", \"highlighted\": true}]}, {\"name\": \"tom b\", \"cells\": [{\"pick\": \"Away\", \"highlighted\": false}, {\"pick\": \"Home\", \"highlighted\": true}, {\"pick\": \"Away\", \"highlighted\": true}]}, {\"name\": \"Sam\", \"cells\": [{\"pick\": \"blank\", \"highlighted\": false}, {\"pick\": \"Away\", \"highlighted\": true}]}], \"standings\": [], \"doubts\": []}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1840,
+    "output_tokens": 2210
+  }
+}

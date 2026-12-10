@@ -63,6 +63,7 @@ flowchart LR
 | `packages/db`         | Server only           | `core`                                              |
 | `packages/email`      | Server only           | `tokens`, `core`                                    |
 | `packages/fixtures`   | GitHub Actions (cron) | `core`, `db`                                        |
+| `packages/import`     | Server only           | nothing (Claude through its adapter)                |
 | `packages/mcp-server` | Server only           | `core`, `db`                                        |
 | `packages/config`     | Tooling               | nothing                                             |
 
