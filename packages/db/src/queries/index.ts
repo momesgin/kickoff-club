@@ -39,6 +39,8 @@ export { claimReminder, listReminderCandidates, releaseReminder } from './remind
 export type { ReminderCandidate } from './reminders.ts';
 export { claimManualReminder, listRoundProgress, releaseManualReminder } from './round-progress.ts';
 export type { RoundProgress } from './round-progress.ts';
+export { findPoolSettings, updatePoolDetails } from './pool-settings.ts';
+export type { PoolSettings } from './pool-settings.ts';
 export { saveSealedPick } from './picks.ts';
 export type { SavePickResult, SealedPickInput } from './picks.ts';
 export {

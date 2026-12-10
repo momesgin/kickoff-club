@@ -50,4 +50,5 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`invite-players-page.png`](invite-players-page.png)         | Invite players with the QR code and email invites (light, dark) (#42)                                                             |
 | [`manage-matchweek-page.png`](manage-matchweek-page.png)     | Manage › Matchweek: countdown, who is in, WhatsApp first, then email per player (light, after one email; dark) (#43)              |
 | [`manage-members-page.png`](manage-members-page.png)         | Manage › Members: the admin's ⋮ sheet on a player (light) and a co-admin's view (dark) (#43)                                      |
+| [`manage-settings-page.png`](manage-settings-page.png)       | Manage › Settings: pool details and rules, admin only (light, dark) (#43)                                                         |
 | [`manage-imported-page.png`](manage-imported-page.png)       | Manage › Members: an imported row's ⋮ menu (light) and the merge step (dark) (#43)                                                |
