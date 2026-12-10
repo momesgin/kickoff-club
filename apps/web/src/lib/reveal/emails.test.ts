@@ -91,7 +91,7 @@ describe('sendRevealEmails', () => {
     expect(mine).toHaveLength(1);
     expect(mine[0]?.subject).toBe('Matchweek 15 picks are open');
     expect(mine[0]?.text).toContain('- Chelsea v Everton: You picked Chelsea');
-    expect(mine[0]?.text).toContain('https://kickoff.test/results/15');
+    expect(mine[0]?.text).toMatch(/https:\/\/kickoff\.test\/pools\/[0-9a-f-]{36}\/results\/15/);
   });
 
   it('leaves out the picks when receipts are off', async () => {

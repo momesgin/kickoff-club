@@ -7,11 +7,11 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = { title: 'Delete my account' };
 
 export default async function DeletePage() {
-  const { user, poolName } = await loadSubpage();
+  const { user, switcher } = await loadSubpage();
   return (
     <ProfileShell
       user={user}
-      poolName={poolName}
+      switcher={switcher}
       title="Delete my account"
       backHref="/profile"
       backLabel="Back to Profile"

@@ -48,14 +48,14 @@ describe('reveal email queries', () => {
       totalPoints: 1,
       rank: 1,
     });
-    return { round, ana, anaIn };
+    return { round, ana, anaIn, pool };
   };
 
   const mine = async (roundId: string) =>
     (await listRevealEmailCandidates(connection.db, now)).filter((c) => c.roundId === roundId);
 
   it('lists players in the table of a round that just opened', async () => {
-    const { round, ana, anaIn } = await setUp();
+    const { round, ana, anaIn, pool } = await setUp();
 
     expect(await mine(round.id)).toEqual([
       {
@@ -65,6 +65,7 @@ describe('reveal email queries', () => {
         timeZone: 'UTC',
         receiptEmails: true,
         revealAlerts: true,
+        poolId: pool.id,
         poolName: 'Friday Five-a-side',
         roundNumber: 15,
         roundTitle: 'Matchweek 15',

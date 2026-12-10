@@ -19,6 +19,7 @@ export interface ReminderCandidate {
   readonly email: string;
   readonly timeZone: string;
   readonly reminder: 'off' | 'day_before' | 'two_hours';
+  readonly poolId: string;
   readonly poolName: string;
   /** "Matchweek 15". */
   readonly roundTitle: string;
@@ -100,6 +101,7 @@ export const listReminderCandidates = async (
         email: users.email,
         timeZone: users.timeZone,
         reminder: users.reminder,
+        poolId: pools.id,
         poolName: pools.name,
         picked,
       })
@@ -124,6 +126,7 @@ export const listReminderCandidates = async (
         email: player.email,
         timeZone: player.timeZone,
         reminder: player.reminder,
+        poolId: player.poolId,
         poolName: player.poolName,
         roundTitle: `${first.roundLabel} ${String(first.number)}`,
         deadline: window.deadline,

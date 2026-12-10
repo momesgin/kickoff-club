@@ -44,3 +44,4 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`everyones-picks.png`](everyones-picks.png)                 | Everyone’s picks: phone tab with a row opened (light, dark) and the desktop grid under the results (#37)                          |
 | [`season-table-page.png`](season-table-page.png)             | Season table on a phone (light, dark) and desktop with the prize and season cards, and the profile’s season numbers (#38)         |
 | [`picks-open-email.png`](picks-open-email.png)               | “Picks are open” email with your picks (light, dark) and the short alert-only version (#39)                                       |
+| [`your-pools-page.png`](your-pools-page.png)                 | Your pools on a phone (light) and the pool switcher sheet over the table (dark) (#40)                                             |

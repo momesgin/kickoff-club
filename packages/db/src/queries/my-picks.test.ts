@@ -92,6 +92,7 @@ describe('my picks queries', () => {
         email: user.email,
         timeZone: 'UTC',
         receiptEmails: true,
+        poolId: pool.id,
         poolName: pool.name,
         roundLabel: 'Matchweek',
         roundNumber: 15,

@@ -46,6 +46,7 @@ export const findReceiptContext = async (
       email: users.email,
       timeZone: users.timeZone,
       receiptEmails: users.receiptEmails,
+      poolId: pools.id,
       poolName: pools.name,
       roundLabel: competitions.roundLabel,
       roundNumber: rounds.number,

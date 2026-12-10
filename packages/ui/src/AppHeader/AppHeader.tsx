@@ -6,6 +6,7 @@ import { PlainLink } from '../shared/link.tsx';
 import styles from './AppHeader.module.css';
 
 import type { LinkComponent, NavItem } from '../shared/link.tsx';
+import type { ReactNode, Ref } from 'react';
 
 export interface AppHeaderUser {
   /** The signed-in player's display name, for the avatar's initials. */
@@ -19,6 +20,8 @@ interface CommonProps {
   user?: AppHeaderUser;
   /** Renders links. Pass `next/link` in the app; defaults to a plain `<a>`. */
   linkAs?: LinkComponent;
+  /** Makes the logo a link, to the Your pools page. Leave out where the logo goes nowhere. */
+  homeHref?: string;
   className?: string;
 }
 
@@ -30,6 +33,8 @@ export interface PoolHeaderProps extends CommonProps {
   onPoolClick?: () => void;
   /** Whether the pool switcher is open, so screen readers hear "expanded". */
   poolMenuOpen?: boolean;
+  /** The pool button, for the switcher to drop down from on wide screens. */
+  poolButtonRef?: Ref<HTMLButtonElement>;
   /** The main tabs, shown in the header on wide screens (the bottom nav takes over on phones). */
   tabs?: readonly NavItem[];
   /** The current tab's id, or `profile` when the profile page is open (rings the avatar). */
@@ -91,24 +96,40 @@ export function AppHeader(props: AppHeaderProps) {
     );
   }
 
+  // The logo is a link home when there is a home to go to. Its name says where it goes and starts
+  // with the wordmark's visible text, so voice control users can say what they see.
+  const homeLink = (logo: ReactNode) =>
+    props.homeHref === undefined ? (
+      logo
+    ) : (
+      <Link href={props.homeHref} className={styles.home} aria-label="Kickoff Club, your pools">
+        {logo}
+      </Link>
+    );
+
   if (props.variant === 'home') {
     return (
       <header className={classes}>
-        <Logo wordmark />
+        {homeLink(<Logo wordmark />)}
         {avatar}
       </header>
     );
   }
 
-  const { poolName, onPoolClick, poolMenuOpen, active } = props;
+  const { poolName, onPoolClick, poolMenuOpen, poolButtonRef, active } = props;
   const tabs = props.tabs ?? [];
 
   return (
     <header className={[classes, styles.pool].join(' ')}>
       <div className={styles.brand}>
-        <Logo className={styles.narrowOnly} />
-        <Logo wordmark className={styles.wideOnly} />
+        {homeLink(
+          <>
+            <Logo className={styles.narrowOnly} />
+            <Logo wordmark className={styles.wideOnly} />
+          </>,
+        )}
         <button
+          ref={poolButtonRef}
           type="button"
           className={styles.poolButton}
           onClick={onPoolClick}

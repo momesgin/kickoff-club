@@ -25,6 +25,19 @@ describe('AppHeader', () => {
     expect(button.getAttribute('aria-expanded')).toBe('true');
   });
 
+  it('links the logo to Your pools only when given a home', () => {
+    const { rerender } = render(<AppHeader poolName="Sunday League" />);
+    expect(screen.queryByRole('link', { name: 'Kickoff Club, your pools' })).toBeNull();
+    rerender(<AppHeader poolName="Sunday League" homeHref="/pools" />);
+    expect(
+      screen.getByRole('link', { name: 'Kickoff Club, your pools' }).getAttribute('href'),
+    ).toBe('/pools');
+    rerender(<AppHeader variant="home" homeHref="/pools" />);
+    expect(
+      screen.getByRole('link', { name: 'Kickoff Club, your pools' }).getAttribute('href'),
+    ).toBe('/pools');
+  });
+
   it('marks only the current tab with aria-current', () => {
     render(<AppHeader poolName="Sunday League" tabs={adminTabs} active="results" />);
     const current = screen

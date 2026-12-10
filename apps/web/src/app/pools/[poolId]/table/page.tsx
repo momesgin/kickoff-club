@@ -1,11 +1,14 @@
-import { listPlayerPools, listPoolStandings, listSeasonRounds } from '@kickoff/db';
-import { AppHeader, Badge, BottomNav, EmptyState, SeasonTable } from '@kickoff/ui';
+import { listPoolStandings, listSeasonRounds } from '@kickoff/db';
+import { Badge, BottomNav, EmptyState, SeasonTable } from '@kickoff/ui';
 
-import { requireUser } from '../../lib/auth/server.ts';
-import { database } from '../../lib/db.ts';
-import { AppLink, playerTabs } from '../../lib/nav.tsx';
-import { summariseRounds } from '../../lib/results/view.ts';
-import { seasonSoFar, seasonTable, updatedAgo } from '../../lib/table/view.ts';
+import { requireUser } from '../../../../lib/auth/server.ts';
+import { database } from '../../../../lib/db.ts';
+import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
+import { switcherOf } from '../../../../lib/pools/current.ts';
+import { loadPool } from '../../../../lib/pools/server.ts';
+import { summariseRounds } from '../../../../lib/results/view.ts';
+import { seasonSoFar, seasonTable, updatedAgo } from '../../../../lib/table/view.ts';
+import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
 import { LiveRefresh } from '../results/LiveRefresh.tsx';
 import styles from './table.module.css';
 
@@ -14,27 +17,11 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = { title: 'Season table' };
 
 /** The season table (Penpot `phone / table`, `desktop / table`). */
-export default async function TablePage() {
+export default async function TablePage({ params }: PageProps<'/pools/[poolId]/table'>) {
   const user = await requireUser();
   const { db } = database();
   const now = new Date();
-  const [pool] = await listPlayerPools(db, user.id);
-
-  const avatar = { name: user.name, href: '/profile' };
-  if (!pool) {
-    return (
-      <div className={styles.screen}>
-        <AppHeader variant="home" user={avatar} linkAs={AppLink} />
-        <main className={styles.main}>
-          <h1 className={styles.title}>Season table</h1>
-          <EmptyState
-            heading="No pool yet"
-            body="Ask your pool’s admin for the invite link. Once you join, the table shows up here."
-          />
-        </main>
-      </div>
-    );
-  }
+  const { pools, pool } = await loadPool(user.id, (await params).poolId);
 
   const [seasonRounds, standings] = await Promise.all([
     listSeasonRounds(db, pool.seasonId),
@@ -61,13 +48,7 @@ export default async function TablePage() {
 
   return (
     <div className={styles.screen}>
-      <AppHeader
-        poolName={pool.poolName}
-        user={avatar}
-        tabs={playerTabs}
-        active="table"
-        linkAs={AppLink}
-      />
+      <PoolHeader user={{ name: user.name }} {...switcherOf(pools, pool)} active="table" />
       <main className={styles.main}>
         <div className={styles.band}>
           <div className={styles.heading}>
@@ -146,7 +127,12 @@ export default async function TablePage() {
           </aside>
         </div>
       </main>
-      <BottomNav className={styles.bottomNav} items={playerTabs} active="table" linkAs={AppLink} />
+      <BottomNav
+        className={styles.bottomNav}
+        items={playerTabs(pool.poolId)}
+        active="table"
+        linkAs={AppLink}
+      />
       {latest?.live === true && <LiveRefresh />}
     </div>
   );

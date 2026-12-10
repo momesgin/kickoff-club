@@ -1,13 +1,16 @@
 import { deadlineLabel } from '@kickoff/core';
-import { findCurrentRound, listMyRoundPicks, listPlayerPools, listRoundMatches } from '@kickoff/db';
-import { AppHeader, BottomNav, EmptyState } from '@kickoff/ui';
+import { findCurrentRound, listMyRoundPicks, listRoundMatches } from '@kickoff/db';
+import { BottomNav, EmptyState } from '@kickoff/ui';
 import { cookies } from 'next/headers';
 
-import { requireUser } from '../../lib/auth/server.ts';
-import { database } from '../../lib/db.ts';
-import { AppLink, playerTabs } from '../../lib/nav.tsx';
-import { sealedNoticeCookie } from '../../lib/picks/notice.ts';
-import { groupByKickoff } from '../../lib/picks/view.ts';
+import { requireUser } from '../../../../lib/auth/server.ts';
+import { database } from '../../../../lib/db.ts';
+import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
+import { sealedNoticeCookie } from '../../../../lib/picks/notice.ts';
+import { groupByKickoff } from '../../../../lib/picks/view.ts';
+import { switcherOf } from '../../../../lib/pools/current.ts';
+import { loadPool } from '../../../../lib/pools/server.ts';
+import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
 import styles from './picks.module.css';
 import { PicksForm } from './PicksForm.tsx';
 
@@ -16,41 +19,29 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'My picks' };
 
-export default async function MyPicksPage() {
+export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]/picks'>) {
   const user = await requireUser();
   const { db } = database();
   const now = new Date();
-  // The pool switcher arrives with pools and admin; until then, the first pool.
-  const [pool] = await listPlayerPools(db, user.id);
-  const round = pool ? await findCurrentRound(db, pool.seasonId, now) : null;
+  const { pools, pool } = await loadPool(user.id, (await params).poolId);
+  const round = await findCurrentRound(db, pool.seasonId, now);
 
-  const header = pool ? (
-    <AppHeader
-      poolName={pool.poolName}
-      user={{ name: user.name, href: '/profile' }}
-      tabs={playerTabs}
-      active="picks"
-      linkAs={AppLink}
-    />
-  ) : (
-    <AppHeader variant="home" user={{ name: user.name, href: '/profile' }} linkAs={AppLink} />
+  const header = (
+    <PoolHeader user={{ name: user.name }} {...switcherOf(pools, pool)} active="picks" />
   );
 
   // The tab bar sits under the submit bar when there is one (see PicksForm), else on its own.
-  const tabBar = pool && (
-    <BottomNav className={styles.bottomNav} items={playerTabs} active="picks" linkAs={AppLink} />
+  const tabBar = (
+    <BottomNav
+      className={styles.bottomNav}
+      items={playerTabs(pool.poolId)}
+      active="picks"
+      linkAs={AppLink}
+    />
   );
-  let nav = tabBar;
+  let nav: typeof tabBar | undefined = tabBar;
   let content;
-  if (!pool) {
-    content = (
-      <EmptyState
-        className={styles.empty}
-        heading="No pool yet"
-        body="Ask your pool’s admin for the invite link. Once you join, this week’s matches show up here."
-      />
-    );
-  } else if (!round || round.window.state === 'empty') {
+  if (!round || round.window.state === 'empty') {
     content = (
       <EmptyState
         className={styles.empty}

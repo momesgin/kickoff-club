@@ -5,16 +5,16 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { after } from 'next/server';
 
-import { env } from '../../env.ts';
-import { getCurrentUser } from '../../lib/auth/server.ts';
-import { database } from '../../lib/db.ts';
-import { emailSender } from '../../lib/email.ts';
-import { sealedNoticeCookie, sealedNoticeMaxAge } from '../../lib/picks/notice.ts';
-import { sealedReceipt } from '../../lib/picks/receipt.ts';
-import { submitPicks } from '../../lib/picks/submit.ts';
-import { submitPicksSchema } from '../../lib/picks/validate.ts';
+import { env } from '../../../../env.ts';
+import { getCurrentUser } from '../../../../lib/auth/server.ts';
+import { database } from '../../../../lib/db.ts';
+import { emailSender } from '../../../../lib/email.ts';
+import { sealedNoticeCookie, sealedNoticeMaxAge } from '../../../../lib/picks/notice.ts';
+import { sealedReceipt } from '../../../../lib/picks/receipt.ts';
+import { submitPicks } from '../../../../lib/picks/submit.ts';
+import { submitPicksSchema } from '../../../../lib/picks/validate.ts';
 
-import type { SubmitPicksResult } from '../../lib/picks/submit.ts';
+import type { SubmitPicksResult } from '../../../../lib/picks/submit.ts';
 
 export type SubmitPicksState = SubmitPicksResult | { readonly status: 'signed-out' };
 
@@ -25,7 +25,8 @@ export async function submitSealedPicks(input: unknown): Promise<SubmitPicksStat
   const now = new Date();
   const result = await submitPicks(database().db, user.id, input, now);
   if (result.status === 'saved') {
-    revalidatePath('/picks');
+    // Every pool's My picks: the action doesn't know the URL, and the page is per player anyway.
+    revalidatePath('/pools/[poolId]/picks', 'page');
     // submitPicks accepted the input, so it parses.
     const { membershipId, roundId } = submitPicksSchema.parse(input);
     // After the response, so a slow or failing email never holds up or undoes the submit.

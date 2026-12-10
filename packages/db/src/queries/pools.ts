@@ -1,7 +1,8 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 
-import { competitions, seasons } from '../schema/competitions.ts';
+import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
+import { roundStandings } from '../schema/standings.ts';
 
 import type { Database } from '../database.ts';
 
@@ -37,3 +38,32 @@ export const listPoolSummaries = (db: Database, userId: string) => {
 };
 
 export type PoolSummary = Awaited<ReturnType<typeof listPoolSummaries>>[number];
+
+/**
+ * Where a person stands in each of their pools after the latest scored round: place, points and
+ * whether the place is shared. Pools with no scored round yet are left out.
+ */
+export const listMyPlaces = (db: Database, userId: string) => {
+  const shared = sql<boolean>`exists (
+    select 1 from ${roundStandings} as others
+    where others.round_id = ${roundStandings.roundId}
+      and others.pool_id = ${roundStandings.poolId}
+      and others.rank = ${roundStandings.rank}
+      and others.membership_id <> ${roundStandings.membershipId}
+  )`;
+
+  return db
+    .selectDistinctOn([roundStandings.membershipId], {
+      poolId: roundStandings.poolId,
+      rank: roundStandings.rank,
+      totalPoints: roundStandings.totalPoints,
+      shared,
+    })
+    .from(roundStandings)
+    .innerJoin(memberships, eq(memberships.id, roundStandings.membershipId))
+    .innerJoin(rounds, eq(rounds.id, roundStandings.roundId))
+    .where(and(eq(memberships.userId, userId), eq(memberships.status, 'active')))
+    .orderBy(roundStandings.membershipId, desc(rounds.number));
+};
+
+export type MyPlace = Awaited<ReturnType<typeof listMyPlaces>>[number];

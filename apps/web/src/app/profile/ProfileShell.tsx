@@ -1,15 +1,17 @@
 import { AppHeader } from '@kickoff/ui';
 
-import { AppLink, playerTabs } from '../../lib/nav.tsx';
+import { AppLink } from '../../lib/nav.tsx';
+import { PoolHeader } from '../_pool/PoolHeader.tsx';
 import styles from './profile.module.css';
 
 import type { CurrentUser } from '../../lib/auth/session.ts';
+import type { switcherOf } from '../../lib/pools/current.ts';
 import type { ReactNode } from 'react';
 
 interface ProfileShellProps {
   readonly user: CurrentUser;
-  /** The first pool's name for the desktop header, or null for a player with no pool yet. */
-  readonly poolName: string | null;
+  /** The pools for the desktop header's switcher, or null for a player with no pool yet. */
+  readonly switcher: ReturnType<typeof switcherOf> | null;
   /** The page title: the back header's on phones, the page heading on desktop. */
   readonly title: string;
   readonly backHref: string;
@@ -25,7 +27,7 @@ interface ProfileShellProps {
  */
 export function ProfileShell({
   user,
-  poolName,
+  switcher,
   title,
   backHref,
   backLabel,
@@ -46,16 +48,10 @@ export function ProfileShell({
         {headerExtra}
       </div>
       <div className={styles.wideOnly}>
-        {poolName === null ? (
-          <AppHeader variant="home" user={avatar} linkAs={AppLink} />
+        {switcher === null ? (
+          <AppHeader variant="home" user={avatar} homeHref="/pools" linkAs={AppLink} />
         ) : (
-          <AppHeader
-            poolName={poolName}
-            user={avatar}
-            tabs={playerTabs}
-            active="profile"
-            linkAs={AppLink}
-          />
+          <PoolHeader user={{ name: user.name }} {...switcher} active="profile" />
         )}
       </div>
       <main className={styles.main}>
