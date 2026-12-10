@@ -5,7 +5,7 @@ import { sendDeadlineReminders } from '../../../../lib/reminders/send.ts';
 import { hasJobSecret } from '../../../../lib/security/job-secret.ts';
 
 /**
- * Sends the deadline reminders that are due. Called every 15 minutes by the scheduled GitHub
+ * Sends the deadline reminders that are due. Called hourly by the scheduled GitHub
  * workflow `.github/workflows/reminders.yml`, which holds the same `JOBS_SECRET`.
  */
 export async function POST(request: Request): Promise<Response> {
