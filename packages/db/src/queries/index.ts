@@ -19,8 +19,6 @@ export {
   updateEmailPreferences,
 } from './users.ts';
 export type { DeleteAccountResult, EmailPreferences, OnboardingInput, Profile } from './users.ts';
-export { findScoreWindow } from './live-window.ts';
-export type { ScoreWindow } from './live-window.ts';
 export { saveMatchUpdates, saveSeasonFixtures } from './fixtures.ts';
 export type {
   FixtureChange,

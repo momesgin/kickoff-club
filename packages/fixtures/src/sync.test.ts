@@ -212,26 +212,33 @@ describe('syncLiveScores', () => {
     await connection.close();
   });
 
-  it('asks the provider nothing when no match is on', async () => {
+  it('leaves the database alone when no match is on', async () => {
     requests.length = 0;
+    // Any use of this database throws, so the test fails if the sync touches it.
+    const asleep = new Proxy(connection.db, {
+      get: () => {
+        throw new Error('The database was touched');
+      },
+    });
+
     const result = await syncLiveScores(
       liveProvider(),
-      connection.db,
+      asleep,
       premierLeague,
       new Date('2026-12-11T12:00:00Z'),
     );
 
     expect(result).toEqual({
       competition: 'Premier League',
-      window: null,
+      matchesOn: 0,
       changes: [],
       unknown: [],
     });
-    expect(requests).toEqual([]);
+    expect(requests).toHaveLength(1);
     expect(formatLiveSummary(result)).toBe('### Premier League\n\nNo matches on.\n');
   });
 
-  it('polls only the days with matches on and saves the live score', async () => {
+  it('asks for the last 12 hours of matches in one request and saves the live score', async () => {
     requests.length = 0;
     const result = await syncLiveScores(
       liveProvider({
@@ -248,7 +255,7 @@ describe('syncLiveScores', () => {
       dateFrom: '2026-12-12',
       dateTo: '2026-12-12',
     });
-    expect(result.window).toEqual({ from: '2026-12-12', to: '2026-12-12', matches: 1 });
+    expect(result.matchesOn).toBe(1);
     expect(result.changes).toEqual([
       {
         externalId: '601501',
@@ -259,7 +266,7 @@ describe('syncLiveScores', () => {
         score: { from: null, to: { home: 1, away: 0 } },
       },
     ]);
-    expect(formatLiveSummary(result)).toContain('1 matches on (2026-12-12), 1 changed.');
+    expect(formatLiveSummary(result)).toContain('1 on, 1 changed.');
   });
 
   it('saves the final score and changes nothing when run again', async () => {
