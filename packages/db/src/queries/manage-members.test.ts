@@ -1,10 +1,19 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { picks } from '../schema/picks.ts';
 import { memberships } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
-import { handOverAdmin, listPoolMembers, removeMember, setCoAdmin } from './manage-members.ts';
+import {
+  deletePlaceholder,
+  handOverAdmin,
+  listPoolMembers,
+  mergePlaceholder,
+  removeMember,
+  renamePlaceholder,
+  setCoAdmin,
+} from './manage-members.ts';
 
 import type { DatabaseConnection } from '../database.ts';
 
@@ -124,5 +133,75 @@ describe('manage members queries', () => {
     expect(await handOver(rows.kim.id)).toBe(true);
     expect(await roleOf(rows.kim.id)).toEqual({ role: 'admin', status: 'active' });
     expect(await roleOf(rows.admin.id)).toEqual({ role: 'co_admin', status: 'active' });
+  });
+
+  it('renames and deletes imported rows only', async () => {
+    const { pool, round, rows } = await setup();
+    const rename = (membershipId: string) =>
+      renamePlaceholder(connection.db, {
+        poolId: pool.id,
+        membershipId,
+        name: 'Ali Farahani',
+        now,
+      });
+    expect(await rename(rows.kim.id)).toBe(false);
+    expect(await rename(rows.imported.id)).toBe(true);
+    expect((await listPoolMembers(connection.db, pool.id)).map((m) => m.name)).toContain(
+      'Ali Farahani',
+    );
+
+    const match = await make.match({ roundId: round.id, kickoffAt: now });
+    await connection.db.insert(picks).values({
+      membershipId: rows.imported.id,
+      matchId: match.id,
+      side: 'home',
+      revealedAt: now,
+      source: 'import',
+    });
+    const remove = (membershipId: string) =>
+      deletePlaceholder(connection.db, { poolId: pool.id, membershipId });
+    expect(await remove(rows.kim.id)).toBe(false);
+    expect(await remove(rows.imported.id)).toBe(true);
+    expect(await roleOf(rows.imported.id)).toBeUndefined();
+    expect(
+      await connection.db.select().from(picks).where(eq(picks.matchId, match.id)),
+    ).toHaveLength(0);
+  });
+
+  it('merges imported picks into a joined player, keeping their own and their sealed ones', async () => {
+    const { pool, round, rows } = await setup();
+    const [first, second, third] = [
+      await make.match({ roundId: round.id, kickoffAt: now }),
+      await make.match({ roundId: round.id, kickoffAt: now }),
+      await make.match({ roundId: round.id, kickoffAt: now }),
+    ];
+    const imported = { membershipId: rows.imported.id, revealedAt: now, source: 'import' } as const;
+    await connection.db.insert(picks).values([
+      { ...imported, matchId: first.id, side: 'home' },
+      { ...imported, matchId: second.id, side: 'home' },
+      // Kim's own pick for the second match wins over the imported one.
+      { membershipId: rows.kim.id, matchId: second.id, side: 'away', revealedAt: now },
+      // A sealed pick names its row inside the seal, so it never moves.
+      { membershipId: rows.imported.id, matchId: third.id, ciphertext: 'sealed', drandRound: 1 },
+    ]);
+    const merge = (placeholderId: string, intoMembershipId: string) =>
+      mergePlaceholder(connection.db, { poolId: pool.id, placeholderId, intoMembershipId });
+
+    expect(await merge(rows.kim.id, rows.lee.id)).toBeNull();
+    expect(await merge(rows.imported.id, rows.imported.id)).toBeNull();
+    expect(await merge(rows.imported.id, rows.kim.id)).toBe(1);
+    expect(await roleOf(rows.imported.id)).toBeUndefined();
+
+    const kims = await connection.db
+      .select({ matchId: picks.matchId, side: picks.side })
+      .from(picks)
+      .where(eq(picks.membershipId, rows.kim.id));
+    expect(kims).toEqual(
+      expect.arrayContaining([
+        { matchId: first.id, side: 'home' },
+        { matchId: second.id, side: 'away' },
+      ]),
+    );
+    expect(kims).toHaveLength(2);
   });
 });

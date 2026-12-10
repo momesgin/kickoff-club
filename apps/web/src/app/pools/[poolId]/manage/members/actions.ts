@@ -2,9 +2,12 @@
 
 import {
   answerJoinRequest,
+  deletePlaceholder,
   handOverAdmin,
   listPlayerPools,
+  mergePlaceholder,
   removeMember,
+  renamePlaceholder,
   setCoAdmin,
 } from '@kickoff/db';
 import { revalidatePath } from 'next/cache';
@@ -13,6 +16,8 @@ import { z } from 'zod';
 
 import { getCurrentUser } from '../../../../../lib/auth/server.ts';
 import { database } from '../../../../../lib/db.ts';
+import { parseName } from '../../../../../lib/onboarding/validate.ts';
+import { rescorePool } from '../../../../../lib/pools/rescore.ts';
 
 /**
  * The viewer's role in the pool, if they run it. The ids come from the page, so each action
@@ -40,7 +45,13 @@ export async function answerRequestAction(
   revalidatePath(membersPath(poolId));
 }
 
-const memberActions = z.enum(['make-co-admin', 'remove-co-admin', 'make-admin', 'remove']);
+const memberActions = z.enum([
+  'make-co-admin',
+  'remove-co-admin',
+  'make-admin',
+  'remove',
+  'delete',
+]);
 
 /**
  * One of the actions in a member's ⋮ sheet. Returns false when it didn't apply (no longer
@@ -61,6 +72,10 @@ export async function runMemberAction(
   let done = false;
   if (parsed.data === 'remove') {
     done = await removeMember(db, { ...input, by: viewer.role === 'admin' ? 'admin' : 'co_admin' });
+  } else if (parsed.data === 'delete') {
+    // Imported rows are the admin's alone; everyone's rank can move once one goes.
+    done = viewer.role === 'admin' && (await deletePlaceholder(db, { poolId, membershipId }));
+    if (done) await rescorePool(db, poolId);
   } else if (viewer.role === 'admin') {
     done =
       parsed.data === 'make-admin'
@@ -74,4 +89,45 @@ export async function runMemberAction(
   }
   revalidatePath(membersPath(poolId));
   return done;
+}
+
+/**
+ * Merges an imported row into a player who joined (the admin only): their imported picks move
+ * over and the table is worked out again.
+ */
+export async function mergePlaceholderAction(
+  poolId: string,
+  placeholderId: string,
+  intoMembershipId: string,
+): Promise<boolean> {
+  const viewer = await roleIn(poolId);
+  if (viewer?.role !== 'admin') return false;
+  const { db } = database();
+  const moved = await mergePlaceholder(db, { poolId, placeholderId, intoMembershipId });
+  if (moved !== null) await rescorePool(db, poolId);
+  revalidatePath(membersPath(poolId));
+  return moved !== null;
+}
+
+export type RenameState = { error: string } | { done: true } | null;
+
+/** Renames an imported row (the admin only). Bound to the pool and row; reads `name`. */
+export async function renamePlaceholderAction(
+  poolId: string,
+  membershipId: string,
+  _previous: RenameState,
+  form: FormData,
+): Promise<RenameState> {
+  const viewer = await roleIn(poolId);
+  if (viewer?.role !== 'admin') return { error: 'Only the admin can rename imported players.' };
+  const name = parseName(form.get('name'));
+  if (!name.ok) return { error: name.error };
+  const done = await renamePlaceholder(database().db, {
+    poolId,
+    membershipId,
+    name: name.value,
+    now: new Date(),
+  });
+  revalidatePath(membersPath(poolId));
+  return done ? { done: true } : { error: 'That player has changed in the meantime.' };
 }

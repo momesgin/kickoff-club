@@ -19,7 +19,15 @@ export {
   listEmailInvites,
 } from './email-invites.ts';
 export type { AddEmailInvitesResult, EmailInvite } from './email-invites.ts';
-export { handOverAdmin, listPoolMembers, removeMember, setCoAdmin } from './manage-members.ts';
+export {
+  deletePlaceholder,
+  handOverAdmin,
+  listPoolMembers,
+  mergePlaceholder,
+  removeMember,
+  renamePlaceholder,
+  setCoAdmin,
+} from './manage-members.ts';
 export type { PoolMember } from './manage-members.ts';
 export { listRoundMatches } from './matches.ts';
 export type { RoundMatch } from './matches.ts';

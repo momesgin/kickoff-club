@@ -49,3 +49,4 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`join-pool-page.png`](join-pool-page.png)                   | Join a pool from an invite (light), waiting for approval (dark), and the admin's Invite players page (light, dark) (#42)          |
 | [`invite-players-page.png`](invite-players-page.png)         | Invite players with the QR code and email invites (light, dark) (#42)                                                             |
 | [`manage-members-page.png`](manage-members-page.png)         | Manage › Members: the admin's ⋮ sheet on a player (light) and a co-admin's view (dark) (#43)                                      |
+| [`manage-imported-page.png`](manage-imported-page.png)       | Manage › Members: an imported row's ⋮ menu (light) and the merge step (dark) (#43)                                                |
