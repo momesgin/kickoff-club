@@ -25,6 +25,8 @@ erDiagram
     matches ||--o{ picks : "is picked in"
     memberships ||--o{ reminders_sent : "was reminded"
     rounds ||--o{ reminders_sent : "for"
+    memberships ||--o{ reveal_emails_sent : "was told"
+    rounds ||--o{ reveal_emails_sent : "for"
     pools ||--o{ round_standings : "ranks"
     rounds ||--o{ round_standings : "after"
     memberships ||--o{ round_standings : "places"
@@ -75,6 +77,11 @@ erDiagram
         uuid membership_id PK, FK
         uuid round_id PK, FK
         timestamptz sent_at "at most one reminder per player per round"
+    }
+    reveal_emails_sent {
+        uuid membership_id PK, FK
+        uuid round_id PK, FK
+        timestamptz sent_at "at most one picks-open email per player per round"
     }
     round_standings {
         uuid round_id PK, FK
