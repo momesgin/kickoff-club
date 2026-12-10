@@ -23,5 +23,9 @@ export async function askToJoinAction(code: string): Promise<AskToJoinState> {
 
   // Answered: `/` stops sending them back here.
   (await cookies()).delete(inviteCookie);
-  redirect(result.status === 'member' ? poolHref(result.poolId) : `/join/${code}`);
+  redirect(
+    result.status === 'member' || result.status === 'joined'
+      ? poolHref(result.poolId)
+      : `/join/${code}`,
+  );
 }

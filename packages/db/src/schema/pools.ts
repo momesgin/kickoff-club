@@ -101,3 +101,27 @@ export const memberships = pgTable(
     index('memberships_user_idx').on(t.userId),
   ],
 );
+
+/**
+ * Someone a pool's admin invited by email. Signing in with that (verified) address joins the pool
+ * without waiting for approval. The row goes once it is used or cancelled, so the address is only
+ * kept while the invite is open.
+ */
+export const poolEmailInvites = pgTable(
+  'pool_email_invites',
+  {
+    id: id(),
+    poolId: uuid('pool_id')
+      .notNull()
+      .references(() => pools.id, { onDelete: 'cascade' }),
+    email: text('email').notNull(),
+    /** The admin who sent it. Kept as null if they delete their account. */
+    invitedBy: uuid('invited_by').references(() => users.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('pool_email_invites_pool_email_unique').on(t.poolId, t.email),
+    check('pool_email_invites_email_lowercase', sql`${t.email} = lower(${t.email})`),
+    index('pool_email_invites_email_idx').on(t.email),
+  ],
+);

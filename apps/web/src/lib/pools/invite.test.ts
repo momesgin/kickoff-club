@@ -7,9 +7,11 @@ import {
   inviteMeta,
   invitePreviewMeta,
   inviteRules,
+  invitesSummary,
   inviteUrl,
   looksLikeInviteCode,
   maskEmail,
+  parseEmailList,
   parseInviteInput,
   whatsAppShareUrl,
 } from './invite.ts';
@@ -106,5 +108,37 @@ describe('maskEmail', () => {
     expect(maskEmail('sam.taylor@gmail.com')).toBe('s•••@gmail.com');
     expect(maskEmail('é@x.org')).toBe('é•••@x.org');
     expect(maskEmail('broken')).toBe('•••');
+  });
+});
+
+describe('parseEmailList', () => {
+  it('reads pasted lists in the usual shapes', () => {
+    expect(
+      parseEmailList('Dan@Example.com, sara@example.com;\nKim <kim@example.org>\na@x.io b@y.io'),
+    ).toEqual({
+      emails: ['dan@example.com', 'sara@example.com', 'kim@example.org', 'a@x.io', 'b@y.io'],
+      invalid: [],
+    });
+  });
+
+  it('keeps each address once and reports what it could not read', () => {
+    expect(parseEmailList('dan@example.com, DAN@example.com, dan, @x.com')).toEqual({
+      emails: ['dan@example.com'],
+      invalid: ['dan', '@x.com'],
+    });
+    expect(parseEmailList('  ')).toEqual({ emails: [], invalid: [] });
+  });
+});
+
+describe('invitesSummary', () => {
+  it('says what happened to each address', () => {
+    expect(
+      invitesSummary({ sent: 2, alreadyInvited: 1, alreadyMembers: 1, failed: 0, invalid: [] }),
+    ).toBe('Sent 2 invites. 1 person already had one. 1 person is already in the pool.');
+    expect(
+      invitesSummary({ sent: 1, alreadyInvited: 0, alreadyMembers: 2, failed: 1, invalid: ['x'] }),
+    ).toBe(
+      'Sent 1 invite. 2 people are already in the pool. 1 couldn’t be sent. Try it again later. Couldn’t read: x.',
+    );
   });
 });

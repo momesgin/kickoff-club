@@ -82,3 +82,60 @@
 .list > * + * {
   border-block-start: var(--border-width-thin) solid var(--color-border-default);
 }
+
+/* "Scan to join": the code on white, in both themes, so cameras read it. */
+.qr {
+  display: flex;
+  gap: var(--space-16);
+  align-items: center;
+  padding-block: var(--space-4);
+}
+
+.qrImage {
+  flex: none;
+  inline-size: calc(var(--space-64) + var(--space-32));
+  block-size: calc(var(--space-64) + var(--space-32));
+  border-radius: var(--radius-sm);
+}
+
+.qrText {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.qrTitle {
+  margin: 0;
+  font: var(--text-body-strong);
+  letter-spacing: var(--text-body-strong-letter-spacing);
+}
+
+.textLink {
+  color: var(--color-text-primary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+  text-decoration: underline;
+}
+
+.emailForm {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.invited {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  padding: var(--space-12) var(--space-16);
+}
+
+.invitedText {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.invitedEmail {
+  font: var(--text-body);
+  overflow-wrap: anywhere;
+}

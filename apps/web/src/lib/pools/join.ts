@@ -2,6 +2,7 @@ import 'server-only';
 
 import {
   consumeRequestLimit,
+  findEmailInviteFor,
   findMembershipStatus,
   findPoolInvite,
   requestToJoin,
@@ -18,14 +19,20 @@ export type JoinState =
   | { readonly kind: 'gone' }
   | { readonly kind: 'member'; readonly invite: PoolInvite }
   | { readonly kind: 'pending'; readonly invite: PoolInvite }
+  /** Invited by email: joining needs no approval. */
+  | { readonly kind: 'invited'; readonly invite: PoolInvite }
   | { readonly kind: 'open'; readonly invite: PoolInvite };
 
 export const loadJoinState = async (code: string, userId: string): Promise<JoinState> => {
   const { db } = database();
   const invite = looksLikeInviteCode(code) ? await findPoolInvite(db, code) : null;
   if (!invite) return { kind: 'gone' };
-  const status = await findMembershipStatus(db, invite.poolId, userId);
+  const [status, emailInvite] = await Promise.all([
+    findMembershipStatus(db, invite.poolId, userId),
+    findEmailInviteFor(db, invite.poolId, userId),
+  ]);
   if (status === 'active') return { kind: 'member', invite };
+  if (emailInvite !== undefined) return { kind: 'invited', invite };
   if (status === 'pending') return { kind: 'pending', invite };
   return { kind: 'open', invite };
 };
@@ -38,7 +45,7 @@ export const unansweredInvite = async (userId: string): Promise<string | undefin
   const code = (await cookies()).get(inviteCookie)?.value;
   if (code === undefined) return undefined;
   const state = await loadJoinState(code, userId);
-  return state.kind === 'open' ? code : undefined;
+  return state.kind === 'open' || state.kind === 'invited' ? code : undefined;
 };
 
 /** Ten asks an hour per person: plenty for real use, and no way to flood an admin's list. */

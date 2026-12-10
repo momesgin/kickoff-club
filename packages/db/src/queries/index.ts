@@ -12,6 +12,13 @@ export {
   requestToJoin,
 } from './join-requests.ts';
 export type { JoinRequest, JoinRequestResult } from './join-requests.ts';
+export {
+  addEmailInvites,
+  cancelEmailInvite,
+  findEmailInviteFor,
+  listEmailInvites,
+} from './email-invites.ts';
+export type { AddEmailInvitesResult, EmailInvite } from './email-invites.ts';
 export { listRoundMatches } from './matches.ts';
 export type { RoundMatch } from './matches.ts';
 export { listActiveMembers } from './members.ts';

@@ -1,11 +1,14 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
-import { memberships, pools } from '../schema/pools.ts';
+import { memberships, poolEmailInvites, pools } from '../schema/pools.ts';
 import { users } from '../schema/users.ts';
+import { findEmailInviteFor } from './email-invites.ts';
 
 import type { Database } from '../database.ts';
 
 export type JoinRequestResult =
+  /** Invited by email: in straight away, no approval needed. */
+  | { readonly status: 'joined'; readonly poolId: string }
   /** A pending request now waits for the admin. */
   | { readonly status: 'requested'; readonly poolId: string }
   /** Asked before and still waiting. */
@@ -16,7 +19,8 @@ export type JoinRequestResult =
 
 /**
  * Asks to join the pool behind an invite code. Creates a pending membership, or turns a past one
- * (the player left) back into a request. Safe to repeat: a second ask changes nothing.
+ * (the player left) back into a request. Safe to repeat: a second ask changes nothing. Someone the
+ * admin invited by email (to their verified address) joins at once, and the invite is used up.
  */
 export const requestToJoin = (
   db: Database,
@@ -34,21 +38,29 @@ export const requestToJoin = (
       .from(memberships)
       .where(and(eq(memberships.poolId, pool.id), eq(memberships.userId, userId)));
     if (existing?.status === 'active') return { status: 'member', poolId: pool.id };
-    if (existing?.status === 'pending') return { status: 'pending', poolId: pool.id };
 
+    const emailInviteId = await findEmailInviteFor(tx, pool.id, userId);
+    if (existing?.status === 'pending' && emailInviteId === undefined) {
+      return { status: 'pending', poolId: pool.id };
+    }
+
+    const status = emailInviteId === undefined ? 'pending' : 'active';
+    const joinedAt = status === 'active' ? now : null;
     if (existing) {
       // Came back after leaving: the old row (and its past points) waits for approval again.
       await tx
         .update(memberships)
-        .set({ status: 'pending', role: 'player', leftAt: null, updatedAt: now })
+        .set({ status, role: 'player', joinedAt, leftAt: null, updatedAt: now })
         .where(eq(memberships.id, existing.id));
     } else {
       await tx
         .insert(memberships)
-        .values({ poolId: pool.id, userId, status: 'pending', createdAt: now, updatedAt: now })
+        .values({ poolId: pool.id, userId, status, joinedAt, createdAt: now, updatedAt: now })
         .onConflictDoNothing();
     }
-    return { status: 'requested', poolId: pool.id };
+    if (emailInviteId === undefined) return { status: 'requested', poolId: pool.id };
+    await tx.delete(poolEmailInvites).where(eq(poolEmailInvites.id, emailInviteId));
+    return { status: 'joined', poolId: pool.id };
   });
 
 /** Whether this person runs the pool: an active admin or co-admin. */

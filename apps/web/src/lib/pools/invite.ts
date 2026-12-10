@@ -89,3 +89,55 @@ export const maskEmail = (email: string): string => {
   const first = Array.from(email.slice(0, at))[0] ?? '';
   return `${first}•••${email.slice(at)}`;
 };
+
+/** Most addresses one "Send invites" takes. */
+export const MAX_EMAIL_INVITES = 20;
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
+
+/**
+ * The addresses in what the admin typed or pasted: separated by commas, semicolons, spaces or new
+ * lines, and also "Dan <dan@example.com>" as mail apps copy them. Lower case, each once.
+ */
+export const parseEmailList = (
+  input: string,
+): { readonly emails: readonly string[]; readonly invalid: readonly string[] } => {
+  const emails = new Set<string>();
+  const invalid: string[] = [];
+  for (const part of input.split(/[,;\n]+/u)) {
+    const text = part.trim();
+    if (text === '') continue;
+    const address = (/<([^>]+)>/u.exec(text)?.[1] ?? text).trim().toLowerCase();
+    if (EMAIL.test(address) && address.length <= 254) emails.add(address);
+    else {
+      // "a@x.com b@y.com": spaces between addresses work too.
+      const words = address.split(/\s+/u);
+      if (words.length > 1 && words.every((word) => EMAIL.test(word))) {
+        for (const word of words) emails.add(word);
+      } else invalid.push(text);
+    }
+  }
+  return { emails: [...emails], invalid };
+};
+
+/** What the admin reads after "Send invites", one short sentence per outcome. */
+export const invitesSummary = (result: {
+  readonly sent: number;
+  readonly alreadyInvited: number;
+  readonly alreadyMembers: number;
+  readonly failed: number;
+  readonly invalid: readonly string[];
+}): string => {
+  const people = (count: number) => `${String(count)} ${count === 1 ? 'person' : 'people'}`;
+  return [
+    result.sent > 0 && `Sent ${String(result.sent)} ${result.sent === 1 ? 'invite' : 'invites'}.`,
+    result.alreadyInvited > 0 && `${people(result.alreadyInvited)} already had one.`,
+    result.alreadyMembers > 0 &&
+      `${people(result.alreadyMembers)} ${result.alreadyMembers === 1 ? 'is' : 'are'} already in the pool.`,
+    result.failed > 0 &&
+      `${String(result.failed)} couldn’t be sent. Try ${result.failed === 1 ? 'it' : 'them'} again later.`,
+    result.invalid.length > 0 && `Couldn’t read: ${result.invalid.join(', ')}.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+};
