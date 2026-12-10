@@ -37,7 +37,7 @@ describe('matchweekView', () => {
       { name: 'Mo', detail: 'You · no picks yet', state: 'you' },
       { name: 'Michael', detail: '3 of 10 picked', state: 'remind' },
       { name: 'Lee', detail: 'Reminders off · no picks yet', state: 'off' },
-      { name: 'Sara', detail: 'Reminded · no picks yet', state: 'sent' },
+      { name: 'Sara', detail: 'Emailed · no picks yet', state: 'sent' },
     ]);
     expect(view.remindable).toEqual(['m-mi']);
   });

@@ -1,6 +1,6 @@
 import { formatKickoff, formatTimeLeft } from '@kickoff/core';
 import { findCurrentRound, listRoundProgress } from '@kickoff/db';
-import { EmptyState, Notice } from '@kickoff/ui';
+import { buttonClassName, EmptyState, Notice } from '@kickoff/ui';
 import { notFound } from 'next/navigation';
 
 import { env } from '../../../../../env.ts';
@@ -67,22 +67,31 @@ export default async function MatchweekPage({
       </section>
 
       {view.stillToPick.length > 0 ? (
-        <StillToPick poolId={poolId} rows={view.stillToPick} remindable={view.remindable} />
+        <>
+          <div className={styles.section}>
+            <a
+              className={buttonClassName({ kind: 'secondary', fullWidth: true })}
+              href={whatsApp}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Remind the group on WhatsApp
+            </a>
+            <p className={styles.note}>
+              Opens WhatsApp with the deadline and who still has to pick, ready to send.
+            </p>
+          </div>
+          <StillToPick poolId={poolId} rows={view.stillToPick} remindable={view.remindable} />
+          <p className={styles.note}>
+            Email reminders: one per player each matchweek, and none to anyone who turned them off.
+            You only see who has picked, never what.
+          </p>
+        </>
       ) : (
         <Notice kind="info" icon="check">
           Everyone is in for {title}.
         </Notice>
       )}
-
-      <div className={styles.section}>
-        <p className={styles.note}>
-          Reminders go by email, one per player each matchweek, and skip anyone who turned them off.
-          You only see who has picked, never what.
-        </p>
-        <a className={styles.textLink} href={whatsApp} target="_blank" rel="noopener noreferrer">
-          Message the group on WhatsApp
-        </a>
-      </div>
     </ManageShell>
   );
 }

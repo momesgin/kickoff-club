@@ -8,7 +8,7 @@ import { remindAction } from './actions.ts';
 
 import type { StillToPick as Row } from '../../../../../lib/pools/matchweek.ts';
 
-/** The "Still to pick" list with a Remind button per player and Remind all. */
+/** The "Still to pick" list with an email reminder per player and Email all. */
 export function StillToPick({
   poolId,
   rows,
@@ -51,7 +51,7 @@ export function StillToPick({
               remind('all', remindable);
             }}
           >
-            {`Remind all ${String(remindable.length)}`}
+            {`Email all ${String(remindable.length)}`}
           </button>
         )}
       </div>
@@ -69,19 +69,19 @@ export function StillToPick({
               actions={
                 row.state === 'remind' ? (
                   <Button
-                    kind="secondary"
-                    aria-label={`Remind ${row.name}`}
+                    kind="outline"
+                    aria-label={`Email ${row.name} a reminder`}
                     loading={pending && (busy === row.membershipId || busy === 'all')}
                     disabled={pending}
                     onClick={() => {
                       remind(row.membershipId, [row.membershipId]);
                     }}
                   >
-                    Remind
+                    Email
                   </Button>
                 ) : row.state === 'sent' ? (
-                  <Button kind="outline" disabled aria-label={`Reminder sent to ${row.name}`}>
-                    Sent
+                  <Button kind="outline" disabled aria-label={`Reminder emailed to ${row.name}`}>
+                    Emailed
                   </Button>
                 ) : null
               }

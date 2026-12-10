@@ -54,7 +54,7 @@ export const matchweekView = (
       const picked = pickedLine(player.picked, total);
       let detail = picked;
       if (state === 'you') detail = `You · ${picked.toLocaleLowerCase('en-GB')}`;
-      else if (state === 'sent') detail = `Reminded · ${picked.toLocaleLowerCase('en-GB')}`;
+      else if (state === 'sent') detail = `Emailed · ${picked.toLocaleLowerCase('en-GB')}`;
       else if (state === 'off') detail = `Reminders off · ${picked.toLocaleLowerCase('en-GB')}`;
       return { membershipId: player.membershipId, name: player.name, detail, state };
     });
