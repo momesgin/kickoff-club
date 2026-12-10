@@ -1,5 +1,6 @@
 import { Notice, SettingsRow } from '@kickoff/ui';
 
+import { importEnabled } from '../../../../../lib/import/server.ts';
 import { settingsView } from '../../../../../lib/pools/settings.ts';
 import styles from '../manage.module.css';
 import { ManageShell } from '../ManageShell.tsx';
@@ -41,6 +42,22 @@ export default async function SettingsPage({
           <SettingsRow label="Competition" hint={view.competition} />
         </div>
       </section>
+
+      {importEnabled() && (
+        <section className={styles.section} aria-labelledby="history">
+          <h2 id="history" className={styles.overline}>
+            History
+          </h2>
+          <div className={styles.list}>
+            <SettingsLink
+              label="Import old results"
+              hint="From screenshots of your old sheet"
+              value=""
+              href={`/pools/${poolId}/manage/import`}
+            />
+          </div>
+        </section>
+      )}
 
       <section className={styles.section} aria-labelledby="rules">
         <h2 id="rules" className={styles.overline}>

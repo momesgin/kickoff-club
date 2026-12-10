@@ -272,6 +272,9 @@ importers:
       '@kickoff/email':
         specifier: workspace:*
         version: link:../../packages/email
+      '@kickoff/import':
+        specifier: workspace:*
+        version: link:../../packages/import
       '@kickoff/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens

@@ -81,6 +81,17 @@ describe('parseEnv', () => {
     );
   });
 
+  it('caps screenshot reading at $2 a month unless told otherwise', () => {
+    expect(parseEnv(base).IMPORT_MONTHLY_BUDGET_CENTS).toBe(200);
+    expect(parseEnv({ ...base, IMPORT_MONTHLY_BUDGET_CENTS: '' }).IMPORT_MONTHLY_BUDGET_CENTS).toBe(
+      200,
+    );
+    expect(
+      parseEnv({ ...base, IMPORT_MONTHLY_BUDGET_CENTS: '50' }).IMPORT_MONTHLY_BUDGET_CENTS,
+    ).toBe(50);
+    expect(() => parseEnv({ ...base, IMPORT_MONTHLY_BUDGET_CENTS: 'lots' })).toThrow();
+  });
+
   it('lists every problem and never prints a value', () => {
     const secret = 'postgres://user:hunter2@db';
     const run = () => parseEnv({ DATABASE_URL: `${secret} bad`, BETTER_AUTH_SECRET: 'hunter2' });
