@@ -14,6 +14,8 @@ export default mergeConfig(
           'src/scoring/**': { lines: 100, branches: 100, functions: 100, statements: 100 },
           // Deadlines decide when picks lock: every line is tested.
           'src/deadlines/**': { lines: 100, functions: 100, statements: 100 },
+          // Standings decide the table: every line is tested.
+          'src/standings/**': { lines: 100, functions: 100, statements: 100 },
         },
       },
     },

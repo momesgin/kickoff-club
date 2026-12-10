@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, date, integer, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
+import { check, date, integer, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 
 import { id, timestamps } from './columns.ts';
 
@@ -38,7 +38,8 @@ export const seasons = pgTable(
 
 /**
  * A set of matches picked together, e.g. Matchweek 14. The pick deadline is derived from its
- * matches (first kickoff), so it is not stored here.
+ * matches (first kickoff) until the round locks; then the reveal job records it in `locked_at`, so
+ * a later postponement can't move the deadline and reopen picks that are already revealed.
  */
 export const rounds = pgTable(
   'rounds',
@@ -48,6 +49,8 @@ export const rounds = pgTable(
       .notNull()
       .references(() => seasons.id, { onDelete: 'restrict' }),
     number: integer('number').notNull(),
+    /** When picks locked: the deadline, recorded by the reveal job once it has passed. */
+    lockedAt: timestamp('locked_at', { withTimezone: true }),
     ...timestamps,
   },
   (t) => [

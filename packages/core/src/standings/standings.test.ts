@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+
+import { computeStandings, movement, rankByPoints } from './standings.ts';
+
+import type { StandingsInput } from './standings.ts';
+
+const rules = { pickStyle: 'home_away', pointsPerCorrectPick: 1, missedPickPoints: 0 } as const;
+
+const picks = (entries: Record<string, Record<string, 'home' | 'draw' | 'away'>>) =>
+  new Map(
+    Object.entries(entries).map(([player, sides]) => [player, new Map(Object.entries(sides))]),
+  );
+
+const input = (overrides: Partial<StandingsInput> = {}): StandingsInput => ({
+  rules,
+  players: ['ana', 'ben', 'cy'],
+  rounds: [
+    {
+      id: 'r1',
+      matches: [
+        { id: 'm1', status: 'finished', score: { home: 2, away: 0 } },
+        { id: 'm2', status: 'finished', score: { home: 1, away: 1 } },
+      ],
+    },
+    {
+      id: 'r2',
+      matches: [
+        { id: 'm3', status: 'finished', score: { home: 0, away: 1 } },
+        { id: 'm4', status: 'live', score: { home: 3, away: 0 } },
+      ],
+    },
+  ],
+  picks: picks({
+    ana: { m1: 'home', m2: 'home', m3: 'away', m4: 'home' },
+    ben: { m1: 'home', m2: 'away', m3: 'home' },
+    cy: { m3: 'away' },
+  }),
+  ...overrides,
+});
+
+describe('computeStandings', () => {
+  it('scores each round, keeps a running total and ranks after every round', () => {
+    expect(computeStandings(input())).toEqual([
+      // Round 1: a draw counts for the away pick (home_away).
+      {
+        roundId: 'r1',
+        membershipId: 'ana',
+        roundPoints: 1,
+        correct: 1,
+        wrong: 1,
+        missed: 0,
+        totalPoints: 1,
+        rank: 2,
+      },
+      {
+        roundId: 'r1',
+        membershipId: 'ben',
+        roundPoints: 2,
+        correct: 2,
+        wrong: 0,
+        missed: 0,
+        totalPoints: 2,
+        rank: 1,
+      },
+      {
+        roundId: 'r1',
+        membershipId: 'cy',
+        roundPoints: 0,
+        correct: 0,
+        wrong: 0,
+        missed: 2,
+        totalPoints: 0,
+        rank: 3,
+      },
+      // Round 2: the live match doesn't count yet.
+      {
+        roundId: 'r2',
+        membershipId: 'ana',
+        roundPoints: 1,
+        correct: 1,
+        wrong: 0,
+        missed: 0,
+        totalPoints: 2,
+        rank: 1,
+      },
+      {
+        roundId: 'r2',
+        membershipId: 'ben',
+        roundPoints: 0,
+        correct: 0,
+        wrong: 1,
+        missed: 0,
+        totalPoints: 2,
+        rank: 1,
+      },
+      {
+        roundId: 'r2',
+        membershipId: 'cy',
+        roundPoints: 1,
+        correct: 1,
+        wrong: 0,
+        missed: 0,
+        totalPoints: 1,
+        rank: 3,
+      },
+    ]);
+  });
+
+  it('gives the pool’s points for a missed pick', () => {
+    const rows = computeStandings(input({ rules: { ...rules, missedPickPoints: 1 } }));
+
+    expect(rows.find((r) => r.roundId === 'r1' && r.membershipId === 'cy')).toMatchObject({
+      roundPoints: 2,
+      missed: 2,
+    });
+  });
+
+  it('lists everyone at zero before any match finishes', () => {
+    const rows = computeStandings(
+      input({ rounds: [{ id: 'r1', matches: [{ id: 'm1', status: 'scheduled' }] }] }),
+    );
+
+    expect(rows.map((r) => [r.totalPoints, r.rank])).toEqual([
+      [0, 1],
+      [0, 1],
+      [0, 1],
+    ]);
+  });
+
+  it('returns nothing with no rounds or no players', () => {
+    expect(computeStandings(input({ rounds: [] }))).toEqual([]);
+    expect(computeStandings(input({ players: [] }))).toEqual([]);
+  });
+});
+
+describe('rankByPoints', () => {
+  it('shares a place on equal points and skips the next', () => {
+    expect(rankByPoints([10, 8, 8, 5])).toEqual([1, 2, 2, 4]);
+    expect(rankByPoints([5, 10, 8, 8])).toEqual([4, 1, 2, 2]);
+  });
+});
+
+describe('movement', () => {
+  it('is positive for a climb, negative for a drop, zero for a first round', () => {
+    expect(movement(2, 5)).toBe(3);
+    expect(movement(4, 1)).toBe(-3);
+    expect(movement(3, undefined)).toBe(0);
+  });
+});

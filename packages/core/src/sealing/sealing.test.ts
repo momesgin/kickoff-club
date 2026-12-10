@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createTlockTimelock } from './adapters/tlock.ts';
-import { QUICKNET, roundAt, roundTime } from './chain.ts';
+import { latestRound, QUICKNET, roundAt, roundTime } from './chain.ts';
 import { decodePick, encodePick, SealedPickError, type PickPayload } from './payload.ts';
 import { checkSealedPick, openPick, sealPick } from './picks.ts';
 import { fakeDrand } from './testing.ts';
@@ -41,6 +41,16 @@ describe('roundAt and roundTime', () => {
   it('rejects impossible input', () => {
     expect(() => roundTime(QUICKNET, 0)).toThrow(RangeError);
     expect(() => roundAt(QUICKNET, new Date('nope'))).toThrow(RangeError);
+    expect(() => latestRound(QUICKNET, new Date('nope'))).toThrow(RangeError);
+  });
+});
+
+describe('latestRound', () => {
+  it('is the deadline’s round from the moment it is published, and the one before until then', () => {
+    const opens = roundTime(drand.chain, round);
+    expect(latestRound(drand.chain, opens)).toBe(round);
+    expect(latestRound(drand.chain, new Date(opens.getTime() - 1))).toBe(round - 1);
+    expect(latestRound(drand.chain, new Date(opens.getTime() + 2_999))).toBe(round);
   });
 });
 

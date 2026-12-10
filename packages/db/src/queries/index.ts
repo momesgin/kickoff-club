@@ -40,3 +40,11 @@ export { consumeRequestLimit } from './request-limits.ts';
 export type { RequestLimit } from './request-limits.ts';
 export { seedPool } from './seed-pool.ts';
 export type { SeedPerson, SeedPoolInput, SeedPoolResult } from './seed-pool.ts';
+export {
+  discardInvalidPicks,
+  listOpenablePicks,
+  lockDueRounds,
+  saveRevealedPicks,
+} from './reveal.ts';
+export type { SealedPickRow } from './reveal.ts';
+export { listPoolsToScore, loadPoolScoring, saveStandings } from './standings.ts';

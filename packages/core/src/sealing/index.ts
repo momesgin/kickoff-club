@@ -1,6 +1,6 @@
 export { createTlockTimelock } from './adapters/tlock.ts';
 export type { TlockOptions } from './adapters/tlock.ts';
-export { QUICKNET, roundAt, roundTime } from './chain.ts';
+export { latestRound, QUICKNET, roundAt, roundTime } from './chain.ts';
 export type { DrandChain } from './chain.ts';
 export { decodePick, encodePick, SealedPickError } from './payload.ts';
 export type { PickPayload } from './payload.ts';

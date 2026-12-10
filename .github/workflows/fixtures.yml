@@ -37,8 +37,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - name: Sync
+        id: sync
         run: pnpm --filter @kickoff/fixtures sync "$COMPETITION"
         env:
           COMPETITION: ${{ matrix.competition }}
           FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      # Locks rounds at their deadline, opens their picks and updates the tables. The app does
+      # the work; this only knocks on its door.
+      - name: Reveal picks and update tables
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 120 \
+            --request POST \
+            --header "Authorization: Bearer $JOBS_SECRET" \
+            "$APP_URL/api/jobs/reveal"
+        env:
+          JOBS_SECRET: ${{ secrets.JOBS_SECRET }}
+          APP_URL: ${{ vars.APP_URL }}

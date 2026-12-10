@@ -1,0 +1,118 @@
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { rounds } from '../schema/competitions.ts';
+import { picks } from '../schema/picks.ts';
+import { createTestDatabase, fixtures } from '../testing/index.ts';
+import {
+  discardInvalidPicks,
+  listOpenablePicks,
+  lockDueRounds,
+  saveRevealedPicks,
+} from './reveal.ts';
+
+import type { DatabaseConnection } from '../database.ts';
+
+const saturday = new Date('2026-12-12T12:30:00Z');
+const sunday = new Date('2026-12-13T14:00:00Z');
+
+describe('reveal queries', () => {
+  let connection: DatabaseConnection;
+  let make: ReturnType<typeof fixtures>;
+
+  beforeAll(async () => {
+    connection = await createTestDatabase();
+    make = fixtures(connection.db);
+  });
+
+  afterAll(async () => {
+    await connection.close();
+  });
+
+  const lockedAt = async (roundId: string) =>
+    (await connection.db.select().from(rounds).where(eq(rounds.id, roundId)))[0]?.lockedAt;
+
+  describe('lockDueRounds', () => {
+    it('records the deadline once it has passed, and only once', async () => {
+      const round = await make.round(15);
+      await make.match({ roundId: round.id, kickoffAt: saturday });
+      await make.match({ roundId: round.id, kickoffAt: sunday });
+
+      expect(await lockDueRounds(connection.db, new Date(saturday.getTime() - 1))).toEqual([]);
+      expect(await lockDueRounds(connection.db, sunday)).toContain(round.id);
+      expect(await lockedAt(round.id)).toEqual(saturday);
+      expect(await lockDueRounds(connection.db, sunday)).not.toContain(round.id);
+    });
+
+    it('uses the first kickoff that is actually played, not a postponed one', async () => {
+      const round = await make.round(16);
+      await make.match({ roundId: round.id, kickoffAt: saturday, status: 'postponed' });
+      await make.match({ roundId: round.id, kickoffAt: sunday });
+
+      // Saturday's postponed match has "kicked off", but the round's deadline is Sunday.
+      expect(await lockDueRounds(connection.db, new Date(sunday.getTime() - 1))).not.toContain(
+        round.id,
+      );
+      await lockDueRounds(connection.db, sunday);
+      expect(await lockedAt(round.id)).toEqual(sunday);
+    });
+  });
+
+  describe('sealed picks', () => {
+    const setUp = async () => {
+      const round = await make.round(17);
+      const user = await make.user();
+      const pool = await make.pool(round.seasonId, user.id);
+      const membership = await make.membership({ poolId: pool.id, userId: user.id });
+      const match = await make.match({ roundId: round.id, kickoffAt: saturday });
+      const [pick] = await connection.db
+        .insert(picks)
+        .values({
+          membershipId: membership.id,
+          matchId: match.id,
+          ciphertext: 'c',
+          drandRound: 100,
+        })
+        .returning();
+      if (!pick) throw new Error('inserted');
+      return pick;
+    };
+
+    it('lists picks whose drand round is out, and none before', async () => {
+      const pick = await setUp();
+
+      expect((await listOpenablePicks(connection.db, 99)).map((p) => p.id)).not.toContain(pick.id);
+      expect(await listOpenablePicks(connection.db, 100)).toContainEqual({
+        id: pick.id,
+        membershipId: pick.membershipId,
+        matchId: pick.matchId,
+        ciphertext: 'c',
+        drandRound: 100,
+      });
+    });
+
+    it('saves a revealed side once, then stops listing the pick', async () => {
+      const pick = await setUp();
+      const later = new Date(saturday.getTime() + 5_000);
+
+      expect(
+        await saveRevealedPicks(connection.db, [{ id: pick.id, side: 'away' }], saturday),
+      ).toBe(1);
+      expect(await saveRevealedPicks(connection.db, [{ id: pick.id, side: 'home' }], later)).toBe(
+        0,
+      );
+      const [saved] = await connection.db.select().from(picks).where(eq(picks.id, pick.id));
+      expect(saved).toMatchObject({ side: 'away', revealedAt: saturday });
+      expect((await listOpenablePicks(connection.db, 100)).map((p) => p.id)).not.toContain(pick.id);
+    });
+
+    it('discards a pick that opened to someone else’s row', async () => {
+      const pick = await setUp();
+
+      await discardInvalidPicks(connection.db, [pick.id]);
+      await discardInvalidPicks(connection.db, []);
+
+      expect(await connection.db.select().from(picks).where(eq(picks.id, pick.id))).toEqual([]);
+    });
+  });
+});

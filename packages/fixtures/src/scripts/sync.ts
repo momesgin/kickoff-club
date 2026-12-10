@@ -24,11 +24,15 @@ const provider = createFootballDataProvider(
 const connection = connectNodePostgres(DATABASE_URL, { maxConnections: 1 });
 
 try {
-  const summary = formatSyncSummary(await syncCompetition(provider, connection.db, competition));
+  const result = await syncCompetition(provider, connection.db, competition);
+  const summary = formatSyncSummary(result);
   process.stdout.write(summary);
   // On GitHub Actions, also show it on the run's summary page.
   const stepSummary = process.env['GITHUB_STEP_SUMMARY'];
   if (stepSummary) await appendFile(stepSummary, summary);
+  // Tells the workflow whether a kickoff, status or score changed, so the tables need updating.
+  const output = process.env['GITHUB_OUTPUT'];
+  if (output) await appendFile(output, `changed=${String(result.changes.length > 0)}\n`);
 } finally {
   await connection.close();
 }

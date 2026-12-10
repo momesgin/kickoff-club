@@ -220,6 +220,27 @@ describe('my picks queries', () => {
       expect(result).toEqual({ status: 'locked' });
     });
 
+    it('stays locked once the reveal job has locked the round, even if the first match moves', async () => {
+      const { round, membership, early, late } = await setUp();
+      await connection.db.update(rounds).set({ lockedAt: saturday }).where(eq(rounds.id, round.id));
+      // The first match is postponed after the deadline: the next kickoff is Sunday.
+      await connection.db
+        .update(matches)
+        .set({ status: 'postponed' })
+        .where(eq(matches.id, early.id));
+
+      const result = await saveSealedPicks(connection.db, {
+        membershipId: membership.id,
+        roundId: round.id,
+        picks: [sealed(late.id)],
+        now: new Date(saturday.getTime() + 60_000),
+      });
+
+      expect(result).toEqual({ status: 'locked' });
+      const current = await findCurrentRound(connection.db, round.seasonId, friday);
+      expect(current?.window).toEqual({ state: 'locked', deadline: saturday });
+    });
+
     it('refuses a match from another round, all or nothing', async () => {
       const { round, membership, early } = await setUp();
       const elsewhere = await setUp();

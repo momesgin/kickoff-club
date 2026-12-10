@@ -129,6 +129,12 @@ GitHub only needs a shared secret and the app's address.
 4. Run it once by hand: **Actions › Deadline reminders › Run workflow**. It answers
    `{"sent":0,"failed":0}` when nobody is due. A 404 means the secret doesn't match.
 
+The **reveal job** (`/api/jobs/reveal`) uses the same secret and address. It has no schedule of
+its own: the Live scores workflow calls it while matches are on, and the Sync fixtures workflow
+after a sync that changed something. It locks each round at its deadline, opens the picks with
+drand's public beacon and updates every pool's table. Both workflows skip it while nothing is on,
+so the database can sleep.
+
 ## Day to day
 
 - **A migration in a PR** runs on that PR's preview branch first. Keep migrations backwards

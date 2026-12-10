@@ -79,6 +79,7 @@ export const findCurrentRound = async (
     .select({
       roundId: rounds.id,
       number: rounds.number,
+      lockedAt: rounds.lockedAt,
       kickoffAt: matches.kickoffAt,
       status: matches.status,
     })
@@ -88,10 +89,14 @@ export const findCurrentRound = async (
 
   const byRound = new Map<
     string,
-    { number: number; matches: { kickoffAt: Date; status: MatchStatus }[] }
+    { number: number; lockedAt: Date | null; matches: { kickoffAt: Date; status: MatchStatus }[] }
   >();
   for (const row of rows) {
-    const round = byRound.get(row.roundId) ?? { number: row.number, matches: [] };
+    const round = byRound.get(row.roundId) ?? {
+      number: row.number,
+      lockedAt: row.lockedAt,
+      matches: [],
+    };
     round.matches.push({ kickoffAt: row.kickoffAt, status: row.status });
     byRound.set(row.roundId, round);
   }
@@ -105,7 +110,7 @@ export const findCurrentRound = async (
   let open: Candidate | null = null as Candidate | null;
   let locked: Candidate | null = null as Candidate | null;
   for (const [id, round] of byRound) {
-    const window = roundWindow(round.matches, now);
+    const window = roundWindow(round.matches, now, round.lockedAt);
     if (window.state === 'empty') continue;
     const candidate: Candidate = {
       id,
@@ -166,12 +171,20 @@ export const saveSealedPicks = async (
       .where(and(eq(memberships.id, input.membershipId), eq(memberships.status, 'active')));
     if (!membership) return { status: 'invalid', reason: 'Not an active member of this pool.' };
 
+    const [round] = await tx
+      .select({ lockedAt: rounds.lockedAt })
+      .from(rounds)
+      .where(eq(rounds.id, input.roundId))
+      .for('share');
     const roundMatches = await tx
       .select({ id: matches.id, kickoffAt: matches.kickoffAt, status: matches.status })
       .from(matches)
       .where(eq(matches.roundId, input.roundId))
       .for('share');
-    if (roundWindow(roundMatches, input.now).state !== 'open') return { status: 'locked' };
+    // A round the reveal job has locked stays locked, even if its first match moved later.
+    const lockedAt = round?.lockedAt ?? null;
+    if (roundWindow(roundMatches, input.now, lockedAt).state !== 'open')
+      return { status: 'locked' };
 
     const pickable = new Set(roundMatches.filter((m) => m.status === 'scheduled').map((m) => m.id));
     const matchIds = input.picks.map((p) => p.matchId);
