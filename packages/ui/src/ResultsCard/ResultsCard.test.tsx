@@ -68,4 +68,21 @@ describe('ResultsCard', () => {
     rerender(<ResultsCard {...base} split={{ home: 0, away: 0 }} />);
     expect(screen.getByText('No picks')).toBeTruthy();
   });
+
+  it('shows the kickoff and the picks for a match that hasn’t started after the deadline', () => {
+    render(
+      <ResultsCard
+        {...base}
+        status="upcoming"
+        score={undefined}
+        kickoff={{ time: '16:30', date: 'Sun 14 Dec' }}
+        yourPick="home"
+      />,
+    );
+    expect(screen.getByText('16:30')).toBeTruthy();
+    expect(screen.getByText('Sun 14 Dec')).toBeTruthy();
+    expect(screen.getByText('7 backed Arsenal, 3 Chelsea')).toBeTruthy();
+    expect(screen.getByText('You: Arsenal')).toBeTruthy();
+    expect(screen.queryByText('FT')).toBeNull();
+  });
 });

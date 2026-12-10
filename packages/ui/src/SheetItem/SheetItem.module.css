@@ -36,6 +36,13 @@
   overflow-wrap: anywhere;
 }
 
+.detail {
+  display: block;
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}
+
 .check {
   flex: none;
 }

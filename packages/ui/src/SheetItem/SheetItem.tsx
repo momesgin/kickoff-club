@@ -7,6 +7,8 @@ import type { ReactNode } from 'react';
 
 interface CommonProps {
   children: ReactNode;
+  /** A second, quieter line, e.g. "Won by Kaveh · you 8 of 10" under a round's name. */
+  detail?: ReactNode;
   /** The current choice (e.g. the pool you're in): shows a check and is announced as current. */
   current?: boolean;
   /** `danger` for destructive actions such as Remove from pool. */
@@ -34,7 +36,7 @@ export type SheetItemProps = SheetLinkItemProps | SheetButtonItemProps;
  * choice. A link when it navigates (switching pool), a button when it acts (Make co-admin).
  */
 export function SheetItem(props: SheetItemProps) {
-  const { children, current = false, kind = 'default', className } = props;
+  const { children, detail, current = false, kind = 'default', className } = props;
   const classes = [styles.item, kind === 'danger' && styles.danger, className]
     .filter(Boolean)
     .join(' ');
@@ -42,6 +44,7 @@ export function SheetItem(props: SheetItemProps) {
     <>
       <span className={styles.label} dir="auto">
         {children}
+        {detail !== undefined && <span className={styles.detail}>{detail}</span>}
       </span>
       {current && <Icon name="check" className={styles.check} />}
     </>

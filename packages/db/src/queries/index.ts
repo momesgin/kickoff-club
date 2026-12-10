@@ -48,3 +48,5 @@ export {
 } from './reveal.ts';
 export type { SealedPickRow } from './reveal.ts';
 export { listPoolsToScore, loadPoolScoring, saveStandings } from './standings.ts';
+export { listPoolStandings, listRoundPickSplits, listSeasonRounds } from './results.ts';
+export type { PoolStanding, SeasonRound } from './results.ts';

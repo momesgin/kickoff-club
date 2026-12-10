@@ -40,3 +40,4 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`profile-desktop.png`](profile-desktop.png)                 | Profile on desktop, light and dark, with the identity card and sign out on the side (#32)                                         |
 | [`profile-subpages.png`](profile-subpages.png)               | Display name, time zone (dark) and delete account pages (#32)                                                                     |
 | [`deadline-reminder-email.png`](deadline-reminder-email.png) | Deadline reminder email, light and dark (#33)                                                                                     |
+| [`results-page.png`](results-page.png)                       | Results on a phone (light, dark) and desktop: round title, round winner, kickoff groups, how the pool picked (#36)                |

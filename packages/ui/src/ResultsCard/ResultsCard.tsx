@@ -10,10 +10,11 @@ import type { SplitTeam } from '../SplitBar/split-colours.ts';
 import type { ReactNode } from 'react';
 
 /**
- * `sealed` before kickoff (nobody's picks show), `live` while playing, `final` at full time,
- * `corrected` when an admin fixed a wrong result from the data feed.
+ * `sealed` before the round's deadline (nobody's picks show), `upcoming` after it for a match not
+ * yet started (picks show, no score), `live` while playing, `final` at full time, `corrected` when
+ * an admin fixed a wrong result from the data feed.
  */
-export type ResultStatus = 'sealed' | 'live' | 'final' | 'corrected';
+export type ResultStatus = 'sealed' | 'upcoming' | 'live' | 'final' | 'corrected';
 
 export interface ResultsCardProps {
   home: SplitTeam;
@@ -21,7 +22,10 @@ export interface ResultsCardProps {
   status: ResultStatus;
   /** Goals, once the match has started. */
   score?: { home: number; away: number };
-  /** Before kickoff: the time large ("15:00") and the date in the badge ("Sat 13 Dec"). */
+  /**
+   * Before kickoff: the time large ("15:00") and the date in the badge ("Sat 13 Dec"), or a note
+   * such as "Postponed" in its place.
+   */
   kickoff?: { time: string; date: string };
   /** Live minute for the badge, e.g. "67'". */
   minute?: string;
@@ -67,15 +71,16 @@ export function ResultsCard({
   className,
 }: ResultsCardProps) {
   const sealed = status === 'sealed';
+  const notStarted = sealed || status === 'upcoming';
   const badge =
     status === 'live' ? (
       <Badge kind="danger">{minute === undefined ? 'Live' : `Live ${minute}`}</Badge>
-    ) : status === 'sealed' ? (
+    ) : notStarted ? (
       kickoff !== undefined && <Badge kind="neutral">{kickoff.date}</Badge>
     ) : (
       <Badge kind="neutral">FT</Badge>
     );
-  const centre = sealed
+  const centre = notStarted
     ? (kickoff?.time ?? '')
     : score === undefined
       ? '–'

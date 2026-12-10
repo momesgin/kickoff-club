@@ -59,6 +59,20 @@ export const Sealed: Story = {
   },
 };
 
+/** After the deadline, a later match: picks are in the open, the score isn't there yet. */
+export const Upcoming: Story = {
+  args: {
+    status: 'upcoming',
+    score: undefined,
+    kickoff: { time: '16:30', date: 'Sun 14 Dec' },
+    outcome: undefined,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('7 backed Arsenal, 3 Chelsea')).toBeVisible();
+    await expect(canvas.queryByText('Picks sealed until kickoff')).toBeNull();
+  },
+};
+
 export const Corrected: Story = {
   args: {
     status: 'corrected',

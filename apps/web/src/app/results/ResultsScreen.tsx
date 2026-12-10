@@ -1,0 +1,179 @@
+import {
+  listMyRoundPicks,
+  listPlayerPools,
+  listPoolStandings,
+  listRoundMatches,
+  listRoundPickSplits,
+  listSeasonRounds,
+} from '@kickoff/db';
+import { AppHeader, BottomNav, Divider, EmptyState, ResultsCard, StatCard } from '@kickoff/ui';
+import { notFound } from 'next/navigation';
+
+import { requireUser } from '../../lib/auth/server.ts';
+import { database } from '../../lib/db.ts';
+import { AppLink, playerTabs } from '../../lib/nav.tsx';
+import {
+  defaultRound,
+  resultCards,
+  roundDetail,
+  roundStats,
+  summariseRounds,
+} from '../../lib/results/view.ts';
+import { LiveRefresh } from './LiveRefresh.tsx';
+import styles from './results.module.css';
+import { RoundSwitcher } from './RoundSwitcher.tsx';
+
+import type { RoundSummary } from '../../lib/results/view.ts';
+import type { Side } from '@kickoff/core';
+
+/**
+ * The Results page (Penpot `phone / results`, `desktop / results`): one round's matches with how
+ * the pool picked them, and who won the round. `roundNumber` comes from /results/<number>;
+ * without it, the latest round past its deadline.
+ */
+export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
+  const user = await requireUser();
+  const { db } = database();
+  const now = new Date();
+  const [pool] = await listPlayerPools(db, user.id);
+
+  const header = pool ? (
+    <AppHeader
+      poolName={pool.poolName}
+      user={{ name: user.name, href: '/profile' }}
+      tabs={playerTabs}
+      active="results"
+      linkAs={AppLink}
+    />
+  ) : (
+    <AppHeader variant="home" user={{ name: user.name, href: '/profile' }} linkAs={AppLink} />
+  );
+
+  const seasonRounds = pool ? await listSeasonRounds(db, pool.seasonId) : [];
+  const rounds = summariseRounds(seasonRounds, now);
+  const round =
+    roundNumber === undefined
+      ? defaultRound(rounds)
+      : rounds.find((candidate) => candidate.number === roundNumber);
+  if (roundNumber !== undefined && round === undefined) notFound();
+
+  if (!pool || !round) {
+    return (
+      <div className={styles.screen}>
+        {header}
+        <main className={styles.main}>
+          <h1 className={styles.pageTitle}>Results</h1>
+          <EmptyState
+            icon={pool ? 'clock' : undefined}
+            heading={pool ? 'No results yet' : 'No pool yet'}
+            body={
+              pool
+                ? 'Results show up here once the fixtures are out and the first round kicks off.'
+                : 'Ask your pool’s admin for the invite link. Once you join, results show up here.'
+            }
+          />
+        </main>
+        {pool && <BottomNav items={playerTabs} active="results" linkAs={AppLink} />}
+      </div>
+    );
+  }
+
+  const sealed = round.state === 'sealed';
+  const [matches, splits, poolStandings, mine] = await Promise.all([
+    listRoundMatches(db, round.id),
+    sealed ? [] : listRoundPickSplits(db, pool.poolId, round.id),
+    listPoolStandings(db, pool.poolId),
+    sealed ? [] : listMyRoundPicks(db, pool.membershipId, round.id),
+  ]);
+  const statsFor = (summary: RoundSummary) =>
+    roundStats({
+      state: summary.state,
+      standings: poolStandings.filter((row) => row.roundId === summary.id),
+      you: pool.membershipId,
+      counted:
+        seasonRounds
+          .find((candidate) => candidate.id === summary.id)
+          ?.matches.filter((match) => match.status === 'finished').length ?? 0,
+    });
+  const standings = poolStandings.filter((row) => row.roundId === round.id);
+  const myPicks = new Map<string, Side>();
+  for (const pick of mine) if (pick.side) myPicks.set(pick.matchId, pick.side);
+
+  const groups = resultCards({
+    round,
+    matches,
+    pickStyle: pool.pickStyle,
+    // The reveal job writes the round's table once every pick in it is open.
+    revealed: standings.length > 0,
+    splits,
+    mine: myPicks,
+    timeZone: user.timeZone,
+  });
+  const stats = statsFor(round);
+
+  const name = (summary: RoundSummary) => `${pool.roundLabel} ${String(summary.number)}`;
+  const link = (summary: RoundSummary | undefined) =>
+    summary && { href: `/results/${String(summary.number)}`, label: name(summary) };
+  const index = rounds.indexOf(round);
+
+  return (
+    <div className={styles.screen}>
+      {header}
+      <main className={styles.main}>
+        <div className={styles.band}>
+          <h1 className={styles.pageTitle}>Results</h1>
+          <RoundSwitcher
+            title={name(round)}
+            state={round.state}
+            currentId={round.id}
+            previous={link(rounds[index - 1])}
+            next={link(rounds[index + 1])}
+            roundLabel={pool.roundLabel}
+            rounds={rounds.toReversed().map((summary) => ({
+              id: summary.id,
+              label: name(summary),
+              href: `/results/${String(summary.number)}`,
+              detail: roundDetail(summary, statsFor(summary), user.timeZone),
+            }))}
+          />
+        </div>
+
+        <div className={styles.columns}>
+          {stats.winner && (
+            <section className={styles.stats} aria-label="This round">
+              <StatCard value={stats.winner.value} label={stats.winner.label} />
+              {stats.yourCorrect && (
+                <StatCard value={stats.yourCorrect.value} label={stats.yourCorrect.label} />
+              )}
+              {stats.yourRank && (
+                <StatCard
+                  className={styles.wideOnly}
+                  value={stats.yourRank.value}
+                  label={stats.yourRank.label}
+                />
+              )}
+            </section>
+          )}
+
+          <div className={styles.results}>
+            {groups.map((group) => (
+              <section key={group.label} className={styles.group}>
+                <Divider as="h3" label={group.label} />
+                {group.cards.map(({ id, ...card }) => (
+                  <ResultsCard key={id} {...card} />
+                ))}
+              </section>
+            ))}
+          </div>
+        </div>
+      </main>
+      <BottomNav
+        className={styles.bottomNav}
+        items={playerTabs}
+        active="results"
+        linkAs={AppLink}
+      />
+      {round.state === 'live' && <LiveRefresh />}
+    </div>
+  );
+}
