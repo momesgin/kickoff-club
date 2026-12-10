@@ -83,7 +83,7 @@ const statusLine = (match: ReceiptMatch): string | undefined => {
   return undefined;
 };
 
-function MatchLine({ match }: { readonly match: ReceiptMatch }) {
+export function MatchLine({ match }: { readonly match: ReceiptMatch }) {
   const cell = (side: 'home' | 'draw' | 'away', base: CSSProperties) => {
     const isPicked = match.pick === side;
     return {
@@ -124,7 +124,7 @@ function MatchLine({ match }: { readonly match: ReceiptMatch }) {
   );
 }
 
-const countPicked = (groups: readonly ReceiptGroup[]) => {
+export const countPicked = (groups: readonly ReceiptGroup[]) => {
   const open = groups.flatMap((group) => group.matches).filter((match) => !match.note);
   return { picked: open.filter((match) => match.pick !== null).length, total: open.length };
 };

@@ -132,8 +132,9 @@ GitHub only needs a shared secret and the app's address.
 The **reveal job** (`/api/jobs/reveal`) uses the same secret and address. It has no schedule of
 its own: the Live scores workflow calls it while matches are on, and the Sync fixtures workflow
 after a sync that changed something. It locks each round at its deadline, opens the picks with
-drand's public beacon and updates every pool's table. Both workflows skip it while nothing is on,
-so the database can sleep.
+drand's public beacon, updates every pool's table and sends each player one "picks are open"
+email (their picks if receipts are on, a link to everyone's if reveal alerts are on). Both
+workflows skip it while nothing is on, so the database can sleep.
 
 ## Day to day
 

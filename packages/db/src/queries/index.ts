@@ -55,3 +55,9 @@ export {
   listSeasonRounds,
 } from './results.ts';
 export type { PoolStanding, SeasonRound } from './results.ts';
+export {
+  claimRevealEmail,
+  listRevealEmailCandidates,
+  releaseRevealEmail,
+} from './reveal-emails.ts';
+export type { RevealEmailCandidate } from './reveal-emails.ts';
