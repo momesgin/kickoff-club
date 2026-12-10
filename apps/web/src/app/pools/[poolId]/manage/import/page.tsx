@@ -1,5 +1,5 @@
 import { listImportReadings, monthlyAiSpend } from '@kickoff/db';
-import { FileRow } from '@kickoff/ui';
+import { buttonClassName, FileRow, Notice } from '@kickoff/ui';
 import Link from 'next/link';
 
 import { database } from '../../../../../lib/db.ts';
@@ -16,12 +16,33 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Import old results' };
 
+const count = (value: string | string[] | undefined) =>
+  typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : null;
+
+/** "Saved 140 picks and 2 imported players." after a save, from the redirect's query. */
+const savedNote = (
+  picks: string | string[] | undefined,
+  players: string | string[] | undefined,
+) => {
+  const saved = count(picks);
+  if (saved === null) return null;
+  const added = count(players) ?? 0;
+  const pickText = `${String(saved)} ${saved === 1 ? 'pick' : 'picks'}`;
+  return added > 0
+    ? `Saved ${pickText} and ${String(added)} imported ${added === 1 ? 'player' : 'players'}.`
+    : `Saved ${pickText}.`;
+};
+
 /**
  * Import old results (Penpot `phone / import-screenshots`): upload screenshots of the old sheet,
  * see each one read. Admin only, and only with a Claude API key set.
  */
-export default async function ImportPage({ params }: PageProps<'/pools/[poolId]/manage/import'>) {
+export default async function ImportPage({
+  params,
+  searchParams,
+}: PageProps<'/pools/[poolId]/manage/import'>) {
   const { poolId } = await params;
+  const { saved: savedPicks, added } = await searchParams;
   const { user, loaded } = await loadImport(poolId);
   const { db } = database();
   const [saved, spent] = await Promise.all([
@@ -31,12 +52,22 @@ export default async function ImportPage({ params }: PageProps<'/pools/[poolId]/
   // Newest first, as they were added.
   const rows = saved.map((row) => readingRow(row.id, parseReading(row.reading))).reverse();
   const toCheck = rows.filter((row) => row.status === 'check').length;
+  const grids = saved.filter((row) => parseReading(row.reading)?.kind === 'picks_grid').length;
+  const done = savedNote(savedPicks, added);
 
   return (
     <ManageShell user={user} {...loaded} active="settings">
       <Link href={`/pools/${poolId}/manage/settings`} className={manage.textLink}>
         Back to Settings
       </Link>
+      {done && (
+        <Notice kind="info" icon="check" live>
+          {done}{' '}
+          <Link href={`/pools/${poolId}/table`} className={manage.textLink}>
+            See the table
+          </Link>
+        </Notice>
+      )}
       <section className={manage.section} aria-labelledby="import">
         <h2 id="import" className={styles.heading}>
           Import old results
@@ -61,6 +92,14 @@ export default async function ImportPage({ params }: PageProps<'/pools/[poolId]/
               </li>
             ))}
           </ul>
+          {grids > 0 && (
+            <Link
+              href={`/pools/${poolId}/manage/import/review`}
+              className={buttonClassName({ kind: 'secondary', fullWidth: true })}
+            >
+              Check and save
+            </Link>
+          )}
         </section>
       )}
 
