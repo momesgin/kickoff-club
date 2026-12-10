@@ -45,4 +45,13 @@ describe('deadlineReminderEmail', () => {
     expect(email.text).toContain('Change it in Settings: https://kickoff.test/profile');
     expect(email.html).toContain('href="https://kickoff.test/profile"');
   });
+
+  it('says who asked for it when an admin pressed Remind', async () => {
+    const email = await deadlineReminderEmail({ ...reminder(4), remindedBy: 'Mo' });
+
+    expect(email.text).toContain(
+      'Mo, who runs Friday Five-a-side, asked us to remind you. Turn reminders off in Settings: https://kickoff.test/profile',
+    );
+    expect(email.html).toContain('Mo, who runs Friday Five-a-side, asked us to remind you.');
+  });
 });
