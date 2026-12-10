@@ -39,3 +39,4 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`profile-phone.png`](profile-phone.png)                     | Profile on a phone, light and dark: identity in the header, theme, email settings, details, league, delete, sign out (#32)        |
 | [`profile-desktop.png`](profile-desktop.png)                 | Profile on desktop, light and dark, with the identity card and sign out on the side (#32)                                         |
 | [`profile-subpages.png`](profile-subpages.png)               | Display name, time zone (dark) and delete account pages (#32)                                                                     |
+| [`deadline-reminder-email.png`](deadline-reminder-email.png) | Deadline reminder email, light and dark (#33)                                                                                     |

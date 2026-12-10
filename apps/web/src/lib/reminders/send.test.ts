@@ -1,0 +1,101 @@
+// @vitest-environment node
+import { completeOnboarding, updateEmailPreferences } from '@kickoff/db';
+import { createTestDatabase, fixtures } from '@kickoff/db/testing';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { sendDeadlineReminders } from './send.ts';
+
+import type { DatabaseConnection } from '@kickoff/db';
+import type { EmailMessage, EmailSender } from '@kickoff/email';
+
+const kickoff = new Date('2026-12-13T12:30:00Z');
+const appUrl = 'https://kickoff.test';
+const hoursBefore = (hours: number) => new Date(kickoff.getTime() - hours * 3_600_000);
+
+const inbox = () => {
+  const sent: EmailMessage[] = [];
+  const sender: EmailSender = {
+    send: (message) => {
+      sent.push(message);
+      return Promise.resolve();
+    },
+  };
+  return { sent, sender };
+};
+
+describe('sendDeadlineReminders', () => {
+  let connection: DatabaseConnection;
+  let make: ReturnType<typeof fixtures>;
+
+  beforeAll(async () => {
+    connection = await createTestDatabase();
+    make = fixtures(connection.db);
+  });
+
+  afterAll(async () => {
+    await connection.close();
+  });
+
+  /** A round of one match, and one player with the given reminder timing, in their own league. */
+  const setUp = async (reminder: 'off' | 'day_before' | 'two_hours') => {
+    const round = await make.round(15);
+    await make.match({ roundId: round.id, kickoffAt: kickoff });
+    const user = await make.user('Sam');
+    await completeOnboarding(connection.db, {
+      userId: user.id,
+      name: 'Sam',
+      timeZone: 'Europe/London',
+      now: hoursBefore(48),
+    });
+    await updateEmailPreferences(connection.db, {
+      userId: user.id,
+      changes: { reminder },
+      now: hoursBefore(48),
+    });
+    const pool = await make.pool(round.seasonId, user.id);
+    await make.membership({ poolId: pool.id, userId: user.id });
+    return { user };
+  };
+
+  const run = (sender: EmailSender, now: Date) =>
+    sendDeadlineReminders({ db: connection.db, email: sender, appUrl, now });
+
+  it('reminds each player once, when their own timing comes', async () => {
+    const { user } = await setUp('two_hours');
+    const mail = inbox();
+    const mine = () => mail.sent.filter((message) => message.to === user.email);
+
+    await run(mail.sender, hoursBefore(5));
+    expect(mine()).toHaveLength(0);
+
+    await run(mail.sender, hoursBefore(1.5));
+    await run(mail.sender, hoursBefore(1));
+    expect(mine()).toHaveLength(1);
+    expect(mine()[0]?.subject).toBe('Matchweek 15 locks in 2 hours: 1 pick to make');
+    expect(mine()[0]?.text).toContain('Picks lock at Sun 13 Dec · 12:30.');
+  });
+
+  it('sends nothing to players who turned reminders off', async () => {
+    const { user } = await setUp('off');
+    const mail = inbox();
+
+    await run(mail.sender, hoursBefore(1));
+
+    expect(mail.sent.filter((message) => message.to === user.email)).toEqual([]);
+  });
+
+  it('tries again on the next run when the email fails', async () => {
+    const { user } = await setUp('day_before');
+    const failing: EmailSender = { send: () => Promise.reject(new Error('down')) };
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const first = await run(failing, hoursBefore(20));
+    const mail = inbox();
+    await run(mail.sender, hoursBefore(19));
+
+    expect(first.failed).toBeGreaterThanOrEqual(1);
+    expect(mail.sent.filter((message) => message.to === user.email)).toHaveLength(1);
+    expect(quiet).toHaveBeenCalledWith('Deadline reminder failed to send', 'Error');
+    quiet.mockRestore();
+  });
+});

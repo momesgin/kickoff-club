@@ -1,0 +1,128 @@
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { picks } from '../schema/picks.ts';
+import { users } from '../schema/users.ts';
+import { createTestDatabase, fixtures } from '../testing/index.ts';
+import { claimReminder, listReminderCandidates, releaseReminder } from './reminders.ts';
+
+import type { DatabaseConnection } from '../database.ts';
+
+const now = new Date('2026-12-13T08:00:00Z');
+const hoursFromNow = (hours: number) => new Date(now.getTime() + hours * 3_600_000);
+
+describe('deadline reminders', () => {
+  let connection: DatabaseConnection;
+  let make: ReturnType<typeof fixtures>;
+
+  beforeAll(async () => {
+    connection = await createTestDatabase();
+    make = fixtures(connection.db);
+  });
+
+  afterAll(async () => {
+    await connection.close();
+  });
+
+  /** A round in its own competition, with one pool and its admin. */
+  const league = async (kickoffs: readonly number[]) => {
+    const round = await make.round();
+    const matches = [];
+    for (const hours of kickoffs) {
+      matches.push(await make.match({ roundId: round.id, kickoffAt: hoursFromNow(hours) }));
+    }
+    const admin = await make.user('Admin');
+    const pool = await make.pool(round.seasonId, admin.id);
+    return { round, matches, pool };
+  };
+
+  const player = async (poolId: string) => {
+    const user = await make.user();
+    const membership = await make.membership({ poolId, userId: user.id });
+    return { user, membership };
+  };
+
+  const pick = (membershipId: string, matchId: string) =>
+    connection.db
+      .insert(picks)
+      .values({ membershipId, matchId, ciphertext: 'sealed', drandRound: 1 });
+
+  const forRound = async (roundId: string) =>
+    (await listReminderCandidates(connection.db, now)).filter((c) => c.roundId === roundId);
+
+  it('lists players with missing picks in a round that locks within a day', async () => {
+    const { round, matches, pool } = await league([3, 5, 30]);
+    const [first, second] = matches;
+    const lazy = await player(pool.id);
+    const half = await player(pool.id);
+    const done = await player(pool.id);
+    await pick(half.membership.id, first?.id ?? '');
+    for (const match of matches) await pick(done.membership.id, match.id);
+
+    const candidates = await forRound(round.id);
+
+    expect(candidates.map((c) => [c.membershipId, c.missing, c.total])).toEqual(
+      expect.arrayContaining([
+        [lazy.membership.id, 3, 3],
+        [half.membership.id, 2, 3],
+      ]),
+    );
+    expect(candidates).toHaveLength(2);
+    expect(candidates[0]).toMatchObject({
+      poolName: 'Friday Five-a-side',
+      roundTitle: 'Matchweek 1',
+      reminder: 'two_hours',
+      deadline: hoursFromNow(3),
+    });
+    expect(second).toBeDefined();
+  });
+
+  it('skips rounds further than a day away, locked rounds and empty rounds', async () => {
+    const far = await league([30]);
+    await player(far.pool.id);
+    const started = await league([-1, 4]);
+    await player(started.pool.id);
+
+    expect(await forRound(far.round.id)).toEqual([]);
+    expect(await forRound(started.round.id)).toEqual([]);
+  });
+
+  it('leaves out players with reminders off, who left, or not yet approved', async () => {
+    const { round, pool } = await league([2]);
+    const off = await player(pool.id);
+    await connection.db.update(users).set({ reminder: 'off' }).where(eq(users.id, off.user.id));
+    await make.membership({ poolId: pool.id, userId: (await make.user()).id, status: 'left' });
+    await make.membership({ poolId: pool.id, userId: (await make.user()).id, status: 'pending' });
+    await make.membership({ poolId: pool.id, placeholderName: 'Imported Ira' });
+
+    expect(await forRound(round.id)).toEqual([]);
+  });
+
+  it('does not count postponed matches as missing', async () => {
+    const { round, matches, pool } = await league([2, 4]);
+    const [, postponed] = matches;
+    await make.match({
+      roundId: round.id,
+      kickoffAt: hoursFromNow(6),
+      status: 'postponed',
+    });
+    const someone = await player(pool.id);
+    for (const match of matches) await pick(someone.membership.id, match.id);
+    expect(postponed).toBeDefined();
+
+    expect(await forRound(round.id)).toEqual([]);
+  });
+
+  it('claims each reminder once, and can give a claim back', async () => {
+    const { round, pool } = await league([2]);
+    const { membership } = await player(pool.id);
+    const claim = { membershipId: membership.id, roundId: round.id, now };
+
+    expect(await claimReminder(connection.db, claim)).toBe(true);
+    expect(await claimReminder(connection.db, claim)).toBe(false);
+    expect(await forRound(round.id)).toEqual([]);
+
+    await releaseReminder(connection.db, claim);
+    expect(await forRound(round.id)).toHaveLength(1);
+  });
+});

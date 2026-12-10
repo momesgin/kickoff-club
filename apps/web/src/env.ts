@@ -26,6 +26,11 @@ const schema = z
     GOOGLE_CLIENT_SECRET: optional,
     RESEND_API_KEY: optional,
     EMAIL_FROM: z.string().default('Kickoff Club <onboarding@resend.dev>'),
+    /**
+     * Shared with the scheduled GitHub workflows that call `/api/jobs/*`. Without it those
+     * endpoints answer 404. Generate with `openssl rand -base64 32`.
+     */
+    JOBS_SECRET: optional.pipe(z.string().min(32, 'must be at least 32 characters').optional()),
   })
   .superRefine((env, ctx) => {
     // Google is optional (the button hides without it), but half a configuration is a mistake.

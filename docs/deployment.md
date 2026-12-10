@@ -108,6 +108,20 @@ from your computer, so the member list (names and emails) never goes into the re
 It's safe to run again: add a late player to the file and rerun. It never changes a name,
 role or rule that's already there.
 
+### 9. Deadline reminders
+
+The scheduled **Deadline reminders** workflow (`.github/workflows/reminders.yml`) asks the app
+every 15 minutes to email players who still have picks to make. The app does the sending, so
+GitHub only needs a shared secret and the app's address.
+
+1. Generate a secret: `openssl rand -base64 32`.
+2. In Vercel, **Settings › Environment Variables**, add `JOBS_SECRET` with that value for
+   **Production** only, then redeploy.
+3. In GitHub, **Settings › Environments › production**: add the secret `JOBS_SECRET` (same value)
+   and the variable `APP_URL` with the production address, e.g. `https://kickoff-club.vercel.app`.
+4. Run it once by hand: **Actions › Deadline reminders › Run workflow**. It answers
+   `{"sent":0,"failed":0}` when nobody is due. A 404 means the secret doesn't match.
+
 ## Day to day
 
 - **A migration in a PR** runs on that PR's preview branch first. Keep migrations backwards
