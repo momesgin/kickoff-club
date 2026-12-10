@@ -1,5 +1,5 @@
 import { findPoolInvite, type PoolInvite } from '@kickoff/db';
-import { AppHeader, buttonClassName, EmptyState, Icon, Notice } from '@kickoff/ui';
+import { AppHeader, buttonClassName, EmptyState, Icon } from '@kickoff/ui';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
@@ -16,7 +16,7 @@ import {
 import { loadJoinState } from '../../../lib/pools/join.ts';
 import { Landing } from '../../_landing/Landing.tsx';
 import styles from '../join.module.css';
-import { AskToJoin } from './AskToJoin.tsx';
+import { JoinBody } from './JoinBody.tsx';
 
 import type { Metadata } from 'next';
 
@@ -56,51 +56,57 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
         backLabel="Back to Your pools"
         linkAs={AppLink}
       />
-      <main className={styles.main}>
-        {state.kind === 'gone' ? (
-          <EmptyState
-            icon="info"
-            heading="This invite link doesn’t work"
-            body="It may be mistyped, or the admin made a new one. Ask them for the current link."
-            action={
-              <Link href="/join" className={buttonClassName({ kind: 'outline' })}>
-                Enter a link or code
+      {state.kind === 'open' || state.kind === 'invited' ? (
+        <JoinBody
+          code={code}
+          invited={state.kind === 'invited'}
+          adminName={state.invite.adminName ?? 'The admin'}
+          claimable={state.claimable}
+        >
+          <PoolPreview invite={state.invite} />
+        </JoinBody>
+      ) : (
+        <>
+          <main className={styles.main}>
+            {state.kind === 'gone' ? (
+              <EmptyState
+                icon="info"
+                heading="This invite link doesn’t work"
+                body="It may be mistyped, or the admin made a new one. Ask them for the current link."
+                action={
+                  <Link href="/join" className={buttonClassName({ kind: 'outline' })}>
+                    Enter a link or code
+                  </Link>
+                }
+              />
+            ) : (
+              <>
+                <PoolPreview invite={state.invite} />
+                <section className={styles.waiting} aria-labelledby="waiting-title">
+                  <span className={styles.waitingIcon}>
+                    <Icon name="info" />
+                  </span>
+                  <h2 id="waiting-title" className={styles.waitingTitle}>
+                    Waiting for {approver(state.invite)} to approve
+                  </h2>
+                  <p className={styles.meta}>
+                    {state.claimName === null
+                      ? 'You asked to join.'
+                      : `You asked to take over the row “${state.claimName}”. ${approver(state.invite)} will check it’s you.`}{' '}
+                    Your pools shows it as “Pending” until you’re in.
+                  </p>
+                </section>
+              </>
+            )}
+          </main>
+          {state.kind === 'pending' && (
+            <div className={styles.actions}>
+              <Link href="/pools" className={buttonClassName({ kind: 'outline', fullWidth: true })}>
+                Back to your pools
               </Link>
-            }
-          />
-        ) : (
-          <>
-            <PoolPreview invite={state.invite} />
-            {state.kind === 'invited' && (
-              <Notice kind="info" icon="check">
-                You were invited by email, so you’re in as soon as you join.
-              </Notice>
-            )}
-            {state.kind === 'pending' && (
-              <section className={styles.waiting} aria-labelledby="waiting-title">
-                <span className={styles.waitingIcon}>
-                  <Icon name="info" />
-                </span>
-                <h2 id="waiting-title" className={styles.waitingTitle}>
-                  Waiting for {approver(state.invite)} to approve
-                </h2>
-                <p className={styles.meta}>
-                  You asked to join. Your pools shows it as “Pending” until you’re in.
-                </p>
-              </section>
-            )}
-          </>
-        )}
-      </main>
-      {(state.kind === 'open' || state.kind === 'invited') && (
-        <AskToJoin code={code} invited={state.kind === 'invited'} />
-      )}
-      {state.kind === 'pending' && (
-        <div className={styles.actions}>
-          <Link href="/pools" className={buttonClassName({ kind: 'outline', fullWidth: true })}>
-            Back to your pools
-          </Link>
-        </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

@@ -134,7 +134,12 @@ export default async function InvitePage({ params }: PageProps<'/pools/[poolId]/
                 <li key={request.membershipId}>
                   <ActionRow
                     name={request.name}
-                    detail={maskEmail(request.email)}
+                    detail={
+                      request.claimName === null
+                        ? maskEmail(request.email)
+                        : // The no-break space keeps the dot off the start of a wrapped line.
+                          `Wants the row “${request.claimName}”\u00a0· ${maskEmail(request.email)}`
+                    }
                     actions={
                       <>
                         <form

@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   check,
   index,
   integer,
@@ -86,6 +87,13 @@ export const memberships = pgTable(
     status: membershipStatus('status').notNull().default('pending'),
     joinedAt: timestamp('joined_at', { withTimezone: true }),
     leftAt: timestamp('left_at', { withTimezone: true }),
+    /**
+     * On a join request: the imported placeholder the person says is them. Approving moves them
+     * into that row, past points and all.
+     */
+    claimsMembershipId: uuid('claims_membership_id').references((): AnyPgColumn => memberships.id, {
+      onDelete: 'set null',
+    }),
     ...timestamps,
   },
   (t) => [

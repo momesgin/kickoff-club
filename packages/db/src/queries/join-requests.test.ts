@@ -2,12 +2,15 @@ import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { memberships } from '../schema/pools.ts';
+import { roundStandings } from '../schema/standings.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
   answerJoinRequest,
   findInviteCode,
   findMembershipStatus,
+  findMyRequest,
   isPoolAdmin,
+  listClaimablePlaceholders,
   listJoinRequests,
   listMyPendingPools,
   requestToJoin,
@@ -35,7 +38,7 @@ describe('join request queries', () => {
     const admin = await make.user('Admin');
     const pool = await make.pool(round.seasonId, admin.id);
     await make.membership({ poolId: pool.id, userId: admin.id, role: 'admin' });
-    return { pool, admin };
+    return { pool, admin, round };
   };
 
   const statusOf = async (poolId: string, userId: string) => {
@@ -177,5 +180,140 @@ describe('join request queries', () => {
     expect(await listMyPendingPools(connection.db, max.id)).toEqual([
       { poolId: pool.id, poolName: pool.name, inviteCode: pool.inviteCode },
     ]);
+  });
+
+  describe('claiming an imported row', () => {
+    const imported = async () => {
+      const { pool, round } = await setup();
+      const placeholder = await make.membership({ poolId: pool.id, placeholderName: 'Mo M' });
+      await make.membership({ poolId: pool.id, placeholderName: 'Majid' });
+      await connection.db.insert(roundStandings).values({
+        poolId: pool.id,
+        roundId: round.id,
+        membershipId: placeholder.id,
+        roundPoints: 6,
+        correct: 6,
+        wrong: 4,
+        missed: 0,
+        totalPoints: 41,
+        rank: 1,
+      });
+      return { pool, placeholder };
+    };
+
+    it('lists unclaimed rows with their points', async () => {
+      const { pool, placeholder } = await imported();
+      const rows = await listClaimablePlaceholders(connection.db, pool.id);
+      expect(rows.map(({ name, totalPoints }) => [name, totalPoints]).sort()).toEqual([
+        ['Majid', null],
+        ['Mo M', 41],
+      ]);
+      expect(rows.find((row) => row.name === 'Mo M')?.membershipId).toBe(placeholder.id);
+    });
+
+    it('moves the person into the row when the admin approves', async () => {
+      const { pool, placeholder } = await imported();
+      const mo = await make.user('Mo');
+      const ask = {
+        inviteCode: pool.inviteCode,
+        userId: mo.id,
+        claimMembershipId: placeholder.id,
+        now: at('2026-12-10T12:00:00Z'),
+      };
+      expect(await requestToJoin(connection.db, ask)).toEqual({
+        status: 'requested',
+        poolId: pool.id,
+      });
+      expect(await findMyRequest(connection.db, pool.id, mo.id)).toEqual({
+        status: 'pending',
+        claimName: 'Mo M',
+      });
+      const [request] = await listJoinRequests(connection.db, pool.id);
+      expect(request?.claimName).toBe('Mo M');
+      if (!request) throw new Error('request missing');
+
+      expect(
+        await answerJoinRequest(connection.db, {
+          poolId: pool.id,
+          membershipId: request.membershipId,
+          approve: true,
+          now: at('2026-12-10T13:00:00Z'),
+        }),
+      ).toBe(true);
+      const rows = await connection.db
+        .select({
+          id: memberships.id,
+          status: memberships.status,
+          name: memberships.placeholderName,
+        })
+        .from(memberships)
+        .where(eq(memberships.userId, mo.id));
+      // One row, the imported one, with its points.
+      expect(rows).toEqual([{ id: placeholder.id, status: 'active', name: null }]);
+      expect(
+        (await listClaimablePlaceholders(connection.db, pool.id)).map((row) => row.name),
+      ).toEqual(['Majid']);
+    });
+
+    it('joins as a new player if someone else took the row first', async () => {
+      const { pool, placeholder } = await imported();
+      const [first, second] = [await make.user('First'), await make.user('Second')];
+      for (const user of [first, second]) {
+        await requestToJoin(connection.db, {
+          inviteCode: pool.inviteCode,
+          userId: user.id,
+          claimMembershipId: placeholder.id,
+          now: at('2026-12-10T12:00:00Z'),
+        });
+      }
+      const requests = await listJoinRequests(connection.db, pool.id);
+      for (const request of requests) {
+        await answerJoinRequest(connection.db, {
+          poolId: pool.id,
+          membershipId: request.membershipId,
+          approve: true,
+          now: at('2026-12-10T13:00:00Z'),
+        });
+      }
+      const ids = await connection.db
+        .select({ userId: memberships.userId, id: memberships.id })
+        .from(memberships)
+        .where(eq(memberships.poolId, pool.id));
+      const ownerOf = (userId: string) => ids.find((row) => row.userId === userId)?.id;
+      expect([ownerOf(first.id), ownerOf(second.id)]).toContain(placeholder.id);
+      expect(ownerOf(first.id)).not.toBe(ownerOf(second.id));
+    });
+
+    it('ignores a claim from someone who played here before', async () => {
+      const { pool, placeholder } = await imported();
+      const ola = await make.user('Ola');
+      await make.membership({ poolId: pool.id, userId: ola.id, status: 'left' });
+      await requestToJoin(connection.db, {
+        inviteCode: pool.inviteCode,
+        userId: ola.id,
+        claimMembershipId: placeholder.id,
+        now: at('2026-12-10T12:00:00Z'),
+      });
+      expect(await findMyRequest(connection.db, pool.id, ola.id)).toEqual({
+        status: 'pending',
+        claimName: null,
+      });
+    });
+
+    it('ignores a claim on a row from another pool', async () => {
+      const { pool } = await imported();
+      const other = await imported();
+      const kai = await make.user('Kai');
+      await requestToJoin(connection.db, {
+        inviteCode: pool.inviteCode,
+        userId: kai.id,
+        claimMembershipId: other.placeholder.id,
+        now: at('2026-12-10T12:00:00Z'),
+      });
+      expect(await findMyRequest(connection.db, pool.id, kai.id)).toEqual({
+        status: 'pending',
+        claimName: null,
+      });
+    });
   });
 });

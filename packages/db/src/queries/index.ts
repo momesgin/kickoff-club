@@ -6,12 +6,14 @@ export {
   answerJoinRequest,
   findInviteCode,
   findMembershipStatus,
+  findMyRequest,
   isPoolAdmin,
+  listClaimablePlaceholders,
   listJoinRequests,
   listMyPendingPools,
   requestToJoin,
 } from './join-requests.ts';
-export type { JoinRequest, JoinRequestResult } from './join-requests.ts';
+export type { ClaimablePlaceholder, JoinRequest, JoinRequestResult } from './join-requests.ts';
 export {
   addEmailInvites,
   cancelEmailInvite,

@@ -128,6 +128,7 @@ erDiagram
         text placeholder_name
         membership_role role
         membership_status status
+        uuid claims_membership_id FK "on a join request: the placeholder it claims"
     }
     picks {
         uuid id PK
@@ -154,8 +155,9 @@ uses them.
   fixtures API (`external_id` columns), whichever pools use it.
 - **Pools hold no money.** The prize is a note. Rules live in their own table and lock when the
   pool's first round kicks off.
-- **Placeholders.** An import can create a membership with only a name. When that person joins, the
-  membership gets their `user_id`, and their imported picks come with it.
+- **Placeholders.** An import can create a membership with only a name. A person asking to join
+  can claim one (`claims_membership_id` on their pending request). When the admin approves, the
+  request row goes and the placeholder gets their `user_id`, so their imported picks come with it.
 - **Email invites.** `pool_email_invites` holds an address an admin invited until it is used or
   cancelled. Signing in with that address, verified, joins the pool without approval.
 - **Sealed picks.** A pick arrives as timelock ciphertext. `side` stays null until the reveal at the

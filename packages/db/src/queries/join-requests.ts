@@ -1,6 +1,9 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
+import { rounds } from '../schema/competitions.ts';
 import { memberships, poolEmailInvites, pools } from '../schema/pools.ts';
+import { roundStandings } from '../schema/standings.ts';
 import { users } from '../schema/users.ts';
 import { findEmailInviteFor } from './email-invites.ts';
 
@@ -21,10 +24,18 @@ export type JoinRequestResult =
  * Asks to join the pool behind an invite code. Creates a pending membership, or turns a past one
  * (the player left) back into a request. Safe to repeat: a second ask changes nothing. Someone the
  * admin invited by email (to their verified address) joins at once, and the invite is used up.
+ *
+ * `claimMembershipId` names an imported placeholder the person says is them. That always waits for
+ * the admin, invite or not: only they can tell whether "Mo M" on the old table is this person.
  */
 export const requestToJoin = (
   db: Database,
-  { inviteCode, userId, now }: { inviteCode: string; userId: string; now: Date },
+  {
+    inviteCode,
+    userId,
+    claimMembershipId,
+    now,
+  }: { inviteCode: string; userId: string; claimMembershipId?: string; now: Date },
 ): Promise<JoinRequestResult> =>
   db.transaction(async (tx) => {
     const [pool] = await tx
@@ -39,23 +50,42 @@ export const requestToJoin = (
       .where(and(eq(memberships.poolId, pool.id), eq(memberships.userId, userId)));
     if (existing?.status === 'active') return { status: 'member', poolId: pool.id };
 
-    const emailInviteId = await findEmailInviteFor(tx, pool.id, userId);
+    // Only an unclaimed placeholder of this pool can be claimed; anything else is ignored. So is
+    // a claim from someone who played here before: their own row already holds their points.
+    const [claim] =
+      claimMembershipId === undefined || existing
+        ? []
+        : await tx
+            .select({ id: memberships.id })
+            .from(memberships)
+            .where(
+              and(
+                eq(memberships.id, claimMembershipId),
+                eq(memberships.poolId, pool.id),
+                isNull(memberships.userId),
+              ),
+            );
+    const claimsMembershipId = claim?.id ?? null;
+
+    const emailInviteId =
+      claimsMembershipId === null ? await findEmailInviteFor(tx, pool.id, userId) : undefined;
     if (existing?.status === 'pending' && emailInviteId === undefined) {
       return { status: 'pending', poolId: pool.id };
     }
 
     const status = emailInviteId === undefined ? 'pending' : 'active';
     const joinedAt = status === 'active' ? now : null;
+    const values = { status, joinedAt, claimsMembershipId, updatedAt: now } as const;
     if (existing) {
       // Came back after leaving: the old row (and its past points) waits for approval again.
       await tx
         .update(memberships)
-        .set({ status, role: 'player', joinedAt, leftAt: null, updatedAt: now })
+        .set({ ...values, role: 'player', leftAt: null })
         .where(eq(memberships.id, existing.id));
     } else {
       await tx
         .insert(memberships)
-        .values({ poolId: pool.id, userId, status, joinedAt, createdAt: now, updatedAt: now })
+        .values({ ...values, poolId: pool.id, userId, createdAt: now })
         .onConflictDoNothing();
     }
     if (emailInviteId === undefined) return { status: 'requested', poolId: pool.id };
@@ -83,18 +113,23 @@ export const isPoolAdmin = async (db: Database, poolId: string, userId: string) 
  * People waiting to join a pool, oldest first. The email is only for telling two people with the
  * same name apart: pages show it masked (see the web app's `maskEmail`), never in full.
  */
-export const listJoinRequests = (db: Database, poolId: string) =>
-  db
+export const listJoinRequests = (db: Database, poolId: string) => {
+  const claimed = alias(memberships, 'claimed');
+  return db
     .select({
       membershipId: memberships.id,
       name: users.name,
       email: users.email,
+      /** The imported row they say is them, if any. */
+      claimName: claimed.placeholderName,
       askedAt: memberships.updatedAt,
     })
     .from(memberships)
     .innerJoin(users, eq(users.id, memberships.userId))
+    .leftJoin(claimed, and(eq(claimed.id, memberships.claimsMembershipId), isNull(claimed.userId)))
     .where(and(eq(memberships.poolId, poolId), eq(memberships.status, 'pending')))
     .orderBy(asc(memberships.updatedAt), asc(memberships.id));
+};
 
 export type JoinRequest = Awaited<ReturnType<typeof listJoinRequests>>[number];
 
@@ -102,8 +137,12 @@ export type JoinRequest = Awaited<ReturnType<typeof listJoinRequests>>[number];
  * An admin's answer to a join request. Approving makes the player active from now; declining
  * removes the request, so they can ask again later. False when there is no such pending request
  * in this pool (already answered, or someone else's pool).
+ *
+ * Approving a request that claims an imported placeholder moves the person into that row, so its
+ * past picks and points become theirs; the request's own row goes. If someone else got the row
+ * first, they join as a new player instead. Approving also uses up any email invite they had.
  */
-export const answerJoinRequest = async (
+export const answerJoinRequest = (
   db: Database,
   {
     poolId,
@@ -111,24 +150,109 @@ export const answerJoinRequest = async (
     approve,
     now,
   }: { poolId: string; membershipId: string; approve: boolean; now: Date },
-): Promise<boolean> => {
-  const pending = and(
-    eq(memberships.id, membershipId),
-    eq(memberships.poolId, poolId),
-    eq(memberships.status, 'pending'),
-  );
-  const rows = approve
-    ? await db
+): Promise<boolean> =>
+  db.transaction(async (tx) => {
+    const [request] = await tx
+      .select({
+        userId: memberships.userId,
+        claimsMembershipId: memberships.claimsMembershipId,
+        email: users.email,
+      })
+      .from(memberships)
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(
+        and(
+          eq(memberships.id, membershipId),
+          eq(memberships.poolId, poolId),
+          eq(memberships.status, 'pending'),
+        ),
+      )
+      .for('update');
+    if (!request) return false;
+
+    if (!approve) {
+      await tx
         .update(memberships)
-        .set({ status: 'active', joinedAt: now, updatedAt: now })
-        .where(pending)
-        .returning({ id: memberships.id })
-    : await db
-        .update(memberships)
-        .set({ status: 'left', leftAt: now, updatedAt: now })
-        .where(pending)
-        .returning({ id: memberships.id });
-  return rows.length > 0;
+        .set({ status: 'left', leftAt: now, claimsMembershipId: null, updatedAt: now })
+        .where(eq(memberships.id, membershipId));
+      return true;
+    }
+
+    await tx
+      .delete(poolEmailInvites)
+      .where(and(eq(poolEmailInvites.poolId, poolId), eq(poolEmailInvites.email, request.email)));
+
+    if (request.claimsMembershipId !== null) {
+      const [placeholder] = await tx
+        .select({ id: memberships.id })
+        .from(memberships)
+        .where(
+          and(
+            eq(memberships.id, request.claimsMembershipId),
+            eq(memberships.poolId, poolId),
+            isNull(memberships.userId),
+          ),
+        )
+        .for('update');
+      if (placeholder) {
+        // The request row goes first: a person is in a pool at most once.
+        await tx.delete(memberships).where(eq(memberships.id, membershipId));
+        await tx
+          .update(memberships)
+          .set({
+            userId: request.userId,
+            placeholderName: null,
+            status: 'active',
+            joinedAt: now,
+            leftAt: null,
+            updatedAt: now,
+          })
+          .where(eq(memberships.id, placeholder.id));
+        return true;
+      }
+    }
+
+    await tx
+      .update(memberships)
+      .set({ status: 'active', joinedAt: now, claimsMembershipId: null, updatedAt: now })
+      .where(eq(memberships.id, membershipId));
+    return true;
+  });
+
+/**
+ * Rows from an imported table that nobody has claimed yet, with their points so far, for the
+ * "Already on their old table?" choice on the invite page. Names and points only.
+ */
+export const listClaimablePlaceholders = (db: Database, poolId: string) =>
+  db
+    .selectDistinctOn([memberships.id], {
+      membershipId: memberships.id,
+      name: memberships.placeholderName,
+      totalPoints: roundStandings.totalPoints,
+    })
+    .from(memberships)
+    .leftJoin(roundStandings, eq(roundStandings.membershipId, memberships.id))
+    .leftJoin(rounds, eq(rounds.id, roundStandings.roundId))
+    .where(
+      and(
+        eq(memberships.poolId, poolId),
+        isNull(memberships.userId),
+        eq(memberships.status, 'active'),
+      ),
+    )
+    .orderBy(memberships.id, desc(rounds.number));
+
+export type ClaimablePlaceholder = Awaited<ReturnType<typeof listClaimablePlaceholders>>[number];
+
+/** A person's own request to a pool: its status and the imported row it claims, if any. */
+export const findMyRequest = async (db: Database, poolId: string, userId: string) => {
+  const claimed = alias(memberships, 'claimed');
+  const [row] = await db
+    .select({ status: memberships.status, claimName: claimed.placeholderName })
+    .from(memberships)
+    .leftJoin(claimed, and(eq(claimed.id, memberships.claimsMembershipId), isNull(claimed.userId)))
+    .where(and(eq(memberships.poolId, poolId), eq(memberships.userId, userId)));
+  return row;
 };
 
 /** The pools a person has asked to join and is still waiting on, for Your pools. */
