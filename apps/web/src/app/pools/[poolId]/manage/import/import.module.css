@@ -126,3 +126,42 @@
   border: 0;
   clip-path: inset(50%);
 }
+
+/* Check the import: a name from the screenshots and who it is. */
+.nameRow {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-16);
+}
+
+.nameText {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+
+.nameWritten {
+  font: var(--text-body-strong);
+}
+
+.select {
+  width: 100%;
+  min-height: var(--size-tap);
+  padding-inline: var(--space-12);
+  color: var(--color-text-primary);
+  font: var(--text-body);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.select:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-focus-ring);
+  outline-offset: var(--border-width-thin);
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-8);
+}

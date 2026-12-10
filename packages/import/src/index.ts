@@ -7,3 +7,15 @@ export { ScreenshotReadError } from './reader.ts';
 export type { ScreenshotImage, ScreenshotReader, ScreenshotReading, TokenUsage } from './reader.ts';
 export { screenshotSchema } from './screenshot.ts';
 export type { PicksCell, Screenshot, StandingsRow } from './screenshot.ts';
+export { findTeam, nameKey, planImport } from './plan.ts';
+export type {
+  ImportPlan,
+  PlanInput,
+  PlannedName,
+  PlannedPick,
+  PlannedRound,
+  PoolPlayer,
+  SeasonMatch,
+  SeasonTeam,
+  Side,
+} from './plan.ts';

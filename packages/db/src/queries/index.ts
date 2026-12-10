@@ -99,16 +99,22 @@ export {
   findImportReading,
   findReadingByFingerprint,
   listImportReadings,
+  loadImportContext,
   monthlyAiSpend,
   reserveAiSpend,
+  saveImport,
   saveImportReading,
   settleAiSpend,
 } from './imports.ts';
 export type {
+  ImportContext,
+  ImportPlayer,
   ImportReading,
   MonthlySpend,
   ReserveSpendInput,
   ReserveSpendResult,
+  SaveImportInput,
+  SaveImportResult,
   SaveReadingInput,
   SpendCaps,
 } from './imports.ts';

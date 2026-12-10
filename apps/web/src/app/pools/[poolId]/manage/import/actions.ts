@@ -1,6 +1,12 @@
 'use server';
 
-import { deleteImportReading, listPlayerPools } from '@kickoff/db';
+import {
+  deleteImportReading,
+  listImportReadings,
+  listPlayerPools,
+  loadImportContext,
+  saveImport,
+} from '@kickoff/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
@@ -9,7 +15,14 @@ import { getCurrentUser } from '../../../../../lib/auth/server.ts';
 import { database } from '../../../../../lib/db.ts';
 import { MAX_IMAGE_BYTES } from '../../../../../lib/import/image.ts';
 import { readScreenshot } from '../../../../../lib/import/read.ts';
+import {
+  nameField,
+  parseChoice,
+  poolPlan,
+  resolvePicks,
+} from '../../../../../lib/import/review.ts';
 import { importCaps, screenshotReader } from '../../../../../lib/import/server.ts';
+import { rescorePool } from '../../../../../lib/pools/rescore.ts';
 
 import type { ReadOutcome } from '../../../../../lib/import/read.ts';
 
@@ -52,4 +65,26 @@ export async function removeReadingAction(poolId: string, readingId: string): Pr
   }
   revalidatePath(`/pools/${poolId}/manage/import`);
   redirect(`/pools/${poolId}/manage/import`);
+}
+
+/**
+ * Saves the import with the admin's choice for each name, then works the table out again. The
+ * plan is made again here from the saved readings: only the name choices come from the form.
+ */
+export async function saveImportAction(poolId: string, form: FormData): Promise<void> {
+  if (!(await adminOf(poolId))) redirect(`/pools/${poolId}/manage/import`);
+  const { db } = database();
+  const [context, readings] = await Promise.all([
+    loadImportContext(db, poolId),
+    listImportReadings(db, poolId),
+  ]);
+  if (!context) redirect(`/pools/${poolId}/manage/import`);
+  const plan = poolPlan(context, readings);
+  const picks = resolvePicks(plan, (key) => parseChoice(form.get(nameField(key))));
+  const result = await saveImport(db, { poolId, picks, now: new Date() });
+  await rescorePool(db, poolId);
+  revalidatePath(`/pools/${poolId}`, 'layout');
+  redirect(
+    `/pools/${poolId}/manage/import?saved=${String(result.saved)}&added=${String(result.playersAdded)}`,
+  );
 }

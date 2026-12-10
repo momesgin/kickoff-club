@@ -53,3 +53,4 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`manage-settings-page.png`](manage-settings-page.png)       | Manage › Settings: pool details and rules, admin only (light, dark) (#43)                                                         |
 | [`manage-imported-page.png`](manage-imported-page.png)       | Manage › Members: an imported row's ⋮ menu (light) and the merge step (dark) (#43)                                                |
 | [`import-screenshots-page.png`](import-screenshots-page.png) | Import old results: screenshots read, one to check (light), and one grid under review (dark) (#46)                                |
+| [`import-review-page.png`](import-review-page.png)           | Check the import: matchweeks found and who each name is (light, dark) (#46)                                                       |
