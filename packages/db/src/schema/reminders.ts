@@ -38,3 +38,22 @@ export const revealEmailsSent = pgTable(
   },
   (t) => [primaryKey({ columns: [t.membershipId, t.roundId] })],
 );
+
+/**
+ * Reminders an admin or co-admin sent by hand from Manage › Matchweek (#43): one row per player
+ * and round, so each player gets at most one such nudge per round, whoever presses Remind. Kept
+ * apart from the automatic reminder, so an early nudge doesn't cancel the one before the deadline.
+ */
+export const manualRemindersSent = pgTable(
+  'manual_reminders_sent',
+  {
+    membershipId: uuid('membership_id')
+      .notNull()
+      .references(() => memberships.id, { onDelete: 'cascade' }),
+    roundId: uuid('round_id')
+      .notNull()
+      .references(() => rounds.id, { onDelete: 'cascade' }),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.membershipId, t.roundId] })],
+);

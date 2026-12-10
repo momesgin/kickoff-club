@@ -129,3 +129,47 @@
     color: var(--color-text-secondary);
   }
 }
+
+/* Matchweek: the countdown card. */
+.summary {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-16);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.summary > p {
+  margin: 0;
+}
+
+.summaryMeta {
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+}
+
+.summaryValue {
+  font: var(--text-title);
+  letter-spacing: var(--text-title-letter-spacing);
+  font-variant-numeric: tabular-nums;
+}
+
+.summaryLine {
+  font: var(--text-body);
+}
+
+.textButton {
+  padding: 0;
+  color: var(--color-text-primary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.textButton:disabled {
+  color: var(--color-text-secondary);
+  cursor: default;
+}

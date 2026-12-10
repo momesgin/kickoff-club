@@ -1,6 +1,6 @@
 import { render } from '@react-email/render';
 
-import { DeadlineReminder, reminderLead } from './DeadlineReminder.tsx';
+import { DeadlineReminder, reminderLead, reminderReason } from './DeadlineReminder.tsx';
 
 import type { EmailMessage } from '../../sender.ts';
 import type { DeadlineReminderProps } from './DeadlineReminder.tsx';
@@ -24,7 +24,9 @@ export const deadlineReminderEmail = async (
       '',
       `Make my picks: ${props.picksUrl}`,
       '',
-      `You get this because deadline reminders are on. Change it in Settings: ${props.settingsUrl}`,
+      `${reminderReason(props)} ${
+        props.remindedBy === undefined ? 'Change it in Settings' : 'Turn reminders off in Settings'
+      }: ${props.settingsUrl}`,
     ].join('\n'),
     html: await render(<DeadlineReminder {...props} />),
   };

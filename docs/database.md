@@ -28,6 +28,8 @@ erDiagram
     rounds ||--o{ reminders_sent : "for"
     memberships ||--o{ reveal_emails_sent : "was told"
     rounds ||--o{ reveal_emails_sent : "for"
+    memberships ||--o{ manual_reminders_sent : "was reminded by an admin"
+    rounds ||--o{ manual_reminders_sent : "for"
     pools ||--o{ round_standings : "ranks"
     rounds ||--o{ round_standings : "after"
     memberships ||--o{ round_standings : "places"
@@ -83,6 +85,11 @@ erDiagram
         uuid membership_id PK, FK
         uuid round_id PK, FK
         timestamptz sent_at "at most one picks-open email per player per round"
+    }
+    manual_reminders_sent {
+        uuid membership_id PK, FK
+        uuid round_id PK, FK
+        timestamptz sent_at "at most one Remind from an admin per player per round"
     }
     round_standings {
         uuid round_id PK, FK
