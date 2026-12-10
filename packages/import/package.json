@@ -1,0 +1,24 @@
+{
+  "name": "@kickoff/import",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reads a pool's old league screenshots with Claude, and checks what it read.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@kickoff/config": "workspace:*"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.19.0",
+    "zod": "4.6.7"
+  }
+}

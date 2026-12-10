@@ -17,5 +17,6 @@ changes, a new record supersedes the old one, so the history of our thinking sta
 | [0009](0009-sign-in-with-better-auth.md)                        | Sign in with Better Auth, using email codes and Google | Accepted |
 | [0010](0010-deploy-on-vercel-with-neon.md)                      | Deploy on Vercel with Neon                             | Accepted |
 | [0011](0011-timelock-threat-model.md)                           | Pin quicknet and bind each sealed pick to its row      | Accepted |
+| [0012](0012-read-league-screenshots-with-claude-haiku.md)       | Read old league screenshots with Claude Haiku          | Accepted |
 
 New record: copy [`template.md`](template.md) to the next number and add it to this table.

@@ -21,6 +21,7 @@ This is a [pnpm](https://pnpm.io) workspace managed with [Turborepo](https://tur
 | `packages/db`         | Postgres schema, migrations and typed queries                        |
 | `packages/email`      | Email templates and sender                                           |
 | `packages/fixtures`   | Fixtures provider (football-data.org) and the scheduled sync         |
+| `packages/import`     | Reads old league screenshots with Claude, with self-checks           |
 | `packages/config`     | Shared TypeScript and Vitest settings                                |
 | `packages/mcp-server` | Kickoff Club MCP server that exposes picks and standings to Claude   |
 
