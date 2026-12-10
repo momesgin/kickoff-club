@@ -85,3 +85,18 @@ export function rankByPoints(totals: readonly number[]): number[] {
 export function movement(rank: number, previousRank: number | undefined): number {
   return previousRank === undefined ? 0 : previousRank - rank;
 }
+
+const ordinalSuffixes: Readonly<Record<Intl.LDMLPluralRule, string>> = {
+  zero: 'th',
+  one: 'st',
+  two: 'nd',
+  few: 'rd',
+  many: 'th',
+  other: 'th',
+};
+const ordinals = new Intl.PluralRules('en-GB', { type: 'ordinal' });
+
+/** A place in a table as people say it: "1st", "22nd", and "=2nd" when shared with others. */
+export function placeLabel(rank: number, shared = false): string {
+  return `${shared ? '=' : ''}${String(rank)}${ordinalSuffixes[ordinals.select(rank)]}`;
+}

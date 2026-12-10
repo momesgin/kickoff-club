@@ -58,6 +58,8 @@ export type {
 } from './AppHeader/AppHeader.tsx';
 export { BottomNav } from './BottomNav/BottomNav.tsx';
 export type { BottomNavItem, BottomNavProps } from './BottomNav/BottomNav.tsx';
+export { RoundTitle } from './RoundTitle/RoundTitle.tsx';
+export type { RoundLink, RoundState, RoundTitleProps } from './RoundTitle/RoundTitle.tsx';
 export { SubTabs } from './SubTabs/SubTabs.tsx';
 export type { SubTabsProps } from './SubTabs/SubTabs.tsx';
 export { PlainLink } from './shared/link.tsx';

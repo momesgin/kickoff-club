@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { computeStandings, movement, rankByPoints } from './standings.ts';
+import { computeStandings, movement, placeLabel, rankByPoints } from './standings.ts';
 
 import type { StandingsInput } from './standings.ts';
 
@@ -145,5 +145,27 @@ describe('movement', () => {
     expect(movement(2, 5)).toBe(3);
     expect(movement(4, 1)).toBe(-3);
     expect(movement(3, undefined)).toBe(0);
+  });
+});
+
+describe('placeLabel', () => {
+  it('says places the way people do', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101].map((rank) => placeLabel(rank))).toEqual([
+      '1st',
+      '2nd',
+      '3rd',
+      '4th',
+      '11th',
+      '12th',
+      '13th',
+      '21st',
+      '22nd',
+      '23rd',
+      '101st',
+    ]);
+  });
+
+  it('marks a shared place', () => {
+    expect(placeLabel(2, true)).toBe('=2nd');
   });
 });

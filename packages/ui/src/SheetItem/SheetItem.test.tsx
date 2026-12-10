@@ -30,4 +30,13 @@ describe('SheetItem', () => {
     );
     expect(screen.getByRole('button').getAttribute('aria-current')).toBe('true');
   });
+
+  it('reads a detail line as part of the item', () => {
+    render(
+      <SheetItem href="/results/14" detail="Won by Kaveh · you 8 of 10">
+        Matchweek 14
+      </SheetItem>,
+    );
+    expect(screen.getByRole('link').textContent).toBe('Matchweek 14Won by Kaveh · you 8 of 10');
+  });
 });

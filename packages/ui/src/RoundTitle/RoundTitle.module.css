@@ -1,0 +1,99 @@
+/* Penpot header / matchweek-title: title 24 bold, chevron, 8 gap, state badge. On phones the
+   arrows sit at both ends with the title and badge between; on wide screens both arrows hug the
+   title and the badge follows, as in the desktop Results screen. */
+.roundTitle {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+  min-inline-size: 0;
+  color: inherit;
+}
+
+.heading {
+  order: 1;
+  min-inline-size: 0;
+  margin: 0;
+  font: inherit;
+}
+
+.title {
+  display: inline-flex;
+  gap: var(--space-8);
+  align-items: center;
+  max-inline-size: 100%;
+  color: inherit;
+  font: var(--text-title);
+  letter-spacing: var(--text-title-letter-spacing);
+  text-box: trim-both cap alphabetic;
+}
+
+.button {
+  min-block-size: var(--size-tap);
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+}
+
+.chevron {
+  flex: none;
+}
+
+.state {
+  flex: none;
+  order: 2;
+}
+
+.arrow {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--size-tap);
+  block-size: var(--size-tap);
+  color: inherit;
+  border-radius: var(--radius-md);
+}
+
+.placeholder {
+  visibility: hidden;
+}
+
+.button:focus-visible,
+.arrow:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--border-width-ring);
+}
+
+/* Phone: ‹  Matchweek 14 ⌄  [Full time]  › */
+.previous {
+  order: 0;
+  margin-inline-end: auto;
+}
+
+.next {
+  order: 3;
+  margin-inline-start: auto;
+}
+
+@media (width >= 48rem) {
+  /* Desktop: ‹ Matchweek 14 ⌄ ›  [Full time] */
+  .previous,
+  .next {
+    margin: 0;
+  }
+
+  .next {
+    order: 2;
+  }
+
+  .state {
+    order: 3;
+    margin-inline-start: var(--space-16);
+  }
+
+  .placeholder {
+    display: none;
+  }
+}
