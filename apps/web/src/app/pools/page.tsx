@@ -5,7 +5,8 @@ import {
   listPoolSummaries,
   listRoundMatches,
 } from '@kickoff/db';
-import { AppHeader, EmptyState, PoolCard, PoolRow } from '@kickoff/ui';
+import { AppHeader, buttonClassName, EmptyState, PoolCard, PoolRow } from '@kickoff/ui';
+import Link from 'next/link';
 
 import { requireUser } from '../../lib/auth/server.ts';
 import { database } from '../../lib/db.ts';
@@ -87,7 +88,7 @@ export default async function YourPoolsPage() {
         <div className={styles.bandInner}>
           <h1 className={styles.title}>Your pools</h1>
           <p className={styles.lede} dir="auto">
-            {view.current ? 'Pick a pool to play in.' : `Welcome, ${user.name}.`}
+            {view.current ? 'Pick a pool, or start a new one.' : `Welcome, ${user.name}.`}
           </p>
         </div>
       </div>
@@ -106,9 +107,15 @@ export default async function YourPoolsPage() {
         ) : (
           <EmptyState
             heading="You’re not in a pool yet"
-            body="Ask your pool’s admin for the invite link. Once you join, your pools show up here."
+            body="Ask a friend for their pool’s invite link, or start your own and invite them."
           />
         )}
+        <Link href="/pools/new" className={buttonClassName({ fullWidth: true })}>
+          Create a pool
+        </Link>
+        <p className={styles.note}>
+          Anyone can create a pool. You’ll be its admin, and you play like everyone else.
+        </p>
       </main>
     </div>
   );

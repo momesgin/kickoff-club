@@ -1,0 +1,146 @@
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { rounds } from '../schema/competitions.ts';
+import { memberships, poolRules, pools } from '../schema/pools.ts';
+import { createTestDatabase, fixtures } from '../testing/index.ts';
+import { createPool, listOpenSeasons } from './create-pool.ts';
+
+import type { DatabaseConnection } from '../database.ts';
+
+const at = (iso: string) => new Date(iso);
+const now = at('2026-12-10T12:00:00Z');
+
+describe('create pool queries', () => {
+  let connection: DatabaseConnection;
+  let make: ReturnType<typeof fixtures>;
+
+  beforeAll(async () => {
+    connection = await createTestDatabase();
+    make = fixtures(connection.db);
+  });
+
+  afterAll(async () => {
+    await connection.close();
+  });
+
+  /** A season with a finished round 1, round 2 open until Saturday and round 3 after it. */
+  const season = async () => {
+    const first = await make.round(1);
+    const [second, third] = await connection.db
+      .insert(rounds)
+      .values([
+        { seasonId: first.seasonId, number: 2 },
+        { seasonId: first.seasonId, number: 3 },
+      ])
+      .returning();
+    if (!second || !third) throw new Error('rounds not created');
+    const [home, away] = [await make.team(), await make.team()];
+    const teams = { homeTeamId: home.id, awayTeamId: away.id };
+    await make.match({ roundId: first.id, kickoffAt: at('2026-12-06T15:00:00Z'), ...teams });
+    await make.match({ roundId: second.id, kickoffAt: at('2026-12-12T15:00:00Z'), ...teams });
+    await make.match({
+      roundId: third.id,
+      kickoffAt: at('2026-12-19T15:00:00Z'),
+      homeTeamId: away.id,
+      awayTeamId: home.id,
+    });
+    return { seasonId: first.seasonId, first, second, third };
+  };
+
+  const input = (seasonId: string, adminId: string) =>
+    ({
+      seasonId,
+      name: 'Sunday Picks',
+      prizeNote: 'Winner buys nothing',
+      pickStyle: 'home_draw_away',
+      pointsPerCorrectPick: 2,
+      startFrom: 'season',
+      adminId,
+      now,
+    }) as const;
+
+  it('lists open seasons with their teams and matches', async () => {
+    const { seasonId } = await season();
+    const open = await listOpenSeasons(connection.db, '2026-12-10');
+    expect(open.find((row) => row.seasonId === seasonId)).toEqual({
+      seasonId,
+      seasonName: '2026/27',
+      competitionName: 'Test League',
+      roundLabel: 'Matchweek',
+      matchCount: 3,
+      teamCount: 2,
+    });
+    expect(
+      (await listOpenSeasons(connection.db, '2027-06-01')).some((row) => row.seasonId === seasonId),
+    ).toBe(false);
+  });
+
+  it('creates the pool, its rules and the creator as admin', async () => {
+    const { seasonId } = await season();
+    const me = await make.user();
+
+    const result = await createPool(connection.db, input(seasonId, me.id));
+    if (result.status !== 'created') throw new Error(result.status);
+
+    const [pool] = await connection.db.select().from(pools).where(eq(pools.id, result.poolId));
+    expect(pool).toMatchObject({ name: 'Sunday Picks', prizeNote: 'Winner buys nothing' });
+    expect(pool?.inviteCode).toMatch(/^[\w-]{22}$/);
+    const [rules] = await connection.db
+      .select()
+      .from(poolRules)
+      .where(eq(poolRules.poolId, result.poolId));
+    expect(rules).toMatchObject({
+      pickStyle: 'home_draw_away',
+      pointsPerCorrectPick: 2,
+      missedPickPoints: 0,
+      startsFromRoundId: null,
+    });
+    expect(
+      await connection.db
+        .select({ userId: memberships.userId, role: memberships.role, status: memberships.status })
+        .from(memberships)
+        .where(eq(memberships.poolId, result.poolId)),
+    ).toEqual([{ userId: me.id, role: 'admin', status: 'active' }]);
+  });
+
+  it('starts from the round still open for picks, or the next one between rounds', async () => {
+    const { seasonId, second, third } = await season();
+    const me = await make.user();
+    const startOf = async (when: Date) => {
+      const result = await createPool(connection.db, {
+        ...input(seasonId, me.id),
+        startFrom: 'next',
+        now: when,
+      });
+      if (result.status !== 'created') throw new Error(result.status);
+      const [rules] = await connection.db
+        .select({ startsFromRoundId: poolRules.startsFromRoundId })
+        .from(poolRules)
+        .where(eq(poolRules.poolId, result.poolId));
+      return rules?.startsFromRoundId;
+    };
+
+    expect(await startOf(now)).toBe(second.id);
+    // Saturday evening: round 2 has kicked off, so round 3 is next.
+    expect(await startOf(at('2026-12-12T18:00:00Z'))).toBe(third.id);
+  });
+
+  it('refuses a season that has ended, or with no round left to start from', async () => {
+    const { seasonId } = await season();
+    const me = await make.user();
+    expect(
+      await createPool(connection.db, {
+        ...input(seasonId, me.id),
+        now: at('2027-06-01T00:00:00Z'),
+      }),
+    ).toEqual({ status: 'season-closed' });
+    expect(
+      await createPool(connection.db, {
+        ...input(seasonId, me.id),
+        startFrom: 'next',
+        now: at('2026-12-20T00:00:00Z'),
+      }),
+    ).toEqual({ status: 'season-closed' });
+  });
+});

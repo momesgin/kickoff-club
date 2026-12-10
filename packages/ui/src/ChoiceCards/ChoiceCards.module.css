@@ -1,0 +1,88 @@
+/* Radio cards: a surface card per option, the chosen one outlined with a check. */
+.group {
+  display: grid;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0;
+  margin-block-end: var(--space-8);
+  color: var(--color-text-secondary);
+  font: var(--text-overline);
+  letter-spacing: var(--text-overline-letter-spacing);
+  text-transform: var(--text-overline-text-transform);
+}
+
+.card {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  min-height: var(--size-tap);
+  padding: var(--space-12) var(--space-16);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+/* The chosen card: a stronger, thicker outline, drawn inside so the layout doesn't move. */
+.card:has(:checked) {
+  border-color: var(--color-border-strong);
+  box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-strong);
+}
+
+.card:has(:focus-visible) {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
+}
+
+.card:has(:disabled) {
+  cursor: not-allowed;
+  opacity: var(--opacity-disabled);
+}
+
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--space-40);
+  block-size: var(--space-40);
+  color: var(--color-text-on-header);
+  font: var(--text-body-strong);
+  letter-spacing: var(--text-body-strong-letter-spacing);
+  background: var(--color-bg-tile);
+  border-radius: var(--radius-md);
+}
+
+.text {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.label {
+  font: var(--text-body-strong);
+  letter-spacing: var(--text-body-strong-letter-spacing);
+  overflow-wrap: anywhere;
+}
+
+.description {
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}
+
+.check {
+  flex: none;
+  visibility: hidden;
+}
+
+.card:has(:checked) .check {
+  visibility: visible;
+}

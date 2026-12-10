@@ -1,10 +1,9 @@
-import { randomBytes } from 'node:crypto';
-
 import { and, desc, eq, inArray } from 'drizzle-orm';
 
 import { competitions, seasons } from '../schema/competitions.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { users } from '../schema/users.ts';
+import { newInviteCode } from './invite-code.ts';
 
 import type { Database } from '../database.ts';
 
@@ -39,9 +38,6 @@ export interface SeedPoolResult {
   /** Emails that joined the pool on this run. */
   readonly membersAdded: readonly string[];
 }
-
-/** A code for the invite link: 16 random bytes, URL-safe. */
-const newInviteCode = () => randomBytes(16).toString('base64url');
 
 /**
  * Creates a pool with its rules, admin and players, before the admin screens exist (#30). Safe to

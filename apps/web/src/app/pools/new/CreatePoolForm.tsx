@@ -1,0 +1,283 @@
+'use client';
+
+import {
+  AppHeader,
+  Button,
+  ChoiceCards,
+  Notice,
+  SettingsRow,
+  StepProgress,
+  Stepper,
+  TextField,
+} from '@kickoff/ui';
+import { useState, useTransition } from 'react';
+
+import { AppLink } from '../../../lib/nav.tsx';
+import { MAX_POINTS } from '../../../lib/pools/rules.ts';
+import { createPoolAction } from './actions.ts';
+import styles from './create.module.css';
+
+import type { CreatePoolState } from './actions.ts';
+
+export interface SeasonChoice {
+  readonly seasonId: string;
+  readonly competitionName: string;
+  /** "Matchweek", for "From next matchweek". */
+  readonly roundLabel: string;
+  /** "2026/27 · 20 teams · 380 matches". */
+  readonly detail: string;
+}
+
+const STEPS = ['Competition', 'Name and prize', 'Rules'] as const;
+
+type PickStyle = 'home_away' | 'home_draw_away';
+type StartFrom = 'season' | 'next';
+
+/** "Premier League" → "PL", for the competition's tile. */
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((word) => Array.from(word)[0] ?? '')
+    .join('')
+    .slice(0, 3)
+    .toLocaleUpperCase();
+
+const failure = (state: CreatePoolState): string => {
+  switch (state.status) {
+    case 'invalid':
+      return state.reason;
+    case 'season-closed':
+      return 'That season has no rounds left to play. Pick another competition.';
+    case 'rate-limited':
+      return 'You’ve created a few pools today already. Try again tomorrow.';
+    case 'signed-out':
+      return 'You’ve been signed out. Sign in again, then create the pool.';
+  }
+};
+
+/**
+ * The Create a pool steps (Penpot `phone / create-1` to `create-3`). Everything stays in the
+ * browser until the last step, then one server action checks it all again and creates the pool.
+ */
+export function CreatePoolForm({ seasons }: { readonly seasons: readonly SeasonChoice[] }) {
+  const [step, setStep] = useState(0);
+  const [seasonId, setSeasonId] = useState(seasons[0]?.seasonId);
+  const [name, setName] = useState('');
+  const [nameError, setNameError] = useState<string>();
+  const [description, setDescription] = useState('');
+  const [prizeNote, setPrizeNote] = useState('');
+  const [pickStyle, setPickStyle] = useState<PickStyle>('home_away');
+  const [points, setPoints] = useState(1);
+  const [startFrom, setStartFrom] = useState<StartFrom>('season');
+  const [error, setError] = useState<string>();
+  const [pending, startTransition] = useTransition();
+
+  const season = seasons.find((candidate) => candidate.seasonId === seasonId);
+  const roundLabel = (season?.roundLabel ?? 'Round').toLocaleLowerCase();
+  const last = step === STEPS.length - 1;
+
+  const next = () => {
+    setError(undefined);
+    if (step === 1 && name.trim() === '') {
+      setNameError('Give the pool a name.');
+      return;
+    }
+    if (!last) {
+      setStep(step + 1);
+      return;
+    }
+    startTransition(async () => {
+      const state = await createPoolAction({
+        seasonId,
+        name,
+        description,
+        prizeNote,
+        pickStyle,
+        pointsPerCorrectPick: points,
+        startFrom,
+      });
+      // Success redirects to the new pool, so only failures come back.
+      setError(failure(state));
+    });
+  };
+
+  return (
+    <div className={styles.screen}>
+      <div className={styles.top}>
+        <AppHeader
+          variant="back"
+          title="Create a pool"
+          backHref="/pools"
+          backLabel="Back to Your pools"
+          linkAs={AppLink}
+        />
+        <StepProgress
+          className={styles.progress}
+          step={step + 1}
+          total={STEPS.length}
+          label={STEPS[step] ?? ''}
+        />
+      </div>
+
+      <form
+        className={styles.form}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          next();
+        }}
+      >
+        <main className={styles.main}>
+          {step === 0 && (
+            <>
+              <div className={styles.intro}>
+                <h2 className={styles.heading}>What will you predict?</h2>
+                <p className={styles.lede}>
+                  Fixtures, kickoff times and results load automatically.
+                </p>
+              </div>
+              <ChoiceCards
+                legend="Competition"
+                showLegend={false}
+                options={seasons.map((choice) => ({
+                  value: choice.seasonId,
+                  label: choice.competitionName,
+                  description: choice.detail,
+                  tile: initials(choice.competitionName),
+                }))}
+                value={seasonId}
+                onChange={setSeasonId}
+              />
+            </>
+          )}
+
+          {step === 1 && (
+            <>
+              <TextField
+                label="Pool name"
+                hint="Up to 40 characters. Players see this everywhere."
+                error={nameError}
+                value={name}
+                maxLength={40}
+                autoComplete="off"
+                required
+                onChange={(event) => {
+                  setName(event.currentTarget.value);
+                  setNameError(undefined);
+                }}
+              />
+              <TextField
+                label="Short description (optional)"
+                value={description}
+                maxLength={120}
+                autoComplete="off"
+                onChange={(event) => {
+                  setDescription(event.currentTarget.value);
+                }}
+              />
+              <TextField
+                label="Prize note (optional)"
+                hint="Shown on the table. The app doesn’t collect or hold any money."
+                value={prizeNote}
+                maxLength={120}
+                autoComplete="off"
+                onChange={(event) => {
+                  setPrizeNote(event.currentTarget.value);
+                }}
+              />
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              <ChoiceCards
+                legend="What players pick"
+                options={[
+                  {
+                    value: 'home_away',
+                    label: 'Home or Away',
+                    description: 'Two choices per match. A draw counts for the away team.',
+                  },
+                  {
+                    value: 'home_draw_away',
+                    label: 'Home, Draw or Away',
+                    description: 'Three choices per match. Harder, and draws pay off.',
+                  },
+                ]}
+                value={pickStyle}
+                onChange={setPickStyle}
+              />
+              <section className={styles.section} aria-labelledby="scoring">
+                <h2 id="scoring" className={styles.overline}>
+                  Scoring and deadlines
+                </h2>
+                <div className={styles.card}>
+                  <div className={styles.row}>
+                    <Stepper
+                      label="Points per correct pick"
+                      value={points}
+                      min={1}
+                      max={MAX_POINTS}
+                      onChange={setPoints}
+                    />
+                  </div>
+                  <SettingsRow
+                    label="Picks lock at the first kickoff"
+                    hint={`All picks for a ${roundLabel} lock when its first match kicks off.`}
+                  />
+                  <SettingsRow
+                    label="Missed pick · 0 points"
+                    hint="No pick before the deadline scores nothing."
+                  />
+                  <SettingsRow
+                    label="Postponed match"
+                    hint="Counts when it’s played. Picks made before the original deadline stay locked."
+                  />
+                  <SettingsRow
+                    control="choice"
+                    label="Season start"
+                    hint="Rounds before the start don’t count for anyone."
+                    options={[
+                      { value: 'season', label: 'Whole season' },
+                      { value: 'next', label: `From next ${roundLabel}` },
+                    ]}
+                    value={startFrom}
+                    onChange={setStartFrom}
+                  />
+                </div>
+              </section>
+              <Notice kind="info">
+                Rules lock when the pool’s first match kicks off, so they can’t change mid-season.
+              </Notice>
+            </>
+          )}
+
+          {error !== undefined && (
+            <Notice kind="danger" live>
+              {error}
+            </Notice>
+          )}
+        </main>
+
+        <div className={styles.actions}>
+          {step > 0 && (
+            <Button
+              kind="outline"
+              className={styles.back}
+              disabled={pending}
+              onClick={() => {
+                setError(undefined);
+                setStep(step - 1);
+              }}
+            >
+              Back
+            </Button>
+          )}
+          <Button type="submit" kind="secondary" fullWidth loading={pending}>
+            {last ? 'Create pool' : `Next: ${(STEPS[step + 1] ?? '').toLocaleLowerCase()}`}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}

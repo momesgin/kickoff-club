@@ -1,0 +1,75 @@
+// @vitest-environment node
+import { listPlayerPools } from '@kickoff/db';
+import { createTestDatabase, fixtures } from '@kickoff/db/testing';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { CREATE_LIMIT, createPoolFor } from './create.ts';
+
+import type { DatabaseConnection } from '@kickoff/db';
+
+const now = new Date('2026-12-10T12:00:00Z');
+
+describe('createPoolFor', () => {
+  let connection: DatabaseConnection;
+  let make: ReturnType<typeof fixtures>;
+
+  beforeAll(async () => {
+    connection = await createTestDatabase();
+    make = fixtures(connection.db);
+  });
+
+  afterAll(async () => {
+    await connection.close();
+  });
+
+  const form = (seasonId: string) => ({
+    seasonId,
+    name: '  Sunday Picks  ',
+    description: '',
+    prizeNote: 'Bragging rights',
+    pickStyle: 'home_away',
+    pointsPerCorrectPick: 1,
+    startFrom: 'season',
+  });
+
+  it('creates the pool with the caller as admin, trimming the text', async () => {
+    const round = await make.round();
+    const me = await make.user();
+
+    const result = await createPoolFor(connection.db, me.id, form(round.seasonId), now);
+
+    expect(result.status).toBe('created');
+    expect(await listPlayerPools(connection.db, me.id)).toEqual([
+      expect.objectContaining({
+        poolName: 'Sunday Picks',
+        prizeNote: 'Bragging rights',
+        role: 'admin',
+      }),
+    ]);
+  });
+
+  it('explains what is wrong with the form', async () => {
+    const round = await make.round();
+    const me = await make.user();
+    const blank = { ...form(round.seasonId), name: '   ' };
+    expect(await createPoolFor(connection.db, me.id, blank, now)).toEqual({
+      status: 'invalid',
+      reason: 'Give the pool a name.',
+    });
+    const greedy = { ...form(round.seasonId), pointsPerCorrectPick: 50 };
+    expect((await createPoolFor(connection.db, me.id, greedy, now)).status).toBe('invalid');
+  });
+
+  it('limits how many pools one person creates a day', async () => {
+    const round = await make.round();
+    const me = await make.user();
+    for (let made = 0; made < CREATE_LIMIT.limit; made += 1) {
+      expect((await createPoolFor(connection.db, me.id, form(round.seasonId), now)).status).toBe(
+        'created',
+      );
+    }
+    expect(await createPoolFor(connection.db, me.id, form(round.seasonId), now)).toEqual({
+      status: 'rate-limited',
+    });
+  });
+});

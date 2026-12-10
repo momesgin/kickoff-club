@@ -56,6 +56,13 @@
   list-style: none;
 }
 
+.note {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}
+
 /* Wide screens: the title moves onto the page, as on the other desktop pages. */
 @media (width >= 48rem) {
   .band {
