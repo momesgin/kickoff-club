@@ -1,0 +1,100 @@
+import { listJoinRequests, listPoolMembers } from '@kickoff/db';
+import { ActionRow, Button } from '@kickoff/ui';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+
+import { requireUser } from '../../../../../lib/auth/server.ts';
+import { database } from '../../../../../lib/db.ts';
+import { maskEmail } from '../../../../../lib/pools/invite.ts';
+import { membersView } from '../../../../../lib/pools/members.ts';
+import { loadPool } from '../../../../../lib/pools/server.ts';
+import styles from '../manage.module.css';
+import { ManageShell } from '../ManageShell.tsx';
+import { answerRequestAction } from './actions.ts';
+import { MembersList } from './MembersList.tsx';
+
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = { title: 'Members' };
+
+/** Manage › Members (Penpot `phone / manage-members`): join requests, then everyone in the pool. */
+export default async function MembersPage({ params }: PageProps<'/pools/[poolId]/manage/members'>) {
+  const [{ poolId }, user] = await Promise.all([params, requireUser()]);
+  const loaded = await loadPool(user.id, poolId);
+  const { pool } = loaded;
+  if (pool.role === 'player') notFound();
+
+  const { db } = database();
+  const [requests, members] = await Promise.all([
+    listJoinRequests(db, pool.poolId),
+    listPoolMembers(db, pool.poolId),
+  ]);
+  const rows = membersView(members, { userId: user.id, role: pool.role });
+  const playing = members.filter((member) => member.status === 'active').length;
+
+  return (
+    <ManageShell user={user} {...loaded} active="members">
+      {requests.length > 0 && (
+        <section className={styles.section} aria-labelledby="requests">
+          <h2 id="requests" className={styles.overline}>
+            {`${String(requests.length)} ${requests.length === 1 ? 'person wants' : 'people want'} to join`}
+          </h2>
+          <ul className={styles.list}>
+            {requests.map((request) => (
+              <li key={request.membershipId}>
+                <ActionRow
+                  name={request.name}
+                  detail={maskEmail(request.email)}
+                  actions={
+                    <>
+                      <form
+                        action={answerRequestAction.bind(
+                          null,
+                          pool.poolId,
+                          request.membershipId,
+                          false,
+                        )}
+                      >
+                        <Button type="submit" kind="outline" aria-label={`Decline ${request.name}`}>
+                          Decline
+                        </Button>
+                      </form>
+                      <form
+                        action={answerRequestAction.bind(
+                          null,
+                          pool.poolId,
+                          request.membershipId,
+                          true,
+                        )}
+                      >
+                        <Button
+                          type="submit"
+                          kind="secondary"
+                          aria-label={`Approve ${request.name}`}
+                        >
+                          Approve
+                        </Button>
+                      </form>
+                    </>
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className={styles.section} aria-labelledby="players">
+        <div className={styles.sectionHead}>
+          <h2 id="players" className={styles.overline}>
+            {`${String(playing)} ${playing === 1 ? 'player' : 'players'}`}
+          </h2>
+          <Link href={`/pools/${pool.poolId}/invite`} className={styles.textLink}>
+            Invite link
+          </Link>
+        </div>
+        <MembersList poolId={pool.poolId} members={rows} />
+      </section>
+    </ManageShell>
+  );
+}

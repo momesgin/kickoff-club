@@ -1,16 +1,16 @@
-import { findInviteCode, listEmailInvites, listJoinRequests } from '@kickoff/db';
-import { ActionRow, AppHeader, Button, buttonClassName } from '@kickoff/ui';
+import { findInviteCode, listEmailInvites } from '@kickoff/db';
+import { AppHeader, Button, buttonClassName } from '@kickoff/ui';
 import Image from 'next/image';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { env } from '../../../../env.ts';
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
 import { AppLink } from '../../../../lib/nav.tsx';
-import { poolHref } from '../../../../lib/pools/current.ts';
-import { inviteUrl, maskEmail, whatsAppShareUrl } from '../../../../lib/pools/invite.ts';
+import { inviteUrl, whatsAppShareUrl } from '../../../../lib/pools/invite.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
-import { answerRequestAction, cancelInviteAction } from './actions.ts';
+import { cancelInviteAction } from './actions.ts';
 import { CopyLink } from './CopyLink.tsx';
 import { EmailInviteForm } from './EmailInviteForm.tsx';
 import styles from './invite.module.css';
@@ -30,9 +30,8 @@ export default async function InvitePage({ params }: PageProps<'/pools/[poolId]/
   if (pool.role === 'player') notFound();
 
   const { db } = database();
-  const [code, requests, emailInvites] = await Promise.all([
+  const [code, emailInvites] = await Promise.all([
     findInviteCode(db, pool.poolId),
-    listJoinRequests(db, pool.poolId),
     listEmailInvites(db, pool.poolId),
   ]);
   const qrHref = `/pools/${pool.poolId}/invite/qr.svg`;
@@ -44,8 +43,8 @@ export default async function InvitePage({ params }: PageProps<'/pools/[poolId]/
       <AppHeader
         variant="back"
         title="Invite players"
-        backHref={poolHref(pool.poolId)}
-        backLabel={`Back to ${pool.poolName}`}
+        backHref={`/pools/${pool.poolId}/manage/members`}
+        backLabel="Back to Members"
         linkAs={AppLink}
       />
       <main className={styles.main}>
@@ -120,63 +119,13 @@ export default async function InvitePage({ params }: PageProps<'/pools/[poolId]/
           )}
         </section>
 
-        <section className={styles.section} aria-labelledby="requests">
-          <h2 id="requests" className={styles.overline}>
-            {requests.length === 0
-              ? 'Join requests'
-              : `${String(requests.length)} ${requests.length === 1 ? 'person wants' : 'people want'} to join`}
-          </h2>
-          {requests.length === 0 ? (
-            <p className={styles.note}>No one is waiting. New requests show up here.</p>
-          ) : (
-            <ul className={styles.list}>
-              {requests.map((request) => (
-                <li key={request.membershipId}>
-                  <ActionRow
-                    name={request.name}
-                    detail={maskEmail(request.email)}
-                    actions={
-                      <>
-                        <form
-                          action={answerRequestAction.bind(
-                            null,
-                            pool.poolId,
-                            request.membershipId,
-                            false,
-                          )}
-                        >
-                          <Button
-                            type="submit"
-                            kind="outline"
-                            aria-label={`Decline ${request.name}`}
-                          >
-                            Decline
-                          </Button>
-                        </form>
-                        <form
-                          action={answerRequestAction.bind(
-                            null,
-                            pool.poolId,
-                            request.membershipId,
-                            true,
-                          )}
-                        >
-                          <Button
-                            type="submit"
-                            kind="secondary"
-                            aria-label={`Approve ${request.name}`}
-                          >
-                            Approve
-                          </Button>
-                        </form>
-                      </>
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <p className={styles.note}>
+          Join requests wait in{' '}
+          <Link href={`/pools/${pool.poolId}/manage/members`} className={styles.textLink}>
+            Manage › Members
+          </Link>
+          .
+        </p>
       </main>
     </div>
   );

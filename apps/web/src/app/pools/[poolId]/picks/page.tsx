@@ -34,7 +34,7 @@ export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]
   const tabBar = (
     <BottomNav
       className={styles.bottomNav}
-      items={playerTabs(pool.poolId)}
+      items={playerTabs(pool.poolId, pool.role !== 'player')}
       active="picks"
       linkAs={AppLink}
     />

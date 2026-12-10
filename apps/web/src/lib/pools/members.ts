@@ -1,0 +1,82 @@
+import type { MemberKind } from '@kickoff/ui';
+
+/** What the Members page knows about one row on the pool's table. */
+export interface MemberInput {
+  readonly membershipId: string;
+  readonly userId: string | null;
+  readonly name: string;
+  readonly role: 'admin' | 'co_admin' | 'player';
+  readonly status: 'pending' | 'active' | 'left';
+  readonly joinedAt: Date | null;
+  readonly leftAt: Date | null;
+  readonly totalPoints: number;
+}
+
+/** Things the viewer may do to a member, shown in that member's ⋮ sheet. */
+export type MemberAction = 'make-co-admin' | 'remove-co-admin' | 'make-admin' | 'remove';
+
+export interface MemberView {
+  readonly membershipId: string;
+  readonly name: string;
+  readonly meta: string;
+  readonly kind: MemberKind;
+  readonly you: boolean;
+  /** The sheet's subtitle: "Player · 83 pts · joined 1 Dec". */
+  readonly summary: string;
+  readonly actions: readonly MemberAction[];
+}
+
+const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const pts = (points: number) => `${String(points)} ${points === 1 ? 'pt' : 'pts'}`;
+const roleName = { admin: 'Admin', co_admin: 'Co-admin', player: 'Player' } as const;
+
+/**
+ * The Members list (Penpot `phone / manage-members`): a line under each name and what the viewer
+ * may do. The admin can change roles, hand over the pool and remove anyone but themselves; a
+ * co-admin can remove players. Imported rows and people who left have no actions here yet.
+ */
+export const membersView = (
+  members: readonly MemberInput[],
+  viewer: { readonly userId: string; readonly role: 'admin' | 'co_admin' },
+): readonly MemberView[] =>
+  members.map((member) => {
+    const you = member.userId === viewer.userId;
+    const placeholder = member.userId === null;
+    const left = member.status === 'left';
+
+    let kind: MemberKind = 'player';
+    if (left) kind = 'left';
+    else if (placeholder) kind = 'placeholder';
+    else if (member.role === 'co_admin') kind = 'co-admin';
+
+    let meta = pts(member.totalPoints);
+    if (left) {
+      meta = `${member.leftAt ? `Left on ${day.format(member.leftAt)}` : 'Left'} · ${pts(member.totalPoints)} kept`;
+    } else if (placeholder) meta = `Imported · not joined yet · ${pts(member.totalPoints)}`;
+    // The row already says "(you)", and co-admins carry a badge.
+    else if (member.role === 'admin') meta = `Admin · ${meta}`;
+
+    const summary = [
+      placeholder ? 'Imported' : left ? 'Left' : roleName[member.role],
+      pts(member.totalPoints),
+      ...(member.joinedAt && !left ? [`joined ${day.format(member.joinedAt)}`] : []),
+    ].join(' · ');
+
+    const actions: MemberAction[] = [];
+    if (!you && !placeholder && !left && member.role !== 'admin') {
+      if (viewer.role === 'admin') {
+        actions.push(member.role === 'co_admin' ? 'remove-co-admin' : 'make-co-admin');
+        actions.push('make-admin', 'remove');
+      } else if (member.role === 'player') actions.push('remove');
+    }
+
+    return {
+      membershipId: member.membershipId,
+      name: member.name,
+      meta,
+      kind,
+      you,
+      summary,
+      actions,
+    };
+  });

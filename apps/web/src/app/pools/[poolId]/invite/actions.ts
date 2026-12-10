@@ -1,6 +1,6 @@
 'use server';
 
-import { answerJoinRequest, cancelEmailInvite, isPoolAdmin } from '@kickoff/db';
+import { cancelEmailInvite, isPoolAdmin } from '@kickoff/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
@@ -18,17 +18,6 @@ const requireAdmin = async (poolId: string) => {
   if (!user) redirect('/sign-in');
   return (await isPoolAdmin(database().db, poolId, user.id)) ? user : null;
 };
-
-/** Approves or declines a join request. */
-export async function answerRequestAction(
-  poolId: string,
-  membershipId: string,
-  approve: boolean,
-): Promise<void> {
-  if (!(await requireAdmin(poolId))) return;
-  await answerJoinRequest(database().db, { poolId, membershipId, approve, now: new Date() });
-  revalidatePath(`/pools/${poolId}/invite`);
-}
 
 export type SendInvitesState = {
   readonly ok: boolean;

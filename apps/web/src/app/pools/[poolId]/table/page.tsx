@@ -129,7 +129,7 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
       </main>
       <BottomNav
         className={styles.bottomNav}
-        items={playerTabs(pool.poolId)}
+        items={playerTabs(pool.poolId, pool.role !== 'player')}
         active="table"
         linkAs={AppLink}
       />

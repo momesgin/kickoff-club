@@ -47,7 +47,7 @@ export async function ResultsScreen({
   const { db } = database();
   const now = new Date();
   const { pools, pool } = await loadPool(user.id, poolId);
-  const tabs = playerTabs(pool.poolId);
+  const tabs = playerTabs(pool.poolId, pool.role !== 'player');
   const roundHref = (number: number) => poolHref(pool.poolId, 'results', `/${String(number)}`);
 
   const header = (

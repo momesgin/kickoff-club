@@ -14,7 +14,7 @@ export interface PoolHeaderProps {
   readonly current: {
     readonly poolId: string;
     readonly poolName: string;
-    /** Runs the pool: the switcher adds the admin's tools. */
+    /** Runs the pool: the tabs add Manage. */
     readonly admin?: boolean;
   };
   /** Every pool the player is in, the current one included. */
@@ -34,14 +34,15 @@ export function PoolHeader({ user, current, pools, active }: PoolHeaderProps) {
   const close = () => {
     setOpen(false);
   };
-  const to = active === 'profile' ? 'picks' : active;
+  // Switching from Manage lands on the other pool's picks: you may not run that one.
+  const to = active === 'profile' || active === 'manage' ? 'picks' : active;
 
   return (
     <>
       <AppHeader
         poolName={current.poolName}
         user={{ name: user.name, href: '/profile' }}
-        tabs={playerTabs(current.poolId)}
+        tabs={playerTabs(current.poolId, current.admin)}
         active={active}
         homeHref="/pools"
         onPoolClick={() => {
@@ -69,11 +70,6 @@ export function PoolHeader({ user, current, pools, active }: PoolHeaderProps) {
           </SheetItem>
         ))}
         <Divider />
-        {current.admin && (
-          <SheetItem href={`/pools/${current.poolId}/invite`} linkAs={AppLink}>
-            Invite players
-          </SheetItem>
-        )}
         <SheetItem href="/pools" linkAs={AppLink}>
           All pools
         </SheetItem>
