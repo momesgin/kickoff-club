@@ -1,6 +1,6 @@
 import { formatTimeLeft, placeLabel } from '@kickoff/core';
 
-import { openPoolHref } from './current.ts';
+import { poolHref } from './current.ts';
 
 import type { RoundWindow } from '@kickoff/core';
 import type { PoolCardProps, PoolRowProps } from '@kickoff/ui';
@@ -67,7 +67,7 @@ const cardFor = (pool: PoolOverview, now: Date): NonNullable<YourPoolsView['curr
     meta: `${pool.competitionName} ${pool.seasonName} · ${players(pool.playerCount)}`,
     admin: isAdmin(pool),
     ...(stats.length > 0 && { stats }),
-    action: { label, href: openPoolHref(pool.poolId) },
+    action: { label, href: poolHref(pool.poolId) },
   };
 };
 
@@ -89,7 +89,7 @@ const rowFor = (pool: PoolOverview): YourPoolsView['others'][number] => {
   return {
     name: pool.poolName,
     meta: parts.join(' · '),
-    href: openPoolHref(pool.poolId),
+    href: poolHref(pool.poolId),
     admin: isAdmin(pool),
   };
 };

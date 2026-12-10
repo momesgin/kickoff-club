@@ -2,6 +2,8 @@ import { formatKickoff, reminderDue, reminderTimeLeft } from '@kickoff/core';
 import { claimReminder, listReminderCandidates, releaseReminder } from '@kickoff/db';
 import { deadlineReminderEmail } from '@kickoff/email';
 
+import { poolHref } from '../pools/current.ts';
+
 import type { Database } from '@kickoff/db';
 import type { EmailSender } from '@kickoff/email';
 
@@ -45,7 +47,7 @@ export const sendDeadlineReminders = async ({
           timeLeft: reminderTimeLeft(candidate.deadline, now),
           missing: candidate.missing,
           total: candidate.total,
-          picksUrl: new URL('/picks', appUrl).toString(),
+          picksUrl: new URL(poolHref(candidate.poolId), appUrl).toString(),
           settingsUrl: new URL('/profile', appUrl).toString(),
         }),
       );

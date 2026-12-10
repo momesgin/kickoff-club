@@ -2,16 +2,15 @@ import { deadlineLabel } from '@kickoff/core';
 import { findCurrentRound, listMyRoundPicks, listRoundMatches } from '@kickoff/db';
 import { BottomNav, EmptyState } from '@kickoff/ui';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 
-import { requireUser } from '../../lib/auth/server.ts';
-import { database } from '../../lib/db.ts';
-import { AppLink, playerTabs } from '../../lib/nav.tsx';
-import { sealedNoticeCookie } from '../../lib/picks/notice.ts';
-import { groupByKickoff } from '../../lib/picks/view.ts';
-import { switcherOf } from '../../lib/pools/current.ts';
-import { loadCurrentPool } from '../../lib/pools/server.ts';
-import { PoolHeader } from '../_pool/PoolHeader.tsx';
+import { requireUser } from '../../../../lib/auth/server.ts';
+import { database } from '../../../../lib/db.ts';
+import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
+import { sealedNoticeCookie } from '../../../../lib/picks/notice.ts';
+import { groupByKickoff } from '../../../../lib/picks/view.ts';
+import { switcherOf } from '../../../../lib/pools/current.ts';
+import { loadPool } from '../../../../lib/pools/server.ts';
+import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
 import styles from './picks.module.css';
 import { PicksForm } from './PicksForm.tsx';
 
@@ -20,12 +19,11 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'My picks' };
 
-export default async function MyPicksPage() {
+export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]/picks'>) {
   const user = await requireUser();
   const { db } = database();
   const now = new Date();
-  const { pools, pool } = await loadCurrentPool(user.id);
-  if (!pool) redirect('/pools');
+  const { pools, pool } = await loadPool(user.id, (await params).poolId);
   const round = await findCurrentRound(db, pool.seasonId, now);
 
   const header = (
@@ -34,7 +32,12 @@ export default async function MyPicksPage() {
 
   // The tab bar sits under the submit bar when there is one (see PicksForm), else on its own.
   const tabBar = (
-    <BottomNav className={styles.bottomNav} items={playerTabs} active="picks" linkAs={AppLink} />
+    <BottomNav
+      className={styles.bottomNav}
+      items={playerTabs(pool.poolId)}
+      active="picks"
+      linkAs={AppLink}
+    />
   );
   let nav: typeof tabBar | undefined = tabBar;
   let content;

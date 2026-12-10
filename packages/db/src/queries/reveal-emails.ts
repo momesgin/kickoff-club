@@ -23,6 +23,7 @@ export interface RevealEmailCandidate {
   readonly receiptEmails: boolean;
   /** Say everyone's picks are open (reveal alerts on). */
   readonly revealAlerts: boolean;
+  readonly poolId: string;
   readonly poolName: string;
   /** "Matchweek 15". */
   readonly roundTitle: string;
@@ -54,6 +55,7 @@ export const listRevealEmailCandidates = async (
       timeZone: users.timeZone,
       receiptEmails: users.receiptEmails,
       revealAlerts: users.revealAlerts,
+      poolId: pools.id,
       poolName: pools.name,
       roundLabel: competitions.roundLabel,
       roundNumber: rounds.number,

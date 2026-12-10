@@ -10,7 +10,7 @@ import { AppHeader, EmptyState, PoolCard, PoolRow } from '@kickoff/ui';
 import { requireUser } from '../../lib/auth/server.ts';
 import { database } from '../../lib/db.ts';
 import { AppLink } from '../../lib/nav.tsx';
-import { loadCurrentPool } from '../../lib/pools/server.ts';
+import { loadLastPool } from '../../lib/pools/server.ts';
 import { yourPools } from '../../lib/pools/view.ts';
 import styles from './pools.module.css';
 
@@ -28,7 +28,7 @@ export default async function YourPoolsPage() {
   const { db } = database();
   const now = new Date();
   const [{ pools, pool: current }, summaries, places] = await Promise.all([
-    loadCurrentPool(user.id),
+    loadLastPool(user.id),
     listPoolSummaries(db, user.id),
     listMyPlaces(db, user.id),
   ]);
@@ -95,12 +95,11 @@ export default async function YourPoolsPage() {
         {view.current ? (
           <ul className={styles.list} aria-label="Your pools">
             <li>
-              {/* Plain links, not next/link: a prefetch of the switch route would switch pool. */}
               <PoolCard {...view.current} />
             </li>
             {view.others.map((row) => (
               <li key={row.href}>
-                <PoolRow {...row} />
+                <PoolRow {...row} linkAs={AppLink} />
               </li>
             ))}
           </ul>

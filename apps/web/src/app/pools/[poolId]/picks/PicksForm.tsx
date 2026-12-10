@@ -8,7 +8,7 @@ import { dismissSealedNotice, submitSealedPicks } from './actions.ts';
 import styles from './picks.module.css';
 import { useLocalPicks } from './use-local-picks.ts';
 
-import type { KickoffGroup } from '../../lib/picks/view.ts';
+import type { KickoffGroup } from '../../../../lib/picks/view.ts';
 import type { SubmitPicksState } from './actions.ts';
 import type { Side } from '@kickoff/core';
 import type { ReactNode } from 'react';

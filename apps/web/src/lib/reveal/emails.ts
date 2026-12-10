@@ -8,6 +8,7 @@ import {
 import { picksOpenEmail } from '@kickoff/email';
 
 import { groupByKickoff } from '../picks/view.ts';
+import { poolHref } from '../pools/current.ts';
 
 import type { Database } from '@kickoff/db';
 import type { EmailSender, ReceiptGroup } from '@kickoff/email';
@@ -75,7 +76,10 @@ export const sendRevealEmails = async ({
           roundTitle: candidate.roundTitle,
           revealAlert: candidate.revealAlerts,
           ...(candidate.receiptEmails && { groups: await ownPicks(db, candidate) }),
-          resultsUrl: new URL(`/results/${String(candidate.roundNumber)}`, appUrl).toString(),
+          resultsUrl: new URL(
+            poolHref(candidate.poolId, 'results', `/${String(candidate.roundNumber)}`),
+            appUrl,
+          ).toString(),
           settingsUrl: new URL('/profile', appUrl).toString(),
         }),
       );

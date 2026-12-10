@@ -1,5 +1,8 @@
 import Link from 'next/link';
 
+import { poolHref } from './pools/current.ts';
+
+import type { PoolTab } from './pools/current.ts';
 import type { BottomNavItem, LinkProps } from '@kickoff/ui';
 import type { Route } from 'next';
 
@@ -15,11 +18,11 @@ export function AppLink({ href, children, ...props }: LinkProps) {
   );
 }
 
-export type TabId = 'picks' | 'results' | 'table';
+export type TabId = PoolTab;
 
-/** The player's tabs, in the bottom nav on phones and the header on wide screens. */
-export const playerTabs: readonly BottomNavItem<TabId>[] = [
-  { id: 'picks', label: 'My picks', href: '/picks', icon: 'picks' },
-  { id: 'results', label: 'Results', href: '/results', icon: 'results' },
-  { id: 'table', label: 'Table', href: '/table', icon: 'table' },
+/** A pool's tabs, in the bottom nav on phones and the header on wide screens. */
+export const playerTabs = (poolId: string): readonly BottomNavItem<TabId>[] => [
+  { id: 'picks', label: 'My picks', href: poolHref(poolId, 'picks'), icon: 'picks' },
+  { id: 'results', label: 'Results', href: poolHref(poolId, 'results'), icon: 'results' },
+  { id: 'table', label: 'Table', href: poolHref(poolId, 'table'), icon: 'table' },
 ];

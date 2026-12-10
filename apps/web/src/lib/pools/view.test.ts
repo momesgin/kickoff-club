@@ -46,7 +46,7 @@ describe('yourPools', () => {
         { value: '87', label: 'Points' },
         { value: '6 of 10', label: 'Picked' },
       ],
-      action: { label: 'Finish your picks · 1d 16h left', href: '/pools/sunday' },
+      action: { label: 'Finish your picks · 1d 16h left', href: '/pools/sunday/picks' },
     });
   });
 
@@ -55,7 +55,7 @@ describe('yourPools', () => {
       {
         name: 'Work pool',
         meta: 'Premier League · =3rd of 8 · all 10 picked',
-        href: '/pools/work',
+        href: '/pools/work/picks',
         admin: false,
       },
     ]);

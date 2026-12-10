@@ -33,16 +33,18 @@ describe('PoolHeader', () => {
     const sheet = open('results');
     const current = sheet.getByRole('link', { name: 'Sunday Picks' });
     expect(current.getAttribute('aria-current')).toBe('page');
-    expect(current.getAttribute('href')).toBe('/pools/sunday?to=results');
+    expect(current.getAttribute('href')).toBe('/pools/sunday/results');
     expect(sheet.getByRole('link', { name: 'Work pool' }).getAttribute('href')).toBe(
-      '/pools/work?to=results',
+      '/pools/work/results',
     );
     expect(sheet.getByRole('link', { name: 'All pools' }).getAttribute('href')).toBe('/pools');
   });
 
   it('goes to My picks when switching from the profile', () => {
     const sheet = open('profile');
-    expect(sheet.getByRole('link', { name: 'Work pool' }).getAttribute('href')).toBe('/pools/work');
+    expect(sheet.getByRole('link', { name: 'Work pool' }).getAttribute('href')).toBe(
+      '/pools/work/picks',
+    );
   });
 
   it('links the logo to Your pools', () => {

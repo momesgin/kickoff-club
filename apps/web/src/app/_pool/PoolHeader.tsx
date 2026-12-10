@@ -4,7 +4,7 @@ import { AppHeader, Divider, Sheet, SheetItem } from '@kickoff/ui';
 import { useRef, useState } from 'react';
 
 import { AppLink, playerTabs } from '../../lib/nav.tsx';
-import { openPoolHref } from '../../lib/pools/current.ts';
+import { poolHref } from '../../lib/pools/current.ts';
 
 import type { TabId } from '../../lib/nav.tsx';
 
@@ -36,7 +36,7 @@ export function PoolHeader({ user, current, pools, active }: PoolHeaderProps) {
       <AppHeader
         poolName={current.poolName}
         user={{ name: user.name, href: '/profile' }}
-        tabs={playerTabs}
+        tabs={playerTabs(current.poolId)}
         active={active}
         homeHref="/pools"
         onPoolClick={() => {
@@ -53,11 +53,11 @@ export function PoolHeader({ user, current, pools, active }: PoolHeaderProps) {
         anchorRef={buttonRef}
         hideTitleWhenAnchored
       >
-        {/* Plain links, not next/link: a prefetch of the switch route would switch pool. */}
         {pools.map((pool) => (
           <SheetItem
             key={pool.poolId}
-            href={openPoolHref(pool.poolId, to)}
+            href={poolHref(pool.poolId, to)}
+            linkAs={AppLink}
             current={pool.poolId === current.poolId}
           >
             {pool.poolName}

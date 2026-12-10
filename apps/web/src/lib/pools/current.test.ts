@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { choosePool, openPoolHref, poolDestination, switcherOf } from './current.ts';
+import { choosePool, poolHref, poolIdInPath, switcherOf } from './current.ts';
 
 const pools = [{ poolId: 'a' }, { poolId: 'b' }];
+const id = '0b8a6f0e-6d8e-4c1a-9a51-2f6a3b9d7c10';
 
 describe('choosePool', () => {
   it('picks the pool the cookie names', () => {
@@ -19,19 +20,26 @@ describe('choosePool', () => {
   });
 });
 
-describe('poolDestination', () => {
-  it('accepts the player tabs only', () => {
-    expect(poolDestination('table')).toBe('table');
-    expect(poolDestination('results')).toBe('results');
-    expect(poolDestination(null)).toBe('picks');
-    expect(poolDestination('https://evil.example')).toBe('picks');
+describe('poolHref', () => {
+  it('builds a pool tab, My picks by default', () => {
+    expect(poolHref('a')).toBe('/pools/a/picks');
+    expect(poolHref('a', 'table')).toBe('/pools/a/table');
+    expect(poolHref('a', 'results', '/15')).toBe('/pools/a/results/15');
   });
 });
 
-describe('openPoolHref', () => {
-  it('goes to My picks unless told otherwise', () => {
-    expect(openPoolHref('a')).toBe('/pools/a');
-    expect(openPoolHref('a', 'table')).toBe('/pools/a?to=table');
+describe('poolIdInPath', () => {
+  it('finds the pool in a pool page’s path', () => {
+    expect(poolIdInPath(`/pools/${id}`)).toBe(id);
+    expect(poolIdInPath(`/pools/${id}/results/15`)).toBe(id);
+    expect(poolIdInPath(`/pools/${id.toUpperCase()}/table`)).toBe(id);
+  });
+
+  it('ignores other pages and anything that isn’t a pool id', () => {
+    expect(poolIdInPath('/pools')).toBeUndefined();
+    expect(poolIdInPath('/pools/new')).toBeUndefined();
+    expect(poolIdInPath(`/pools/${id}x/picks`)).toBeUndefined();
+    expect(poolIdInPath(`/profile/${id}`)).toBeUndefined();
   });
 });
 

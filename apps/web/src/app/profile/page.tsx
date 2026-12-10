@@ -6,8 +6,8 @@ import { redirect } from 'next/navigation';
 import { requireUser } from '../../lib/auth/server.ts';
 import { database } from '../../lib/db.ts';
 import { timeZoneCity } from '../../lib/onboarding/time-zones.ts';
-import { switcherOf } from '../../lib/pools/current.ts';
-import { loadCurrentPool } from '../../lib/pools/server.ts';
+import { poolHref, switcherOf } from '../../lib/pools/current.ts';
+import { loadLastPool } from '../../lib/pools/server.ts';
 import { poolLine, rulesSentence, signInMethod } from '../../lib/profile/preferences.ts';
 import { summariseRounds } from '../../lib/results/view.ts';
 import { seasonSoFar } from '../../lib/table/view.ts';
@@ -116,7 +116,7 @@ export default async function ProfilePage() {
     findProfile(db, user.id),
     listPoolSummaries(db, user.id),
     cookies(),
-    loadCurrentPool(user.id),
+    loadLastPool(user.id),
   ]);
   // The session outlived the account (deleted in another browser): start again.
   if (!profile) redirect('/sign-in');
@@ -136,8 +136,8 @@ export default async function ProfilePage() {
       user={user}
       switcher={current.pool ? switcherOf(current.pools, current.pool) : null}
       title="Profile"
-      backHref="/picks"
-      backLabel="Back to My picks"
+      backHref={current.pool ? poolHref(current.pool.poolId) : '/pools'}
+      backLabel={current.pool ? 'Back to My picks' : 'Back to Your pools'}
       headerExtra={identity}
     >
       <div className={styles.columns}>

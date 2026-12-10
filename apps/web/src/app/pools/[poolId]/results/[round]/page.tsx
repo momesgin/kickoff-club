@@ -6,9 +6,11 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Results' };
 
-export default async function RoundResultsPage({ params }: PageProps<'/results/[round]'>) {
-  const { round } = await params;
+export default async function RoundResultsPage({
+  params,
+}: PageProps<'/pools/[poolId]/results/[round]'>) {
+  const { poolId, round } = await params;
   // Only plain round numbers: "14", never "014" or "1e1".
   if (!/^[1-9]\d{0,2}$/.test(round)) notFound();
-  return <ResultsScreen roundNumber={Number(round)} />;
+  return <ResultsScreen poolId={poolId} roundNumber={Number(round)} />;
 }

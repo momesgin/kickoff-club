@@ -63,18 +63,18 @@ describe('sealedReceipt', () => {
       now: friday,
     });
     const ids = { userId: user.id, membershipId: membership.id, roundId: round.id };
-    return { user, ids };
+    return { user, ids, poolId: pool.id };
   };
 
   it('says which matches were picked, never which side', async () => {
-    const { user, ids } = await setUp();
+    const { user, ids, poolId } = await setUp();
 
     expect(await sealedReceipt(connection.db, { ...ids, appUrl, now: friday })).toEqual({
       to: user.email,
       poolName: 'Friday Five-a-side',
       roundTitle: 'Matchweek 15',
       deadline: 'Sat 12 Dec · 12:30',
-      picksUrl: 'https://kickoff.test/picks',
+      picksUrl: `https://kickoff.test/pools/${poolId}/picks`,
       settingsUrl: 'https://kickoff.test/profile',
       groups: [
         {

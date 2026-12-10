@@ -3,7 +3,7 @@
 import { RoundTitle, Sheet, SheetItem } from '@kickoff/ui';
 import { useRef, useState } from 'react';
 
-import { AppLink } from '../../lib/nav.tsx';
+import { AppLink } from '../../../../lib/nav.tsx';
 
 import type { RoundLink, RoundState } from '@kickoff/ui';
 

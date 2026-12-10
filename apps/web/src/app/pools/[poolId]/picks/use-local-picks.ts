@@ -2,7 +2,11 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { localPicksKey, parseLocalPicks, saveLocalPicks } from '../../lib/picks/local-copy.ts';
+import {
+  localPicksKey,
+  parseLocalPicks,
+  saveLocalPicks,
+} from '../../../../lib/picks/local-copy.ts';
 
 import type { Side } from '@kickoff/core';
 

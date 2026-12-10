@@ -23,4 +23,18 @@ describe('proxy', () => {
     // NextResponse.next() forwards overridden request headers with this prefix.
     expect(response.headers.get('x-middleware-request-content-security-policy')).toBe(csp);
   });
+
+  it('remembers the pool a pool page opens, and only then', () => {
+    const id = '0b8a6f0e-6d8e-4c1a-9a51-2f6a3b9d7c10';
+    const opened = proxy(new NextRequest(`https://kickoff.test/pools/${id}/table`));
+    expect(opened.cookies.get('kc-pool')?.value).toBe(id);
+    expect(opened.cookies.get('kc-pool')?.httpOnly).toBe(true);
+
+    expect(proxy(new NextRequest('https://kickoff.test/pools')).cookies.get('kc-pool')).toBe(
+      undefined,
+    );
+    const again = new NextRequest(`https://kickoff.test/pools/${id}/picks`);
+    again.cookies.set('kc-pool', id);
+    expect(proxy(again).cookies.get('kc-pool')).toBe(undefined);
+  });
 });
