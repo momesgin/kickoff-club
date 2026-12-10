@@ -94,3 +94,21 @@ export {
   releaseRevealEmail,
 } from './reveal-emails.ts';
 export type { RevealEmailCandidate } from './reveal-emails.ts';
+export {
+  deleteImportReading,
+  findImportReading,
+  findReadingByFingerprint,
+  listImportReadings,
+  monthlyAiSpend,
+  reserveAiSpend,
+  saveImportReading,
+  settleAiSpend,
+} from './imports.ts';
+export type {
+  ImportReading,
+  MonthlySpend,
+  ReserveSpendInput,
+  ReserveSpendResult,
+  SaveReadingInput,
+  SpendCaps,
+} from './imports.ts';

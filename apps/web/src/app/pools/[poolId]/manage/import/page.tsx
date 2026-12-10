@@ -1,0 +1,74 @@
+import { listImportReadings, monthlyAiSpend } from '@kickoff/db';
+import { FileRow } from '@kickoff/ui';
+import Link from 'next/link';
+
+import { database } from '../../../../../lib/db.ts';
+import { formatCents, POOL_MONTHLY_CENTS } from '../../../../../lib/import/budget.ts';
+import { parseReading, readingRow } from '../../../../../lib/import/view.ts';
+import manage from '../manage.module.css';
+import { ManageShell } from '../ManageShell.tsx';
+import { readScreenshotAction } from './actions.ts';
+import { loadImport } from './admin.ts';
+import styles from './import.module.css';
+import { Uploader } from './Uploader.tsx';
+
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = { title: 'Import old results' };
+
+/**
+ * Import old results (Penpot `phone / import-screenshots`): upload screenshots of the old sheet,
+ * see each one read. Admin only, and only with a Claude API key set.
+ */
+export default async function ImportPage({ params }: PageProps<'/pools/[poolId]/manage/import'>) {
+  const { poolId } = await params;
+  const { user, loaded } = await loadImport(poolId);
+  const { db } = database();
+  const [saved, spent] = await Promise.all([
+    listImportReadings(db, poolId),
+    monthlyAiSpend(db, poolId, new Date()),
+  ]);
+  // Newest first, as they were added.
+  const rows = saved.map((row) => readingRow(row.id, parseReading(row.reading))).reverse();
+  const toCheck = rows.filter((row) => row.status === 'check').length;
+
+  return (
+    <ManageShell user={user} {...loaded} active="settings">
+      <Link href={`/pools/${poolId}/manage/settings`} className={manage.textLink}>
+        Back to Settings
+      </Link>
+      <section className={manage.section} aria-labelledby="import">
+        <h2 id="import" className={styles.heading}>
+          Import old results
+        </h2>
+        <Uploader read={readScreenshotAction.bind(null, poolId)} />
+      </section>
+
+      {rows.length > 0 && (
+        <section className={manage.section} aria-labelledby="read">
+          <div className={manage.sectionHead}>
+            <h2 id="read" className={manage.overline}>
+              {rows.length === 1 ? '1 screenshot' : `${String(rows.length)} screenshots`}
+            </h2>
+            {toCheck > 0 && <span className={manage.note}>{String(toCheck)} to check</span>}
+          </div>
+          <ul className={manage.list}>
+            {rows.map((row) => (
+              <li key={row.id}>
+                <Link href={`/pools/${poolId}/manage/import/${row.id}`} className={styles.rowLink}>
+                  <FileRow title={row.title} detail={row.detail} status={row.status} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <p className={manage.note}>
+        Read by Claude, about 0.2¢ an image. We keep what was read, never the images. This pool has
+        used {formatCents(spent.pool)} of its {`$${(POOL_MONTHLY_CENTS / 100).toFixed(2)}`} this
+        month.
+      </p>
+    </ManageShell>
+  );
+}

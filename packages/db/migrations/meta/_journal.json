@@ -78,6 +78,13 @@
       "when": 1796932200798,
       "tag": "0010_manual_reminders_sent",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796939679958,
+      "tag": "0011_import_readings",
+      "breakpoints": true
     }
   ]
 }

@@ -136,6 +136,20 @@ drand's public beacon, updates every pool's table and sends each player one "pic
 email (their picks if receipts are on, a link to everyone's if reveal alerts are on). Both
 workflows skip it while nothing is on, so the database can sleep.
 
+### 10. History import (optional)
+
+Admins can import their league's old weeks from screenshots of their old sheet (Manage ›
+Settings › Import old results). Claude Haiku reads each one, for about 0.2¢. Without a key the
+option is hidden.
+
+1. In the [Claude Console](https://console.anthropic.com), make a workspace for Kickoff Club and
+   set its **spend limit** (a few dollars is plenty). This is the hard backstop.
+2. Create an API key in that workspace.
+3. In Vercel, add `ANTHROPIC_API_KEY` for **Production** only, then redeploy.
+4. Optional: `IMPORT_MONTHLY_BUDGET_CENTS` caps all pools together each month (default 400, so
+   $4). Each pool also stops at $1 a month. The app books the most a reading could cost before
+   it calls Claude, so the caps hold even when uploads overlap.
+
 ## Day to day
 
 - **A migration in a PR** runs on that PR's preview branch first. Keep migrations backwards

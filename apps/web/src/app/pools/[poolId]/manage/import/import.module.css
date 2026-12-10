@@ -1,0 +1,128 @@
+/* Import old results (Penpot `phone / import-screenshots`) and one screenshot's review. */
+.heading {
+  margin: 0;
+  font: var(--text-heading);
+}
+
+/* The real file input stays out of sight; "Choose images" opens it. */
+.fileInput {
+  display: none;
+}
+
+.rows {
+  display: grid;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.rows > * + * {
+  border-block-start: var(--border-width-thin) solid var(--color-border-default);
+}
+
+.rowLink {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.rowLink:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-focus-ring);
+  outline-offset: calc(-1 * var(--border-width-thick));
+}
+
+.notes {
+  display: grid;
+  gap: var(--space-4);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+/* The reading as a table: scrolls sideways on phones, the player column stays put. */
+.scroller {
+  overflow-x: auto;
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.scroller:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-focus-ring);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: var(--space-8) var(--space-12);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.table thead th {
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  vertical-align: bottom;
+}
+
+.table tbody tr {
+  border-block-start: var(--border-width-thin) solid var(--color-border-default);
+}
+
+.table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  font-weight: var(--font-weight-semibold);
+  background: var(--color-bg-surface);
+}
+
+.table tr[data-flagged] > *,
+.table td[data-flagged] {
+  color: var(--color-status-warning-text);
+  background: var(--color-status-warning-bg);
+}
+
+.match > span {
+  display: block;
+}
+
+.versus {
+  color: var(--color-text-secondary);
+}
+
+.table .cell {
+  text-align: center;
+}
+
+.table .number {
+  text-align: end;
+}
+
+/* Below the flag rule on purpose: a flagged cell shows as flagged even if it was green. */
+.table td[data-marked]:not([data-flagged]) {
+  color: var(--color-status-success-text);
+  background: var(--color-status-success-bg);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: var(--border-width-thin);
+  height: var(--border-width-thin);
+  padding: 0;
+  margin: calc(var(--border-width-thin) * -1);
+  overflow: hidden;
+  white-space: nowrap;
+  border: 0;
+  clip-path: inset(50%);
+}

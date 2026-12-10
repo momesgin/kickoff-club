@@ -31,6 +31,15 @@ const schema = z
      * endpoints answer 404. Generate with `openssl rand -base64 32`.
      */
     JOBS_SECRET: optional.pipe(z.string().min(32, 'must be at least 32 characters').optional()),
+    /**
+     * Claude API key for reading league screenshots (#46). Without it, history import is hidden.
+     * Use a key from a Claude Console workspace with its own spend limit.
+     */
+    ANTHROPIC_API_KEY: optional,
+    /** The most all pools together may spend on reading screenshots in a month, in US cents. */
+    IMPORT_MONTHLY_BUDGET_CENTS: optional
+      .pipe(z.string().regex(/^\d+$/, 'must be a whole number of cents').default('400'))
+      .transform(Number),
   })
   .superRefine((env, ctx) => {
     // Google is optional (the button hides without it), but half a configuration is a mistake.

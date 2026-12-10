@@ -26,6 +26,7 @@
     "@kickoff/core": "workspace:*",
     "@kickoff/db": "workspace:*",
     "@kickoff/email": "workspace:*",
+    "@kickoff/import": "workspace:*",
     "@kickoff/tokens": "workspace:*",
     "@kickoff/ui": "workspace:*",
     "@vercel/functions": "3.12.2",
