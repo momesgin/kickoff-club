@@ -38,7 +38,7 @@ const schema = z
     ANTHROPIC_API_KEY: optional,
     /** The most all pools together may spend on reading screenshots in a month, in US cents. */
     IMPORT_MONTHLY_BUDGET_CENTS: optional
-      .pipe(z.string().regex(/^\d+$/, 'must be a whole number of cents').default('200'))
+      .pipe(z.string().regex(/^\d+$/, 'must be a whole number of cents').default('400'))
       .transform(Number),
   })
   .superRefine((env, ctx) => {

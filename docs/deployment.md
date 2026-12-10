@@ -146,8 +146,8 @@ option is hidden.
    set its **spend limit** (a few dollars is plenty). This is the hard backstop.
 2. Create an API key in that workspace.
 3. In Vercel, add `ANTHROPIC_API_KEY` for **Production** only, then redeploy.
-4. Optional: `IMPORT_MONTHLY_BUDGET_CENTS` caps all pools together each month (default 200, so
-   $2). Each pool also stops at 50¢ a month. The app books the most a reading could cost before
+4. Optional: `IMPORT_MONTHLY_BUDGET_CENTS` caps all pools together each month (default 400, so
+   $4). Each pool also stops at $1 a month. The app books the most a reading could cost before
    it calls Claude, so the caps hold even when uploads overlap.
 
 ## Day to day

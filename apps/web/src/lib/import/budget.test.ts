@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { formatCents, MOST_PER_READING, spendCaps } from './budget.ts';
 
 describe('budget', () => {
-  it('caps a pool at 50¢ and everyone at the configured total', () => {
-    expect(spendCaps(200)).toEqual({ perPool: 50_000_000, total: 200_000_000 });
+  it('caps a pool at $1 and everyone at the configured total', () => {
+    expect(spendCaps(400)).toEqual({ perPool: 100_000_000, total: 400_000_000 });
   });
 
   it('books under a cent per reading', () => {

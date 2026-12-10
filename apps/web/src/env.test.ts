@@ -81,10 +81,10 @@ describe('parseEnv', () => {
     );
   });
 
-  it('caps screenshot reading at $2 a month unless told otherwise', () => {
-    expect(parseEnv(base).IMPORT_MONTHLY_BUDGET_CENTS).toBe(200);
+  it('caps screenshot reading at $4 a month unless told otherwise', () => {
+    expect(parseEnv(base).IMPORT_MONTHLY_BUDGET_CENTS).toBe(400);
     expect(parseEnv({ ...base, IMPORT_MONTHLY_BUDGET_CENTS: '' }).IMPORT_MONTHLY_BUDGET_CENTS).toBe(
-      200,
+      400,
     );
     expect(
       parseEnv({ ...base, IMPORT_MONTHLY_BUDGET_CENTS: '50' }).IMPORT_MONTHLY_BUDGET_CENTS,

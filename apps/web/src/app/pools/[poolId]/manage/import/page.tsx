@@ -66,7 +66,8 @@ export default async function ImportPage({ params }: PageProps<'/pools/[poolId]/
 
       <p className={manage.note}>
         Read by Claude, about 0.2¢ an image. We keep what was read, never the images. This pool has
-        used {formatCents(spent.pool)} of its {String(POOL_MONTHLY_CENTS)}¢ this month.
+        used {formatCents(spent.pool)} of its {`$${(POOL_MONTHLY_CENTS / 100).toFixed(2)}`} this
+        month.
       </p>
     </ManageShell>
   );

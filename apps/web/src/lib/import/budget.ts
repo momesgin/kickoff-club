@@ -5,8 +5,8 @@ import type { SpendCaps } from '@kickoff/db';
 /** Millionths of a cent in a cent: the unit spend is counted in. */
 const MICRO_PER_CENT = 1_000_000;
 
-/** One pool may spend up to 50¢ a month on reading screenshots: ~250 of them at ~0.2¢ each. */
-export const POOL_MONTHLY_CENTS = 50;
+/** One pool may spend up to $1 a month on reading screenshots: ~500 of them at ~0.2¢ each. */
+export const POOL_MONTHLY_CENTS = 100;
 
 /** This month's caps: per pool, and for all pools together (from the environment). */
 export const spendCaps = (totalCents: number): SpendCaps => ({
@@ -23,7 +23,7 @@ export const MOST_PER_READING = readingCost(SCREENSHOT_MODEL, {
   outputTokens: 16_000,
 });
 
-/** Spend for people: "0.3¢ of 50¢". */
+/** Spend for people: "0.3¢". */
 export const formatCents = (microCents: number): string => {
   const cents = microCents / MICRO_PER_CENT;
   return `${cents < 10 ? cents.toFixed(1) : String(Math.round(cents))}¢`;
