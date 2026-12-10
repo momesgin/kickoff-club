@@ -14,7 +14,7 @@ erDiagram
     rounds ||--o{ matches : "groups"
     teams ||--o{ matches : "plays home"
     teams ||--o{ matches : "plays away"
-    matches ||--o| results : "ends with"
+    matches ||--o| results : "scores"
     seasons ||--o{ pools : "is picked in"
     pools ||--|| pool_rules : "scores by"
     rounds |o--o{ pool_rules : "counts from"

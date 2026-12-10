@@ -36,7 +36,11 @@ describe('createFootballDataProvider', () => {
       status: 'finished',
       homeTeamExternalId: '57',
       awayTeamExternalId: '61',
+      homeTeamCode: 'ARS',
+      awayTeamCode: 'CHE',
+      score: { home: 2, away: 1 },
     });
+    expect(season.matches[3]?.score).toBeNull();
   });
 
   it('maps every provider status to ours', async () => {
@@ -57,6 +61,41 @@ describe('createFootballDataProvider', () => {
     const season = await provider({ matches: { matches } }).currentSeason('PL');
 
     expect(season.matches.map((m) => m.status)).toEqual(Object.values(statuses));
+  });
+
+  it('asks for the matches between two dates in one request', async () => {
+    const requested: URL[] = [];
+    const replay = replayFetch();
+    const client = createFootballDataClient({
+      apiKey: 'k',
+      fetch: (input, init) => {
+        requested.push(new URL(input instanceof Request ? input.url : input));
+        return replay(input, init);
+      },
+      sleep: () => Promise.resolve(),
+    });
+
+    const matches = await createFootballDataProvider(client).matchesBetween(
+      'PL',
+      '2026-12-12',
+      '2026-12-13',
+    );
+
+    expect(requested.map((url) => `${url.pathname}${url.search}`)).toEqual([
+      '/v4/competitions/PL/matches?dateFrom=2026-12-12&dateTo=2026-12-13',
+    ]);
+    expect(matches).toHaveLength(6);
+  });
+
+  it('reads a live score with only one side known as no score', async () => {
+    const [template] = recording('matches')['matches'] as Record<string, unknown>[];
+    const matches = {
+      matches: [{ ...template, status: 'IN_PLAY', score: { fullTime: { home: 0, away: null } } }],
+    };
+
+    const [match] = await provider({ matches }).matchesBetween('PL', '2026-12-12', '2026-12-12');
+
+    expect(match).toMatchObject({ status: 'live', score: null });
   });
 
   it('fails loudly on a status it has never seen', async () => {

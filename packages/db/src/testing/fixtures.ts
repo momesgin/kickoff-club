@@ -18,19 +18,21 @@ const next = () => (counter += 1);
  * a test only spells out what it is about.
  */
 export const fixtures = (db: Database) => ({
-  async round(number = 1) {
-    const [competition] = await db
+  /** A round in a new competition and season. Give `externalId` to match a provider's code. */
+  async round(number = 1, competition: { externalId?: string } = {}) {
+    const [created] = await db
       .insert(competitions)
       .values({
         slug: `competition-${String(next())}`,
         name: 'Test League',
         roundLabel: 'Matchweek',
+        ...competition,
       })
       .returning();
     const [season] = await db
       .insert(seasons)
       .values({
-        competitionId: must(competition).id,
+        competitionId: must(created).id,
         name: '2026/27',
         startsOn: '2026-08-15',
         endsOn: '2027-05-23',

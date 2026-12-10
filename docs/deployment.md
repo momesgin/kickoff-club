@@ -85,6 +85,11 @@ teams, rounds and matches from football-data.org every 6 hours.
 4. Run it once by hand: **Actions › Sync fixtures › Run workflow**. The run's summary page lists
    what it added or changed.
 
+The **Live scores** workflow (`.github/workflows/live-scores.yml`) uses the same two secrets. It
+runs every 5 minutes, but only asks football-data.org for scores while a match is on (from
+kickoff to 3 hours later), so most runs end after one database query. Nothing to set up beyond
+the secrets above. On the free plan the API's live scores can lag a few minutes behind.
+
 GitHub pauses scheduled workflows in a repository with no activity for 60 days; re-enable it
 from the Actions tab if that happens.
 

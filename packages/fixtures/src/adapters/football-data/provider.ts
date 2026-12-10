@@ -8,8 +8,10 @@ import {
   type FootballDataMatchStatus,
 } from './schemas.ts';
 
-import type { FixturesProvider, ProviderSeason } from '../../provider.ts';
+import type { FixturesProvider, ProviderMatch, ProviderSeason } from '../../provider.ts';
 import type { MatchStatus } from '@kickoff/core';
+
+type FootballDataMatch = z.infer<typeof matchesSchema>['matches'][number];
 
 const STATUS: Readonly<Record<FootballDataMatchStatus, MatchStatus>> = {
   // TIMED means the kickoff time is confirmed; SCHEDULED means it may still move.
@@ -26,7 +28,10 @@ const STATUS: Readonly<Record<FootballDataMatchStatus, MatchStatus>> = {
   CANCELLED: 'cancelled',
 };
 
-/** Fixtures from football-data.org v4: three requests per season (competition, teams, matches). */
+/**
+ * Fixtures from football-data.org v4: three requests per season (competition, teams, matches),
+ * one per poll of the matches on today.
+ */
 export const createFootballDataProvider = (client: FootballDataClient): FixturesProvider => ({
   async currentSeason(competitionCode) {
     const base = `/competitions/${encodeURIComponent(competitionCode)}`;
@@ -54,18 +59,32 @@ export const createFootballDataProvider = (client: FootballDataClient): Fixtures
         shortName: team.shortName,
         code: team.tla,
       })),
-      matches: matches.map((match) => ({
-        externalId: String(match.id),
-        round: match.matchday,
-        kickoffAt: new Date(match.utcDate),
-        status: STATUS[match.status],
-        homeTeamExternalId: String(match.homeTeam.id),
-        awayTeamExternalId: String(match.awayTeam.id),
-      })),
+      matches: matches.map(toProviderMatch),
     };
     return season;
   },
+
+  async matchesBetween(competitionCode, from, to) {
+    const path = `/competitions/${encodeURIComponent(competitionCode)}/matches`;
+    const body = await client.get(path, { dateFrom: from, dateTo: to });
+    return parse(matchesSchema, body, path).matches.map(toProviderMatch);
+  },
 });
+
+const toProviderMatch = (match: FootballDataMatch): ProviderMatch => {
+  const { home, away } = match.score.fullTime;
+  return {
+    externalId: String(match.id),
+    round: match.matchday,
+    kickoffAt: new Date(match.utcDate),
+    status: STATUS[match.status],
+    homeTeamExternalId: String(match.homeTeam.id),
+    awayTeamExternalId: String(match.awayTeam.id),
+    homeTeamCode: match.homeTeam.tla,
+    awayTeamCode: match.awayTeam.tla,
+    score: home === null || away === null ? null : { home, away },
+  };
+};
 
 function parse<T>(schema: z.ZodType<T>, body: unknown, path: string): T {
   const result = schema.safeParse(body);

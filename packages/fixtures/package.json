@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "sync": "node --env-file-if-exists=../../.env src/scripts/sync.ts",
+    "live": "node --env-file-if-exists=../../.env src/scripts/live.ts",
     "record": "node --env-file-if-exists=../../.env src/scripts/record.ts"
   },
   "devDependencies": {
