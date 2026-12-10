@@ -7,7 +7,7 @@ import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
 import { AppLink } from '../../../../lib/nav.tsx';
 import { poolHref } from '../../../../lib/pools/current.ts';
-import { inviteUrl, whatsAppShareUrl } from '../../../../lib/pools/invite.ts';
+import { inviteUrl, maskEmail, whatsAppShareUrl } from '../../../../lib/pools/invite.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { answerRequestAction } from './actions.ts';
 import { CopyLink } from './CopyLink.tsx';
@@ -81,7 +81,7 @@ export default async function InvitePage({ params }: PageProps<'/pools/[poolId]/
                 <li key={request.membershipId}>
                   <ActionRow
                     name={request.name}
-                    detail="From your invite link"
+                    detail={maskEmail(request.email)}
                     actions={
                       <>
                         <form

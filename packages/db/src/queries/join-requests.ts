@@ -67,10 +67,18 @@ export const isPoolAdmin = async (db: Database, poolId: string, userId: string) 
   return row !== undefined;
 };
 
-/** People waiting to join a pool, oldest first. Names only: the admin approves people they know. */
+/**
+ * People waiting to join a pool, oldest first. The email is only for telling two people with the
+ * same name apart: pages show it masked (see the web app's `maskEmail`), never in full.
+ */
 export const listJoinRequests = (db: Database, poolId: string) =>
   db
-    .select({ membershipId: memberships.id, name: users.name, askedAt: memberships.updatedAt })
+    .select({
+      membershipId: memberships.id,
+      name: users.name,
+      email: users.email,
+      askedAt: memberships.updatedAt,
+    })
     .from(memberships)
     .innerJoin(users, eq(users.id, memberships.userId))
     .where(and(eq(memberships.poolId, poolId), eq(memberships.status, 'pending')))

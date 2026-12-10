@@ -78,3 +78,14 @@ export const inviteRules = (invite: PoolInvite): readonly string[] => {
     ...(invite.prizeNote ? [`Prize: “${invite.prizeNote}”`] : []),
   ];
 };
+
+/**
+ * "s•••@gmail.com": enough for an admin to tell two people with the same name apart, without
+ * handing them the address. The domain stays, since it says little on its own.
+ */
+export const maskEmail = (email: string): string => {
+  const at = email.lastIndexOf('@');
+  if (at <= 0) return '•••';
+  const first = Array.from(email.slice(0, at))[0] ?? '';
+  return `${first}•••${email.slice(at)}`;
+};

@@ -92,7 +92,10 @@ describe('join request queries', () => {
     });
 
     const requests = await listJoinRequests(connection.db, pool.id);
-    expect(requests.map((row) => row.name)).toEqual(['Lee', 'Kim']);
+    expect(requests.map((row) => [row.name, row.email])).toEqual([
+      ['Lee', lee.email],
+      ['Kim', kim.email],
+    ]);
     const [leeRequest, kimRequest] = requests;
     if (!leeRequest || !kimRequest) throw new Error('requests missing');
 

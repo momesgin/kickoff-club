@@ -9,6 +9,7 @@ import {
   inviteRules,
   inviteUrl,
   looksLikeInviteCode,
+  maskEmail,
   parseInviteInput,
   whatsAppShareUrl,
 } from './invite.ts';
@@ -97,5 +98,13 @@ describe('invite links', () => {
       '2 points per correct pick, 0 for a missed pick',
       'Picks lock at the first kickoff of each matchweek',
     ]);
+  });
+});
+
+describe('maskEmail', () => {
+  it('keeps the first letter and the domain only', () => {
+    expect(maskEmail('sam.taylor@gmail.com')).toBe('s•••@gmail.com');
+    expect(maskEmail('é@x.org')).toBe('é•••@x.org');
+    expect(maskEmail('broken')).toBe('•••');
   });
 });
