@@ -118,7 +118,7 @@ role or rule that's already there.
 ### 9. Deadline reminders
 
 The scheduled **Deadline reminders** workflow (`.github/workflows/reminders.yml`) asks the app
-every 15 minutes to email players who still have picks to make. The app does the sending, so
+every hour to email players who still have picks to make. The app does the sending, so
 GitHub only needs a shared secret and the app's address.
 
 1. Generate a secret: `openssl rand -base64 32`.

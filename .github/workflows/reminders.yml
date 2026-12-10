@@ -2,9 +2,12 @@ name: Deadline reminders
 
 on:
   schedule:
-    # Every 15 minutes, off the quarter hours GitHub's runners are busiest on. A run can start
-    # late; the app sends whatever is due, so a late run still reminds before the deadline.
-    - cron: '7,22,37,52 * * * *'
+    # Hourly, off the hour GitHub's runners are busiest on. Each run wakes the free database, which
+    # then stays up for 5 minutes and counts against its 100 compute hours a month: every 15
+    # minutes cost about 60 of them. Hourly costs about 15, and a "2 hours before" reminder still
+    # arrives 1 to 2 hours before the deadline. A late run still reminds before the deadline,
+    # because the app sends whatever is due.
+    - cron: '7 * * * *'
   workflow_dispatch:
 
 permissions: {}
