@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.0](https://github.com/momesgin/kickoff-club/compare/v0.2.1...v0.3.0) (2026-12-10)
+
+
+### Features
+
+* **core:** add matchweek deadline logic ([#97](https://github.com/momesgin/kickoff-club/issues/97)) ([b97b44f](https://github.com/momesgin/kickoff-club/commit/b97b44f816ab85eae5a0beb58b8578cbce9e9e80))
+* **core:** add scoring rules ([#95](https://github.com/momesgin/kickoff-club/issues/95)) ([45df084](https://github.com/momesgin/kickoff-club/commit/45df0848b757118eedc38434ff938a7303394dd2))
+* **core:** seal picks with timelock encryption ([#99](https://github.com/momesgin/kickoff-club/issues/99)) ([58dd803](https://github.com/momesgin/kickoff-club/commit/58dd803fb640dcc5ff63f8eccae27a35eb148603))
+* **email:** send deadline reminders ([#106](https://github.com/momesgin/kickoff-club/issues/106)) ([a52a3dd](https://github.com/momesgin/kickoff-club/commit/a52a3ddee369079f26924c02f1957461eeb67b33))
+* **email:** send pick receipt email ([#101](https://github.com/momesgin/kickoff-club/issues/101)) ([cc764c2](https://github.com/momesgin/kickoff-club/commit/cc764c2c8a23b1e3c0313bd9610cbbd77ad3afd5))
+* **infra:** sync fixtures from football-data.org ([#98](https://github.com/momesgin/kickoff-club/issues/98)) ([39ebd50](https://github.com/momesgin/kickoff-club/commit/39ebd50d2df76d6e5fca6bb470cad567aec62894))
+* **web:** add landing and sign-in page ([#104](https://github.com/momesgin/kickoff-club/issues/104)) ([145d35a](https://github.com/momesgin/kickoff-club/commit/145d35adb01d8141d77b2e07a598696cd51172a7))
+* **web:** add My picks page and submit ([#100](https://github.com/momesgin/kickoff-club/issues/100)) ([35254f4](https://github.com/momesgin/kickoff-club/commit/35254f4ccea71152c94a2af446e11a49131c51a9))
+* **web:** add profile and settings page ([#105](https://github.com/momesgin/kickoff-club/issues/105)) ([746908b](https://github.com/momesgin/kickoff-club/commit/746908b97fea37381a8e5666e5cda5bdb2ca6b60))
+
 ## [0.2.1](https://github.com/momesgin/kickoff-club/compare/v0.2.0...v0.2.1) (2026-12-09)
 
 
