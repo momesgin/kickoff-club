@@ -5,7 +5,13 @@ import { createFootballDataClient } from './adapters/football-data/client.ts';
 import { createFootballDataProvider } from './adapters/football-data/provider.ts';
 import { recording, replayFetch } from './adapters/football-data/testing.ts';
 import { COMPETITIONS } from './competitions.ts';
-import { formatSyncSummary, seasonName, syncCompetition } from './sync.ts';
+import {
+  formatLiveSummary,
+  formatSyncSummary,
+  seasonName,
+  syncCompetition,
+  syncLiveScores,
+} from './sync.ts';
 
 import type { DatabaseConnection } from '@kickoff/db';
 
@@ -77,6 +83,7 @@ describe('syncCompetition', () => {
           to: new Date('2026-12-13T16:30:00Z'),
         },
         status: null,
+        score: null,
       },
     ]);
   });
@@ -141,6 +148,7 @@ describe('formatSyncSummary', () => {
             to: new Date('2026-12-13T16:30:00Z'),
           },
           status: null,
+          score: null,
         },
         {
           externalId: '2',
@@ -148,15 +156,147 @@ describe('formatSyncSummary', () => {
           round: 2,
           kickoffAt: null,
           status: { from: 'scheduled', to: 'postponed' },
+          score: null,
+        },
+        {
+          externalId: '3',
+          label: 'ARS v CHE',
+          round: 15,
+          kickoffAt: null,
+          status: { from: 'live', to: 'finished' },
+          score: { from: { home: 1, away: 0 }, to: { home: 2, away: 0 } },
         },
       ],
       teamsWithoutDetails: ['XYZ'],
     });
 
     expect(summary).toContain(
-      '| MUN v ARS | 15 | 2026-12-12 17:30 → 2026-12-13 16:30 | unchanged |',
+      '| MUN v ARS | 15 | 2026-12-12 17:30 → 2026-12-13 16:30 | unchanged | unchanged |',
     );
-    expect(summary).toContain('| HUL v MUN | 2 | unchanged | scheduled → postponed |');
+    expect(summary).toContain('| HUL v MUN | 2 | unchanged | scheduled → postponed | unchanged |');
+    expect(summary).toContain('| ARS v CHE | 15 | unchanged | live → finished | 1–0 → 2–0 |');
     expect(summary).toContain('`packages/fixtures/src/teams`): XYZ.');
+  });
+});
+
+describe('syncLiveScores', () => {
+  let connection: DatabaseConnection;
+  const requests: URL[] = [];
+
+  /** Replays recordings, with the given changes to matches, and notes every request. */
+  const liveProvider = (changes: Readonly<Record<number, Record<string, unknown>>> = {}) => {
+    const recorded = recording('matches');
+    const matches = (recorded['matches'] as Record<string, unknown>[]).map((m) => ({
+      ...m,
+      ...changes[m['id'] as number],
+    }));
+    const replay = replayFetch({ matches: { ...recorded, matches } });
+    return createFootballDataProvider(
+      createFootballDataClient({
+        apiKey: 'k',
+        fetch: (input, init) => {
+          requests.push(new URL(input instanceof Request ? input.url : input));
+          return replay(input, init);
+        },
+        sleep: () => Promise.resolve(),
+      }),
+    );
+  };
+
+  beforeAll(async () => {
+    connection = await createTestDatabase();
+    await syncCompetition(provider(), connection.db, premierLeague);
+  });
+
+  afterAll(async () => {
+    await connection.close();
+  });
+
+  it('asks the provider nothing when no match is on', async () => {
+    requests.length = 0;
+    const result = await syncLiveScores(
+      liveProvider(),
+      connection.db,
+      premierLeague,
+      new Date('2026-12-11T12:00:00Z'),
+    );
+
+    expect(result).toEqual({
+      competition: 'Premier League',
+      window: null,
+      changes: [],
+      unknown: [],
+    });
+    expect(requests).toEqual([]);
+    expect(formatLiveSummary(result)).toBe('### Premier League\n\nNo matches on.\n');
+  });
+
+  it('polls only the days with matches on and saves the live score', async () => {
+    requests.length = 0;
+    const result = await syncLiveScores(
+      liveProvider({
+        601501: { status: 'IN_PLAY', score: { fullTime: { home: 1, away: 0 } } },
+      }),
+      connection.db,
+      premierLeague,
+      new Date('2026-12-12T13:00:00Z'),
+    );
+
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.pathname).toBe('/v4/competitions/PL/matches');
+    expect(Object.fromEntries(requests[0]?.searchParams ?? [])).toEqual({
+      dateFrom: '2026-12-12',
+      dateTo: '2026-12-12',
+    });
+    expect(result.window).toEqual({ from: '2026-12-12', to: '2026-12-12', matches: 1 });
+    expect(result.changes).toEqual([
+      {
+        externalId: '601501',
+        label: 'CHE v LIV',
+        round: 15,
+        kickoffAt: null,
+        status: { from: 'scheduled', to: 'live' },
+        score: { from: null, to: { home: 1, away: 0 } },
+      },
+    ]);
+    expect(formatLiveSummary(result)).toContain('1 matches on (2026-12-12), 1 changed.');
+  });
+
+  it('saves the final score and changes nothing when run again', async () => {
+    const finished = {
+      601501: { status: 'FINISHED', score: { fullTime: { home: 2, away: 1 } } },
+    };
+    const now = new Date('2026-12-12T14:30:00Z');
+
+    const first = await syncLiveScores(liveProvider(finished), connection.db, premierLeague, now);
+    const again = await syncLiveScores(liveProvider(finished), connection.db, premierLeague, now);
+
+    expect(first.changes[0]).toMatchObject({
+      status: { from: 'live', to: 'finished' },
+      score: { from: { home: 1, away: 0 }, to: { home: 2, away: 1 } },
+    });
+    expect(again.changes).toEqual([]);
+    const result = await connection.db.query.results.findFirst();
+    expect(result).toMatchObject({ homeScore: 2, awayScore: 1, outcome: 'home' });
+  });
+
+  it('reports matches the provider has and we lack, without failing', async () => {
+    const recorded = recording('matches');
+    const [template] = recorded['matches'] as Record<string, unknown>[];
+    const extra = { ...template, id: 699999, utcDate: '2026-12-12T12:30:00Z', status: 'IN_PLAY' };
+    const replay = replayFetch({ matches: { matches: [extra] } });
+    const withExtra = createFootballDataProvider(
+      createFootballDataClient({ apiKey: 'k', fetch: replay, sleep: () => Promise.resolve() }),
+    );
+
+    const result = await syncLiveScores(
+      withExtra,
+      connection.db,
+      premierLeague,
+      new Date('2026-12-12T14:30:00Z'),
+    );
+
+    expect(result.unknown).toEqual(['699999']);
+    expect(formatLiveSummary(result)).toContain('Not in our fixtures yet, skipped: 699999.');
   });
 });

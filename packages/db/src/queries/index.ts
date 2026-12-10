@@ -19,8 +19,17 @@ export {
   updateEmailPreferences,
 } from './users.ts';
 export type { DeleteAccountResult, EmailPreferences, OnboardingInput, Profile } from './users.ts';
-export { saveSeasonFixtures } from './fixtures.ts';
-export type { FixtureChange, SaveFixturesResult, SeasonFixtures } from './fixtures.ts';
+export { findScoreWindow } from './live-window.ts';
+export type { ScoreWindow } from './live-window.ts';
+export { saveMatchUpdates, saveSeasonFixtures } from './fixtures.ts';
+export type {
+  FixtureChange,
+  MatchScore,
+  MatchUpdate,
+  SaveFixturesResult,
+  SaveMatchUpdatesResult,
+  SeasonFixtures,
+} from './fixtures.ts';
 export {
   findCurrentRound,
   findReceiptContext,

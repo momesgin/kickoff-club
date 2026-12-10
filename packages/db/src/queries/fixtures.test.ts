@@ -2,10 +2,10 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
-import { matches } from '../schema/matches.ts';
+import { matches, results } from '../schema/matches.ts';
 import { teams } from '../schema/teams.ts';
 import { createTestDatabase } from '../testing/index.ts';
-import { saveSeasonFixtures, type SeasonFixtures } from './fixtures.ts';
+import { saveMatchUpdates, saveSeasonFixtures, type SeasonFixtures } from './fixtures.ts';
 
 import type { DatabaseConnection } from '../database.ts';
 
@@ -43,6 +43,7 @@ const season = (overrides: Partial<SeasonFixtures> = {}): SeasonFixtures => ({
       status: 'scheduled',
       homeTeamExternalId: '57',
       awayTeamExternalId: '61',
+      score: null,
     },
     {
       externalId: '9002',
@@ -51,6 +52,7 @@ const season = (overrides: Partial<SeasonFixtures> = {}): SeasonFixtures => ({
       status: 'scheduled',
       homeTeamExternalId: '61',
       awayTeamExternalId: '57',
+      score: null,
     },
   ],
   ...overrides,
@@ -58,6 +60,7 @@ const season = (overrides: Partial<SeasonFixtures> = {}): SeasonFixtures => ({
 
 describe('saveSeasonFixtures', () => {
   let connection: DatabaseConnection;
+  const scoreOf = (externalId: string) => readScore(connection, externalId);
 
   beforeAll(async () => {
     connection = await createTestDatabase();
@@ -110,6 +113,7 @@ describe('saveSeasonFixtures', () => {
         round: 2,
         kickoffAt: { from: new Date('2026-08-29T14:00:00Z'), to: moved },
         status: null,
+        score: null,
       },
     ]);
     const [after] = await connection.db
@@ -134,6 +138,7 @@ describe('saveSeasonFixtures', () => {
       round: 1,
       kickoffAt: null,
       status: { from: 'scheduled', to: 'postponed' },
+      score: null,
     });
     const [match] = await connection.db
       .select({ status: matches.status, round: rounds.number })
@@ -141,6 +146,31 @@ describe('saveSeasonFixtures', () => {
       .innerJoin(rounds, eq(rounds.id, matches.roundId))
       .where(eq(matches.externalId, '9001'));
     expect(match).toEqual({ status: 'postponed', round: 1 });
+  });
+
+  it('saves a score that arrives with the season and reports it once', async () => {
+    const input = season();
+    const finished = {
+      ...input,
+      matches: input.matches.map((m) =>
+        m.externalId === '9002'
+          ? { ...m, status: 'finished' as const, score: { home: 0, away: 3 } }
+          : m,
+      ),
+    };
+
+    const first = await saveSeasonFixtures(connection.db, finished);
+    const again = await saveSeasonFixtures(connection.db, finished);
+
+    expect(first.changes).toContainEqual(
+      expect.objectContaining({
+        externalId: '9002',
+        status: { from: 'scheduled', to: 'finished' },
+        score: { from: null, to: { home: 0, away: 3 } },
+      }),
+    );
+    expect(again.changes).toEqual([]);
+    expect(await scoreOf('9002')).toEqual({ homeScore: 0, awayScore: 3, outcome: 'away' });
   });
 
   it('updates team details and kit colours from the input', async () => {
@@ -173,6 +203,21 @@ describe('saveSeasonFixtures', () => {
     expect(result).toEqual({ teams: 0, rounds: 0, matchesAdded: 0, changes: [] });
   });
 
+  it('saves a score for a match it adds', async () => {
+    const input = season({
+      season: { externalId: '2650', name: '2025/26', startsOn: '2025-08-16', endsOn: '2026-05-24' },
+    });
+    const [first] = input.matches;
+    if (first === undefined) throw new Error('season() has matches');
+
+    await saveSeasonFixtures(connection.db, {
+      ...input,
+      matches: [{ ...first, externalId: '8001', status: 'finished', score: { home: 2, away: 2 } }],
+    });
+
+    expect(await scoreOf('8001')).toEqual({ homeScore: 2, awayScore: 2, outcome: 'draw' });
+  });
+
   it('rolls everything back when a match names a team it wasn’t given', async () => {
     const input = season({
       season: { externalId: '2700', name: '2028/29', startsOn: '2028-08-12', endsOn: '2029-05-20' },
@@ -190,3 +235,107 @@ describe('saveSeasonFixtures', () => {
     ).toHaveLength(0);
   });
 });
+
+describe('saveMatchUpdates', () => {
+  let connection: DatabaseConnection;
+  const scoreOf = (externalId: string) => readScore(connection, externalId);
+
+  beforeAll(async () => {
+    connection = await createTestDatabase();
+    await saveSeasonFixtures(connection.db, season());
+  });
+
+  afterAll(async () => {
+    await connection.close();
+  });
+
+  const kickoff = new Date('2026-08-22T11:30:00Z');
+
+  it('follows a match from kickoff to full time', async () => {
+    const live = await saveMatchUpdates(connection.db, [
+      { externalId: '9001', kickoffAt: kickoff, status: 'live', score: { home: 0, away: 0 } },
+    ]);
+    expect(live).toEqual({
+      changes: [
+        {
+          externalId: '9001',
+          round: 1,
+          kickoffAt: null,
+          status: { from: 'scheduled', to: 'live' },
+          score: { from: null, to: { home: 0, away: 0 } },
+        },
+      ],
+      unknown: [],
+    });
+
+    const goal = await saveMatchUpdates(connection.db, [
+      { externalId: '9001', kickoffAt: kickoff, status: 'live', score: { home: 1, away: 0 } },
+    ]);
+    expect(goal.changes[0]).toMatchObject({
+      status: null,
+      score: { from: { home: 0, away: 0 }, to: { home: 1, away: 0 } },
+    });
+
+    await saveMatchUpdates(connection.db, [
+      { externalId: '9001', kickoffAt: kickoff, status: 'finished', score: { home: 1, away: 0 } },
+    ]);
+    const [match] = await connection.db
+      .select({ status: matches.status })
+      .from(matches)
+      .where(eq(matches.externalId, '9001'));
+    expect(match?.status).toBe('finished');
+    expect(await scoreOf('9001')).toEqual({
+      homeScore: 1,
+      awayScore: 0,
+      outcome: 'home',
+    });
+  });
+
+  it('writes nothing when nothing changed, so it is safe to rerun', async () => {
+    const update = {
+      externalId: '9001',
+      kickoffAt: kickoff,
+      status: 'finished',
+      score: { home: 1, away: 0 },
+    } as const;
+    const [before] = await connection.db.select().from(results);
+
+    expect(await saveMatchUpdates(connection.db, [update])).toEqual({ changes: [], unknown: [] });
+    const [after] = await connection.db.select().from(results);
+    expect(after?.updatedAt).toEqual(before?.updatedAt);
+  });
+
+  it('removes a score the provider takes back', async () => {
+    const result = await saveMatchUpdates(connection.db, [
+      { externalId: '9001', kickoffAt: kickoff, status: 'scheduled', score: null },
+    ]);
+
+    expect(result.changes[0]?.score).toEqual({ from: { home: 1, away: 0 }, to: null });
+    expect(await scoreOf('9001')).toBeUndefined();
+  });
+
+  it('skips matches it does not have yet and reports them', async () => {
+    const result = await saveMatchUpdates(connection.db, [
+      { externalId: '404', kickoffAt: kickoff, status: 'live', score: { home: 1, away: 0 } },
+    ]);
+
+    expect(result).toEqual({ changes: [], unknown: ['404'] });
+  });
+
+  it('does nothing with no updates', async () => {
+    expect(await saveMatchUpdates(connection.db, [])).toEqual({ changes: [], unknown: [] });
+  });
+});
+
+const readScore = async (connection: DatabaseConnection, externalId: string) => {
+  const [score] = await connection.db
+    .select({
+      homeScore: results.homeScore,
+      awayScore: results.awayScore,
+      outcome: results.outcome,
+    })
+    .from(results)
+    .innerJoin(matches, eq(matches.id, results.matchId))
+    .where(eq(matches.externalId, externalId));
+  return score;
+};

@@ -1,14 +1,18 @@
 import {
+  findScoreWindow,
+  saveMatchUpdates,
   saveSeasonFixtures,
   type Database,
   type FixtureChange,
+  type MatchScore,
   type SaveFixturesResult,
+  type ScoreWindow,
 } from '@kickoff/db';
 
 import { NEUTRAL_KIT } from './teams/team-details.ts';
 
 import type { CompetitionConfig } from './competitions.ts';
-import type { FixturesProvider, ProviderSeason } from './provider.ts';
+import type { FixturesProvider, ProviderMatch, ProviderSeason } from './provider.ts';
 
 export interface SyncChange extends FixtureChange {
   /** The match by team codes, home first: `ARS v CHE`. */
@@ -62,24 +66,61 @@ export const syncCompetition = async (
     matches: season.matches,
   });
 
-  const codes = new Map(season.teams.map((t) => [t.externalId, t.code]));
-  const labels = new Map(
-    season.matches.map((m) => [
-      m.externalId,
-      `${codes.get(m.homeTeamExternalId) ?? '?'} v ${codes.get(m.awayTeamExternalId) ?? '?'}`,
-    ]),
-  );
-
   return {
     ...saved,
-    changes: saved.changes.map((change) => ({
-      ...change,
-      label: labels.get(change.externalId) ?? change.externalId,
-    })),
+    changes: labelled(saved.changes, season.matches),
     competition: competition.name,
     season: seasonName(season),
     teamsWithoutDetails,
   };
+};
+
+export interface LiveSyncResult {
+  readonly competition: string;
+  /** The days polled, or null when no match was on and the provider wasn't asked. */
+  readonly window: ScoreWindow | null;
+  readonly changes: readonly SyncChange[];
+  /** Provider matches we don't have yet; the next season sync adds them. */
+  readonly unknown: readonly string[];
+}
+
+/**
+ * Brings the status and score of today's matches up to date. Asks the database first whether any
+ * match is on, and only then makes one request to the provider, so running it every few minutes
+ * all week costs nothing on days without football.
+ */
+export const syncLiveScores = async (
+  provider: FixturesProvider,
+  db: Database,
+  competition: CompetitionConfig,
+  now: Date,
+): Promise<LiveSyncResult> => {
+  const window = await findScoreWindow(db, competition.code, now);
+  if (window === null) {
+    return { competition: competition.name, window, changes: [], unknown: [] };
+  }
+  const matches = await provider.matchesBetween(competition.code, window.from, window.to);
+  const saved = await saveMatchUpdates(db, matches);
+  return {
+    competition: competition.name,
+    window,
+    changes: labelled(saved.changes, matches),
+    unknown: saved.unknown,
+  };
+};
+
+/** Adds `ARS v CHE` labels to changes, from the provider's matches. */
+const labelled = (
+  changes: readonly FixtureChange[],
+  matches: readonly ProviderMatch[],
+): SyncChange[] => {
+  const labels = new Map(
+    matches.map((m) => [m.externalId, `${m.homeTeamCode} v ${m.awayTeamCode}`]),
+  );
+  return changes.map((change) => ({
+    ...change,
+    label: labels.get(change.externalId) ?? change.externalId,
+  }));
 };
 
 /** "2026/27" for a season that spans two years, "2026" for one that doesn't. */
@@ -96,16 +137,7 @@ export const formatSyncSummary = (result: SyncResult): string => {
     '',
     `${String(result.teams)} teams, ${String(result.rounds)} rounds, ${String(result.matchesAdded)} new matches, ${String(result.changes.length)} changed.`,
   ];
-  if (result.changes.length > 0) {
-    lines.push('', '| Match | Round | Kickoff (UTC) | Status |', '| --- | --- | --- | --- |');
-    for (const change of result.changes) {
-      const kickoff = change.kickoffAt
-        ? `${utc(change.kickoffAt.from)} → ${utc(change.kickoffAt.to)}`
-        : 'unchanged';
-      const status = change.status ? `${change.status.from} → ${change.status.to}` : 'unchanged';
-      lines.push(`| ${change.label} | ${String(change.round)} | ${kickoff} | ${status} |`);
-    }
-  }
+  lines.push(...changesTable(result.changes));
   if (result.teamsWithoutDetails.length > 0) {
     lines.push(
       '',
@@ -114,5 +146,47 @@ export const formatSyncSummary = (result: SyncResult): string => {
   }
   return `${lines.join('\n')}\n`;
 };
+
+/** A Markdown summary of a live score sync, for the GitHub Actions run page. */
+export const formatLiveSummary = (result: LiveSyncResult): string => {
+  if (result.window === null) return `### ${result.competition}\n\nNo matches on.\n`;
+  const days =
+    result.window.from === result.window.to
+      ? result.window.from
+      : `${result.window.from} to ${result.window.to}`;
+  const lines = [
+    `### ${result.competition}`,
+    '',
+    `${String(result.window.matches)} matches on (${days}), ${String(result.changes.length)} changed.`,
+    ...changesTable(result.changes),
+  ];
+  if (result.unknown.length > 0) {
+    lines.push('', `Not in our fixtures yet, skipped: ${result.unknown.join(', ')}.`);
+  }
+  return `${lines.join('\n')}\n`;
+};
+
+const changesTable = (changes: readonly SyncChange[]): string[] => {
+  if (changes.length === 0) return [];
+  const rows = changes.map((change) => {
+    const kickoff = change.kickoffAt
+      ? `${utc(change.kickoffAt.from)} → ${utc(change.kickoffAt.to)}`
+      : 'unchanged';
+    const status = change.status ? `${change.status.from} → ${change.status.to}` : 'unchanged';
+    const score = change.score
+      ? `${scoreText(change.score.from)} → ${scoreText(change.score.to)}`
+      : 'unchanged';
+    return `| ${change.label} | ${String(change.round)} | ${kickoff} | ${status} | ${score} |`;
+  });
+  return [
+    '',
+    '| Match | Round | Kickoff (UTC) | Status | Score |',
+    '| --- | --- | --- | --- | --- |',
+    ...rows,
+  ];
+};
+
+const scoreText = (score: MatchScore | null) =>
+  score === null ? 'none' : `${String(score.home)}–${String(score.away)}`;
 
 const utc = (at: Date) => at.toISOString().slice(0, 16).replace('T', ' ');

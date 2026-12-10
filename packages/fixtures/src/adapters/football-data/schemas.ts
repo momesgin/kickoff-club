@@ -45,8 +45,15 @@ const matchSchema = z.object({
   status: matchStatusSchema,
   matchday: z.number().int().positive(),
   season: z.object({ id: z.number().int() }),
-  homeTeam: z.object({ id: z.number().int() }),
-  awayTeam: z.object({ id: z.number().int() }),
+  homeTeam: z.object({ id: z.number().int(), tla: z.string().min(1) }),
+  awayTeam: z.object({ id: z.number().int(), tla: z.string().min(1) }),
+  score: z.object({
+    // The live score while the match is played, the final one after. Null before kickoff.
+    fullTime: z.object({
+      home: z.number().int().nonnegative().nullable(),
+      away: z.number().int().nonnegative().nullable(),
+    }),
+  }),
 });
 
 export const matchesSchema = z.object({ matches: z.array(matchSchema) });

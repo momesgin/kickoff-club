@@ -1,12 +1,27 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
-import { matches, type matchStatus } from '../schema/matches.ts';
+import { matches, results, type matchStatus } from '../schema/matches.ts';
 import { teams } from '../schema/teams.ts';
 
 import type { Database } from '../database.ts';
 
 type MatchStatus = (typeof matchStatus.enumValues)[number];
+
+/** A score, home goals first. */
+export interface MatchScore {
+  readonly home: number;
+  readonly away: number;
+}
+
+/** What a sync knows about a match right now. */
+export interface MatchUpdate {
+  readonly externalId: string;
+  readonly kickoffAt: Date;
+  readonly status: MatchStatus;
+  /** The latest score: live while it's played, final once finished, null before kickoff. */
+  readonly score: MatchScore | null;
+}
 
 /** A competition's season as the fixtures provider describes it, already in our terms. */
 export interface SeasonFixtures {
@@ -31,22 +46,20 @@ export interface SeasonFixtures {
     readonly mainColour: string;
     readonly backupColour: string;
   }[];
-  readonly matches: readonly {
-    readonly externalId: string;
+  readonly matches: readonly (MatchUpdate & {
     readonly round: number;
-    readonly kickoffAt: Date;
-    readonly status: MatchStatus;
     readonly homeTeamExternalId: string;
     readonly awayTeamExternalId: string;
-  }[];
+  })[];
 }
 
-/** A match whose kickoff time or status changed in this sync. */
+/** A match whose kickoff time, status or score changed in this sync. */
 export interface FixtureChange {
   readonly externalId: string;
   readonly round: number;
   readonly kickoffAt: { readonly from: Date; readonly to: Date } | null;
   readonly status: { readonly from: MatchStatus; readonly to: MatchStatus } | null;
+  readonly score: { readonly from: MatchScore | null; readonly to: MatchScore | null } | null;
 }
 
 export interface SaveFixturesResult {
@@ -61,7 +74,7 @@ export interface SaveFixturesResult {
  * `external_id`, so running it again only applies what changed. All or nothing: it runs in one
  * transaction, so a failed sync never leaves half a season behind.
  *
- * Results are not touched; they have their own sync.
+ * Scores are saved too, so a correction the live sync missed is picked up within hours.
  */
 export const saveSeasonFixtures = async (
   db: Database,
@@ -125,20 +138,9 @@ export const saveSeasonFixtures = async (
       for (const round of saved) roundIds.set(round.number, round.id);
     }
 
-    const externalIds = input.matches.map((m) => m.externalId);
-    const before = new Map(
-      externalIds.length === 0
-        ? []
-        : (
-            await tx
-              .select({
-                externalId: matches.externalId,
-                kickoffAt: matches.kickoffAt,
-                status: matches.status,
-              })
-              .from(matches)
-              .where(inArray(matches.externalId, externalIds))
-          ).map((m) => [m.externalId, m]),
+    const before = await currentMatches(
+      tx,
+      input.matches.map((m) => m.externalId),
     );
 
     const changes: FixtureChange[] = [];
@@ -153,21 +155,13 @@ export const saveSeasonFixtures = async (
         status: match.status,
       };
       const old = before.get(match.externalId);
-      if (old === undefined) {
-        matchesAdded += 1;
-      } else {
-        const moved = old.kickoffAt.getTime() !== match.kickoffAt.getTime();
-        const restatused = old.status !== match.status;
-        // Most of a season doesn't change between runs; skip those rows instead of rewriting them.
-        if (!moved && !restatused) continue;
-        changes.push({
-          externalId: match.externalId,
-          round: match.round,
-          kickoffAt: moved ? { from: old.kickoffAt, to: match.kickoffAt } : null,
-          status: restatused ? { from: old.status, to: match.status } : null,
-        });
-      }
-      await tx
+      const change = old === undefined ? null : compare(old, match, match.round);
+      if (old === undefined) matchesAdded += 1;
+      // Most of a season doesn't change between runs; skip those rows instead of rewriting them.
+      else if (change === null) continue;
+      else changes.push(change);
+
+      const [saved] = await tx
         .insert(matches)
         .values(values)
         .onConflictDoUpdate({
@@ -179,11 +173,129 @@ export const saveSeasonFixtures = async (
             kickoffAt: values.kickoffAt,
             status: values.status,
           },
-        });
+        })
+        .returning({ id: matches.id });
+      if (old === undefined || change?.score) await saveScore(tx, must(saved).id, match.score);
     }
 
     return { teams: teamIds.size, rounds: roundIds.size, matchesAdded, changes };
   });
+
+export interface SaveMatchUpdatesResult {
+  readonly changes: readonly FixtureChange[];
+  /** Matches we don't have yet. The season sync adds them; nothing is saved for them here. */
+  readonly unknown: readonly string[];
+}
+
+/**
+ * Saves the latest kickoff time, status and score of matches we already have, in one
+ * transaction. Only what changed is written, so polling it every few minutes is cheap and running
+ * it twice is harmless.
+ */
+export const saveMatchUpdates = async (
+  db: Database,
+  updates: readonly MatchUpdate[],
+): Promise<SaveMatchUpdatesResult> =>
+  db.transaction(async (tx) => {
+    const before = await currentMatches(
+      tx,
+      updates.map((u) => u.externalId),
+    );
+    const changes: FixtureChange[] = [];
+    const unknown: string[] = [];
+    for (const update of updates) {
+      const old = before.get(update.externalId);
+      if (old === undefined) {
+        unknown.push(update.externalId);
+        continue;
+      }
+      const change = compare(old, update, old.round);
+      if (change === null) continue;
+      changes.push(change);
+      if (change.kickoffAt || change.status) {
+        await tx
+          .update(matches)
+          .set({ kickoffAt: update.kickoffAt, status: update.status })
+          .where(eq(matches.id, old.id));
+      }
+      if (change.score) await saveScore(tx, old.id, update.score);
+    }
+    return { changes, unknown };
+  });
+
+type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
+interface CurrentMatch {
+  readonly id: string;
+  readonly round: number;
+  readonly kickoffAt: Date;
+  readonly status: MatchStatus;
+  readonly score: MatchScore | null;
+}
+
+/** The matches we already have, with their score, by external id. */
+async function currentMatches(
+  tx: Transaction,
+  externalIds: readonly string[],
+): Promise<Map<string, CurrentMatch>> {
+  if (externalIds.length === 0) return new Map();
+  const rows = await tx
+    .select({
+      id: matches.id,
+      externalId: matches.externalId,
+      round: rounds.number,
+      kickoffAt: matches.kickoffAt,
+      status: matches.status,
+      homeScore: results.homeScore,
+      awayScore: results.awayScore,
+    })
+    .from(matches)
+    .innerJoin(rounds, eq(rounds.id, matches.roundId))
+    .leftJoin(results, eq(results.matchId, matches.id))
+    .where(inArray(matches.externalId, [...externalIds]));
+  const current = new Map<string, CurrentMatch>();
+  for (const { externalId, homeScore, awayScore, ...row } of rows) {
+    if (externalId === null) continue;
+    const score =
+      homeScore === null || awayScore === null ? null : { home: homeScore, away: awayScore };
+    current.set(externalId, { ...row, score });
+  }
+  return current;
+}
+
+/** What changed between the saved match and the update, or null if nothing did. */
+function compare(old: CurrentMatch, update: MatchUpdate, round: number): FixtureChange | null {
+  const moved = old.kickoffAt.getTime() !== update.kickoffAt.getTime();
+  const restatused = old.status !== update.status;
+  const rescored = !sameScore(old.score, update.score);
+  if (!moved && !restatused && !rescored) return null;
+  return {
+    externalId: update.externalId,
+    round,
+    kickoffAt: moved ? { from: old.kickoffAt, to: update.kickoffAt } : null,
+    status: restatused ? { from: old.status, to: update.status } : null,
+    score: rescored ? { from: old.score, to: update.score } : null,
+  };
+}
+
+const sameScore = (a: MatchScore | null, b: MatchScore | null) =>
+  a === null || b === null ? a === b : a.home === b.home && a.away === b.away;
+
+/** Writes a match's score, or removes it when the provider has none (e.g. a voided restart). */
+async function saveScore(tx: Transaction, matchId: string, score: MatchScore | null) {
+  if (score === null) {
+    await tx.delete(results).where(eq(results.matchId, matchId));
+    return;
+  }
+  await tx
+    .insert(results)
+    .values({ matchId, homeScore: score.home, awayScore: score.away })
+    .onConflictDoUpdate({
+      target: results.matchId,
+      // `$onUpdate` doesn't run for upserts, so set it here: the reveal job reads it.
+      set: { homeScore: score.home, awayScore: score.away, updatedAt: new Date() },
+    });
+}
 
 function lookup<K>(ids: ReadonlyMap<K, string>, key: K, what: string): string {
   const id = ids.get(key);

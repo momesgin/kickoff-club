@@ -47,7 +47,10 @@ export const matches = pgTable(
   ],
 );
 
-/** The final score of a match, one row per match once it has finished. */
+/**
+ * The latest score of a match: one row from kickoff, kept up to date by the live score sync. It is
+ * the final score once the match's status is `finished`; scoring never reads it before then.
+ */
 export const results = pgTable(
   'results',
   {
