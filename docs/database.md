@@ -23,6 +23,8 @@ erDiagram
     users |o--o{ memberships : "holds"
     memberships ||--o{ picks : "makes"
     matches ||--o{ picks : "is picked in"
+    memberships ||--o{ reminders_sent : "was reminded"
+    rounds ||--o{ reminders_sent : "for"
 
     competitions {
         uuid id PK
@@ -64,6 +66,11 @@ erDiagram
         int home_score
         int away_score
         match_side outcome "generated from the score"
+    }
+    reminders_sent {
+        uuid membership_id PK, FK
+        uuid round_id PK, FK
+        timestamptz sent_at "at most one reminder per player per round"
     }
     users {
         uuid id PK

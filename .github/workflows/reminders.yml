@@ -1,0 +1,33 @@
+name: Deadline reminders
+
+on:
+  schedule:
+    # Every 15 minutes, off the quarter hours GitHub's runners are busiest on. A run can start
+    # late; the app sends whatever is due, so a late run still reminds before the deadline.
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  remind:
+    name: Send due reminders
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The production environment holds the secret and only lets main use it.
+    environment: production
+    concurrency:
+      group: reminders
+      cancel-in-progress: false
+    steps:
+      # The app does the work (it already has the database and the email provider); this only
+      # knocks on its door. Each player gets at most one reminder per round however often it runs.
+      - name: Call the reminders endpoint
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            --request POST \
+            --header "Authorization: Bearer $JOBS_SECRET" \
+            "$APP_URL/api/jobs/reminders"
+        env:
+          JOBS_SECRET: ${{ secrets.JOBS_SECRET }}
+          APP_URL: ${{ vars.APP_URL }}

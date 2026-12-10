@@ -6,6 +6,8 @@ export { listActiveMembers } from './members.ts';
 export type { ActiveMember } from './members.ts';
 export { listPoolSummaries } from './pools.ts';
 export type { PoolSummary } from './pools.ts';
+export { claimReminder, listReminderCandidates, releaseReminder } from './reminders.ts';
+export type { ReminderCandidate } from './reminders.ts';
 export { saveSealedPick } from './picks.ts';
 export type { SavePickResult, SealedPickInput } from './picks.ts';
 export {

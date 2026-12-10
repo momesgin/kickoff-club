@@ -1,4 +1,8 @@
 // The templates alone, without the senders, for previews that run in a browser (Storybook).
+export { DeadlineReminder } from './deadline-reminder/DeadlineReminder.tsx';
+export type { DeadlineReminderProps } from './deadline-reminder/DeadlineReminder.tsx';
+export { deadlineReminderEmail } from './deadline-reminder/deadline-reminder.tsx';
+export type { DeadlineReminderInput } from './deadline-reminder/deadline-reminder.tsx';
 export { PickReceipt } from './pick-receipt/PickReceipt.tsx';
 export type {
   PickReceiptProps,
