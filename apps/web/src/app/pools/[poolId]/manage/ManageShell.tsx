@@ -9,11 +9,11 @@ import type { CurrentUser } from '../../../../lib/auth/session.ts';
 import type { PlayerPools } from '../../../../lib/pools/server.ts';
 import type { ReactNode } from 'react';
 
-export type ManageTab = 'matchweek' | 'members';
+export type ManageTab = 'matchweek' | 'members' | 'settings';
 
 /**
  * The Manage tab's frame (Penpot `phone / manage-*`): the pool header, "Manage pool" with the
- * viewer's role, the sub-tabs and the bottom nav. Settings and Activity join the sub-tabs later.
+ * viewer's role, the sub-tabs and the bottom nav. Settings is the admin's alone.
  */
 export function ManageShell({
   user,
@@ -44,6 +44,9 @@ export function ManageShell({
         items={[
           { id: 'matchweek', label: 'Matchweek', href: `${base}/matchweek` },
           { id: 'members', label: 'Members', href: `${base}/members` },
+          ...(pool.role === 'admin'
+            ? [{ id: 'settings', label: 'Settings', href: `${base}/settings` }]
+            : []),
         ]}
         active={active}
         linkAs={AppLink}
