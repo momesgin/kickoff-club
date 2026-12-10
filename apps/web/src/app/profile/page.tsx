@@ -1,10 +1,4 @@
-import {
-  findProfile,
-  listPlayerPools,
-  listPoolStandings,
-  listPoolSummaries,
-  listSeasonRounds,
-} from '@kickoff/db';
+import { findProfile, listPoolStandings, listPoolSummaries, listSeasonRounds } from '@kickoff/db';
 import { Avatar, Button, Divider, SettingsRow } from '@kickoff/ui';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -12,6 +6,8 @@ import { redirect } from 'next/navigation';
 import { requireUser } from '../../lib/auth/server.ts';
 import { database } from '../../lib/db.ts';
 import { timeZoneCity } from '../../lib/onboarding/time-zones.ts';
+import { switcherOf } from '../../lib/pools/current.ts';
+import { loadCurrentPool } from '../../lib/pools/server.ts';
 import { poolLine, rulesSentence, signInMethod } from '../../lib/profile/preferences.ts';
 import { summariseRounds } from '../../lib/results/view.ts';
 import { seasonSoFar } from '../../lib/table/view.ts';
@@ -22,7 +18,7 @@ import { ProfileSettings } from './ProfileSettings.tsx';
 import { ProfileShell } from './ProfileShell.tsx';
 import { SettingsLink } from './SettingsLink.tsx';
 
-import type { PoolSummary } from '@kickoff/db';
+import type { PlayerPool } from '@kickoff/db';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
@@ -37,16 +33,16 @@ interface SeasonNumbers {
 
 function Identity({
   name,
-  pools,
+  pool,
   season,
 }: {
   name: string;
-  pools: readonly PoolSummary[];
+  /** The pool the player last opened. */
+  pool: PlayerPool | undefined;
   season: SeasonNumbers | undefined;
 }) {
-  const [first] = pools;
-  const line = first
-    ? `${first.role === 'player' ? 'Playing in' : 'Running'} ${first.poolName}`
+  const line = pool
+    ? `${pool.role === 'player' ? 'Playing in' : 'Running'} ${pool.poolName}`
     : 'Not in a pool yet';
   return (
     <section className={styles.identity} aria-label="You">
@@ -80,12 +76,11 @@ function Identity({
   );
 }
 
-/** Your numbers in your first pool this season, once a round has been scored. */
+/** Your numbers this season in the pool you last opened, once a round has been scored. */
 async function seasonNumbers(
   db: ReturnType<typeof database>['db'],
-  userId: string,
+  pool: PlayerPool | undefined,
 ): Promise<SeasonNumbers | undefined> {
-  const [pool] = await listPlayerPools(db, userId);
   if (!pool) return undefined;
   const [seasonRounds, standings] = await Promise.all([
     listSeasonRounds(db, pool.seasonId),
@@ -117,16 +112,17 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export default async function ProfilePage() {
   const user = await requireUser();
   const { db } = database();
-  const [profile, pools, cookieStore, season] = await Promise.all([
+  const [profile, pools, cookieStore, current] = await Promise.all([
     findProfile(db, user.id),
     listPoolSummaries(db, user.id),
     cookies(),
-    seasonNumbers(db, user.id),
+    loadCurrentPool(user.id),
   ]);
   // The session outlived the account (deleted in another browser): start again.
   if (!profile) redirect('/sign-in');
 
-  const identity = <Identity name={profile.name} pools={pools} season={season} />;
+  const season = await seasonNumbers(db, current.pool);
+  const identity = <Identity name={profile.name} pool={current.pool} season={season} />;
   const signOutForm = (
     <form action={signOut} className={styles.signOut}>
       <Button type="submit" kind="outline" fullWidth>
@@ -138,7 +134,7 @@ export default async function ProfilePage() {
   return (
     <ProfileShell
       user={user}
-      poolName={pools[0]?.poolName ?? null}
+      switcher={current.pool ? switcherOf(current.pools, current.pool) : null}
       title="Profile"
       backHref="/picks"
       backLabel="Back to My picks"

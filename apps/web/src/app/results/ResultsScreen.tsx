@@ -1,26 +1,19 @@
 import {
   listMyRoundPicks,
-  listPlayerPools,
   listPoolStandings,
   listRoundMatches,
   listRoundPickSplits,
   listRoundPicks,
   listSeasonRounds,
 } from '@kickoff/db';
-import {
-  AppHeader,
-  BottomNav,
-  Divider,
-  EmptyState,
-  EveryonesPicks,
-  ResultsCard,
-  StatCard,
-} from '@kickoff/ui';
-import { notFound } from 'next/navigation';
+import { BottomNav, Divider, EmptyState, EveryonesPicks, ResultsCard, StatCard } from '@kickoff/ui';
+import { notFound, redirect } from 'next/navigation';
 
 import { requireUser } from '../../lib/auth/server.ts';
 import { database } from '../../lib/db.ts';
 import { AppLink, playerTabs } from '../../lib/nav.tsx';
+import { switcherOf } from '../../lib/pools/current.ts';
+import { loadCurrentPool } from '../../lib/pools/server.ts';
 import {
   defaultRound,
   everyonesPicks,
@@ -29,6 +22,7 @@ import {
   roundStats,
   summariseRounds,
 } from '../../lib/results/view.ts';
+import { PoolHeader } from '../_pool/PoolHeader.tsx';
 import { LiveRefresh } from './LiveRefresh.tsx';
 import styles from './results.module.css';
 import { ResultsViews } from './ResultsViews.tsx';
@@ -46,21 +40,14 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
   const user = await requireUser();
   const { db } = database();
   const now = new Date();
-  const [pool] = await listPlayerPools(db, user.id);
+  const { pools, pool } = await loadCurrentPool(user.id);
+  if (!pool) redirect('/pools');
 
-  const header = pool ? (
-    <AppHeader
-      poolName={pool.poolName}
-      user={{ name: user.name, href: '/profile' }}
-      tabs={playerTabs}
-      active="results"
-      linkAs={AppLink}
-    />
-  ) : (
-    <AppHeader variant="home" user={{ name: user.name, href: '/profile' }} linkAs={AppLink} />
+  const header = (
+    <PoolHeader user={{ name: user.name }} {...switcherOf(pools, pool)} active="results" />
   );
 
-  const seasonRounds = pool ? await listSeasonRounds(db, pool.seasonId) : [];
+  const seasonRounds = await listSeasonRounds(db, pool.seasonId);
   const rounds = summariseRounds(seasonRounds, now);
   const round =
     roundNumber === undefined
@@ -68,23 +55,19 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
       : rounds.find((candidate) => candidate.number === roundNumber);
   if (roundNumber !== undefined && round === undefined) notFound();
 
-  if (!pool || !round) {
+  if (!round) {
     return (
       <div className={styles.screen}>
         {header}
         <main className={styles.main}>
           <h1 className={styles.pageTitle}>Results</h1>
           <EmptyState
-            icon={pool ? 'clock' : undefined}
-            heading={pool ? 'No results yet' : 'No pool yet'}
-            body={
-              pool
-                ? 'Results show up here once the fixtures are out and the first round kicks off.'
-                : 'Ask your pool’s admin for the invite link. Once you join, results show up here.'
-            }
+            icon="clock"
+            heading="No results yet"
+            body="Results show up here once the fixtures are out and the first round kicks off."
           />
         </main>
-        {pool && <BottomNav items={playerTabs} active="results" linkAs={AppLink} />}
+        <BottomNav items={playerTabs} active="results" linkAs={AppLink} />
       </div>
     );
   }

@@ -9,11 +9,11 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = { title: 'Time zone' };
 
 export default async function TimeZonePage() {
-  const { user, poolName } = await loadSubpage();
+  const { user, switcher } = await loadSubpage();
   return (
     <ProfileShell
       user={user}
-      poolName={poolName}
+      switcher={switcher}
       title="Time zone"
       backHref="/profile"
       backLabel="Back to Profile"

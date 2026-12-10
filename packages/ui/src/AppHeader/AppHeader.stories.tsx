@@ -16,6 +16,7 @@ const meta = {
     active: 'picks',
     user: { name: 'Mo', href: '#profile' },
     onPoolClick: fn(),
+    homeHref: '#pools',
   },
   globals: { viewport: { value: 'phone' } },
 } satisfies Meta<PoolHeaderProps>;
