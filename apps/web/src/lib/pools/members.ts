@@ -13,7 +13,8 @@ export interface MemberInput {
 }
 
 /** Things the viewer may do to a member, shown in that member's ⋮ sheet. */
-export type MemberAction = 'make-co-admin' | 'remove-co-admin' | 'make-admin' | 'remove';
+export type MemberAction =
+  'make-co-admin' | 'remove-co-admin' | 'make-admin' | 'remove' | 'merge' | 'rename' | 'delete';
 
 export interface MemberView {
   readonly membershipId: string;
@@ -33,7 +34,8 @@ const roleName = { admin: 'Admin', co_admin: 'Co-admin', player: 'Player' } as c
 /**
  * The Members list (Penpot `phone / manage-members`): a line under each name and what the viewer
  * may do. The admin can change roles, hand over the pool and remove anyone but themselves; a
- * co-admin can remove players. Imported rows and people who left have no actions here yet.
+ * co-admin can remove players. Imported rows are the admin's alone: merge into a player who joined,
+ * rename or delete. People who left have no actions.
  */
 export const membersView = (
   members: readonly MemberInput[],
@@ -69,6 +71,7 @@ export const membersView = (
         actions.push('make-admin', 'remove');
       } else if (member.role === 'player') actions.push('remove');
     }
+    if (placeholder && viewer.role === 'admin') actions.push('merge', 'rename', 'delete');
 
     return {
       membershipId: member.membershipId,

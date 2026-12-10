@@ -24,6 +24,7 @@
 }
 
 .detail {
+  overflow-wrap: anywhere;
   color: var(--color-text-secondary);
   font: var(--text-caption);
   letter-spacing: var(--text-caption-letter-spacing);

@@ -1,5 +1,4 @@
 import {
-  computeStandings,
   latestRound,
   openPick,
   SealedPickError,
@@ -12,12 +11,12 @@ import {
   discardInvalidPicks,
   listOpenablePicks,
   listPoolsToScore,
-  loadPoolScoring,
   lockDueRounds,
   saveRevealedPicks,
-  saveStandings,
   type Database,
 } from '@kickoff/db';
+
+import { rescorePool } from '../pools/rescore.ts';
 
 export interface RevealRun {
   /** Rounds whose deadline was recorded in this run. */
@@ -80,9 +79,7 @@ export const revealAndScore = async ({
 
   let standingsChanged = 0;
   for (const poolId of await listPoolsToScore(db)) {
-    const input = await loadPoolScoring(db, poolId);
-    if (input === null) continue;
-    standingsChanged += await saveStandings(db, poolId, computeStandings(input));
+    standingsChanged += await rescorePool(db, poolId);
   }
 
   return {

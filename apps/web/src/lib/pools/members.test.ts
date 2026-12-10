@@ -48,14 +48,14 @@ describe('membersView', () => {
         name: 'Ali F',
         meta: 'Imported · not joined yet · 40 pts',
         kind: 'placeholder',
-        actions: [],
+        actions: ['merge', 'rename', 'delete'],
       },
       { name: 'Lee', meta: 'Left on 3 Nov · 83 pts kept', kind: 'left', actions: [] },
     ]);
     expect(rows[2]?.summary).toBe('Player · 1 pt · joined 1 Dec');
   });
 
-  it('lets a co-admin remove players only', () => {
+  it('lets a co-admin remove players only, and leaves imported rows to the admin', () => {
     const rows = membersView(members, { userId: 'u-ka', role: 'co_admin' });
     expect(rows.map((row) => [row.name, row.actions])).toEqual([
       ['Mo', []],

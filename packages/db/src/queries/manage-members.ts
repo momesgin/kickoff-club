@@ -1,6 +1,7 @@
-import { and, asc, desc, eq, isNotNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 
 import { rounds } from '../schema/competitions.ts';
+import { picks } from '../schema/picks.ts';
 import { memberships } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { users } from '../schema/users.ts';
@@ -147,4 +148,85 @@ export const handOverAdmin = (
       .set({ role: 'admin', updatedAt: now })
       .where(eq(memberships.id, to.id));
     return true;
+  });
+
+/** An imported row of this pool that nobody has been merged into yet. */
+const placeholderOf = (poolId: string, membershipId: string) =>
+  and(eq(memberships.id, membershipId), eq(memberships.poolId, poolId), isNull(memberships.userId));
+
+/** Renames an imported row, for example to match how the player is known now. */
+export const renamePlaceholder = async (
+  db: Database,
+  {
+    poolId,
+    membershipId,
+    name,
+    now,
+  }: { poolId: string; membershipId: string; name: string; now: Date },
+): Promise<boolean> => {
+  const rows = await db
+    .update(memberships)
+    .set({ placeholderName: name, updatedAt: now })
+    .where(placeholderOf(poolId, membershipId))
+    .returning({ id: memberships.id });
+  return rows.length > 0;
+};
+
+/**
+ * Deletes an imported row with its picks and points, for a name that was read wrongly or a player
+ * who never really played. The caller rescores the pool, because everyone's rank can move.
+ */
+export const deletePlaceholder = async (
+  db: Database,
+  { poolId, membershipId }: { poolId: string; membershipId: string },
+): Promise<boolean> => {
+  const rows = await db
+    .delete(memberships)
+    .where(placeholderOf(poolId, membershipId))
+    .returning({ id: memberships.id });
+  return rows.length > 0;
+};
+
+/**
+ * Merges an imported row into a player who joined: the imported picks move to the player's own
+ * row and the imported row goes. Only imported picks move. They were never sealed, so nothing ties
+ * them to a row; a sealed pick names its row inside the seal and has to stay where it is. Where
+ * the player already has a pick for the same match, theirs wins. Returns how many picks moved, or
+ * null when either row isn't what it should be. The caller rescores the pool.
+ */
+export const mergePlaceholder = (
+  db: Database,
+  {
+    poolId,
+    placeholderId,
+    intoMembershipId,
+  }: { poolId: string; placeholderId: string; intoMembershipId: string },
+): Promise<number | null> =>
+  db.transaction(async (tx) => {
+    const [placeholder] = await tx
+      .select({ id: memberships.id })
+      .from(memberships)
+      .where(placeholderOf(poolId, placeholderId))
+      .for('update');
+    const [into] = await tx
+      .select({ id: memberships.id })
+      .from(memberships)
+      .where(activePerson(poolId, intoMembershipId))
+      .for('update');
+    if (!placeholder || !into) return null;
+
+    const moved = await tx
+      .update(picks)
+      .set({ membershipId: into.id, updatedAt: sql`now()` })
+      .where(
+        and(
+          eq(picks.membershipId, placeholder.id),
+          isNull(picks.ciphertext),
+          sql`not exists (select 1 from picks as own where own.membership_id = ${into.id} and own.match_id = ${sql.identifier('picks')}.${sql.identifier('match_id')})`,
+        ),
+      )
+      .returning({ id: picks.id });
+    // Its standings rows and any picks left behind go with it.
+    await tx.delete(memberships).where(eq(memberships.id, placeholder.id));
+    return moved.length;
   });
