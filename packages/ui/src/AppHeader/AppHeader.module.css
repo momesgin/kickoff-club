@@ -89,6 +89,10 @@
   display: grid;
   flex: none;
   place-items: center;
+
+  /* A 44px tap area around the 32px avatar (#157). */
+  min-inline-size: var(--size-tap);
+  min-block-size: var(--size-tap);
   margin-inline-start: auto;
   text-decoration: none;
   border-radius: var(--radius-full);
