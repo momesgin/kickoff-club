@@ -24,7 +24,13 @@ export function GoogleButton() {
 
   return (
     <>
-      <Button kind="primary" fullWidth loading={busy} onClick={() => void onClick()}>
+      <Button
+        kind="primary"
+        fullWidth
+        iconStart="google"
+        loading={busy}
+        onClick={() => void onClick()}
+      >
         Continue with Google
       </Button>
       {error && (

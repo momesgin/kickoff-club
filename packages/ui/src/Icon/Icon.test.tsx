@@ -29,6 +29,14 @@ describe('Icon', () => {
     expect(container.querySelector('path')?.getAttribute('fill')).toBe('currentColor');
   });
 
+  it('keeps a brand mark on its own grid', () => {
+    const { container: brand } = render(<Icon name="google" />);
+    const { container: plain } = render(<Icon name="mail" />);
+    expect(brand.querySelector('svg')?.getAttribute('viewBox')).toBe('-3 -3 30 30');
+    expect(brand.querySelector('path')?.getAttribute('fill')).toBe('currentColor');
+    expect(plain.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 20 20');
+  });
+
   it('adds the small size class only when asked', () => {
     const { container: md } = render(<Icon name="plus" />);
     const { container: sm } = render(<Icon name="plus" size="sm" />);

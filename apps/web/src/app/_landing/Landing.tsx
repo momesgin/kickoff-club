@@ -46,6 +46,7 @@ export function Landing({ googleEnabled, invite, inviteGone = false }: LandingPr
         fullWidth: true,
       })}
     >
+      <Icon name="mail" />
       Continue with email
     </Link>
   );
