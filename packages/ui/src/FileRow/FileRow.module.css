@@ -11,3 +11,21 @@
   background: var(--color-bg-sunken);
   border-radius: var(--radius-sm);
 }
+
+/* While the file is read, the thumbnail pulses like a skeleton, so the row shows that something
+   is happening (#142). The same timing as Skeleton. */
+.reading {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading {
+    animation: none;
+  }
+}

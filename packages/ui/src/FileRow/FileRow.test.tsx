@@ -24,4 +24,12 @@ describe('FileRow', () => {
     );
     expect(container.querySelector('img')?.getAttribute('alt')).toBe('');
   });
+
+  it('marks the thumbnail as reading only while reading', () => {
+    const { container, rerender } = render(<FileRow title="MW14" detail="" status="reading" />);
+    const thumbnail = () => container.querySelector('[aria-hidden="true"]');
+    expect(thumbnail()?.className).toMatch(/reading/);
+    rerender(<FileRow title="MW14" detail="" status="read" />);
+    expect(thumbnail()?.className).not.toMatch(/reading/);
+  });
 });

@@ -25,6 +25,9 @@ const statusBadge = {
 /** An uploaded screenshot or CSV during import (Penpot `list / file-row`). */
 export function FileRow({ title, detail, status, thumbnailUrl, className }: FileRowProps) {
   const badge = statusBadge[status];
+  const thumbnailClass = [styles.thumbnail, status === 'reading' && styles.reading]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <div
@@ -32,9 +35,9 @@ export function FileRow({ title, detail, status, thumbnailUrl, className }: File
       aria-busy={status === 'reading'}
     >
       {thumbnailUrl ? (
-        <img className={styles.thumbnail} src={thumbnailUrl} alt="" />
+        <img className={thumbnailClass} src={thumbnailUrl} alt="" />
       ) : (
-        <span className={styles.thumbnail} aria-hidden="true" />
+        <span className={thumbnailClass} aria-hidden="true" />
       )}
       <div className={row.text}>
         <span className={row.title} dir="auto">
