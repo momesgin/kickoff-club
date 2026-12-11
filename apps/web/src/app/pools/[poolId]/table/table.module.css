@@ -17,7 +17,7 @@
 .band {
   display: grid;
   gap: var(--space-8);
-  padding: var(--space-4) var(--space-16) var(--space-20);
+  padding: var(--space-16) var(--space-page) var(--space-20);
   color: var(--color-text-on-header);
   background: var(--color-bg-header-start);
 }
@@ -30,8 +30,10 @@
 
 .title {
   margin: 0;
-  font: var(--text-display);
-  letter-spacing: var(--text-display-letter-spacing);
+
+  /* Title size on phones too: the display size filled the screen (#160). */
+  font: var(--text-title);
+  letter-spacing: var(--text-title-letter-spacing);
   text-box: trim-both cap alphabetic;
 }
 
@@ -48,7 +50,7 @@
 .columns {
   display: grid;
   gap: var(--space-24);
-  padding: var(--space-16) var(--space-16) var(--space-24);
+  padding: var(--space-16) var(--space-page) var(--space-24);
 }
 
 .tableColumn {
@@ -160,11 +162,6 @@
     gap: var(--space-16);
     color: var(--color-text-primary);
     background: none;
-  }
-
-  .title {
-    font: var(--text-title);
-    letter-spacing: var(--text-title-letter-spacing);
   }
 
   .status {

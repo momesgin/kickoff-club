@@ -145,6 +145,7 @@ export const space = {
   '32': 32,
   '40': 40,
   '64': 64,
+  page: 20,
 } as const;
 
 /** Corner radii in px. */

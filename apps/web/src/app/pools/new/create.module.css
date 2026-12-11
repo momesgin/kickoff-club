@@ -14,7 +14,7 @@
 
 .progress {
   max-width: 40rem;
-  padding: 0 var(--space-16) var(--space-16);
+  padding: 0 var(--space-page) var(--space-16);
   margin-inline: auto;
 }
 
@@ -31,7 +31,7 @@
   gap: var(--space-16);
   width: 100%;
   max-width: 40rem;
-  padding: var(--space-16);
+  padding: var(--space-16) var(--space-page);
   margin-inline: auto;
 }
 
@@ -90,7 +90,7 @@
   gap: var(--space-12);
   width: 100%;
   max-width: 40rem;
-  padding: var(--space-12) var(--space-16) var(--space-16);
+  padding: var(--space-12) var(--space-page) var(--space-16);
   margin-inline: auto;
   background: var(--color-bg-page);
   border-block-start: var(--border-width-thin) solid var(--color-border-default);

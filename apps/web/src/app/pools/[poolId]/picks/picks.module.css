@@ -45,7 +45,7 @@
   flex: 1 1 auto;
   flex-direction: column;
   gap: var(--space-12);
-  padding: var(--space-4) var(--space-16) var(--space-16);
+  padding: var(--space-4) var(--space-page) var(--space-16);
 }
 
 /* The submit bar and the tab bar stay in view as one block while the list scrolls under them. */
@@ -62,7 +62,7 @@
 }
 
 .empty {
-  padding: var(--space-24) var(--space-16);
+  padding: var(--space-24) var(--space-page);
 }
 
 @media (width >= 48rem) {

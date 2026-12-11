@@ -17,7 +17,7 @@
 .band {
   display: grid;
   gap: var(--space-8);
-  padding: var(--space-4) var(--space-8) var(--space-16);
+  padding: var(--space-16) var(--space-8) var(--space-16);
   color: var(--color-text-on-header);
   background: var(--color-bg-header-start);
 }
@@ -29,9 +29,11 @@
 
 .pageTitle {
   margin: 0;
-  padding-inline: var(--space-8);
-  font: var(--text-display);
-  letter-spacing: var(--text-display-letter-spacing);
+  padding-inline: var(--space-12);
+
+  /* Title size on phones too: the display size filled the screen (#160). */
+  font: var(--text-title);
+  letter-spacing: var(--text-title-letter-spacing);
   text-box: trim-both cap alphabetic;
 }
 
@@ -39,7 +41,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-16);
-  padding: var(--space-16) var(--space-16) var(--space-24);
+  padding: var(--space-16) var(--space-page) var(--space-24);
 }
 
 /* Two cards side by side on phones; the round rank joins them on wide screens. */
