@@ -1,90 +1,113 @@
 /*
- * The landing page sits on the dark header colours in both themes. Those tokens don't change
- * with the theme, but a few the page's components use do. They are pinned here so the page looks
- * the same in both themes: the dark-theme status colours and focus ring (the light-theme ones are
- * too dim on this background), and the light-theme outline and avatar colours that Penpot shows.
+ * The landing page, idea A (Penpot `ideas / landing page`, #154). It follows the theme like the
+ * rest of the app (#144). Sizes in the showcase are in `cqi` (1% of the showcase width), so the
+ * screens keep the Penpot layout at any width.
  */
 .page {
-  --color-status-success-text: var(--color-green-300);
-  --color-status-danger-text: var(--color-red-300);
-  --color-status-danger-bg: var(--color-red-950);
-  --color-focus-ring: var(--color-lime-400);
-  --color-border-strong: var(--color-gray-300);
-  --color-bg-sunken: var(--color-gray-100);
-  --color-text-primary: var(--color-gray-925);
+  /* The few colours that differ between the themes beyond the tokens (Penpot idea A boards). */
+  --landing-frame: var(--color-gray-925);
+  --landing-win-bg: var(--color-accent-brand);
+  --landing-win-text: var(--color-action-primary-text);
+  --landing-win-pad: var(--space-8);
 
   min-height: 100dvh;
-  padding: var(--space-16) var(--space-24) var(--space-24);
-  background: var(--color-bg-header-start);
-  color: var(--color-text-on-header);
+  padding: var(--space-64) var(--space-24) var(--space-32);
+  overflow-x: clip;
 }
 
-.topBar,
+:global(:root[data-theme='dark']) .page {
+  --landing-frame: var(--color-gray-975);
+  --landing-win-bg: transparent;
+  --landing-win-text: var(--color-accent-brand);
+  --landing-win-pad: var(--space-0);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'], [data-theme='dark'])) .page {
+    --landing-frame: var(--color-gray-975);
+    --landing-win-bg: transparent;
+    --landing-win-text: var(--color-accent-brand);
+    --landing-win-pad: var(--space-0);
+  }
+}
+
+/* Each screen is in the page twice, once per theme: show the one that matches. */
+.dark {
+  display: none;
+}
+
+:global(:root[data-theme='dark']) .light {
+  display: none;
+}
+
+:global(:root[data-theme='dark']) .dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'], [data-theme='dark'])) .light {
+    display: none;
+  }
+
+  :global(:root:not([data-theme='light'], [data-theme='dark'])) .dark {
+    display: block;
+  }
+}
+
+/* --- Phones and tablets: one centred column -------------------------------------------- */
 .main {
-  max-width: 62.5rem;
+  display: grid;
+  justify-items: center;
+  max-width: 36rem;
   margin-inline: auto;
 }
 
-.topBar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.signInLink {
-  display: none;
-  color: var(--color-text-on-header);
-  font: var(--text-body-strong);
-  text-decoration: none;
-}
-
-.signInLink:hover {
-  text-decoration: underline;
-}
-
-.main {
+.lead {
   display: grid;
-  gap: var(--space-24);
-  padding-block-start: var(--space-24);
-}
-
-.lead,
-.showcase {
-  /* Phone order (Penpot): headline, example table, reasons, then the buttons at the bottom. */
-  display: contents;
-}
-
-.actions {
-  display: grid;
-  order: 1;
+  justify-items: center;
   gap: var(--space-12);
+  width: 100%;
+  max-width: 24rem;
+  text-align: center;
 }
 
-/* An invite is about joining: on a phone the example table would push the buttons down. */
-.invite .showcase {
-  display: none;
+.logo {
+  /* Penpot: the K takes the text colour on this page, the check stays lime. */
+  --color-text-on-header: var(--color-text-primary);
+
+  margin-block-end: var(--space-4);
 }
 
-/* The email field that opens under Continue with email (#158). On this dark page it takes the
-   header colours, and Send my code is the white button. */
-.emailForm {
-  --color-bg-surface: var(--color-bg-header-end);
-  --color-border-strong: var(--color-border-on-header);
-  --color-text-primary: var(--color-text-on-header);
-  --color-text-secondary: var(--color-text-on-header-muted);
-  --color-action-secondary-bg: var(--color-gray-0);
-  --color-action-secondary-text: var(--color-gray-925);
+.headline {
+  margin: 0;
+  font: var(--text-display);
+  letter-spacing: var(--text-display-letter-spacing);
+}
+
+.accent {
+  padding-inline: var(--landing-win-pad);
+  border-radius: var(--radius-sm);
+  background: var(--landing-win-bg);
+  color: var(--landing-win-text);
+}
+
+.body {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-body);
 }
 
 .card {
   display: flex;
   gap: var(--space-12);
   align-items: center;
+  width: 100%;
   margin: 0;
   padding: var(--space-12) var(--space-16);
-  border: var(--border-width-thin) solid var(--color-border-on-header);
+  border: var(--border-width-thin) solid var(--color-border-default);
   border-radius: var(--radius-lg);
-  background: var(--color-bg-header-end);
+  background: var(--color-bg-surface);
+  text-align: start;
 }
 
 .inviteText {
@@ -99,7 +122,7 @@
 
 .muted,
 .footnote {
-  color: var(--color-text-on-header-muted);
+  color: var(--color-text-secondary);
 }
 
 .muted {
@@ -111,19 +134,11 @@
   overflow-wrap: anywhere;
 }
 
-.headline {
-  margin: 0;
-  font: var(--text-title);
-  letter-spacing: var(--text-title-letter-spacing);
-}
-
-.accent {
-  color: var(--color-accent-brand);
-}
-
-.body {
-  margin: 0;
-  font: var(--text-body);
+.actions {
+  display: grid;
+  gap: var(--space-12);
+  width: 100%;
+  max-width: 24rem;
 }
 
 .footnote {
@@ -137,127 +152,238 @@
   font: var(--text-small);
 }
 
-.example {
-  display: grid;
-  align-items: stretch;
-  gap: var(--space-8);
+/* The three phone screens, fanned out. Edge to edge on a phone, so it ignores the page padding. */
+.showcase {
+  container-type: inline-size;
+  width: calc(100% + 2 * var(--space-24));
+  margin-block-start: var(--space-32);
 }
 
-.table {
-  width: 100%;
-  border-collapse: collapse;
+.fan {
+  position: relative;
+
+  /* Penpot: 404 of 390 wide. On short screens it gets lower, so the buttons stay in view. */
+  height: max(60cqi, min(104cqi, calc(100dvh - 7 * var(--space-64))));
+
+  /* Cut at the bottom only: on a tablet the side screens may lean past the column. */
+  overflow: visible clip;
 }
 
-.tableHead {
-  display: flex;
-  gap: var(--space-8);
-  justify-content: space-between;
-  align-items: center;
+/* Fades the bottom of the screens into the page, above the buttons. */
+.fan::after {
+  position: absolute;
+  inset: 53% 0 0;
+  background: linear-gradient(transparent, var(--color-bg-page) 75%);
+  content: '';
 }
 
-.overline {
-  color: var(--color-text-on-header-muted);
-  font: var(--text-overline);
-  letter-spacing: var(--text-overline-letter-spacing);
-  text-transform: var(--text-overline-text-transform);
-}
-
-.table td {
-  padding: var(--space-4) var(--space-0);
-  padding-inline-end: var(--space-12);
-  font: var(--text-body);
-  font-variant-numeric: tabular-nums;
-}
-
-.player {
-  /* Takes the spare width, so movement and points sit at the end as in Penpot. */
-  width: 100%;
-  font-weight: var(--font-weight-semibold);
-}
-
-.table .points {
-  padding-inline-end: var(--space-0);
-  font-weight: var(--font-weight-bold);
-  text-align: end;
-}
-
-.reasons {
-  display: grid;
-  gap: var(--space-8);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.reason {
-  display: flex;
-  gap: var(--space-8);
-  align-items: center;
-  font: var(--text-body);
-}
-
-.check {
-  flex: none;
-  color: var(--color-accent-brand);
-}
-
-.wideOnly {
+.desktop {
   display: none;
 }
 
-.visuallyHidden {
+.phone {
   position: absolute;
-  width: var(--space-0);
-  height: var(--space-0);
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  padding: 1cqi;
+  border-radius: 4.6cqi;
+  background: var(--landing-frame);
+  box-shadow: var(--shadow-overlay);
 }
 
-@media (width >= 48rem) {
-  .page {
-    padding-block: var(--space-16) var(--space-40);
-  }
+.phone img {
+  width: 100%;
+  height: auto;
+  border-radius: 3.6cqi;
+}
 
-  .signInLink {
-    display: inline;
+.front {
+  top: 0;
+  left: 25cqi;
+  width: 50cqi;
+}
+
+.left,
+.right {
+  top: 6.7cqi;
+  width: 43cqi;
+}
+
+.left {
+  left: 0.5cqi;
+  rotate: -8deg;
+}
+
+.right {
+  right: 0.5cqi;
+  rotate: 8deg;
+}
+
+/* An invite is about joining: on a phone the screens would push the buttons down. */
+.invite .fan {
+  display: none;
+}
+
+/* --- From 1024px: words and buttons on the left, the app on the right ---------------------- */
+@media (width >= 64rem) {
+  .page {
+    display: grid;
+    align-items: center;
+    padding: var(--space-64);
   }
 
   .main {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
-    gap: var(--space-64);
-    padding-block-start: var(--space-40);
+    grid-template-columns: minmax(min-content, 4fr) minmax(0, 5fr);
+    gap: var(--space-24) var(--space-64);
+    place-items: center start;
+    width: 100%;
+    max-width: 76rem;
   }
 
-  .lead,
-  .showcase,
-  .invite .showcase {
-    display: grid;
-    align-content: start;
+  /* The showcase spans both rows; the words sit at the bottom of the first and the buttons at the
+     top of the second, so the two stay together, centred against the pictures. */
+  .lead {
+    align-self: end;
     gap: var(--space-24);
+    justify-items: start;
+    max-width: 30rem;
+    text-align: start;
+  }
+
+  .logo {
+    margin-block-end: var(--space-16);
+  }
+
+  .headline {
+    font-size: var(--font-size-60);
+    white-space: nowrap;
+  }
+
+  .accent {
+    border-radius: var(--radius-md);
+  }
+
+  .body {
+    max-width: 30rem;
+    font: var(--text-heading);
+    font-weight: inherit;
   }
 
   .actions {
-    order: 0;
+    align-self: start;
+    grid-column: 1;
     max-width: 21.5rem;
   }
 
-  /* Desktop headline: one word per line at the biggest size (Penpot font.size.60). */
-  .headline {
-    font: var(--text-display);
-    font-size: var(--font-size-60);
-    letter-spacing: var(--text-display-letter-spacing);
+  .showcase {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    width: 100%;
+    margin: 0;
   }
 
-  .headline span {
-    display: block;
-  }
-
-  .phoneOnly {
+  .fan,
+  .invite .fan {
     display: none;
   }
 
-  .wideOnly {
+  /* Penpot version 2: the desktop app in a browser window, running past the edge of the page,
+     and the phone in front of it. */
+  .desktop {
     display: block;
+    position: relative;
+    height: 82cqi;
+  }
+
+  .browser {
+    position: absolute;
+    top: 0;
+    left: 8cqi;
+    width: 115cqi;
+    overflow: hidden;
+    border: var(--border-width-thin) solid var(--color-border-default);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-surface);
+    box-shadow: var(--shadow-overlay);
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    height: max(5.2cqi, var(--space-32));
+    padding-inline: var(--space-16);
+    border-block-end: var(--border-width-thin) solid var(--color-border-default);
+  }
+
+  /* The three window buttons, drawn as one dot and two shadows. */
+  .dots {
+    width: 1.4cqi;
+    height: 1.4cqi;
+    border-radius: var(--radius-full);
+    background: var(--color-border-strong);
+    box-shadow:
+      2.4cqi 0 var(--color-border-strong),
+      4.8cqi 0 var(--color-border-strong);
+  }
+
+  .address {
+    width: 42cqi;
+    margin-inline: auto;
+    padding-block: var(--space-4);
+    border-radius: var(--radius-full);
+    background: var(--color-bg-sunken);
+    color: var(--color-text-secondary);
+    font: var(--text-caption);
+    text-align: center;
+  }
+
+  .deskScreen img {
+    width: 100%;
+    height: auto;
+  }
+
+  .deskPhone {
+    top: 28cqi;
+    left: 0;
+    width: 24.7cqi;
+  }
+}
+
+/* --- Entrance: the check draws in and the screens rise, once. Only transform, opacity and
+       clip-path move, so it stays smooth on slower phones. ---------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .logo svg path:last-child {
+    animation: draw-check 600ms cubic-bezier(0.2, 0.8, 0.2, 1) 200ms both;
+  }
+
+  .phone,
+  .browser {
+    animation: rise-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .front,
+  .browser {
+    animation-delay: 100ms;
+  }
+
+  .left,
+  .right,
+  .deskPhone {
+    animation-delay: 250ms;
+  }
+}
+
+@keyframes draw-check {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-40);
   }
 }
