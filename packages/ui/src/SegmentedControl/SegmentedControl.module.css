@@ -1,5 +1,4 @@
 .group {
-  display: flex;
   min-width: 0;
   padding: var(--space-4);
   margin: 0;
@@ -8,7 +7,83 @@
   background: var(--color-bg-sunken);
 }
 
+/* Segments have equal widths (flex: 1 1 0), so the picked box is one share of the track wide.
+   Segments run left to right in the page's direction. */
+.track {
+  --count: 1;
+  --index: 0;
+
+  position: relative;
+  display: flex;
+}
+
+/* The picked box: it slides to the chosen segment like the team pick (PickToggle). Its size and
+   place come from :has(), so it is right before any JavaScript runs and needs no style
+   attribute. Up to six segments. */
+.thumb {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: calc(100% / var(--count));
+  border-radius: var(--radius-sm);
+  background: var(--color-action-secondary-bg);
+  opacity: 0;
+  translate: calc(var(--index) * 100%) 0;
+  transition:
+    translate var(--motion-settle),
+    opacity var(--motion-fade);
+}
+
+.thumb:dir(rtl) {
+  translate: calc(var(--index) * -100%) 0;
+}
+
+.track:has(:checked) .thumb {
+  opacity: 1;
+}
+
+.track:has(> .segment:nth-of-type(2):last-of-type) {
+  --count: 2;
+}
+
+.track:has(> .segment:nth-of-type(3):last-of-type) {
+  --count: 3;
+}
+
+.track:has(> .segment:nth-of-type(4):last-of-type) {
+  --count: 4;
+}
+
+.track:has(> .segment:nth-of-type(5):last-of-type) {
+  --count: 5;
+}
+
+.track:has(> .segment:nth-of-type(6):last-of-type) {
+  --count: 6;
+}
+
+.track:has(> .segment:nth-of-type(2) :checked) {
+  --index: 1;
+}
+
+.track:has(> .segment:nth-of-type(3) :checked) {
+  --index: 2;
+}
+
+.track:has(> .segment:nth-of-type(4) :checked) {
+  --index: 3;
+}
+
+.track:has(> .segment:nth-of-type(5) :checked) {
+  --index: 4;
+}
+
+.track:has(> .segment:nth-of-type(6) :checked) {
+  --index: 5;
+}
+
 .segment {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   align-items: center;
@@ -21,6 +96,7 @@
   font: var(--font-weight-semibold) var(--font-size-13) / 1.2 var(--font-family-body);
   text-align: center;
   cursor: pointer;
+  transition: color 150ms ease-out;
 }
 
 /* Trim the line box to the capitals and baseline so the label centres optically, not on its
@@ -32,7 +108,6 @@
 }
 
 .segment:has(:checked) {
-  background: var(--color-action-secondary-bg);
   color: var(--color-action-secondary-text);
 }
 
@@ -44,4 +119,20 @@
 .segment:has(:disabled) {
   cursor: not-allowed;
   opacity: var(--opacity-disabled);
+}
+
+/* More than six segments: no sliding box, the chosen segment fills itself. */
+.track:has(> .segment:nth-of-type(7)) .thumb {
+  display: none;
+}
+
+.track:has(> .segment:nth-of-type(7)) .segment:has(:checked) {
+  background: var(--color-action-secondary-bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb,
+  .segment {
+    transition: none;
+  }
 }

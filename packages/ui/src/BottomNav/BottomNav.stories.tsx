@@ -9,6 +9,21 @@ const meta = {
   title: 'Nav/BottomNav',
   component: BottomNav,
   parameters: { layout: 'fullscreen' },
+  // The bar hides on wide screens, and a Docs page is wide. Show it there at phone width.
+  decorators: [
+    (Story) => (
+      <div
+        style={
+          {
+            '--bottom-nav-wide-display': 'block',
+            maxWidth: '390px',
+          } as React.CSSProperties
+        }
+      >
+        <Story />
+      </div>
+    ),
+  ],
   args: { items: adminTabs, active: 'picks' },
   globals: { viewport: { value: 'phone' } },
 } satisfies Meta<typeof BottomNav>;

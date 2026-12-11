@@ -15,6 +15,11 @@ export interface StepperProps {
   decreaseLabel?: string;
   increaseLabel?: string;
   disabled?: boolean;
+  /**
+   * `stacked` (default) puts the label above the number, as for a score. `row` puts the label
+   * on the left and the buttons on the right, for a setting in a form.
+   */
+  layout?: 'stacked' | 'row';
   className?: string;
 }
 
@@ -28,6 +33,7 @@ export function Stepper({
   decreaseLabel = `Decrease ${label}`,
   increaseLabel = `Increase ${label}`,
   disabled = false,
+  layout = 'stacked',
   className,
 }: StepperProps) {
   const labelId = useId();
@@ -39,7 +45,9 @@ export function Stepper({
     <div
       role="group"
       aria-labelledby={labelId}
-      className={[styles.stepper, className].filter(Boolean).join(' ')}
+      className={[styles.stepper, layout === 'row' && styles.row, className]
+        .filter(Boolean)
+        .join(' ')}
     >
       <span id={labelId} className={styles.label}>
         {label}

@@ -67,14 +67,18 @@ export default async function InvitePage({ params }: PageProps<'/pools/[poolId]/
           <div className={styles.qr}>
             {/* Decorative here: the link above says the same, and screen readers can copy it. */}
             {/* Unoptimized: a small SVG from our own route, private to admins, never cached. */}
-            <Image
-              src={qrHref}
-              alt=""
-              className={styles.qrImage}
-              width={96}
-              height={96}
-              unoptimized
-            />
+            {/* The spinner sits under the code and shows until the image paints over it (#167). */}
+            <div className={styles.qrFrame}>
+              <span className={styles.qrSpinner} aria-hidden="true" />
+              <Image
+                src={qrHref}
+                alt=""
+                className={styles.qrImage}
+                width={96}
+                height={96}
+                unoptimized
+              />
+            </div>
             <div className={styles.qrText}>
               <p className={styles.qrTitle}>Scan to join</p>
               <p className={styles.note}>Show it on your screen at the pub, or save it to print.</p>

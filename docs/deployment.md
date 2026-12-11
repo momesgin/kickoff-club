@@ -3,13 +3,44 @@
 Production and previews run on Vercel with a Neon Postgres database. Why it is set up this way:
 [ADR 0010](adr/0010-deploy-on-vercel-with-neon.md).
 
-| What             | Where it happens                                                        |
-| ---------------- | ----------------------------------------------------------------------- |
-| Pull request     | Vercel builds a preview and comments its address on the PR              |
-| Preview database | Neon branch `preview/<git branch>`, a copy of production                |
-| Merge to `main`  | Vercel builds and promotes the production deployment                    |
-| Migrations       | In the build, before `next build`; a failure stops the deploy           |
-| Function region  | Portland, Oregon, `pdx1` (`apps/web/vercel.json`), next to the database |
+| What             | Where it happens                                                                       |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| Pull request     | Vercel builds a preview and comments its address on the PR                             |
+| Preview database | Neon branch `preview/<git branch>`, a copy of production                               |
+| Merge to `main`  | Vercel builds and promotes the production deployment                                   |
+| Migrations       | In the build, before `next build`; a failure stops the deploy                          |
+| Function region  | `apps/web/vercel.json`, next to the database (see [Choose a region](#choose-a-region)) |
+
+## Choose a region
+
+Pick one place for both the Vercel functions and the Neon database, as close as you can to where
+most of your players live. Every page asks the database for something, often more than once, so
+the functions and the database must be in the **same** region. If they are far apart, each page
+waits for every query to cross that distance. Where you, the developer, live doesn't matter.
+
+These are the places both Vercel and Neon offer:
+
+| Players near              | Vercel functions  | Neon database (AWS)        |
+| ------------------------- | ----------------- | -------------------------- |
+| US and Canada, west coast | `pdx1` Portland   | `us-west-2` Oregon         |
+| US and Canada, east coast | `iad1` Washington | `us-east-1` Virginia       |
+| US Midwest, Great Lakes   | `cle1` Cleveland  | `us-east-2` Ohio           |
+| South America             | `gru1` São Paulo  | `sa-east-1` São Paulo      |
+| UK and Ireland            | `lhr1` London     | `eu-west-2` London         |
+| Rest of Europe            | `fra1` Frankfurt  | `eu-central-1` Frankfurt   |
+| South and East Asia       | `sin1` Singapore  | `ap-southeast-1` Singapore |
+| Australia and NZ          | `syd1` Sydney     | `ap-southeast-2` Sydney    |
+
+This deployment uses Portland (`pdx1` and `us-west-2`), because its players are in Vancouver.
+Vercel has more regions than these, but Neon isn't in them. The full lists are in
+[Vercel's regions](https://vercel.com/docs/regions) and [Neon's regions](https://neon.com/docs/introduction/regions).
+
+Where to set it:
+
+- **Vercel functions:** `"regions"` in `apps/web/vercel.json`, for example `["fra1"]`. It takes
+  effect on the next deploy. Without it, Vercel uses `iad1`.
+- **Neon database:** chosen when you create the database (step 2). It can't be changed later: to
+  move, create a new database in the new region and copy the data across.
 
 ## One-time setup
 
@@ -30,7 +61,9 @@ You need owner access to the GitHub repository. Each step is done once.
 ### 2. Neon database
 
 1. In the Vercel project, open **Storage › Create Database › Neon**.
-2. Region: **Portland, West (pdx1)** (AWS `us-west-2`), the same place as the functions. Plan: Free.
+2. Region: the one you chose in [Choose a region](#choose-a-region), the same place as the
+   functions in `apps/web/vercel.json` (this deployment: **Portland, West (pdx1)**, AWS
+   `us-west-2`). Plan: Free.
 3. Connect it to the project for **Production** and **Preview**, and turn on
    **database branch for each preview deployment**. This sets `DATABASE_URL` and
    `DATABASE_URL_UNPOOLED` for you.
@@ -55,7 +88,10 @@ domain that isn't the project's main one.
 Sign in at [resend.com](https://resend.com) and create an API key with "sending access" only.
 Until you verify a domain you own, Resend only delivers to your own address, so other players
 won't get codes. Add the domain under **Domains** and copy the DNS records it shows to your DNS
-provider.
+provider. Once Resend shows it as verified, set `EMAIL_FROM` to an address on it, then redeploy.
+
+If emails still fail (for example "couldn't be sent" after **Send invites**), the Vercel logs
+show a line such as `Pool invites not sent` with Resend's error code and what to check.
 
 ### 5. Google sign-in (optional)
 

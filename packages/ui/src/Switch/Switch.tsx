@@ -1,4 +1,5 @@
 import a11y from '../shared/a11y.module.css';
+import motion from '../shared/motion.module.css';
 import styles from './Switch.module.css';
 
 import type { ComponentPropsWithRef, ReactNode } from 'react';
@@ -40,7 +41,12 @@ export function Switch({
           <span className={styles.description}>{description}</span>
         </span>
       )}
-      <input {...input} className={styles.switch} type="checkbox" role="switch" />
+      <input
+        {...input}
+        className={[styles.switch, motion.settle].join(' ')}
+        type="checkbox"
+        role="switch"
+      />
     </label>
   );
 }
