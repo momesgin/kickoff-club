@@ -79,6 +79,7 @@
   --font-size-12: 0.75rem;
   --font-size-13: 0.8125rem;
   --font-size-15: 0.9375rem;
+  --font-size-16: 1rem;
   --font-size-17: 1.0625rem;
   --font-size-20: 1.25rem;
   --font-size-24: 1.5rem;
@@ -100,6 +101,9 @@
   --text-body-strong: 600 0.9375rem/1.3 var(--font-family-body);
   --text-body-strong-letter-spacing: 0em;
   --text-body-strong-text-transform: none;
+  --text-input: 400 1rem/1.5 var(--font-family-body);
+  --text-input-letter-spacing: 0em;
+  --text-input-text-transform: none;
   --text-small: 400 0.8125rem/1.5 var(--font-family-body);
   --text-small-letter-spacing: 0em;
   --text-small-text-transform: none;
@@ -144,6 +148,8 @@
   --color-status-warning-bg: var(--color-amber-100);
   --color-check-badge-bg: var(--color-lime-400);
   --color-check-badge-icon: var(--color-gray-925);
+  --color-choice-selected-border: var(--color-gray-300);
+  --color-choice-selected-check: var(--color-gray-925);
   --color-chart-bar-strong: var(--color-gray-925);
   --color-chart-bar-muted: var(--color-gray-400);
   --color-chart-bar-empty: var(--color-gray-300);
@@ -187,6 +193,8 @@
     --color-status-warning-bg: var(--color-amber-950);
     --color-check-badge-bg: var(--color-gray-925);
     --color-check-badge-icon: var(--color-lime-400);
+    --color-choice-selected-border: var(--color-lime-400);
+    --color-choice-selected-check: var(--color-lime-400);
     --color-chart-bar-strong: var(--color-gray-200);
     --color-chart-bar-muted: var(--color-gray-600);
     --color-chart-bar-empty: var(--color-gray-700);
@@ -229,6 +237,8 @@
   --color-status-warning-bg: var(--color-amber-950);
   --color-check-badge-bg: var(--color-gray-925);
   --color-check-badge-icon: var(--color-lime-400);
+  --color-choice-selected-border: var(--color-lime-400);
+  --color-choice-selected-check: var(--color-lime-400);
   --color-chart-bar-strong: var(--color-gray-200);
   --color-chart-bar-muted: var(--color-gray-600);
   --color-chart-bar-empty: var(--color-gray-700);

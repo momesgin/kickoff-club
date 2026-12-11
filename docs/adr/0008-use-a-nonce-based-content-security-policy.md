@@ -35,3 +35,15 @@ because almost every page shows signed-in, per-pool data anyway. The theme is re
 on the server for the same reason, so it needs no inline script. A future third-party script,
 and WebAssembly for timelock encryption (#27, `'wasm-unsafe-eval'`), must be added to the policy on
 purpose.
+
+## Update, 2026-12-11: style attributes
+
+A nonce only covers `<script>` and `<style>` elements, not `style="…"` attributes. With
+`style-src 'self' 'nonce-…'` alone, the browser drops every style attribute in the HTML the
+server sends, so team shirts, split bars and form bars lost their colours and sizes on a full page
+load (#174). React sets the same styles through the DOM after a client-side navigation, which a
+CSP does not block, so the bug only showed after a refresh.
+
+The policy now adds `style-src-attr 'unsafe-inline'`. Style attributes can't run script, and
+`<style>` elements and scripts still need the nonce, so the protection this record is about stays
+the same.

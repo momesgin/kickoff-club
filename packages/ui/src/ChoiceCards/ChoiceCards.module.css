@@ -30,10 +30,11 @@
   border-radius: var(--radius-lg);
 }
 
-/* The chosen card: a stronger, thicker outline, drawn inside so the layout doesn't move. */
+/* The chosen card: a thicker outline, drawn inside so the layout doesn't move. Grey in light,
+   lime in dark, like a picked team (#165). */
 .card:has(:checked) {
-  border-color: var(--color-border-strong);
-  box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-strong);
+  border-color: var(--color-choice-selected-border);
+  box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-choice-selected-border);
 }
 
 .card:has(:focus-visible) {
@@ -84,5 +85,6 @@
 }
 
 .card:has(:checked) .check {
+  color: var(--color-choice-selected-check);
   visibility: visible;
 }

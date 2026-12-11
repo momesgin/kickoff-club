@@ -154,6 +154,7 @@ export function CreatePoolForm({
             <>
               <TextField
                 label="Pool name"
+                placeholder="Sunday League"
                 hint="Up to 40 characters. Players see this everywhere."
                 error={nameError}
                 value={name}
@@ -167,6 +168,7 @@ export function CreatePoolForm({
               />
               <TextField
                 label="Short description (optional)"
+                placeholder="Friends from the Sunday game"
                 value={description}
                 maxLength={120}
                 autoComplete="off"
@@ -176,6 +178,7 @@ export function CreatePoolForm({
               />
               <TextField
                 label="Prize note (optional)"
+                placeholder="Winner buys the first round"
                 hint="Shown on the table. The app doesn’t collect or hold any money."
                 value={prizeNote}
                 maxLength={120}
@@ -214,6 +217,7 @@ export function CreatePoolForm({
                   <div className={styles.row}>
                     <Stepper
                       label="Points per correct pick"
+                      layout="row"
                       value={points}
                       min={1}
                       max={MAX_POINTS}
