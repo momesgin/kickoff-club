@@ -16,7 +16,6 @@ export function OpenInviteForm() {
         label="Invite link or code"
         name="invite"
         required
-        // A pasted link or code, different every time (#159).
         autoComplete="off"
         autoCapitalize="none"
         spellCheck={false}

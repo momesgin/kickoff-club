@@ -251,7 +251,6 @@ function RenameForm({
         defaultValue={member.name}
         required
         maxLength={maxNameLength}
-        // Another player's name, so the admin's own name from autofill would be wrong (#159).
         autoComplete="off"
         dir="auto"
         error={state !== null && 'error' in state ? state.error : undefined}
