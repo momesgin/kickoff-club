@@ -5,6 +5,7 @@ import { format, resolveConfig } from 'prettier';
 import { describe, expect, it } from 'vitest';
 
 import { compileCss, compileTs, cssName, rem } from './compile.ts';
+import { dark, light } from './generated/tokens.ts';
 
 import type { TokenFile } from './compile.ts';
 
@@ -146,6 +147,15 @@ describe('generated files', () => {
       filepath: path.pathname,
     });
     expect(await readFile(path, 'utf8')).toBe(expected);
+  });
+});
+
+describe('choice cards', () => {
+  it('outline the chosen card in lime in dark mode and keep light mode as it was (#165)', () => {
+    expect(dark.choiceSelectedBorder).toBe(dark.accentBrand);
+    expect(dark.choiceSelectedCheck).toBe(dark.accentBrand);
+    expect(light.choiceSelectedBorder).toBe(light.borderStrong);
+    expect(light.choiceSelectedCheck).toBe(light.textPrimary);
   });
 });
 

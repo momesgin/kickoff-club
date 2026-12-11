@@ -148,6 +148,8 @@
   --color-status-warning-bg: var(--color-amber-100);
   --color-check-badge-bg: var(--color-lime-400);
   --color-check-badge-icon: var(--color-gray-925);
+  --color-choice-selected-border: var(--color-gray-300);
+  --color-choice-selected-check: var(--color-gray-925);
   --color-chart-bar-strong: var(--color-gray-925);
   --color-chart-bar-muted: var(--color-gray-400);
   --color-chart-bar-empty: var(--color-gray-300);
@@ -191,6 +193,8 @@
     --color-status-warning-bg: var(--color-amber-950);
     --color-check-badge-bg: var(--color-gray-925);
     --color-check-badge-icon: var(--color-lime-400);
+    --color-choice-selected-border: var(--color-lime-400);
+    --color-choice-selected-check: var(--color-lime-400);
     --color-chart-bar-strong: var(--color-gray-200);
     --color-chart-bar-muted: var(--color-gray-600);
     --color-chart-bar-empty: var(--color-gray-700);
@@ -233,6 +237,8 @@
   --color-status-warning-bg: var(--color-amber-950);
   --color-check-badge-bg: var(--color-gray-925);
   --color-check-badge-icon: var(--color-lime-400);
+  --color-choice-selected-border: var(--color-lime-400);
+  --color-choice-selected-check: var(--color-lime-400);
   --color-chart-bar-strong: var(--color-gray-200);
   --color-chart-bar-muted: var(--color-gray-600);
   --color-chart-bar-empty: var(--color-gray-700);
