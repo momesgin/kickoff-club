@@ -77,7 +77,12 @@ export function Uploader({ read }: { readonly read: (form: FormData) => Promise<
         heading="Add screenshots"
         body="Tables or picks grids from your old sheet, as many as you have: JPEG or PNG, up to 3.5 MB each. Each one is read and checked against itself."
         action={
-          <Button kind="primary" loading={busy} onClick={() => inputRef.current?.click()}>
+          <Button
+            kind="primary"
+            iconStart="image"
+            loading={busy}
+            onClick={() => inputRef.current?.click()}
+          >
             Choose images
           </Button>
         }

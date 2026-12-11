@@ -11,7 +11,7 @@ export function CopyLink({ link }: { readonly link: string }) {
     <Button
       kind="secondary"
       fullWidth
-      iconStart={copied ? 'check' : undefined}
+      iconStart={copied ? 'check' : 'copy'}
       aria-live="polite"
       onClick={() => {
         void navigator.clipboard.writeText(link).then(() => {

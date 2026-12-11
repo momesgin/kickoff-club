@@ -1,6 +1,6 @@
 import { formatKickoff, formatTimeLeft } from '@kickoff/core';
 import { findCurrentRound, listRoundProgress } from '@kickoff/db';
-import { buttonClassName, EmptyState, Notice } from '@kickoff/ui';
+import { buttonClassName, EmptyState, Icon, Notice } from '@kickoff/ui';
 import { notFound } from 'next/navigation';
 
 import { env } from '../../../../../env.ts';
@@ -75,6 +75,7 @@ export default async function MatchweekPage({
               target="_blank"
               rel="noopener noreferrer"
             >
+              <Icon name="whatsapp" />
               Remind the group on WhatsApp
             </a>
             <p className={styles.note}>
