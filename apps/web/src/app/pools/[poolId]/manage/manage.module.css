@@ -176,3 +176,15 @@
   display: grid;
   gap: var(--space-16);
 }
+
+/* Approve and Decline keep their icons only where the row has room for them (#173). On a phone
+   the name and email need the space, so the buttons stay text only. */
+.roomyIcon > svg {
+  display: none;
+}
+
+@media (min-width: 30rem) {
+  .roomyIcon > svg {
+    display: revert;
+  }
+}

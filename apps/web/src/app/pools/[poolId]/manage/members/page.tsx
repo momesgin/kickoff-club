@@ -59,6 +59,7 @@ export default async function MembersPage({ params }: PageProps<'/pools/[poolId]
                           type="submit"
                           kind="outline"
                           iconStart="close"
+                          className={styles.roomyIcon}
                           aria-label={`Decline ${request.name}`}
                         >
                           Decline
@@ -76,6 +77,7 @@ export default async function MembersPage({ params }: PageProps<'/pools/[poolId]
                           type="submit"
                           kind="secondary"
                           iconStart="check"
+                          className={styles.roomyIcon}
                           aria-label={`Approve ${request.name}`}
                         >
                           Approve
