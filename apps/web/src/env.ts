@@ -22,6 +22,8 @@ const schema = z
     VERCEL_URL: optional,
     VERCEL_BRANCH_URL: optional,
     VERCEL_PROJECT_PRODUCTION_URL: optional,
+    /** The commit this deployment was built from; shown as the app version. */
+    VERCEL_GIT_COMMIT_SHA: optional,
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,
     RESEND_API_KEY: optional,

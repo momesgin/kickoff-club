@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 import { staticSecurityHeaders } from './src/lib/security/headers.ts';
 
@@ -9,7 +9,21 @@ import type { NextConfig } from 'next';
 const rootEnv = new URL('../../.env', import.meta.url);
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
+// The release number lives in the root package.json (release-please bumps it). Read it once at
+// build time and write it into the bundle, so the app can say which version it runs.
+const rootPackage: unknown = JSON.parse(
+  readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+);
+const appVersion =
+  typeof rootPackage === 'object' &&
+  rootPackage !== null &&
+  'version' in rootPackage &&
+  typeof rootPackage.version === 'string'
+    ? rootPackage.version
+    : '0.0.0';
+
 const nextConfig: NextConfig = {
+  env: { APP_VERSION: appVersion },
   // Don't advertise the framework in an X-Powered-By header.
   poweredByHeader: false,
   reactStrictMode: true,
