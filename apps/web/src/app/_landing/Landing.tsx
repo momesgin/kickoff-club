@@ -1,7 +1,8 @@
-import { Avatar, Badge, buttonClassName, Icon, Logo, Movement } from '@kickoff/ui';
+import { Avatar, Badge, Icon, Logo, Movement } from '@kickoff/ui';
 import Link from 'next/link';
 
 import { approver, inviteLead, inviteMeta } from '../../lib/pools/invite.ts';
+import { EmailSignIn } from './EmailSignIn.tsx';
 import { GoogleButton } from './GoogleButton.tsx';
 import styles from './Landing.module.css';
 
@@ -38,19 +39,6 @@ const reasons = [
  * `desktop / sign-in`). It is always on the dark header colours, in both themes.
  */
 export function Landing({ googleEnabled, invite, inviteGone = false }: LandingProps) {
-  const emailLink = (
-    <Link
-      href="/sign-in"
-      className={buttonClassName({
-        kind: googleEnabled ? 'outline-on-dark' : 'primary',
-        fullWidth: true,
-      })}
-    >
-      <Icon name="mail" />
-      Continue with email
-    </Link>
-  );
-
   return (
     <div className={styles.page}>
       <header className={styles.topBar}>
@@ -111,7 +99,7 @@ export function Landing({ googleEnabled, invite, inviteGone = false }: LandingPr
 
           <div className={styles.actions}>
             {googleEnabled && <GoogleButton />}
-            {emailLink}
+            <EmailSignIn primary={!googleEnabled} />
             <p className={styles.footnote}>
               {invite
                 ? 'Free, no password.'
