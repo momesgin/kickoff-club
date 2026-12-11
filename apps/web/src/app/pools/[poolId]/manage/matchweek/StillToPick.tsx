@@ -70,6 +70,7 @@ export function StillToPick({
                 row.state === 'remind' ? (
                   <Button
                     kind="outline"
+                    iconStart="mail"
                     aria-label={`Email ${row.name} a reminder`}
                     loading={pending && (busy === row.membershipId || busy === 'all')}
                     disabled={pending}
@@ -80,7 +81,12 @@ export function StillToPick({
                     Email
                   </Button>
                 ) : row.state === 'sent' ? (
-                  <Button kind="outline" disabled aria-label={`Reminder emailed to ${row.name}`}>
+                  <Button
+                    kind="outline"
+                    iconStart="check"
+                    disabled
+                    aria-label={`Reminder emailed to ${row.name}`}
+                  >
                     Emailed
                   </Button>
                 ) : null

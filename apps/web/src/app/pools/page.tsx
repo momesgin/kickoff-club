@@ -6,7 +6,7 @@ import {
   listPoolSummaries,
   listRoundMatches,
 } from '@kickoff/db';
-import { AppHeader, buttonClassName, EmptyState, PoolCard, PoolRow } from '@kickoff/ui';
+import { AppHeader, buttonClassName, EmptyState, Icon, PoolCard, PoolRow } from '@kickoff/ui';
 import Link from 'next/link';
 
 import { requireUser } from '../../lib/auth/server.ts';
@@ -127,9 +127,11 @@ export default async function YourPoolsPage() {
           </ul>
         )}
         <Link href="/pools/new" className={buttonClassName({ fullWidth: true })}>
+          <Icon name="plus" />
           Create a pool
         </Link>
         <Link href="/join" className={buttonClassName({ kind: 'outline', fullWidth: true })}>
+          <Icon name="link" />
           Join with a link or code
         </Link>
         <p className={styles.note}>

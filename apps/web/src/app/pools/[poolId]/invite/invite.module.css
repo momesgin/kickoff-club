@@ -151,6 +151,17 @@
   text-decoration: underline;
 }
 
+.saveLink {
+  display: inline-flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-self: start;
+  color: var(--color-text-primary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+  text-decoration: underline;
+}
+
 .emailForm {
   display: grid;
   gap: var(--space-12);

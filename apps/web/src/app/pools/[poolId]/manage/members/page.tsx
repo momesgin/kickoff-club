@@ -55,7 +55,12 @@ export default async function MembersPage({ params }: PageProps<'/pools/[poolId]
                           false,
                         )}
                       >
-                        <Button type="submit" kind="outline" aria-label={`Decline ${request.name}`}>
+                        <Button
+                          type="submit"
+                          kind="outline"
+                          iconStart="close"
+                          aria-label={`Decline ${request.name}`}
+                        >
                           Decline
                         </Button>
                       </form>
@@ -70,6 +75,7 @@ export default async function MembersPage({ params }: PageProps<'/pools/[poolId]
                         <Button
                           type="submit"
                           kind="secondary"
+                          iconStart="check"
                           aria-label={`Approve ${request.name}`}
                         >
                           Approve

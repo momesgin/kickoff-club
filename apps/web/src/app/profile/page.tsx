@@ -127,7 +127,7 @@ export default async function ProfilePage() {
   const identity = <Identity name={profile.name} pool={current.pool} season={season} />;
   const signOutForm = (
     <form action={signOut} className={styles.signOut}>
-      <Button type="submit" kind="outline" fullWidth>
+      <Button type="submit" kind="outline" fullWidth iconStart="sign-out">
         Sign out
       </Button>
     </form>
