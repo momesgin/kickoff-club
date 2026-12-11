@@ -10,6 +10,7 @@ const auth = vi.hoisted(() => ({
   failureMessages: { unknown: 'Something went wrong. Please try again.' },
 }));
 vi.mock('../../lib/auth/client.ts', () => auth);
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const invite: PoolInvite = {
   poolId: '0b8a6f0e-6d8e-4c1a-9a51-2f6a3b9d7c10',
@@ -38,6 +39,30 @@ describe('Landing', () => {
     const email = screen.getByRole('link', { name: 'Continue with email' });
     expect(email.getAttribute('href')).toBe('/sign-in');
     expect(google.compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // #158: the email field opens right under the button, with no page change.
+  it('opens the email field under Continue with email, and closes it again', () => {
+    render(<Landing googleEnabled />);
+
+    const toggle = screen.getByRole('link', { name: 'Continue with email' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByLabelText('Email')).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const field = screen.getByLabelText('Email');
+    expect(document.activeElement).toBe(field);
+    expect(screen.getByRole('button', { name: 'Send my code' })).toBeTruthy();
+
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByLabelText('Email')).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+    expect(screen.queryByLabelText('Email')).toBeNull();
   });
 
   it('makes email the main button when Google is not set up', () => {
