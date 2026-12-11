@@ -1,5 +1,5 @@
 import { findInviteCode, listEmailInvites } from '@kickoff/db';
-import { AppHeader, Button, buttonClassName, Skeleton } from '@kickoff/ui';
+import { AppHeader, Button, buttonClassName } from '@kickoff/ui';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -67,9 +67,9 @@ export default async function InvitePage({ params }: PageProps<'/pools/[poolId]/
           <div className={styles.qr}>
             {/* Decorative here: the link above says the same, and screen readers can copy it. */}
             {/* Unoptimized: a small SVG from our own route, private to admins, never cached. */}
-            {/* The skeleton sits under the code and shows until the image paints over it (#167). */}
+            {/* The spinner sits under the code and shows until the image paints over it (#167). */}
             <div className={styles.qrFrame}>
-              <Skeleton kind="block" className={styles.qrSkeleton} />
+              <span className={styles.qrSpinner} aria-hidden="true" />
               <Image
                 src={qrHref}
                 alt=""
