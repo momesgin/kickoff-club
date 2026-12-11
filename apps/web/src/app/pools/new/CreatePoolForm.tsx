@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  AppHeader,
   Button,
   ChoiceCards,
   Notice,
@@ -12,10 +11,10 @@ import {
 } from '@kickoff/ui';
 import { useState, useTransition } from 'react';
 
-import { AppLink } from '../../../lib/nav.tsx';
 import { MAX_POINTS } from '../../../lib/pools/rules.ts';
 import { createPoolAction } from './actions.ts';
 import styles from './create.module.css';
+import { CreatePoolHeader } from './CreatePoolHeader.tsx';
 
 import type { CreatePoolState } from './actions.ts';
 
@@ -59,7 +58,14 @@ const failure = (state: CreatePoolState): string => {
  * The Create a pool steps (Penpot `phone / create-1` to `create-3`). Everything stays in the
  * browser until the last step, then one server action checks it all again and creates the pool.
  */
-export function CreatePoolForm({ seasons }: { readonly seasons: readonly SeasonChoice[] }) {
+export function CreatePoolForm({
+  seasons,
+  userName,
+}: {
+  readonly seasons: readonly SeasonChoice[];
+  /** The signed-in player's name, for the avatar in the wide header. */
+  readonly userName: string;
+}) {
   const [step, setStep] = useState(0);
   const [seasonId, setSeasonId] = useState(seasons[0]?.seasonId);
   const [name, setName] = useState('');
@@ -103,21 +109,14 @@ export function CreatePoolForm({ seasons }: { readonly seasons: readonly SeasonC
 
   return (
     <div className={styles.screen}>
-      <div className={styles.top}>
-        <AppHeader
-          variant="back"
-          title="Create a pool"
-          backHref="/pools"
-          backLabel="Back to Your pools"
-          linkAs={AppLink}
-        />
+      <CreatePoolHeader userName={userName}>
         <StepProgress
           className={styles.progress}
           step={step + 1}
           total={STEPS.length}
           label={STEPS[step] ?? ''}
         />
-      </div>
+      </CreatePoolHeader>
 
       <form
         className={styles.form}
