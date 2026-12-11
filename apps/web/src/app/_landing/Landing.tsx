@@ -1,10 +1,18 @@
-import { Avatar, Badge, Icon, Logo, Movement } from '@kickoff/ui';
-import Link from 'next/link';
+import { Avatar, Logo } from '@kickoff/ui';
+import Image from 'next/image';
 
 import { approver, inviteLead, inviteMeta } from '../../lib/pools/invite.ts';
 import { EmailSignIn } from './EmailSignIn.tsx';
 import { GoogleButton } from './GoogleButton.tsx';
 import styles from './Landing.module.css';
+import deskDark from './previews/desk-dark.webp';
+import deskLight from './previews/desk-light.webp';
+import picksDark from './previews/picks-dark.webp';
+import picksLight from './previews/picks-light.webp';
+import sealedDark from './previews/sealed-dark.webp';
+import sealedLight from './previews/sealed-light.webp';
+import tableDark from './previews/table-dark.webp';
+import tableLight from './previews/table-light.webp';
 
 import type { PoolInvite } from '@kickoff/db';
 
@@ -18,38 +26,56 @@ export interface LandingProps {
 }
 
 /**
- * Made-up players for the preview table. The landing page is public, so it never shows real
- * names, and the numbers only need to look like a pool mid-season.
+ * The app previews: real screens from Penpot (`phone / sealed`, `phone / my-picks`,
+ * `phone / table` and `desktop / my-picks`), with made-up players, because the landing page is
+ * public and never shows real names. Each comes in both themes; CSS shows the one that matches.
  */
-const exampleTable = [
-  { rank: 1, name: 'Sam (you)', change: 2, points: 87 },
-  { rank: 2, name: 'Priya', change: -1, points: 85 },
-  { rank: 3, name: 'Jordan', change: 2, points: 84 },
-  { rank: 4, name: 'Alex', change: -1, points: 83 },
-] as const;
+const previews = {
+  sealed: { light: sealedLight, dark: sealedDark },
+  picks: { light: picksLight, dark: picksDark },
+  table: { light: tableLight, dark: tableDark },
+  desk: { light: deskLight, dark: deskDark },
+} as const;
 
-const reasons = [
-  'Sealed till kickoff, even from the admin',
-  'Results and the table update themselves',
-  'Free. Invite your group with one link',
-] as const;
+/** Phone screens take about half the screen width on a phone, and a fixed size from tablets. */
+const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ');
+
+const phoneSizes = '(min-width: 64rem) 14rem, (min-width: 40rem) 18rem, 50vw';
+
+function Screen({
+  shot,
+  sizes,
+  className,
+}: {
+  readonly shot: keyof typeof previews;
+  readonly sizes: string;
+  readonly className?: string | undefined;
+}) {
+  const { light, dark } = previews[shot];
+  // Both themes are in the page and CSS hides one. Lazy loading means a hidden image is never
+  // downloaded, so each visitor fetches only the screens for their theme. The pictures are
+  // described once, on the showcase, so each image has an empty alt.
+  return (
+    <div className={className}>
+      <Image src={light} alt="" sizes={sizes} className={styles.light} />
+      <Image src={dark} alt="" sizes={sizes} className={styles.dark} />
+    </div>
+  );
+}
 
 /**
- * The first page people see, signed out (Penpot `phone / sign-in`, `phone / sign-in-invite` and
- * `desktop / sign-in`). It is always on the dark header colours, in both themes.
+ * The first page people see, signed out (Penpot `ideas / landing page`, idea A). Phones and
+ * tablets: the logo, headline and three app screens fanned out above the buttons. From 1024px: the
+ * words and buttons on the left, the desktop app in a browser window and a phone on the right.
+ * The whole page follows the theme (#144).
  */
 export function Landing({ googleEnabled, invite, inviteGone = false }: LandingProps) {
   return (
-    <div className={styles.page}>
-      <header className={styles.topBar}>
-        <Logo wordmark />
-        <Link href="/sign-in" className={styles.signInLink}>
-          Sign in
-        </Link>
-      </header>
-
-      <main className={[styles.main, invite && styles.invite].filter(Boolean).join(' ')}>
+    <div className={cx(styles.page, invite && styles.invite)}>
+      <main className={styles.main}>
         <div className={styles.lead}>
+          <Logo wordmark className={styles.logo} />
+
           {invite && (
             <section className={styles.card} aria-label="Your invite">
               <Avatar name={invite.adminName ?? invite.poolName} size="lg" />
@@ -70,82 +96,65 @@ export function Landing({ googleEnabled, invite, inviteGone = false }: LandingPr
 
           {invite ? (
             <h1 className={styles.headline}>
-              <span>Sign in.</span> <span>Pick.</span>{' '}
-              <span className={styles.accent}>Join in.</span>
+              Sign in. Pick. <span className={styles.accent}>Join in.</span>
             </h1>
           ) : (
             <h1 className={styles.headline}>
-              <span>Pick.</span> <span>Seal.</span> <span className={styles.accent}>Win.</span>
+              Pick. Seal. <span className={styles.accent}>Win.</span>
             </h1>
           )}
 
-          {invite ? (
-            <p className={styles.body}>
-              New here? Signing in creates your account. Then {approver(invite)} approves your
-              request and you&apos;re in.
-            </p>
-          ) : (
-            <>
-              <p className={[styles.body, styles.phoneOnly].join(' ')}>
-                Weekly picks with your friends. Picks stay sealed until kickoff, even from the
-                admin.
-              </p>
-              <p className={[styles.body, styles.wideOnly].join(' ')}>
-                Run a picks pool with your friends. One tap per match, picks sealed until kickoff,
-                and a table that updates itself.
-              </p>
-            </>
-          )}
+          <p className={styles.body}>
+            {invite ? (
+              <>
+                New here? Signing in creates your account. Then {approver(invite)} approves your
+                request and you&apos;re in.
+              </>
+            ) : (
+              'Weekly picks with your friends. Sealed until kickoff, even from the admin.'
+            )}
+          </p>
+        </div>
 
-          <div className={styles.actions}>
-            {googleEnabled && <GoogleButton />}
-            <EmailSignIn primary={!googleEnabled} />
-            <p className={styles.footnote}>
-              {invite
-                ? 'Free, no password.'
-                : 'Free. New here? Signing in creates your account, no password.'}
-            </p>
+        {/* One short description for screen readers, instead of one per picture. */}
+        <div
+          className={styles.showcase}
+          role="img"
+          aria-label="Kickoff Club on a phone and a computer: your picks, sealed picks and the season table"
+        >
+          <div className={styles.fan}>
+            <Screen shot="sealed" sizes={phoneSizes} className={cx(styles.phone, styles.left)} />
+            <Screen shot="table" sizes={phoneSizes} className={cx(styles.phone, styles.right)} />
+            <Screen shot="picks" sizes={phoneSizes} className={cx(styles.phone, styles.front)} />
+          </div>
+          <div className={styles.desktop}>
+            <div className={styles.browser}>
+              <div className={styles.toolbar} aria-hidden>
+                <span className={styles.dots} />
+                <span className={styles.address}>Kickoff Club</span>
+              </div>
+              <Screen
+                shot="desk"
+                sizes="(min-width: 64rem) 60vw, 1px"
+                className={styles.deskScreen}
+              />
+            </div>
+            <Screen
+              shot="sealed"
+              sizes={phoneSizes}
+              className={cx(styles.phone, styles.deskPhone)}
+            />
           </div>
         </div>
 
-        <div className={styles.showcase}>
-          <figure className={[styles.card, styles.example].join(' ')}>
-            <figcaption className={styles.tableHead}>
-              <span className={styles.overline}>Example pool · Matchweek 15</span>
-              <Badge kind="danger">Live</Badge>
-            </figcaption>
-            <table className={styles.table}>
-              <thead className={styles.visuallyHidden}>
-                <tr>
-                  <th scope="col">Rank</th>
-                  <th scope="col">Player</th>
-                  <th scope="col">Movement</th>
-                  <th scope="col">Points</th>
-                </tr>
-              </thead>
-              <tbody>
-                {exampleTable.map((row) => (
-                  <tr key={row.rank}>
-                    <td className={styles.rank}>{row.rank}</td>
-                    <td className={styles.player}>{row.name}</td>
-                    <td>
-                      <Movement change={row.change} />
-                    </td>
-                    <td className={styles.points}>{row.points}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </figure>
-
-          <ul className={styles.reasons}>
-            {reasons.map((reason) => (
-              <li key={reason} className={styles.reason}>
-                <Icon name="check" className={styles.check} />
-                {reason}
-              </li>
-            ))}
-          </ul>
+        <div className={styles.actions}>
+          {googleEnabled && <GoogleButton />}
+          <EmailSignIn primary={!googleEnabled} />
+          <p className={styles.footnote}>
+            {invite
+              ? 'Free, no password.'
+              : 'Free. New here? Signing in creates your account, no password.'}
+          </p>
         </div>
       </main>
     </div>

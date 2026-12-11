@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { SignInForm } from '../sign-in/SignInForm.tsx';
-import styles from './Landing.module.css';
 
 import type { MouseEvent } from 'react';
 
@@ -50,7 +49,7 @@ export function EmailSignIn({ primary }: EmailSignInProps) {
         ref={toggleRef}
         href="/sign-in"
         className={buttonClassName({
-          kind: primary ? 'primary' : 'outline-on-dark',
+          kind: primary ? 'primary' : 'outline',
           fullWidth: true,
         })}
         aria-expanded={open}
@@ -60,7 +59,7 @@ export function EmailSignIn({ primary }: EmailSignInProps) {
         <Icon name="mail" />
         Continue with email
       </Link>
-      <div id={formId} ref={formRef} className={styles.emailForm} hidden={!open}>
+      <div id={formId} ref={formRef} hidden={!open}>
         {open && <SignInForm />}
       </div>
     </>
