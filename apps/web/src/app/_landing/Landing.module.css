@@ -65,6 +65,17 @@
   display: none;
 }
 
+/* The email field that opens under Continue with email (#158). On this dark page it takes the
+   header colours, and Send my code is the white button. */
+.emailForm {
+  --color-bg-surface: var(--color-bg-header-end);
+  --color-border-strong: var(--color-border-on-header);
+  --color-text-primary: var(--color-text-on-header);
+  --color-text-secondary: var(--color-text-on-header-muted);
+  --color-action-secondary-bg: var(--color-gray-0);
+  --color-action-secondary-text: var(--color-gray-925);
+}
+
 .card {
   display: flex;
   gap: var(--space-12);

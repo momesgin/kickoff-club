@@ -8,10 +8,17 @@ import { failureMessages, requestEmailCode } from '../../lib/auth/client.ts';
 import styles from './auth.module.css';
 import { rememberEmail } from './pending-email.ts';
 
+import type { ButtonKind } from '@kickoff/ui';
 import type { SubmitEvent } from 'react';
 
+export interface SignInFormProps {
+  /** The landing page opens this form inline on its dark background (#158). */
+  readonly className?: string;
+  readonly submitKind?: ButtonKind;
+}
+
 /** The email step (Penpot `phone / sign-in-email`): asks for an address and sends a code. */
-export function SignInForm() {
+export function SignInForm({ className, submitKind = 'secondary' }: SignInFormProps = {}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -33,7 +40,10 @@ export function SignInForm() {
   };
 
   return (
-    <form className={styles.form} onSubmit={(event) => void onSubmit(event)}>
+    <form
+      className={[styles.form, className].filter(Boolean).join(' ')}
+      onSubmit={(event) => void onSubmit(event)}
+    >
       <TextField
         label="Email"
         name="email"
@@ -44,7 +54,7 @@ export function SignInForm() {
         maxLength={254}
         error={error ?? undefined}
       />
-      <Button type="submit" kind="secondary" fullWidth loading={busy}>
+      <Button type="submit" kind={submitKind} fullWidth loading={busy}>
         Send my code
       </Button>
     </form>
