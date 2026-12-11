@@ -123,6 +123,21 @@
   font: var(--text-caption);
 }
 
+/* The running version, under Sign out. */
+.version {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  letter-spacing: var(--text-caption-letter-spacing);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* On phones it follows Sign out in a plain block; on wide screens the side column's gap spaces it. */
+.phoneOnly > .version {
+  margin-block-start: var(--space-16);
+}
+
 /* Sub-pages: one form in a narrow column. */
 .form {
   display: grid;

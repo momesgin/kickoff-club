@@ -54,3 +54,4 @@ Penpot file is the source of truth; these images show reviewers what a change is
 | [`manage-imported-page.png`](manage-imported-page.png)       | Manage › Members: an imported row's ⋮ menu (light) and the merge step (dark) (#43)                                                |
 | [`import-screenshots-page.png`](import-screenshots-page.png) | Import old results: screenshots read, one to check (light), and one grid under review (dark) (#46)                                |
 | [`import-review-page.png`](import-review-page.png)           | Check the import: matchweeks found and who each name is (light, dark) (#46)                                                       |
+| [`profile-version-page.png`](profile-version-page.png)       | Profile: the running version under Sign out (light, dark) (#130)                                                                  |

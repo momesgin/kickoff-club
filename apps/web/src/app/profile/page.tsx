@@ -12,6 +12,8 @@ import { poolLine, rulesSentence, signInMethod } from '../../lib/profile/prefere
 import { summariseRounds } from '../../lib/results/view.ts';
 import { seasonSoFar } from '../../lib/table/view.ts';
 import { parseTheme, themeCookie } from '../../lib/theme/theme.ts';
+import { appVersion } from '../../lib/version/server.ts';
+import { formatVersion } from '../../lib/version/version.ts';
 import { signOut } from '../actions.ts';
 import styles from './profile.module.css';
 import { ProfileSettings } from './ProfileSettings.tsx';
@@ -130,6 +132,8 @@ export default async function ProfilePage() {
       </Button>
     </form>
   );
+  // Out of the way on purpose: the last thing on the page, small and muted.
+  const version = <p className={styles.version}>Kickoff Club {formatVersion(appVersion())}</p>;
 
   return (
     <ProfileShell
@@ -190,12 +194,16 @@ export default async function ProfilePage() {
             />
           </Section>
 
-          <div className={styles.phoneOnly}>{signOutForm}</div>
+          <div className={styles.phoneOnly}>
+            {signOutForm}
+            {version}
+          </div>
         </div>
 
         <aside className={[styles.side, styles.wideOnly].join(' ')}>
           {identity}
           {signOutForm}
+          {version}
         </aside>
       </div>
     </ProfileShell>
