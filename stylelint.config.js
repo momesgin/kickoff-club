@@ -64,4 +64,12 @@ export default {
     ],
     'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['global'] }],
   },
+  overrides: [
+    {
+      // Storybook's own preview CSS styles Storybook's class names (e.g. .docs-story), which we
+      // don't choose. It isn't a CSS Module, so the camelCase rule doesn't apply there.
+      files: ['packages/ui/.storybook/**/*.css'],
+      rules: { 'selector-class-pattern': null },
+    },
+  ],
 };

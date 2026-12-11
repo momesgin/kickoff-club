@@ -5,6 +5,7 @@ import { format, resolveConfig } from 'prettier';
 import { describe, expect, it } from 'vitest';
 
 import { compileCss, compileTs, cssName, rem } from './compile.ts';
+import { dark, light } from './generated/tokens.ts';
 
 import type { TokenFile } from './compile.ts';
 
@@ -146,5 +147,26 @@ describe('generated files', () => {
       filepath: path.pathname,
     });
     expect(await readFile(path, 'utf8')).toBe(expected);
+  });
+});
+
+describe('choice cards', () => {
+  it('outline the chosen card in lime in dark mode and keep light mode as it was (#165)', () => {
+    expect(dark.choiceSelectedBorder).toBe(dark.accentBrand);
+    expect(dark.choiceSelectedCheck).toBe(dark.accentBrand);
+    expect(light.choiceSelectedBorder).toBe(light.borderStrong);
+    expect(light.choiceSelectedCheck).toBe(light.textPrimary);
+  });
+});
+
+describe('tokens.json', () => {
+  // iOS Safari zooms the whole page into a field whose text is under 16px, and the page then
+  // scrolls sideways (#156). Fields use text.input, so it must never drop below 16.
+  it('keeps the field text at 16px or more', async () => {
+    const file = JSON.parse(await readFile(new URL('../tokens.json', import.meta.url), 'utf8')) as {
+      core: { text: { input: { $value: { fontSize: string } } } };
+    };
+    const size = /^\{font\.size\.(\d+)\}$/.exec(file.core.text.input.$value.fontSize)?.[1];
+    expect(Number(size)).toBeGreaterThanOrEqual(16);
   });
 });

@@ -4,6 +4,12 @@
   padding: 0 var(--space-12) var(--space-24);
   background: var(--color-bg-surface);
   border-block-start: var(--border-width-thin) solid var(--color-border-default);
+
+  /* On a phone, a fast scroll can leave the stuck bar a pixel or two above the bottom for a
+     moment (iOS resizes the toolbar while the page moves), and the list shows through the gap.
+     A solid shadow of the bar's own colour fills the strip below it, so any gap shows the bar
+     instead of the page (#171). It takes no space and never makes the page scroll. */
+  box-shadow: 0 var(--space-24) 0 0 var(--color-bg-surface);
 }
 
 .list {
@@ -63,8 +69,10 @@
   white-space: nowrap;
 }
 
+/* Wide screens use the header tabs instead. --bottom-nav-wide-display lets Storybook's Docs page,
+   which is wide, still show the bar (#143); the app never sets it. */
 @media (width >= 48rem) {
   .nav {
-    display: none;
+    display: var(--bottom-nav-wide-display, none);
   }
 }
