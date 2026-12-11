@@ -21,9 +21,14 @@ describe('buildContentSecurityPolicy', () => {
     ]);
   });
 
-  it('never allows inline code or eval in production', () => {
-    expect(production).not.toContain('unsafe-inline');
+  it('never allows inline scripts, inline style elements or eval in production', () => {
+    expect(directive(production, 'script-src')).not.toContain("'unsafe-inline'");
+    expect(directive(production, 'style-src')).toEqual(["'self'", "'nonce-abc123'"]);
     expect(production).not.toContain('unsafe-eval');
+  });
+
+  it('keeps style attributes from the server, so shirts keep their kit colours (#174)', () => {
+    expect(directive(production, 'style-src-attr')).toEqual(["'unsafe-inline'"]);
   });
 
   it('allows eval and inline styles only for the dev server', () => {
