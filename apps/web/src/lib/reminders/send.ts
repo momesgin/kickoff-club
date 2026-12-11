@@ -1,6 +1,6 @@
 import { formatKickoff, reminderDue, reminderTimeLeft } from '@kickoff/core';
 import { claimReminder, listReminderCandidates, releaseReminder } from '@kickoff/db';
-import { deadlineReminderEmail } from '@kickoff/email';
+import { deadlineReminderEmail, describeEmailError } from '@kickoff/email';
 
 import { poolHref } from '../pools/current.ts';
 
@@ -56,7 +56,7 @@ export const sendDeadlineReminders = async ({
       await releaseReminder(db, claim);
       failed += 1;
       // The error's name only: messages from email providers can echo the address.
-      console.error('Deadline reminder failed to send', error instanceof Error ? error.name : '');
+      console.error('Deadline reminder failed to send', describeEmailError(error));
     }
   }
   return { sent, failed };

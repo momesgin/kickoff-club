@@ -7,7 +7,7 @@ import {
   listRoundProgress,
   releaseManualReminder,
 } from '@kickoff/db';
-import { deadlineReminderEmail } from '@kickoff/email';
+import { deadlineReminderEmail, describeEmailError } from '@kickoff/email';
 
 import { env } from '../../env.ts';
 import { database } from '../db.ts';
@@ -75,7 +75,7 @@ export const remindPlayers = async (
       await releaseManualReminder(db, claim);
       failed += 1;
       // The error's name only: messages from email providers can echo the address.
-      console.error('Manual reminder failed to send', error instanceof Error ? error.name : '');
+      console.error('Manual reminder failed to send', describeEmailError(error));
     }
   }
   return { sent, failed };

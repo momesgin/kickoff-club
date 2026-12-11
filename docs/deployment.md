@@ -55,7 +55,10 @@ domain that isn't the project's main one.
 Sign in at [resend.com](https://resend.com) and create an API key with "sending access" only.
 Until you verify a domain you own, Resend only delivers to your own address, so other players
 won't get codes. Add the domain under **Domains** and copy the DNS records it shows to your DNS
-provider.
+provider. Once Resend shows it as verified, set `EMAIL_FROM` to an address on it, then redeploy.
+
+If emails still fail (for example "couldn't be sent" after **Send invites**), the Vercel logs
+show a line such as `Pool invites not sent` with Resend's error code and what to check.
 
 ### 5. Google sign-in (optional)
 
