@@ -14,15 +14,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Reading: Story = {};
 
-// A stand-in for an uploaded screenshot, so the pulse on a real thumbnail can be seen.
-const gridThumbnail = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 44"><rect width="36" height="44" fill="#e8f5e9"/>' +
-    '<g fill="#2e7d32"><rect x="4" y="6" width="28" height="4"/><rect x="4" y="14" width="28" height="4"/>' +
-    '<rect x="4" y="22" width="28" height="4"/><rect x="4" y="30" width="28" height="4"/></g></svg>',
-)}`;
-
-export const ReadingWithThumbnail: Story = { args: { thumbnailUrl: gridThumbnail } };
-
 export const Read: Story = {
   args: { title: 'Table after Matchweek 14', detail: '10 players read', status: 'read' },
 };

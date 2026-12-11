@@ -25,6 +25,12 @@ describe('FileRow', () => {
     expect(container.querySelector('img')?.getAttribute('alt')).toBe('');
   });
 
+  it('shows the file icon when there is no preview', () => {
+    const { container } = render(<FileRow title="Results.csv" detail="" status="read" />);
+    expect(container.querySelector('span[aria-hidden="true"] svg')).not.toBeNull();
+    expect(container.querySelector('img')).toBeNull();
+  });
+
   it('marks the thumbnail as reading only while reading', () => {
     const { container, rerender } = render(<FileRow title="MW14" detail="" status="reading" />);
     const thumbnail = () => container.querySelector('[aria-hidden="true"]');

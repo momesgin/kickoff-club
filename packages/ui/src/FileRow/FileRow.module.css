@@ -12,6 +12,13 @@
   border-radius: var(--radius-sm);
 }
 
+/* No preview (a CSV, or a screenshot not shown yet): the file icon in the grey box. */
+.placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--color-text-secondary);
+}
+
 /* While the file is read, the thumbnail pulses like a skeleton, so the row shows that something
    is happening (#142). The same timing as Skeleton. */
 .reading {

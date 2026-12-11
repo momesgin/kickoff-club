@@ -1,4 +1,5 @@
 import { Badge } from '../Badge/Badge.tsx';
+import { Icon } from '../Icon/Icon.tsx';
 import row from '../shared/row.module.css';
 import styles from './FileRow.module.css';
 
@@ -37,7 +38,9 @@ export function FileRow({ title, detail, status, thumbnailUrl, className }: File
       {thumbnailUrl ? (
         <img className={thumbnailClass} src={thumbnailUrl} alt="" />
       ) : (
-        <span className={thumbnailClass} aria-hidden="true" />
+        <span className={[thumbnailClass, styles.placeholder].join(' ')} aria-hidden="true">
+          <Icon name="file" />
+        </span>
       )}
       <div className={row.text}>
         <span className={row.title} dir="auto">
