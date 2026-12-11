@@ -7,6 +7,11 @@
   padding: var(--space-12) var(--space-16);
   color: var(--color-text-on-header);
   background: var(--color-bg-header-start);
+
+  /* In the dark theme the header and the page are both near-black, so a hairline marks where the
+     header ends (#148). In the light theme the same token is a pale line under a dark bar, which
+     the eye doesn't notice. */
+  border-block-end: var(--border-width-thin) solid var(--color-border-default);
 }
 
 /* The header is dark in both themes, so the usual focus ring (near-black in light) would vanish. */
