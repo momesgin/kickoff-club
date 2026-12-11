@@ -11,6 +11,14 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock('../../lib/auth/client.ts', () => auth);
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+// Outside Next.js a static image import is just its URL, which next/image can't size. A plain img
+// is enough to check what the page shows.
+vi.mock('next/image', () => ({
+  default: ({ src, alt, className }: { src: string; alt: string; className?: string }) => (
+    // eslint-disable-next-line @next/next/no-img-element -- a test stand-in for next/image
+    <img src={src} alt={alt} className={className} />
+  ),
+}));
 
 const invite: PoolInvite = {
   poolId: '0b8a6f0e-6d8e-4c1a-9a51-2f6a3b9d7c10',
@@ -72,13 +80,17 @@ describe('Landing', () => {
     expect(screen.getByRole('link', { name: 'Continue with email' }).className).toMatch(/primary/u);
   });
 
-  it('shows an example table with made-up players, never real ones', () => {
-    render(<Landing googleEnabled />);
+  // #154: app previews in both themes, described once for screen readers.
+  it('shows the app previews in both themes, described once', () => {
+    const { container } = render(<Landing googleEnabled />);
 
-    const table = screen.getByRole('table');
-    expect(within(table).getAllByRole('row')).toHaveLength(5);
-    expect(within(table).getAllByText('up 2 places')).toHaveLength(2);
-    expect(within(table).getByText('Sam (you)')).toBeTruthy();
+    const showcase = screen.getByRole('img', { name: /Kickoff Club on a phone and a computer/u });
+    const images = showcase.querySelectorAll('img');
+    // Three phone screens and the desktop pair (browser and phone), each in light and dark.
+    expect(images).toHaveLength(10);
+    for (const image of images) expect(image.getAttribute('alt')).toBe('');
+    expect(container.querySelectorAll('img[src*="-light"]')).toHaveLength(5);
+    expect(container.querySelectorAll('img[src*="-dark"]')).toHaveLength(5);
   });
 
   it('says who invited you, to which pool, and who approves the request', () => {
