@@ -34,6 +34,7 @@ export function DetailForm({
         defaultValue={current}
         required={required}
         maxLength={maxLength}
+        // Pool details, not personal data: the browser has nothing useful to offer (#159).
         autoComplete="off"
         dir="auto"
         hint={hint}

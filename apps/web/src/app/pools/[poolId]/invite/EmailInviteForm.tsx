@@ -19,6 +19,8 @@ export function EmailInviteForm({ poolId }: { readonly poolId: string }) {
         name="emails"
         type="text"
         inputMode="email"
+        // Other people's addresses, several in one field: autofill would offer the admin's own
+        // email (#159).
         autoComplete="off"
         autoCapitalize="none"
         spellCheck={false}

@@ -159,6 +159,8 @@ export function CreatePoolForm({ seasons }: { readonly seasons: readonly SeasonC
                 error={nameError}
                 value={name}
                 maxLength={40}
+                // A new pool gets a new name, so the browser's list of earlier entries would only
+                // get in the way (#159). The same for the two fields below.
                 autoComplete="off"
                 required
                 onChange={(event) => {
