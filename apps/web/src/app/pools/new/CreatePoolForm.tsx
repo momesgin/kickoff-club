@@ -215,6 +215,7 @@ export function CreatePoolForm({ seasons }: { readonly seasons: readonly SeasonC
                   <div className={styles.row}>
                     <Stepper
                       label="Points per correct pick"
+                      layout="row"
                       value={points}
                       min={1}
                       max={MAX_POINTS}

@@ -14,3 +14,9 @@ body {
   font: var(--text-body);
   -webkit-font-smoothing: antialiased;
 }
+
+/* Docs pages draw each story in a box with Storybook's own background. Give it the app's page
+   colour instead, so a dark story isn't shown on white (#135). */
+.docs-story {
+  background: var(--color-bg-page);
+}
