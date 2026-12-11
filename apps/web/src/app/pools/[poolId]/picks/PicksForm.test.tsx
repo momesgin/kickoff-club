@@ -157,6 +157,45 @@ describe('PicksForm', () => {
     });
   });
 
+  it('keeps Update picks off until a pick changes, and again once it is saved', async () => {
+    actions.submitSealedPicks.mockResolvedValue({ status: 'saved', saved: 2 });
+    const saved = JSON.stringify({ [chelseaEverton]: 'home', [arsenalWolves]: 'home' });
+    window.localStorage.setItem(`kickoff:picks:${membershipId}:${roundId}`, saved);
+    window.localStorage.setItem(`kickoff:sent:${membershipId}:${roundId}`, saved);
+    render(<PicksForm {...props({ sealedMatchIds: [chelseaEverton, arsenalWolves] })} />);
+
+    const update = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Update picks' });
+    expect(update().disabled).toBe(true);
+
+    fireEvent.click(screen.getByLabelText('Wolves'));
+    expect(update().disabled).toBe(false);
+
+    // Choosing the saved pick again means nothing changed.
+    fireEvent.click(screen.getByLabelText('Arsenal'));
+    expect(update().disabled).toBe(true);
+
+    fireEvent.click(screen.getByLabelText('Wolves'));
+    fireEvent.click(update());
+    await waitFor(() => {
+      expect(update().disabled).toBe(true);
+    });
+    expect(
+      JSON.parse(window.localStorage.getItem(`kickoff:sent:${membershipId}:${roundId}`) ?? '{}'),
+    ).toEqual({ [chelseaEverton]: 'home', [arsenalWolves]: 'away' });
+  });
+
+  it('offers to update picks saved before this device kept a sent copy', () => {
+    window.localStorage.setItem(
+      `kickoff:picks:${membershipId}:${roundId}`,
+      JSON.stringify({ [chelseaEverton]: 'home', [arsenalWolves]: 'home' }),
+    );
+    render(<PicksForm {...props({ sealedMatchIds: [chelseaEverton, arsenalWolves] })} />);
+
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Update picks' }).disabled).toBe(
+      false,
+    );
+  });
+
   it('counts a pick sealed on another device', () => {
     render(<PicksForm {...props({ sealedMatchIds: [chelseaEverton] })} />);
 

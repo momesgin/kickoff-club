@@ -39,6 +39,23 @@ describe('SubmitBar', () => {
     expect(screen.getByRole('button').getAttribute('aria-busy')).toBe('true');
   });
 
+  it('can show the button turned off, and then ignores clicks', () => {
+    const onSubmit = vi.fn();
+    render(
+      <SubmitBar
+        {...base}
+        picked={10}
+        submitLabel="Update picks"
+        submitDisabled
+        onSubmit={onSubmit}
+      />,
+    );
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Update picks' });
+    expect(button.disabled).toBe(true);
+    fireEvent.click(button);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it('takes translated labels', () => {
     render(
       <SubmitBar

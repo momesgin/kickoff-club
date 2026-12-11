@@ -16,6 +16,8 @@ export interface SubmitBarProps {
   submitting?: boolean;
   onSubmit?: () => void;
   submitLabel?: string;
+  /** Show the button but turn it off, e.g. "Update picks" before any pick has changed. */
+  submitDisabled?: boolean;
   /** Builds the count text, for translations. Defaults to "6 of 10 picked". */
   countLabel?: (picked: number, total: number) => string;
   className?: string;
@@ -38,6 +40,7 @@ export function SubmitBar({
   submitting = false,
   onSubmit,
   submitLabel = 'Submit picks',
+  submitDisabled = false,
   countLabel = defaultCountLabel,
   className,
 }: SubmitBarProps) {
@@ -55,6 +58,7 @@ export function SubmitBar({
           kind="primary"
           type="submit"
           loading={submitting}
+          disabled={submitDisabled && !submitting}
           onClick={onSubmit}
         >
           {submitLabel}

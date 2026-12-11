@@ -45,6 +45,17 @@ export const Complete: Story = {
 
 export const Submitting: Story = { args: { picked: 10, submitting: true } };
 
+/** Picks already saved and nothing changed since: Update picks shows but is off. */
+export const NothingToUpdate: Story = {
+  args: { picked: 10, submitLabel: 'Update picks', submitDisabled: true },
+  play: async ({ args, canvas }) => {
+    const button = canvas.getByRole('button', { name: 'Update picks' });
+    await expect(button).toBeDisabled();
+    await userEvent.click(button);
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+  },
+};
+
 /** After the first kickoff: the count stays and nothing can be submitted. */
 export const DeadlinePassed: Story = {
   args: { picked: 9, locked: true, deadline: 'Locked at 15:00 Sat' },
