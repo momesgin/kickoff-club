@@ -21,6 +21,7 @@ export const palette = {
   lime: {
     '50': '#f4ffd6',
     '400': '#c8ff00',
+    '600': '#96bf00',
     '950': '#2b3314',
   },
   red: {
@@ -83,6 +84,8 @@ export const light = {
   chartBarEmpty: '#d4d4d8',
   navActive: '#17171c',
   switchOnBg: '#c8ff00',
+  switchBorder: '#d4d4d8',
+  switchOnBorder: '#96bf00',
 } as const;
 
 /** Semantic colours in the dark theme. */
@@ -125,6 +128,8 @@ export const dark = {
   chartBarEmpty: '#3f3f46',
   navActive: '#c8ff00',
   switchOnBg: '#c8ff00',
+  switchBorder: '#52525b',
+  switchOnBorder: '#96bf00',
 } as const;
 
 /** Spacing scale in px. */
