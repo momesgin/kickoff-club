@@ -45,6 +45,32 @@
     opacity var(--motion-fade);
 }
 
+/* The first pick in a match: the box appears where the pick is and bounces in, with no slide. */
+.firstPick {
+  animation: bounce-in 480ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  transition: none;
+}
+
+@keyframes bounce-in {
+  0% {
+    opacity: 0;
+    scale: 0.6;
+  }
+
+  45% {
+    opacity: 1;
+    scale: 1.06;
+  }
+
+  70% {
+    scale: 0.97;
+  }
+
+  100% {
+    scale: 1;
+  }
+}
+
 .withDraw .thumb {
   --side: calc((100% - var(--draw-width) - 2 * var(--gap)) / 2);
 }
@@ -156,5 +182,9 @@
   .thumb,
   .option {
     transition: none;
+  }
+
+  .firstPick {
+    animation: none;
   }
 }
