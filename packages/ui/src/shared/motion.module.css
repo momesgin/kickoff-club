@@ -1,0 +1,7 @@
+/* The movement of the team pick (PickToggle): a box that slides to the choice with a little
+   overshoot, so it settles onto it. SegmentedControl and Switch use it too, so every choice
+   control moves the same way. Put the class on the element that transitions, or an ancestor. */
+.settle {
+  --motion-settle: 320ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  --motion-fade: 120ms ease-out;
+}

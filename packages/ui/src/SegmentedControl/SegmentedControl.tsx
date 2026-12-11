@@ -3,6 +3,7 @@
 import { useId } from 'react';
 
 import a11y from '../shared/a11y.module.css';
+import motion from '../shared/motion.module.css';
 import styles from './SegmentedControl.module.css';
 
 import type { ReactNode } from 'react';
@@ -46,24 +47,28 @@ export function SegmentedControl<Value extends string>({
   const groupName = name ?? generatedNameId;
 
   return (
-    <fieldset className={[styles.group, className].filter(Boolean).join(' ')}>
+    <fieldset className={[styles.group, motion.settle, className].filter(Boolean).join(' ')}>
       <legend className={showLegend ? undefined : a11y.visuallyHidden}>{legend}</legend>
-      {options.map((option) => (
-        <label key={option.value} className={styles.segment}>
-          <input
-            className={a11y.visuallyHidden}
-            type="radio"
-            name={groupName}
-            value={option.value}
-            disabled={option.disabled}
-            {...(value === undefined
-              ? { defaultChecked: option.value === defaultValue }
-              : { checked: option.value === value })}
-            onChange={() => onChange?.(option.value)}
-          />
-          <span className={styles.text}>{option.label}</span>
-        </label>
-      ))}
+      <div className={styles.track}>
+        {/* The picked box. It slides to the chosen segment, like the team pick. */}
+        <span className={styles.thumb} aria-hidden="true" />
+        {options.map((option) => (
+          <label key={option.value} className={styles.segment}>
+            <input
+              className={a11y.visuallyHidden}
+              type="radio"
+              name={groupName}
+              value={option.value}
+              disabled={option.disabled}
+              {...(value === undefined
+                ? { defaultChecked: option.value === defaultValue }
+                : { checked: option.value === value })}
+              onChange={() => onChange?.(option.value)}
+            />
+            <span className={styles.text}>{option.label}</span>
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
 }

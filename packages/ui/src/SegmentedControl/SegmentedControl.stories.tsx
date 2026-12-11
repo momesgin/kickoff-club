@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { expect, fn, userEvent } from 'storybook/test';
+import { expect, fn, userEvent, waitFor } from 'storybook/test';
 
 import { SegmentedControl } from './SegmentedControl.tsx';
 
@@ -50,6 +50,30 @@ export const Controlled: Story = {
     await expect(canvas.getByRole('radio', { name: 'System' })).toBeChecked();
   },
 };
+
+/**
+ * The picked box slides to the chosen segment with the team pick's movement (PickToggle). Use the
+ * theme switch in the toolbar for dark; `MotionDark` opens in it.
+ */
+export const Motion: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    const thumb = canvasElement.querySelector<HTMLElement>('[aria-hidden="true"]');
+    if (!thumb) throw new Error('no picked box');
+    await expect(getComputedStyle(thumb).transitionDuration).toMatch(/0\.32s/);
+    const dark = canvas.getByText('Dark').closest('label');
+    if (!dark) throw new Error('no Dark segment');
+    await userEvent.click(dark);
+    // Once it settles, the box sits exactly behind the chosen segment.
+    await waitFor(async () => {
+      const box = thumb.getBoundingClientRect();
+      const segment = dark.getBoundingClientRect();
+      await expect(Math.round(box.left)).toBe(Math.round(segment.left));
+      await expect(Math.round(box.width)).toBe(Math.round(segment.width));
+    });
+  },
+};
+
+export const MotionDark: Story = { ...Motion, globals: { theme: 'Dark' } };
 
 export const WithLegend: Story = { args: { showLegend: true, legend: 'Who can see picks' } };
 
