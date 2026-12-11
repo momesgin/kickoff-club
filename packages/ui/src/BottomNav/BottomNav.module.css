@@ -48,12 +48,12 @@
 }
 
 .link[aria-current='page'] {
-  color: var(--color-nav-active);
+  color: var(--color-accent-picked);
   font-weight: var(--font-weight-bold);
 }
 
 .link[aria-current='page']::before {
-  background: var(--color-nav-active);
+  background: var(--color-accent-picked);
 }
 
 .link:focus-visible {

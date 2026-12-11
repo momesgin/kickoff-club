@@ -7,5 +7,5 @@
   border-radius: var(--radius-full);
   background: var(--color-check-badge-bg);
   box-shadow: 0 0 0 var(--border-width-ring) var(--color-accent-picked);
-  color: var(--color-check-badge-icon);
+  color: var(--color-accent-picked);
 }
