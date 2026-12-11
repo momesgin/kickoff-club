@@ -1,5 +1,5 @@
 import { findInviteCode, listEmailInvites } from '@kickoff/db';
-import { AppHeader, Button, buttonClassName } from '@kickoff/ui';
+import { AppHeader, Button, buttonClassName, Icon } from '@kickoff/ui';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -61,6 +61,7 @@ export default async function InvitePage({ params }: PageProps<'/pools/[poolId]/
               rel="noreferrer"
               className={buttonClassName({ kind: 'outline', fullWidth: true })}
             >
+              <Icon name="whatsapp" />
               WhatsApp
             </a>
           </div>
@@ -82,7 +83,8 @@ export default async function InvitePage({ params }: PageProps<'/pools/[poolId]/
             <div className={styles.qrText}>
               <p className={styles.qrTitle}>Scan to join</p>
               <p className={styles.note}>Show it on your screen at the pub, or save it to print.</p>
-              <a href={`${qrHref}?download`} download className={styles.textLink}>
+              <a href={`${qrHref}?download`} download className={styles.saveLink}>
+                <Icon name="download" size="sm" />
                 Save QR code
               </a>
             </div>
