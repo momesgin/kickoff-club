@@ -46,7 +46,40 @@ export const Score: Story = {
   ),
 };
 
+/** Label on the left and buttons on the right, as a setting inside a card (Create a pool). */
+export const Row: Story = {
+  render: () => (
+    <div
+      style={{
+        maxWidth: 'calc(var(--space-64) * 6)',
+        padding: 'var(--space-12) var(--space-16)',
+        border: 'var(--border-width-thin) solid var(--color-border-default)',
+        borderRadius: 'var(--radius-lg)',
+        background: 'var(--color-bg-surface)',
+      }}
+    >
+      <Interactive label="Points per correct pick" layout="row" start={1} min={1} max={5} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Increase Points per correct pick' }));
+    await expect(canvas.getByRole('status')).toHaveTextContent('2');
+  },
+};
+
 export const Stress: Story = {
   render: () => <Interactive label="Brighton and Hove Albion" start={10} />,
+  globals: { viewport: { value: 'narrow' } },
+};
+
+/** A long label in the row layout wraps instead of pushing the buttons off the screen. */
+export const RowStress: Story = {
+  render: () => (
+    <Interactive
+      label="Points for every correct pick in a matchweek, including postponed ones"
+      layout="row"
+      start={3}
+    />
+  ),
   globals: { viewport: { value: 'narrow' } },
 };
