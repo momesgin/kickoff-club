@@ -148,3 +148,15 @@ describe('generated files', () => {
     expect(await readFile(path, 'utf8')).toBe(expected);
   });
 });
+
+describe('tokens.json', () => {
+  // iOS Safari zooms the whole page into a field whose text is under 16px, and the page then
+  // scrolls sideways (#156). Fields use text.input, so it must never drop below 16.
+  it('keeps the field text at 16px or more', async () => {
+    const file = JSON.parse(await readFile(new URL('../tokens.json', import.meta.url), 'utf8')) as {
+      core: { text: { input: { $value: { fontSize: string } } } };
+    };
+    const size = /^\{font\.size\.(\d+)\}$/.exec(file.core.text.input.$value.fontSize)?.[1];
+    expect(Number(size)).toBeGreaterThanOrEqual(16);
+  });
+});
