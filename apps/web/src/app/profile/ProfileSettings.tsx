@@ -89,7 +89,7 @@ export function ProfileSettings({
           <SettingsRow
             control="switch"
             label="Email me my picks"
-            hint="A receipt when you submit, and your picks when they open"
+            hint="A receipt when you submit, and your picks when they open. Until the first kickoff, only the device you picked on can show them."
             checked={emails.receiptEmails}
             onChange={(receiptEmails) => {
               changeEmails({ receiptEmails });
