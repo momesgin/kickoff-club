@@ -183,7 +183,7 @@
   display: none;
 }
 
-@media (min-width: 30rem) {
+@media (width >= 30rem) {
   .roomyIcon > svg {
     display: revert;
   }
