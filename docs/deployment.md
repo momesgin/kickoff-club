@@ -3,13 +3,14 @@
 Production and previews run on Vercel with a Neon Postgres database. Why it is set up this way:
 [ADR 0010](adr/0010-deploy-on-vercel-with-neon.md).
 
-| What             | Where it happens                                                                       |
-| ---------------- | -------------------------------------------------------------------------------------- |
-| Pull request     | Vercel builds a preview and comments its address on the PR                             |
-| Preview database | Neon branch `preview/<git branch>`, a copy of production                               |
-| Merge to `main`  | Vercel builds and promotes the production deployment                                   |
-| Migrations       | In the build, before `next build`; a failure stops the deploy                          |
-| Function region  | `apps/web/vercel.json`, next to the database (see [Choose a region](#choose-a-region)) |
+| What             | Where it happens                                                                                   |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| Pull request     | Vercel builds a preview and comments its address on the PR                                         |
+| Preview database | Neon branch `preview/<git branch>`, a copy of production                                           |
+| Merge to `main`  | Vercel builds and promotes the production deployment                                               |
+| Migrations       | In the build, before `next build`; a failure stops the deploy                                      |
+| Function region  | `apps/web/vercel.json`, next to the database (see [Choose a region](#choose-a-region))             |
+| Skipped branches | `git.deploymentEnabled` in `apps/web/vercel.json`: no build for `pr-screenshots` or the release PR |
 
 ## Choose a region
 
