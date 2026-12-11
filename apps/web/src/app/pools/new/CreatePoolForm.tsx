@@ -155,6 +155,7 @@ export function CreatePoolForm({ seasons }: { readonly seasons: readonly SeasonC
             <>
               <TextField
                 label="Pool name"
+                placeholder="Sunday League"
                 hint="Up to 40 characters. Players see this everywhere."
                 error={nameError}
                 value={name}
