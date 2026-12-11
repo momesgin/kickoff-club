@@ -9,7 +9,7 @@
 
 /* Phones: the title sits in the dark header, under the pool row. */
 .band {
-  padding: var(--space-16) var(--space-page) var(--space-20);
+  padding: var(--space-16) var(--space-16) var(--space-20);
   color: var(--color-text-on-header);
   background: var(--color-bg-header-start);
 }
@@ -50,7 +50,7 @@
   gap: var(--space-24);
   width: 100%;
   max-width: 40rem;
-  padding: var(--space-16) var(--space-page) var(--space-24);
+  padding: var(--space-16) var(--space-16) var(--space-24);
   margin-inline: auto;
 }
 
@@ -111,7 +111,7 @@
 .confirm {
   display: grid;
   gap: var(--space-12);
-  padding: var(--space-4) var(--space-page) var(--space-16);
+  padding: var(--space-4) var(--space-16) var(--space-16);
 }
 
 /* Wide screens: the title moves onto the page, as on the other desktop pages. */

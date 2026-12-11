@@ -17,7 +17,7 @@
 .band {
   display: grid;
   gap: var(--space-8);
-  padding: var(--space-16) var(--space-page) var(--space-20);
+  padding: var(--space-16) var(--space-16) var(--space-20);
   color: var(--color-text-on-header);
   background: var(--color-bg-header-start);
 }
@@ -50,7 +50,7 @@
 .columns {
   display: grid;
   gap: var(--space-24);
-  padding: var(--space-16) var(--space-page) var(--space-24);
+  padding: var(--space-16) var(--space-16) var(--space-24);
 }
 
 .tableColumn {
