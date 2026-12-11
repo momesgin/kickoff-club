@@ -23,6 +23,13 @@ afterEach(() => {
 });
 
 describe('ProfileSettings', () => {
+  it('explains why the picks email helps on other devices', () => {
+    render(<ProfileSettings theme="system" emails={emails} />);
+    expect(
+      screen.getByRole('switch', { name: /only the device you picked on can show them/u }),
+    ).toBeTruthy();
+  });
+
   it('shows the saved settings', () => {
     render(<ProfileSettings theme="dark" emails={emails} />);
 

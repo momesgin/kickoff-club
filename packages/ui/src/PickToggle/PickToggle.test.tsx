@@ -25,6 +25,21 @@ describe('PickToggle', () => {
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Everton' }).checked).toBe(true);
   });
 
+  it('bounces the first pick in, and slides a changed pick', () => {
+    render(<PickToggle {...teams} />);
+    const thumbEl = () => {
+      const el = document.querySelector<HTMLElement>('[aria-hidden="true"]');
+      if (!el) throw new Error('No thumb');
+      return el;
+    };
+    const thumb = () => thumbEl().getAttribute('class') ?? '';
+    expect(thumb()).not.toMatch(/firstPick/);
+    fireEvent.click(screen.getByRole('radio', { name: 'Arsenal' }));
+    expect(thumb()).toMatch(/firstPick/);
+    fireEvent.click(screen.getByRole('radio', { name: 'Everton' }));
+    expect(thumb()).not.toMatch(/firstPick/);
+  });
+
   it('adds a draw option between the teams', () => {
     render(<PickToggle {...teams} format="home-draw-away" drawLabel="Tie" defaultValue="draw" />);
     const radios = screen.getAllByRole<HTMLInputElement>('radio');

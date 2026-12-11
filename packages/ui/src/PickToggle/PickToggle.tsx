@@ -41,7 +41,8 @@ export interface PickToggleProps {
 /**
  * Pick the winner of one match (Penpot `match / pick-toggle`). A group of real radio buttons, so
  * arrow keys, forms and screen readers work natively; the picked box is one "thumb" that slides
- * between them. Home is always on the left, also on right-to-left pages.
+ * between them. The first pick in a match bounces in; later changes slide. Home is always on the
+ * left, also on right-to-left pages.
  */
 export function PickToggle({
   home,
@@ -59,6 +60,8 @@ export function PickToggle({
 }: PickToggleProps) {
   const generatedNameId = useId();
   const [ownPick, setOwnPick] = useState<Pick | null>(defaultValue ?? null);
+  // True while the first pick in this match bounces in. Changing a pick slides as before.
+  const [firstPick, setFirstPick] = useState(false);
   const pick = value === undefined ? ownPick : value;
   const withDraw = format === 'home-draw-away';
 
@@ -70,6 +73,7 @@ export function PickToggle({
       value={option}
       checked={pick === option}
       onChange={() => {
+        setFirstPick(pick === null);
         setOwnPick(option);
         onChange?.(option);
       }}
@@ -91,7 +95,13 @@ export function PickToggle({
     >
       <legend className={a11y.visuallyHidden}>{legend ?? `${home.name} vs ${away.name}`}</legend>
       <div className={styles.track}>
-        <span className={styles.thumb} aria-hidden="true" />
+        <span
+          className={[styles.thumb, firstPick && styles.firstPick].filter(Boolean).join(' ')}
+          aria-hidden="true"
+          onAnimationEnd={() => {
+            setFirstPick(false);
+          }}
+        />
         <label className={[styles.option, styles.home].join(' ')}>
           {radio('home')}
           {shirt('home')}
