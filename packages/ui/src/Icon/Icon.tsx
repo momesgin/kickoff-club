@@ -17,12 +17,13 @@ export interface IconProps {
 
 /** An icon from the Penpot library. It takes the colour of the surrounding text. */
 export function Icon({ name, size = 'md', label, className }: IconProps) {
-  const { kind, d } = icons[name];
+  const shape: { kind: 'stroke' | 'fill'; d: string; viewBox?: string } = icons[name];
+  const { kind, d } = shape;
   const classes = [styles.icon, size === 'sm' && styles.sm, className].filter(Boolean).join(' ');
   const a11y = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true };
 
   return (
-    <svg className={classes} viewBox="0 0 20 20" focusable="false" {...a11y}>
+    <svg className={classes} viewBox={shape.viewBox ?? '0 0 20 20'} focusable="false" {...a11y}>
       {kind === 'stroke' ? (
         <path
           d={d}
