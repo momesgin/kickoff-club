@@ -78,7 +78,7 @@ export function AppHeader(props: AppHeaderProps) {
       className={[styles.profile, profileActive && styles.profileActive].filter(Boolean).join(' ')}
       aria-current={profileActive ? 'page' : undefined}
     >
-      <Avatar name={props.user.name} size="sm" you />
+      <Avatar name={props.user.name} you />
       <span className={a11y.visuallyHidden}>Your profile</span>
     </Link>
   );

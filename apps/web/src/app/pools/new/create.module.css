@@ -18,6 +18,30 @@
   margin-inline: auto;
 }
 
+/* Wide screens: the page title sits under the app header, lined up with the step progress. */
+.pageTitle {
+  max-width: 40rem;
+  padding: var(--space-8) var(--space-16) var(--space-16);
+  margin: 0 auto;
+  color: var(--color-text-on-header);
+  font: var(--text-title);
+  letter-spacing: var(--text-title-letter-spacing);
+}
+
+.wideOnly {
+  display: none;
+}
+
+@media (width >= 48rem) {
+  .phoneOnly {
+    display: none;
+  }
+
+  .wideOnly {
+    display: block;
+  }
+}
+
 .form {
   display: flex;
   flex: 1 1 auto;

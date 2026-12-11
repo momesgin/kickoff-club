@@ -31,6 +31,7 @@ with every deployment.
   trusted, so the sign-in CSRF check accepts both.
 - **Functions run in Portland, Oregon (`pdx1`)** next to the Neon database (AWS `us-west-2`),
   close to the players in Vancouver. Every page talks to the database, so the two must sit together.
+  Another deployment picks its own pair: see "Choose a region" in `docs/deployment.md`.
 - **Idle connections are released** before Vercel suspends an instance (`attachDatabasePool`,
   through `lib/hosting`), and the pool lets unused connections go after 5 seconds.
 

@@ -35,4 +35,10 @@ describe('Stepper', () => {
     expect(output.textContent).toBe('3');
     expect(output.getAttribute('aria-live')).toBe('polite');
   });
+
+  it('keeps the same names in the row layout', () => {
+    render(<Stepper label="Points" layout="row" value={1} onChange={vi.fn()} />);
+    expect(screen.getByRole('group', { name: 'Points' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Increase Points' })).toBeTruthy();
+  });
 });
