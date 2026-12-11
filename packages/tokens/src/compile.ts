@@ -89,7 +89,6 @@ const fontStacks: Readonly<Record<string, string>> = {
   // the app, the Storybook preview), so the self-hosted file wins and system fonts are the fallback.
   display: "var(--font-display, 'Space Grotesk'), system-ui, sans-serif",
   body: "var(--font-body, 'Inter'), system-ui, sans-serif",
-  mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
 };
 
 /** CSS variable name for a token path: `action.primary.bg` → `--color-action-primary-bg`. */
