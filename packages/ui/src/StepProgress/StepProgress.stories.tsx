@@ -24,7 +24,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Step 2 of 4 · Name and prize')).toBeVisible();
+    const title = canvas.getByText('Step 2 of 4 · Name and prize');
+    await expect(title).toBeVisible();
+    // Body size, so it reads at a glance (#166).
+    await expect(getComputedStyle(title).fontSize).toBe('15px');
   },
 };
 
@@ -36,4 +39,8 @@ export const LastStep: Story = { args: { step: 4, label: 'Invite players' } };
 export const Stress: Story = {
   args: { label: 'Name, short description and a prize note for the season' },
   globals: { viewport: { value: 'narrow' } },
+  play: async ({ canvasElement }) => {
+    // At 320px the bigger title wraps instead of running off the side.
+    await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth);
+  },
 };

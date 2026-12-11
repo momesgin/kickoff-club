@@ -1,11 +1,11 @@
 import { listOpenSeasons } from '@kickoff/db';
-import { AppHeader, EmptyState } from '@kickoff/ui';
+import { EmptyState } from '@kickoff/ui';
 
 import { requireUser } from '../../../lib/auth/server.ts';
 import { database } from '../../../lib/db.ts';
-import { AppLink } from '../../../lib/nav.tsx';
 import styles from './create.module.css';
 import { CreatePoolForm } from './CreatePoolForm.tsx';
+import { CreatePoolHeader } from './CreatePoolHeader.tsx';
 
 import type { Metadata } from 'next';
 
@@ -13,20 +13,14 @@ export const metadata: Metadata = { title: 'Create a pool' };
 
 /** Create a pool (Penpot `phone / create-1` to `create-3`): anyone signed in can start one. */
 export default async function CreatePoolPage() {
-  await requireUser();
+  const user = await requireUser();
   const today = new Date().toISOString().slice(0, 10);
   const seasons = await listOpenSeasons(database().db, today);
 
   if (seasons.length === 0) {
     return (
       <div className={styles.screen}>
-        <AppHeader
-          variant="back"
-          title="Create a pool"
-          backHref="/pools"
-          backLabel="Back to Your pools"
-          linkAs={AppLink}
-        />
+        <CreatePoolHeader userName={user.name} />
         <main className={styles.main}>
           <EmptyState
             icon="clock"
@@ -40,6 +34,7 @@ export default async function CreatePoolPage() {
 
   return (
     <CreatePoolForm
+      userName={user.name}
       seasons={seasons.map((season) => ({
         seasonId: season.seasonId,
         competitionName: season.competitionName,

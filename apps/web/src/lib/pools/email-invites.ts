@@ -8,7 +8,7 @@ import {
   findPoolInvite,
   listEmailInvites,
 } from '@kickoff/db';
-import { poolInviteEmail } from '@kickoff/email';
+import { describeEmailError, poolInviteEmail } from '@kickoff/email';
 
 import { env } from '../../env.ts';
 import { database } from '../db.ts';
@@ -86,10 +86,13 @@ export const sendEmailInvites = async (
   const failedEmails = added.invited.filter((_, index) => results[index]?.status === 'rejected');
   if (failedEmails.length > 0) {
     const reasons = results.flatMap((result) =>
-      result.status === 'rejected' && result.reason instanceof Error ? [result.reason.name] : [],
+      result.status === 'rejected' ? [describeEmailError(result.reason)] : [],
     );
-    // Only error names: messages can quote the address.
-    console.error('Pool invites not sent:', [...new Set(reasons)].join(', ') || 'unknown error');
+    // describeEmailError never quotes an address: other errors give their name only.
+    console.error(
+      `Pool invites not sent (${String(failedEmails.length)} of ${String(added.invited.length)}):`,
+      [...new Set(reasons)].join('; '),
+    );
     const open = await listEmailInvites(db, poolId);
     await Promise.all(
       open

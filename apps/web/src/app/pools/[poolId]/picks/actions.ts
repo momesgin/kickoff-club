@@ -1,6 +1,6 @@
 'use server';
 
-import { pickReceiptEmail } from '@kickoff/email';
+import { describeEmailError, pickReceiptEmail } from '@kickoff/email';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { after } from 'next/server';
@@ -49,8 +49,8 @@ const sendSealedReceipt = async (
     });
     if (receipt) await emailSender().send(await pickReceiptEmail(receipt));
   } catch (error) {
-    // Only the error's name: messages can quote the address.
-    console.error('Pick receipt not sent:', error instanceof Error ? error.name : 'unknown error');
+    // describeEmailError never quotes an address: other errors give their name only.
+    console.error('Pick receipt not sent:', describeEmailError(error));
   }
 };
 

@@ -5,7 +5,7 @@ import {
   listRoundMatches,
   releaseRevealEmail,
 } from '@kickoff/db';
-import { picksOpenEmail } from '@kickoff/email';
+import { describeEmailError, picksOpenEmail } from '@kickoff/email';
 
 import { groupByKickoff } from '../picks/view.ts';
 import { poolHref } from '../pools/current.ts';
@@ -88,7 +88,7 @@ export const sendRevealEmails = async ({
       await releaseRevealEmail(db, claim);
       failed += 1;
       // The error's name only: messages from email providers can echo the address.
-      console.error('Picks open email failed to send', error instanceof Error ? error.name : '');
+      console.error('Picks open email failed to send', describeEmailError(error));
     }
   }
   return { sent, failed };
