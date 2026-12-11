@@ -19,7 +19,7 @@ const seasons = [
 describe('CreatePoolForm', () => {
   // An example shows what a good entry looks like; the label stays above it (#163).
   it('shows an example in each name and prize field', () => {
-    render(<CreatePoolForm seasons={seasons} />);
+    render(<CreatePoolForm seasons={seasons} userName="Mo" />);
     fireEvent.click(screen.getByRole('radio', { name: /Premier League/u }));
     fireEvent.click(screen.getByRole('button', { name: /Next/u }));
 
