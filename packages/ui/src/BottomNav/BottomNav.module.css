@@ -69,8 +69,10 @@
   white-space: nowrap;
 }
 
+/* Wide screens use the header tabs instead. --bottom-nav-wide-display lets Storybook's Docs page,
+   which is wide, still show the bar (#143); the app never sets it. */
 @media (width >= 48rem) {
   .nav {
-    display: none;
+    display: var(--bottom-nav-wide-display, none);
   }
 }
