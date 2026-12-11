@@ -67,7 +67,9 @@
   /* White in both themes: a dark knob on the lime track read as "off" in dark mode. */
   background: var(--color-gray-0);
   content: '';
-  transition: translate 150ms ease-out;
+
+  /* The knob moves like the team pick (shared/motion.module.css). */
+  transition: translate var(--motion-settle);
 }
 
 .switch:checked {

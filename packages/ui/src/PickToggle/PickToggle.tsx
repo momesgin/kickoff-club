@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 
 import { CheckBadge } from '../CheckBadge/CheckBadge.tsx';
 import a11y from '../shared/a11y.module.css';
+import motion from '../shared/motion.module.css';
 import { Shirt } from '../Shirt/Shirt.tsx';
 import styles from './PickToggle.module.css';
 
@@ -82,7 +83,9 @@ export function PickToggle({
 
   return (
     <fieldset
-      className={[styles.toggle, withDraw && styles.withDraw, className].filter(Boolean).join(' ')}
+      className={[styles.toggle, motion.settle, withDraw && styles.withDraw, className]
+        .filter(Boolean)
+        .join(' ')}
       disabled={locked}
       aria-describedby={describedBy}
     >
