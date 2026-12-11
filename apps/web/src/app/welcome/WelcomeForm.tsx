@@ -39,7 +39,9 @@ export function WelcomeForm({ initialName, timeZones }: WelcomeFormProps) {
         defaultValue={initialName}
         required
         maxLength={maxNameLength}
-        autoComplete="nickname"
+        // The player's own first name: browsers offer it from the contact card. Not `name`, which
+        // would put a full name on a table other players see (#159).
+        autoComplete="given-name"
         dir="auto"
         aria-describedby="name-hint"
         aria-invalid={state?.errors.name ? true : undefined}
