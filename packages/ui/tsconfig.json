@@ -8,5 +8,5 @@
     // vite/client declares CSS Modules imports (`import styles from './X.module.css'`).
     "types": ["node", "vite/client"]
   },
-  "include": ["src", ".storybook/*.ts", "*.ts"]
+  "include": ["src", ".storybook/*.ts", ".storybook/*.tsx", "*.ts"]
 }

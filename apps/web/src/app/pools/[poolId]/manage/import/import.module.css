@@ -150,7 +150,9 @@
   min-height: var(--size-tap);
   padding-inline: var(--space-12);
   color: var(--color-text-primary);
-  font: var(--text-body);
+
+  /* 16px: iOS Safari zooms the page into any field with smaller text (#156). */
+  font: var(--text-input);
   background: var(--color-bg-surface);
   border: var(--border-width-thin) solid var(--color-border-strong);
   border-radius: var(--radius-md);

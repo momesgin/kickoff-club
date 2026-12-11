@@ -53,6 +53,12 @@ describe('AppHeader', () => {
     expect(profile.getAttribute('href')).toBe('/profile');
   });
 
+  it('shows the avatar at the regular size, not the small one', () => {
+    render(<AppHeader poolName="Sunday League" user={user} />);
+    const avatar = screen.getByRole('link', { name: 'Your profile' }).firstElementChild;
+    expect(avatar?.className).not.toMatch(/\bsm\b|_sm_/);
+  });
+
   it('leaves out the avatar when nobody is signed in', () => {
     render(<AppHeader variant="home" />);
     expect(screen.queryByRole('link', { name: 'Your profile' })).toBeNull();
