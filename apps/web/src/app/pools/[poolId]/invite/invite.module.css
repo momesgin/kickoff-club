@@ -91,10 +91,19 @@
   padding-block: var(--space-4);
 }
 
-.qrImage {
+/* The code and its loading skeleton share one fixed square, so nothing moves when it loads. */
+.qrFrame {
+  display: grid;
   flex: none;
   inline-size: calc(var(--space-64) + var(--space-32));
   block-size: calc(var(--space-64) + var(--space-32));
+}
+
+.qrFrame > .qrSkeleton,
+.qrFrame > .qrImage {
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  block-size: 100%;
   border-radius: var(--radius-sm);
 }
 
