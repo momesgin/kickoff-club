@@ -9,11 +9,9 @@ export const palette = {
     '200': '#e4e4e7',
     '300': '#d4d4d8',
     '400': '#a1a1aa',
-    '500': '#71717a',
     '600': '#52525b',
     '700': '#3f3f46',
     '750': '#303038',
-    '800': '#2a2a33',
     '850': '#26262e',
     '900': '#1e1e24',
     '925': '#17171c',
@@ -27,22 +25,17 @@ export const palette = {
   },
   red: {
     '50': '#fbe0de',
-    '200': '#ffb4ab',
     '300': '#ff8a80',
     '700': '#b3261e',
-    '800': '#8c1d18',
     '950': '#4a1f1e',
   },
   green: {
     '50': '#ddf2c4',
-    '200': '#b8eb8c',
     '300': '#9bd66b',
     '700': '#2f6b00',
-    '800': '#1f4d00',
     '950': '#22401a',
   },
   amber: {
-    '50': '#fff7e6',
     '100': '#fdebc8',
     '300': '#f5c46b',
     '700': '#7a4b00',
@@ -192,7 +185,6 @@ export const opacity = {
 export const fontFamily = {
   display: 'Space Grotesk',
   body: 'Inter',
-  mono: 'ui-monospace',
 } as const;
 
 /** Font weights. */
@@ -211,7 +203,6 @@ export const fontSize = {
   '15': 15,
   '16': 16,
   '17': 17,
-  '20': 20,
   '24': 24,
   '28': 28,
   '34': 34,
