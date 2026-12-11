@@ -55,7 +55,36 @@
 .value {
   min-width: 2ch;
   color: var(--color-text-primary);
-  font: var(--font-weight-bold) var(--font-size-28) / 1.15 var(--font-family-display);
+  font: var(--font-weight-bold) var(--font-size-28) / 1 var(--font-family-display);
   font-variant-numeric: tabular-nums;
   text-align: center;
+
+  /* Trim the font's empty space above the capitals and below the baseline, so the digits sit in
+     the middle of the buttons instead of low (#134). */
+  text-box: trim-both cap alphabetic;
+}
+
+/* Label on the left, buttons on the right, filling the row (#164). It sits inside a settings
+   card, so it has no card of its own. */
+.row {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.row .label {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--color-text-primary);
+  font: var(--text-body);
+  white-space: normal;
+}
+
+.row .controls {
+  flex: none;
 }
