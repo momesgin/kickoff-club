@@ -3,6 +3,8 @@ import './preview.css';
 
 import { withThemeByDataAttribute } from '@storybook/addon-themes';
 
+import { ThemedDocsContainer } from './ThemedDocsContainer.tsx';
+
 import type { Preview } from '@storybook/react-vite';
 
 const preview: Preview = {
@@ -22,6 +24,8 @@ const preview: Preview = {
     // The page colour comes from the theme, so Storybook's own background picker would only
     // show combinations the app never has.
     backgrounds: { disable: true },
+    // Docs pages follow the toolbar theme too, not only the stories on them.
+    docs: { container: ThemedDocsContainer },
     viewport: {
       options: {
         phone: { name: 'Phone (390)', styles: { width: '390px', height: '844px' }, type: 'mobile' },
