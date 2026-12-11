@@ -7,8 +7,10 @@
 .label {
   margin: 0;
   color: var(--color-text-on-header-muted);
-  font: var(--text-caption);
-  letter-spacing: var(--text-caption-letter-spacing);
+
+  /* Body size, not caption: the step title should read at a glance (#166). */
+  font: var(--text-body);
+  letter-spacing: var(--text-body-letter-spacing);
   text-box: trim-both cap alphabetic;
 }
 
