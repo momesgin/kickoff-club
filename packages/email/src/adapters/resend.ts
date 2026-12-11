@@ -10,13 +10,14 @@ export interface ResendOptions {
   readonly from: string;
 }
 
-/** The address part of a sender like `Kickoff Club <picks@example.com>`, in lower case. */
+/**
+ * The domain of a sender like `Kickoff Club <picks@example.com>`, in lower case. Plain string
+ * steps, no regular expression: EMAIL_FROM comes from the environment.
+ */
 const senderDomain = (from: string) => {
-  const address = /<([^>]+)>/.exec(from)?.[1] ?? from;
-  return address
-    .slice(address.lastIndexOf('@') + 1)
-    .trim()
-    .toLowerCase();
+  const domain = from.slice(from.lastIndexOf('@') + 1);
+  const end = domain.indexOf('>');
+  return (end === -1 ? domain : domain.slice(0, end)).trim().toLowerCase();
 };
 
 /**
