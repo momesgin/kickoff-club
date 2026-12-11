@@ -85,6 +85,6 @@
 }
 
 .card:has(:checked) .check {
-  color: var(--color-choice-selected-check);
+  color: var(--color-accent-picked);
   visibility: visible;
 }

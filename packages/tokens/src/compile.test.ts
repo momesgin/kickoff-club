@@ -153,9 +153,9 @@ describe('generated files', () => {
 describe('choice cards', () => {
   it('outline the chosen card in lime in dark mode and keep light mode as it was (#165)', () => {
     expect(dark.choiceSelectedBorder).toBe(dark.accentBrand);
-    expect(dark.choiceSelectedCheck).toBe(dark.accentBrand);
+    expect(dark.accentPicked).toBe(dark.accentBrand);
     expect(light.choiceSelectedBorder).toBe(light.borderStrong);
-    expect(light.choiceSelectedCheck).toBe(light.textPrimary);
+    expect(light.accentPicked).toBe(light.textPrimary);
   });
 });
 

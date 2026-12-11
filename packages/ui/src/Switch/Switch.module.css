@@ -41,7 +41,7 @@
 }
 
 /* The switch is a real checkbox, drawn as a track with a knob (Penpot `form / switch`). On is
-   lime in both themes, via the switch.on-bg token. A thin border around the track and the knob
+   lime in both themes, via the accent.brand token. A thin border around the track and the knob
    keeps the bright lime and the white knob crisp (#137). */
 .switch {
   position: relative;
@@ -83,7 +83,7 @@
 
 .switch:checked {
   border-color: var(--color-switch-on-border);
-  background: var(--color-switch-on-bg);
+  background: var(--color-accent-brand);
 }
 
 .switch:checked::before {

@@ -192,7 +192,8 @@ const textStyleVars = (token: Token, style: TextStyle): string[] => {
     // Shorthand for `font: var(--text-body)`; letter spacing and case can't go in `font`.
     `${name}: ${String(style.fontWeight)} ${rem(style.fontSizePx)}/${String(style.lineHeight)} var(--${style.family.replaceAll('.', '-')});`,
     `${name}-letter-spacing: ${String(style.letterSpacingEm)}em;`,
-    `${name}-text-transform: ${style.textTransform};`,
+    // Only styles with a case of their own get the variable: the rest would all say `none` (#139).
+    ...(style.textTransform === 'none' ? [] : [`${name}-text-transform: ${style.textTransform};`]),
   ];
 };
 
