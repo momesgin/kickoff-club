@@ -155,6 +155,7 @@ export function CreatePoolForm({ seasons }: { readonly seasons: readonly SeasonC
             <>
               <TextField
                 label="Pool name"
+                placeholder="Sunday League"
                 hint="Up to 40 characters. Players see this everywhere."
                 error={nameError}
                 value={name}
@@ -168,6 +169,7 @@ export function CreatePoolForm({ seasons }: { readonly seasons: readonly SeasonC
               />
               <TextField
                 label="Short description (optional)"
+                placeholder="Friends from the Sunday game"
                 value={description}
                 maxLength={120}
                 autoComplete="off"
@@ -177,6 +179,7 @@ export function CreatePoolForm({ seasons }: { readonly seasons: readonly SeasonC
               />
               <TextField
                 label="Prize note (optional)"
+                placeholder="Winner buys the first round"
                 hint="Shown on the table. The app doesn’t collect or hold any money."
                 value={prizeNote}
                 maxLength={120}
