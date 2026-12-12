@@ -17,7 +17,7 @@ export interface LiveRefreshDeps {
   /** Undefined when no provider key is set: the scheduled workflow is then the only updater. */
   readonly provider: FixturesProvider | undefined;
   readonly now: Date;
-  /** Runs after scores changed hands: locks rounds, opens picks and updates the tables. */
+  /** Runs after the score update: locks rounds, opens picks and updates the tables. No emails. */
   readonly afterScores: () => Promise<void>;
 }
 

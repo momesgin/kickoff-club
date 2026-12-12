@@ -6,8 +6,6 @@ import { after } from 'next/server';
 
 import { env } from '../../env.ts';
 import { database } from '../db.ts';
-import { emailSender } from '../email.ts';
-import { sendRevealEmails } from '../reveal/emails.ts';
 import { revealAndScore, revealTimelock } from '../reveal/index.ts';
 import { refreshLiveScores } from './refresh.ts';
 
@@ -19,7 +17,7 @@ import { refreshLiveScores } from './refresh.ts';
 export const scheduleLiveRefresh = (): void => {
   after(async () => {
     try {
-      const { FOOTBALL_DATA_API_KEY, appUrl } = env();
+      const { FOOTBALL_DATA_API_KEY } = env();
       const provider = FOOTBALL_DATA_API_KEY
         ? createFootballDataProvider(createFootballDataClient({ apiKey: FOOTBALL_DATA_API_KEY }))
         : undefined;
@@ -29,10 +27,10 @@ export const scheduleLiveRefresh = (): void => {
         db,
         provider,
         now,
-        // The same work as `/api/jobs/reveal`, which the workflow calls after its own update.
+        // Locks rounds, opens picks and updates the tables. Emails stay with the scheduled
+        // workflow (`/api/jobs/reveal`), so opening a page never sends anyone an email.
         afterScores: async () => {
           await revealAndScore({ db, timelock: revealTimelock(), chain: QUICKNET, now });
-          await sendRevealEmails({ db, email: emailSender(), appUrl, now });
         },
       });
     } catch (error) {
