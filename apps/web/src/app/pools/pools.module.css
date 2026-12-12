@@ -82,15 +82,27 @@
   }
 }
 
-/* No pools yet: on wide screens, How it works sits beside the empty state (#161). */
+/* No pools yet: How it works sits under the empty state on phones and beside it on wide screens (#161). */
 .columns {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
 }
 
+.columns > .main {
+  flex: none;
+}
+
 .howItWorks {
-  display: none;
+  display: grid;
+  gap: var(--space-16);
+  width: calc(100% - 2 * var(--space-16));
+  max-width: calc(40rem - 2 * var(--space-16));
+  padding: var(--space-16);
+  margin: 0 auto var(--space-24);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
 }
 
 .overline {
@@ -165,12 +177,9 @@
   }
 
   .howItWorks {
-    display: grid;
-    gap: var(--space-16);
-    padding: var(--space-16);
-    background: var(--color-bg-surface);
-    border: var(--border-width-thin) solid var(--color-border-default);
-    border-radius: var(--radius-lg);
+    width: auto;
+    max-width: none;
+    margin: 0;
   }
 }
 

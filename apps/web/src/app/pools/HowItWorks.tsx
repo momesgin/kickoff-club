@@ -23,8 +23,8 @@ const steps: readonly { icon: IconName; title: string; body: string }[] = [
 ];
 
 /**
- * "How it works" beside the empty Your pools on wide screens (#161, option A), so a new player
- * learns the game while they decide to start or join a pool. Phones don't show it.
+ * "How it works" beside the empty Your pools on wide screens and under it on phones (#161,
+ * option A), so a new player learns the game while they decide to start or join a pool.
  */
 export function HowItWorks() {
   return (
