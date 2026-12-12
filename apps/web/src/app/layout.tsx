@@ -1,3 +1,4 @@
+import { light } from '@kickoff/tokens';
 import { cookies } from 'next/headers';
 
 import { parseTheme, themeAttribute, themeCookie } from '../lib/theme/theme.ts';
@@ -27,8 +28,9 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
   // The header colour in both themes, like the manifest: every page starts with the dark header,
   // and iOS draws its soft blur behind the status bar in this colour. The light page grey left a
-  // pale fade over the top of the header in the light theme (#259).
-  themeColor: '#17171c',
+  // pale fade over the top of the header in the light theme (#259). A meta tag can't read a CSS
+  // variable, so this is the token's raw value (the same in both themes).
+  themeColor: light.bgHeaderStart,
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
