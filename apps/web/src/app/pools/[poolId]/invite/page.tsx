@@ -1,5 +1,6 @@
 import { findInviteCode, listEmailInvites } from '@kickoff/db';
-import { AppHeader, Button, buttonClassName, Icon } from '@kickoff/ui';
+import { AppHeader, Button, Icon } from '@kickoff/ui';
+import { headers } from 'next/headers';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -8,12 +9,13 @@ import { env } from '../../../../env.ts';
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
 import { AppLink } from '../../../../lib/nav.tsx';
-import { inviteUrl, whatsAppShareUrl } from '../../../../lib/pools/invite.ts';
+import { inviteUrl, isPhoneBrowser, whatsAppShareUrl } from '../../../../lib/pools/invite.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { cancelInviteAction } from './actions.ts';
 import { CopyLink } from './CopyLink.tsx';
 import { EmailInviteForm } from './EmailInviteForm.tsx';
 import styles from './invite.module.css';
+import { WhatsAppButton } from './WhatsAppButton.tsx';
 
 import type { Metadata } from 'next';
 
@@ -25,7 +27,7 @@ export const metadata: Metadata = { title: 'Invite players' };
  * Admins and co-admins only; to everyone else the page doesn't exist.
  */
 export default async function InvitePage({ params }: PageProps<'/pools/[poolId]/invite'>) {
-  const [{ poolId }, user] = await Promise.all([params, requireUser()]);
+  const [{ poolId }, user, requestHeaders] = await Promise.all([params, requireUser(), headers()]);
   const { pool } = await loadPool(user.id, poolId);
   if (pool.role === 'player') notFound();
 
@@ -37,6 +39,7 @@ export default async function InvitePage({ params }: PageProps<'/pools/[poolId]/
   const qrHref = `/pools/${pool.poolId}/invite/qr.svg`;
   if (code === undefined) notFound();
   const link = inviteUrl(env().appUrl, code);
+  const phone = isPhoneBrowser(requestHeaders.get('user-agent') ?? '');
 
   return (
     <div className={styles.screen}>
@@ -55,15 +58,7 @@ export default async function InvitePage({ params }: PageProps<'/pools/[poolId]/
           <p className={styles.link}>{link}</p>
           <div className={styles.buttons}>
             <CopyLink link={link} />
-            <a
-              href={whatsAppShareUrl(pool.poolName, link)}
-              target="_blank"
-              rel="noreferrer"
-              className={buttonClassName({ kind: 'outline', fullWidth: true })}
-            >
-              <Icon name="whatsapp" />
-              WhatsApp
-            </a>
+            <WhatsAppButton url={whatsAppShareUrl(pool.poolName, link, phone)} phone={phone} />
           </div>
           <div className={styles.qr}>
             {/* Decorative here: the link above says the same, and screen readers can copy it. */}
