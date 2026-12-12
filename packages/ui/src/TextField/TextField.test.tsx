@@ -4,6 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { TextField } from './TextField.tsx';
 
 describe('TextField', () => {
+  it('keeps a hidden label for screen readers', () => {
+    render(<TextField label="Pool name" hideLabel />);
+    const input = screen.getByLabelText('Pool name');
+    expect(input.tagName).toBe('INPUT');
+    expect(screen.getByText('Pool name').className).toMatch(/visuallyHidden/u);
+  });
+
   it('labels the input', () => {
     render(<TextField label="Pool name" />);
     expect(screen.getByRole('textbox', { name: 'Pool name' })).toBeTruthy();

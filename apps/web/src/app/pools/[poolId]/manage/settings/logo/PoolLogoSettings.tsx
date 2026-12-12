@@ -7,7 +7,7 @@ import { PoolLogoField } from '../../../../PoolLogoField.tsx';
 import type { PoolLogoResult } from './actions.ts';
 import type { PoolLogoDefault } from '@kickoff/ui';
 
-/** Settings › Pool logo: the logo field, saving each change straight away. */
+/** Settings › Pool logo, opened in place: the logo field, saving each change straight away. */
 export function PoolLogoSettings({
   fallback,
   defaultLabel,
@@ -38,6 +38,8 @@ export function PoolLogoSettings({
       fallback={fallback}
       defaultLabel={defaultLabel}
       {...(src !== undefined && { src })}
+      hint="Players see it next to the pool name."
+      inRow
       busy={pending}
       {...(error !== undefined && { error })}
       onPick={(logo) => {

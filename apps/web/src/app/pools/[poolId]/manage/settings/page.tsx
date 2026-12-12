@@ -1,20 +1,39 @@
 import { findPoolLogoVersion, listPoolTeams } from '@kickoff/db';
-import { Notice, SettingsRow } from '@kickoff/ui';
+import { Notice, SettingsDisclosure, SettingsRow } from '@kickoff/ui';
 
 import { database } from '../../../../../lib/db.ts';
 import { importEnabled } from '../../../../../lib/import/server.ts';
-import { defaultLogoLabel } from '../../../../../lib/pools/pool-logo.ts';
-import { settingsView } from '../../../../../lib/pools/settings.ts';
+import { defaultLogoLabel, poolLogo } from '../../../../../lib/pools/pool-logo.ts';
+import { MAX_POOL_NAME, MAX_PRIZE_NOTE, settingsView } from '../../../../../lib/pools/settings.ts';
+import { teamLogoUrl } from '../../../../../lib/pools/team-logos.ts';
 import styles from '../manage.module.css';
 import { ManageShell } from '../ManageShell.tsx';
+import { savePoolName, savePrizeNote } from './actions.ts';
 import { loadSettings } from './admin.ts';
+import { DetailForm } from './DetailForm.tsx';
+import { resetLogo, saveLogo } from './logo/actions.ts';
+import { PoolLogoSettings } from './logo/PoolLogoSettings.tsx';
+import {
+  findTeamLogos,
+  removeAllTeamLogos,
+  removeTeamLogo,
+  saveTeamLogos,
+} from './logos/actions.ts';
+import { TeamLogos } from './logos/TeamLogos.tsx';
 import { SettingsLink } from './SettingsLink.tsx';
 
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Pool settings' };
 
-/** Manage › Settings (Penpot `phone / manage-settings`): the pool's details and its rules. */
+/** Rows in the same group close each other, so one setting is open at a time. */
+const GROUP = 'pool-settings';
+
+/**
+ * Manage › Settings (Penpot `phone / manage-settings`): the pool's details and its rules. Each
+ * setting you can change opens in place under its row, on phones and wide screens alike (#239),
+ * so the list never goes away while you edit.
+ */
 export default async function SettingsPage({
   params,
 }: PageProps<'/pools/[poolId]/manage/settings'>) {
@@ -26,7 +45,8 @@ export default async function SettingsPage({
   ]);
   const view = settingsView(settings);
   const withLogo = teams.filter((team) => team.logoVersion !== null).length;
-  const base = `/pools/${poolId}/manage/settings`;
+  const logo = poolLogo({ poolId, competitionSlug: settings.competitionSlug, logoVersion });
+  const trophyLabel = defaultLogoLabel(settings.competitionSlug, settings.competitionName);
 
   return (
     <ManageShell user={user} {...loaded} active="settings">
@@ -35,39 +55,86 @@ export default async function SettingsPage({
           Pool
         </h2>
         <div className={styles.list}>
-          <SettingsLink
+          <SettingsDisclosure
+            id="name"
+            group={GROUP}
             label="Name"
             hint="Shown to every player"
             value={settings.name}
-            href={`${base}/name`}
-          />
-          <SettingsLink
+          >
+            <DetailForm
+              action={savePoolName.bind(null, poolId)}
+              label="Pool name"
+              name="name"
+              current={settings.name}
+              maxLength={MAX_POOL_NAME}
+              hint={`Up to ${String(MAX_POOL_NAME)} characters.`}
+              required
+            />
+          </SettingsDisclosure>
+          <SettingsDisclosure
+            id="logo"
+            group={GROUP}
             label="Pool logo"
-            hint={
-              logoVersion === null
-                ? defaultLogoLabel(settings.competitionSlug, settings.competitionName)
-                : 'Your picture'
-            }
-            value=""
-            href={`${base}/logo`}
-          />
-          <SettingsLink
+            hint={logoVersion === null ? trophyLabel : 'Your picture'}
+          >
+            <PoolLogoSettings
+              fallback={logo.fallback}
+              defaultLabel={trophyLabel}
+              {...(logo.src !== undefined && { src: logo.src })}
+              save={saveLogo.bind(null, poolId)}
+              reset={resetLogo.bind(null, poolId)}
+            />
+          </SettingsDisclosure>
+          <SettingsDisclosure
+            id="prize"
+            group={GROUP}
             label="Prize note"
             hint={settings.prizeNote ?? 'None yet. No money goes through Kickoff Club.'}
-            value=""
-            href={`${base}/prize`}
-          />
+          >
+            <DetailForm
+              action={savePrizeNote.bind(null, poolId)}
+              label="Prize note"
+              name="prizeNote"
+              current={settings.prizeNote ?? ''}
+              maxLength={MAX_PRIZE_NOTE}
+              hint="For example “£20 each, winner takes the pot”. Leave it empty to remove it."
+            />
+          </SettingsDisclosure>
           <SettingsRow label="Competition" hint={view.competition} />
-          <SettingsLink
+          <SettingsDisclosure
+            id="team-logos"
+            group={GROUP}
             label="Team logos"
             hint={
               withLogo === 0
                 ? 'Shirts for now. Add logos for this pool.'
                 : `${String(withLogo)} of ${String(teams.length)} teams have a logo`
             }
-            value=""
-            href={`${base}/logos`}
-          />
+          >
+            {teams.length === 0 ? (
+              <p className={styles.note}>
+                The fixtures haven’t been published yet. Teams show here once they are.
+              </p>
+            ) : (
+              <TeamLogos
+                teams={teams.map((team) => ({
+                  id: team.id,
+                  name: team.name,
+                  shortName: team.shortName,
+                  code: team.code,
+                  colour: team.mainColour,
+                  ...(team.logoVersion !== null && {
+                    logo: teamLogoUrl(poolId, team.id, team.logoVersion),
+                  }),
+                }))}
+                save={saveTeamLogos.bind(null, poolId)}
+                {...(importEnabled() && { find: findTeamLogos.bind(null, poolId) })}
+                remove={removeTeamLogo.bind(null, poolId)}
+                removeAll={removeAllTeamLogos.bind(null, poolId)}
+              />
+            )}
+          </SettingsDisclosure>
         </div>
       </section>
 
@@ -77,6 +144,7 @@ export default async function SettingsPage({
             History
           </h2>
           <div className={styles.list}>
+            {/* Import has several steps of its own, so it keeps its own page. */}
             <SettingsLink
               label="Import old results"
               hint="From screenshots of your old sheet"

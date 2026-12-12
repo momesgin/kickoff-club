@@ -91,6 +91,8 @@ export type { MemberKind, MemberRowProps } from './MemberRow/MemberRow.tsx';
 export { ActivityItem } from './ActivityItem/ActivityItem.tsx';
 export type { ActivityItemProps } from './ActivityItem/ActivityItem.tsx';
 export { SettingsRow } from './SettingsRow/SettingsRow.tsx';
+export { SettingsDisclosure } from './SettingsDisclosure/SettingsDisclosure.tsx';
+export type { SettingsDisclosureProps } from './SettingsDisclosure/SettingsDisclosure.tsx';
 export type {
   ChoiceSettingsRowProps,
   PlainSettingsRowProps,
