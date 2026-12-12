@@ -38,6 +38,7 @@ export function DetailForm({
         dir="auto"
         hint={hint}
         error={state?.error}
+        focusOnMount
       />
       <Button type="submit" kind="secondary" fullWidth loading={pending}>
         Save

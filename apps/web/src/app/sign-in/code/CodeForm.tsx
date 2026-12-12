@@ -84,6 +84,7 @@ export function CodeForm() {
           onValueChange={setCode}
           error={error ?? undefined}
           required
+          focusOnMount
         />
         <Button
           type="submit"

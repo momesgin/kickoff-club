@@ -112,12 +112,6 @@
   letter-spacing: var(--text-heading-letter-spacing);
 }
 
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-16);
-}
-
 /* The main action stays at the bottom of the screen, as on the other forms. */
 .actions {
   position: sticky;

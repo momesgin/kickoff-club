@@ -52,6 +52,7 @@ export function SignInForm({ className, submitKind = 'secondary' }: SignInFormPr
         inputMode="email"
         required
         maxLength={254}
+        focusOnMount
         error={error ?? undefined}
       />
       <Button type="submit" kind={submitKind} fullWidth loading={busy}>
