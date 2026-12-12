@@ -48,8 +48,6 @@ export interface SeasonFixtures {
   }[];
   readonly matches: readonly (MatchUpdate & {
     readonly round: number;
-    /** The round's own name, e.g. "Round of 16, 1st leg". Leave out for a numbered round. */
-    readonly roundName?: string;
     readonly homeTeamExternalId: string;
     readonly awayTeamExternalId: string;
   })[];
@@ -126,24 +124,13 @@ export const saveSeasonFixtures = async (
       for (const team of saved) if (team.externalId) teamIds.set(team.externalId, team.id);
     }
 
-    const roundNames = new Map<number, string | null>();
-    for (const match of input.matches) {
-      if (!roundNames.has(match.round) || match.roundName !== undefined) {
-        roundNames.set(match.round, match.roundName ?? null);
-      }
-    }
-    const roundNumbers = [...roundNames.keys()];
+    const roundNumbers = [...new Set(input.matches.map((m) => m.round))];
     const roundIds = new Map<number, string>();
     if (roundNumbers.length > 0) {
       await tx
         .insert(rounds)
-        .values(roundNumbers.map((number) => ({ seasonId, number, name: roundNames.get(number) })))
-        .onConflictDoUpdate({
-          target: [rounds.seasonId, rounds.number],
-          set: { name: sql`excluded.name` },
-          // Only rewrite a round whose name changed, so most runs write nothing here.
-          setWhere: sql`${rounds.name} is distinct from excluded.name`,
-        });
+        .values(roundNumbers.map((number) => ({ seasonId, number })))
+        .onConflictDoNothing({ target: [rounds.seasonId, rounds.number] });
       const saved = await tx
         .select({ id: rounds.id, number: rounds.number })
         .from(rounds)

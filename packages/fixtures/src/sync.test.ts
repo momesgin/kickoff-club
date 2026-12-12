@@ -127,7 +127,6 @@ describe('formatSyncSummary', () => {
     matchesAdded: 0,
     changes: [],
     teamsWithoutDetails: [],
-    unknownStages: [],
   };
 
   it('says nothing changed in one line', () => {
@@ -177,12 +176,6 @@ describe('formatSyncSummary', () => {
     expect(summary).toContain('| HUL v MUN | 2 | unchanged | scheduled → postponed | unchanged |');
     expect(summary).toContain('| ARS v CHE | 15 | unchanged | live → finished | 1–0 → 2–0 |');
     expect(summary).toContain('`packages/fixtures/src/teams`): XYZ.');
-  });
-
-  it('lists stages whose matches it skipped', () => {
-    expect(formatSyncSummary({ ...base, unknownStages: ['THIRD_PLACE'] })).toContain(
-      '`packages/fixtures/src/competitions.ts`): THIRD_PLACE.',
-    );
   });
 });
 

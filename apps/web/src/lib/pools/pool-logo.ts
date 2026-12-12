@@ -1,22 +1,15 @@
 import type { PoolLogoDefault } from '@kickoff/ui';
 
-/** Competitions whose pools have a default logo of their own, by the competition's slug. */
-const DEFAULTS: Readonly<Record<string, { logo: PoolLogoDefault; mark: string }>> = {
-  // The trophy on dark purple.
-  'premier-league': { logo: 'premier-league', mark: 'trophy' },
-  // A star on dark navy.
-  'champions-league': { logo: 'champions-league', mark: 'star' },
-};
+/** The competition whose pools get the trophy on dark purple by default. */
+const PREMIER_LEAGUE = 'premier-league';
 
 /** Which default logo a competition's pools show until the admin uploads a picture. */
 export const poolLogoDefault = (competitionSlug: string): PoolLogoDefault =>
-  DEFAULTS[competitionSlug]?.logo ?? 'plain';
+  competitionSlug === PREMIER_LEAGUE ? 'premier-league' : 'plain';
 
 /** What the logo field calls the default: "Premier League trophy (default)". */
-export const defaultLogoLabel = (competitionSlug: string, competitionName: string): string => {
-  const own = DEFAULTS[competitionSlug];
-  return own === undefined ? 'Trophy (default)' : `${competitionName} ${own.mark} (default)`;
-};
+export const defaultLogoLabel = (competitionSlug: string, competitionName: string): string =>
+  competitionSlug === PREMIER_LEAGUE ? `${competitionName} trophy (default)` : 'Trophy (default)';
 
 /**
  * Where a pool's uploaded logo is served. The version changes with the logo, so it caches. Someone

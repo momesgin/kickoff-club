@@ -53,12 +53,7 @@ describe('seasonTable', () => {
       you: 'b',
     });
 
-    expect(table.latest).toEqual({
-      number: 2,
-      name: null,
-      live: true,
-      updatedAt: at('2026-12-02T18:00:00Z'),
-    });
+    expect(table.latest).toEqual({ number: 2, live: true, updatedAt: at('2026-12-02T18:00:00Z') });
     expect(table.rows).toEqual([
       {
         id: 'a',
@@ -156,23 +151,6 @@ describe('seasonSoFar', () => {
     ]);
     expect(season.toGo).toBe(2);
     expect(season.you).toEqual({ rank: '=1st', points: '5', correct: '50%', bestRound: '3 of 5' });
-  });
-
-  it('names a round by its own name when it has one', () => {
-    const named = rounds.map((round) =>
-      round.id === 'r1' ? { ...round, name: 'Round of 16, 1st leg' } : round,
-    );
-    const season = seasonSoFar({
-      standings,
-      rounds: named,
-      matchesPlayed,
-      you: 'b',
-      roundLabel: 'Matchday',
-    });
-    expect(season.facts[1]).toEqual({
-      label: 'Most correct in a round',
-      value: '4 · Ana, Round of 16, 1st leg',
-    });
   });
 
   it('leaves out the viewer’s lines when they have no row', () => {

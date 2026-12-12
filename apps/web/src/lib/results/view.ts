@@ -22,8 +22,6 @@ const REARRANGED_AFTER = 7 * DAY;
 export interface RoundSummary {
   readonly id: string;
   readonly number: number;
-  /** The round's own name, e.g. "Final". Numbered rounds have none. */
-  readonly name?: string | null;
   readonly state: RoundState;
   readonly deadline: Date;
 }
@@ -37,7 +35,6 @@ export const summariseRounds = (
   rounds: readonly {
     id: string;
     number: number;
-    name?: string | null;
     lockedAt: Date | null;
     matches: readonly { kickoffAt: Date; status: MatchStatus }[];
   }[],
@@ -54,7 +51,7 @@ export const summariseRounds = (
           match.kickoffAt.getTime() < deadline.getTime() + REARRANGED_AFTER),
     );
     const state: RoundState = window.state === 'open' ? 'sealed' : underway ? 'live' : 'final';
-    return [{ id: round.id, number: round.number, name: round.name ?? null, state, deadline }];
+    return [{ id: round.id, number: round.number, state, deadline }];
   });
 
 /**

@@ -23,13 +23,13 @@ export interface PoolLogoFieldProps {
   readonly error?: string;
   /** A file was picked and drawn small (a square WebP or PNG). */
   readonly onPick: (logo: Blob) => void;
-  /** Go back to the default logo. */
+  /** Go back to the default trophy. */
   readonly onReset: () => void;
 }
 
 /**
  * The pool logo field (Create a pool step 2, and Settings › Pool logo): the logo as players see
- * it, with a button to upload a picture or go back to the competition's default. The picture is
+ * it, with a button to upload a picture or go back to the competition's trophy. The picture is
  * drawn into a small square in the browser before it goes anywhere.
  */
 export function PoolLogoField({
@@ -86,7 +86,7 @@ export function PoolLogoField({
             </Button>
             {src !== undefined && (
               <Button kind="outline" disabled={waiting} onClick={onReset}>
-                {fallback === 'champions-league' ? 'Use the star' : 'Use the trophy'}
+                Use the trophy
               </Button>
             )}
           </div>

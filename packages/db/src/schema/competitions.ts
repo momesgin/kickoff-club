@@ -49,11 +49,6 @@ export const rounds = pgTable(
       .notNull()
       .references(() => seasons.id, { onDelete: 'restrict' }),
     number: integer('number').notNull(),
-    /**
-     * The round's own name, for rounds that aren't numbered in the competition, e.g. "Round of 16,
-     * 1st leg". Null for a numbered round, which shows as the round label and number: Matchweek 14.
-     */
-    name: text('name'),
     /** When picks locked: the deadline, recorded by the reveal job once it has passed. */
     lockedAt: timestamp('locked_at', { withTimezone: true }),
     ...timestamps,
