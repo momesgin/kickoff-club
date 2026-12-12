@@ -2,22 +2,9 @@
 .screen {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--safe-top));
   color: var(--color-text-primary);
   background: var(--color-bg-page);
-}
-
-/* The page's title for screen readers only. */
-.visuallyHidden {
-  position: absolute;
-  width: var(--border-width-thin);
-  height: var(--border-width-thin);
-  padding: 0;
-  margin: calc(var(--border-width-thin) * -1);
-  overflow: hidden;
-  white-space: nowrap;
-  border: 0;
-  clip-path: inset(50%);
 }
 
 .title {
@@ -106,19 +93,6 @@
   padding: var(--space-4) var(--space-16) var(--space-16);
 }
 
-/* Wide screens: the title moves onto the page, as on the other desktop pages. */
-@media (width >= 48rem) {
-  .band {
-    padding: var(--space-32) var(--space-24) var(--space-8);
-    color: var(--color-text-primary);
-    background: none;
-  }
-
-  .lede {
-    color: var(--color-text-secondary);
-  }
-}
-
 /* Pages one level under a tab: the back header on phones, the pool header on wide screens. */
 .pageTitle {
   margin: 0;
@@ -188,6 +162,13 @@
 .form {
   display: grid;
   gap: var(--space-16);
+}
+
+/* Cancel and Save side by side under a setting that opens in place (#239). */
+.formActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-12);
 }
 
 /* Approve and Decline keep their icons only where the row has room for them (#173). On a phone

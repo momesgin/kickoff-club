@@ -36,22 +36,14 @@ const work: PoolOverview = {
 };
 
 describe('yourPools', () => {
-  it('shows the current pool as a card with rank, points, picks and what to do next', () => {
-    expect(yourPools([sunday, work], 'sunday', now).current).toEqual({
-      name: 'Sunday Picks',
-      meta: 'Premier League 2026/27 · 12 players',
-      admin: true,
-      stats: [
-        { value: '1st', label: 'Your rank' },
-        { value: '87', label: 'Points' },
-        { value: '6 of 10', label: 'Picked' },
-      ],
-      action: { label: 'Finish your picks · 1d 16h left', href: '/pools/sunday/picks' },
-    });
-  });
-
-  it('lists the other pools as rows with place and picks', () => {
-    expect(yourPools([sunday, work], 'sunday', now).others).toEqual([
+  it('shows every pool as a row, the one opened last first', () => {
+    expect(yourPools([work, sunday], 'sunday', now).rows).toEqual([
+      {
+        name: 'Sunday Picks',
+        meta: 'Premier League · 1st of 12 · 6 of 10 picked · 1d 16h left',
+        href: '/pools/sunday/picks',
+        admin: true,
+      },
       {
         name: 'Work pool',
         meta: 'Premier League · =3rd of 8 · all 10 picked',
@@ -61,7 +53,7 @@ describe('yourPools', () => {
     ]);
   });
 
-  it("puts each pool's logo on its card and row", () => {
+  it("puts each pool's logo on its row", () => {
     const view = yourPools(
       [
         { ...sunday, logo: { fallback: 'premier-league' } },
@@ -70,42 +62,36 @@ describe('yourPools', () => {
       'sunday',
       now,
     );
-    expect(view.current?.logo).toEqual({ fallback: 'premier-league' });
-    expect(view.others[0]?.logo).toEqual({
-      fallback: 'premier-league',
-      src: '/pools/work/logo?v=1',
-    });
+    expect(view.rows.map((row) => row.logo)).toEqual([
+      { fallback: 'premier-league' },
+      { fallback: 'premier-league', src: '/pools/work/logo?v=1' },
+    ]);
   });
 
-  it('makes the first pool current when the remembered one is gone', () => {
+  it('keeps the order when the remembered pool is gone', () => {
     const view = yourPools([sunday, work], 'left-long-ago', now);
-    expect(view.current?.name).toBe('Sunday Picks');
-    expect(view.others.map((row) => row.name)).toEqual(['Work pool']);
+    expect(view.rows.map((row) => row.name)).toEqual(['Sunday Picks', 'Work pool']);
   });
 
-  it('says Make when nothing is picked and Open pool when nothing is owed', () => {
+  it('says how long is left only while picks are owed', () => {
     const none = { ...sunday, round: { ...round, picked: 0 } };
-    expect(yourPools([none], 'sunday', now).current?.action?.label).toBe(
-      'Make your picks · 1d 16h left',
+    expect(yourPools([none], 'sunday', now).rows[0]?.meta).toBe(
+      'Premier League · 1st of 12 · 0 of 10 picked · 1d 16h left',
     );
-    expect(yourPools([work], 'work', now).current?.action?.label).toBe('Open pool');
     const locked = {
       ...sunday,
       round: { ...round, window: { state: 'locked', deadline } },
     } as const;
-    expect(yourPools([locked], 'sunday', now).current?.action?.label).toBe('Open pool');
+    expect(yourPools([locked], 'sunday', now).rows[0]?.meta).toBe('Premier League · 1st of 12');
   });
 
-  it('leaves out stats a new pool doesn’t have yet', () => {
+  it('shows the player count for a new pool with no place yet', () => {
     const { place: _place, round: _round, ...rest } = sunday;
     const fresh: PoolOverview = { ...rest, playerCount: 1 };
-    const view = yourPools([fresh], undefined, now);
-    expect(view.current).not.toHaveProperty('stats');
-    expect(view.current?.meta).toBe('Premier League 2026/27 · 1 player');
-    expect(yourPools([work, fresh], 'work', now).others[0]?.meta).toBe('Premier League · 1 player');
+    expect(yourPools([fresh], undefined, now).rows[0]?.meta).toBe('Premier League · 1 player');
   });
 
   it('is empty for a player with no pool', () => {
-    expect(yourPools([], undefined, now)).toEqual({ others: [] });
+    expect(yourPools([], undefined, now)).toEqual({ rows: [] });
   });
 });

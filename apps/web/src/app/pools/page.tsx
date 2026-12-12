@@ -6,7 +6,7 @@ import {
   listPoolSummaries,
   listRoundMatches,
 } from '@kickoff/db';
-import { AppHeader, buttonClassName, EmptyState, Icon, PoolCard, PoolRow } from '@kickoff/ui';
+import { AppHeader, buttonClassName, EmptyState, Icon, PoolRow } from '@kickoff/ui';
 import Link from 'next/link';
 
 import { requireUser } from '../../lib/auth/server.ts';
@@ -25,8 +25,8 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = { title: 'Your pools' };
 
 /**
- * Your pools (Penpot `phone / your-pools`): every pool the player is in, the one they last opened
- * first with where they stand and what to do next. The logo in the pool header comes here.
+ * Your pools (Penpot `phone / your-pools`): every pool the player is in, as rows of the same size,
+ * the one they last opened first, each with where they stand and the picks still owed. The logo in the pool header comes here.
  */
 export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'>) {
   const user = await requireUser();
@@ -91,15 +91,13 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
     current?.poolId,
     now,
   );
+  const hasPools = view.rows.length > 0;
 
   const main = (
     <main className={styles.main}>
-      {view.current ? (
+      {hasPools ? (
         <ul className={styles.list} aria-label="Your pools">
-          <li>
-            <PoolCard {...view.current} />
-          </li>
-          {view.others.map((row) => (
+          {view.rows.map((row) => (
             <li key={row.href}>
               <PoolRow {...row} linkAs={AppLink} />
             </li>
@@ -140,14 +138,14 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
     <div className={styles.screen}>
       <AppHeader variant="home" user={{ name: user.name, href: '/profile' }} linkAs={AppLink} />
       <div className={styles.band}>
-        <div className={[styles.bandInner, !view.current && styles.wide].filter(Boolean).join(' ')}>
+        <div className={[styles.bandInner, !hasPools && styles.wide].filter(Boolean).join(' ')}>
           <h1 className={styles.title}>Your pools</h1>
           <p className={styles.lede} dir="auto">
-            {view.current ? 'Pick a pool, or start a new one.' : `Welcome, ${user.name}.`}
+            {hasPools ? 'Pick a pool, or start a new one.' : `Welcome, ${user.name}.`}
           </p>
         </div>
       </div>
-      {view.current ? (
+      {hasPools ? (
         main
       ) : (
         <div className={styles.columns}>

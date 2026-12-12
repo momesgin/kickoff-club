@@ -11,6 +11,19 @@
   letter-spacing: var(--text-body-strong-letter-spacing);
 }
 
+/* The label for screen readers only, when a settings row above already names the field. */
+.visuallyHidden {
+  position: absolute;
+  width: var(--border-width-thin);
+  height: var(--border-width-thin);
+  padding: 0;
+  margin: calc(var(--border-width-thin) * -1);
+  overflow: hidden;
+  white-space: nowrap;
+  border: 0;
+  clip-path: inset(50%);
+}
+
 .body {
   display: flex;
   gap: var(--space-12);

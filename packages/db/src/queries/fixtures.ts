@@ -14,6 +14,14 @@ export interface MatchScore {
   readonly away: number;
 }
 
+/** Where a live match's clock is. "45+2" is minute 45 with 2 added minutes. */
+export interface MatchClock {
+  readonly minute: number | null;
+  readonly addedMinutes: number | null;
+  /** Play is paused, e.g. at half-time. */
+  readonly paused: boolean;
+}
+
 /** What a sync knows about a match right now. */
 export interface MatchUpdate {
   readonly externalId: string;
@@ -21,7 +29,11 @@ export interface MatchUpdate {
   readonly status: MatchStatus;
   /** The latest score: live while it's played, final once finished, null before kickoff. */
   readonly score: MatchScore | null;
+  /** The clock while it's live. Left out by syncs that don't track it; null when unknown. */
+  readonly clock?: MatchClock | null;
 }
+
+const NO_CLOCK: MatchClock = { minute: null, addedMinutes: null, paused: false };
 
 /** A competition's season as the fixtures provider describes it, already in our terms. */
 export interface SeasonFixtures {
@@ -145,7 +157,9 @@ export const saveSeasonFixtures = async (
 
     const changes: FixtureChange[] = [];
     let matchesAdded = 0;
-    for (const match of input.matches) {
+    for (const provided of input.matches) {
+      const old = before.get(provided.externalId);
+      const match = old === undefined ? provided : keepProgress(old, provided);
       const values = {
         externalId: match.externalId,
         roundId: lookup(roundIds, match.round, 'round'),
@@ -154,7 +168,6 @@ export const saveSeasonFixtures = async (
         kickoffAt: match.kickoffAt,
         status: match.status,
       };
-      const old = before.get(match.externalId);
       const change = old === undefined ? null : compare(old, match, match.round);
       if (old === undefined) matchesAdded += 1;
       // Most of a season doesn't change between runs; skip those rows instead of rewriting them.
@@ -203,22 +216,40 @@ export const saveMatchUpdates = async (
     );
     const changes: FixtureChange[] = [];
     const unknown: string[] = [];
-    for (const update of updates) {
-      const old = before.get(update.externalId);
+    for (const provided of updates) {
+      const old = before.get(provided.externalId);
       if (old === undefined) {
-        unknown.push(update.externalId);
+        unknown.push(provided.externalId);
         continue;
       }
+      const update = keepProgress(old, provided);
       const change = compare(old, update, old.round);
-      if (change === null) continue;
-      changes.push(change);
-      if (change.kickoffAt || change.status) {
+      // The clock moves every minute without being a change worth reporting, so it's saved apart.
+      // Only a live match keeps one.
+      const clock =
+        update.clock === undefined
+          ? null
+          : update.status === 'live'
+            ? (update.clock ?? NO_CLOCK)
+            : NO_CLOCK;
+      const reclocked = clock !== null && !sameClock(old.clock, clock);
+      if (change === null && !reclocked) continue;
+      if (change !== null) changes.push(change);
+      if (change?.kickoffAt || change?.status || reclocked) {
         await tx
           .update(matches)
-          .set({ kickoffAt: update.kickoffAt, status: update.status })
+          .set({
+            kickoffAt: update.kickoffAt,
+            status: update.status,
+            ...(clock !== null && {
+              liveMinute: clock.minute,
+              liveAddedMinutes: clock.addedMinutes,
+              livePaused: clock.paused,
+            }),
+          })
           .where(eq(matches.id, old.id));
       }
-      if (change.score) await saveScore(tx, old.id, update.score);
+      if (change?.score) await saveScore(tx, old.id, update.score);
     }
     return { changes, unknown };
   });
@@ -231,6 +262,7 @@ interface CurrentMatch {
   readonly kickoffAt: Date;
   readonly status: MatchStatus;
   readonly score: MatchScore | null;
+  readonly clock: MatchClock;
 }
 
 /** The matches we already have, with their score, by external id. */
@@ -248,17 +280,29 @@ async function currentMatches(
       status: matches.status,
       homeScore: results.homeScore,
       awayScore: results.awayScore,
+      liveMinute: matches.liveMinute,
+      liveAddedMinutes: matches.liveAddedMinutes,
+      livePaused: matches.livePaused,
     })
     .from(matches)
     .innerJoin(rounds, eq(rounds.id, matches.roundId))
     .leftJoin(results, eq(results.matchId, matches.id))
     .where(inArray(matches.externalId, [...externalIds]));
   const current = new Map<string, CurrentMatch>();
-  for (const { externalId, homeScore, awayScore, ...row } of rows) {
+  for (const {
+    externalId,
+    homeScore,
+    awayScore,
+    liveMinute,
+    liveAddedMinutes,
+    livePaused,
+    ...row
+  } of rows) {
     if (externalId === null) continue;
     const score =
       homeScore === null || awayScore === null ? null : { home: homeScore, away: awayScore };
-    current.set(externalId, { ...row, score });
+    const clock = { minute: liveMinute, addedMinutes: liveAddedMinutes, paused: livePaused };
+    current.set(externalId, { ...row, score, clock });
   }
   return current;
 }
@@ -277,6 +321,34 @@ function compare(old: CurrentMatch, update: MatchUpdate, round: number): Fixture
     score: rescored ? { from: old.score, to: update.score } : null,
   };
 }
+
+/** How far a match has got. Postponed and cancelled matches are off this line. */
+const PROGRESS: Partial<Record<MatchStatus, number>> = { scheduled: 0, live: 1, finished: 2 };
+
+/**
+ * The update with any step backwards undone. The provider sometimes sends old data for a match
+ * that is being played: "not started" with no score, minutes after it sent a live score. Saving
+ * that would hide the live score, so a match only goes back (finished to live, or to scheduled)
+ * when its kickoff time moved too, which a real reschedule does. A postponement or cancellation
+ * still goes through, and so does a score correction. A live or finished match also keeps its
+ * score when the provider sends none.
+ */
+function keepProgress<T extends MatchUpdate>(old: CurrentMatch, update: T): T {
+  const moved = old.kickoffAt.getTime() !== update.kickoffAt.getTime();
+  const was = PROGRESS[old.status];
+  const now = PROGRESS[update.status];
+  if (!moved && was !== undefined && now !== undefined && now < was) {
+    // Leave the clock alone too: the old data says nothing about it.
+    return { ...update, status: old.status, score: old.score, clock: undefined };
+  }
+  if (update.score === null && old.score !== null && now !== undefined && now > 0) {
+    return { ...update, score: old.score };
+  }
+  return update;
+}
+
+const sameClock = (a: MatchClock, b: MatchClock) =>
+  a.minute === b.minute && a.addedMinutes === b.addedMinutes && a.paused === b.paused;
 
 const sameScore = (a: MatchScore | null, b: MatchScore | null) =>
   a === null || b === null ? a === b : a.home === b.home && a.away === b.away;

@@ -8,7 +8,12 @@ import {
   type FootballDataMatchStatus,
 } from './schemas.ts';
 
-import type { FixturesProvider, ProviderMatch, ProviderSeason } from '../../provider.ts';
+import type {
+  FixturesProvider,
+  MatchClock,
+  ProviderMatch,
+  ProviderSeason,
+} from '../../provider.ts';
 import type { MatchStatus } from '@kickoff/core';
 
 type FootballDataMatch = z.infer<typeof matchesSchema>['matches'][number];
@@ -83,8 +88,16 @@ const toProviderMatch = (match: FootballDataMatch): ProviderMatch => {
     homeTeamCode: match.homeTeam.tla,
     awayTeamCode: match.awayTeam.tla,
     score: home === null || away === null ? null : { home, away },
+    clock: STATUS[match.status] === 'live' ? toClock(match) : null,
   };
 };
+
+const toClock = ({ status, minute, injuryTime }: FootballDataMatch): MatchClock => ({
+  minute,
+  // Added time only means something next to a minute.
+  addedMinutes: minute === null || injuryTime === 0 ? null : injuryTime,
+  paused: status === 'PAUSED',
+});
 
 function parse<T>(schema: z.ZodType<T>, body: unknown, path: string): T {
   const result = schema.safeParse(body);

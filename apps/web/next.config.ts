@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
   transpilePackages: [
     '@kickoff/core',
     '@kickoff/db',
+    '@kickoff/fixtures',
     '@kickoff/import',
     '@kickoff/tokens',
     '@kickoff/ui',

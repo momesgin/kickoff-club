@@ -1,0 +1,78 @@
+/* A settings row that opens in place: the row is the summary, the editor sits under it.
+   The row looks like SettingsRow's value row (12/16 padding, text start, value and chevron end). */
+.disclosure {
+  color: var(--color-text-primary);
+}
+
+.summary {
+  display: flex;
+  gap: var(--space-16);
+  align-items: center;
+  padding: var(--space-12) var(--space-16);
+  cursor: pointer;
+  list-style: none;
+}
+
+/* Safari still draws its own marker without this. */
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary:hover {
+  background: var(--color-bg-sunken);
+}
+
+.summary:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: calc(var(--border-width-ring) * -1);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.label {
+  font: var(--text-body);
+  letter-spacing: var(--text-body-letter-spacing);
+}
+
+.hint {
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  letter-spacing: var(--text-caption-letter-spacing);
+}
+
+.value {
+  flex: none;
+  max-inline-size: 40%;
+  overflow-x: clip;
+  color: var(--color-text-secondary);
+  font: var(--text-body);
+  letter-spacing: var(--text-body-letter-spacing);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-text-secondary);
+  transition: rotate 150ms ease-out;
+}
+
+.disclosure[open] > .summary .chevron {
+  rotate: 180deg;
+}
+
+.panel {
+  padding: var(--space-4) var(--space-16) var(--space-16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

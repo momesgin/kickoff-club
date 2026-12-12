@@ -63,6 +63,14 @@ export const FocusOnMount: Story = {
   },
 };
 
+/** The label is for screen readers only, e.g. inside a settings row that already names it. */
+export const HiddenLabel: Story = {
+  args: { hideLabel: true, hint: 'Up to 40 characters.' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('textbox', { name: 'Pool name' })).toBeInTheDocument();
+  },
+};
+
 export const Disabled: Story = { args: { disabled: true, defaultValue: 'Sunday League' } };
 
 export const Email: Story = {

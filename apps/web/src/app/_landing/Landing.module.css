@@ -10,7 +10,7 @@
   --landing-win-text: var(--color-action-primary-text);
   --landing-win-pad: var(--space-8);
 
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--safe-top));
   padding: var(--space-64) var(--space-24) var(--space-32);
   overflow-x: clip;
 }
@@ -183,7 +183,7 @@
   position: relative;
 
   /* Penpot: 404 of 390 wide. On short screens it gets lower, so the buttons stay in view. */
-  height: max(60cqi, min(104cqi, calc(100dvh - 7 * var(--space-64))));
+  height: max(60cqi, min(104cqi, calc(100dvh - var(--safe-top) - 7 * var(--space-64))));
 
   /* Cut at the bottom only: on a tablet the side screens may lean past the column. */
   overflow: visible clip;

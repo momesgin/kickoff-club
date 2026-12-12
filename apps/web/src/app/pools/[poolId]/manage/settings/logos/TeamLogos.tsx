@@ -471,14 +471,10 @@ export function TeamLogos({
       )}
 
       <section className={manage.section} aria-labelledby="teams">
-        <div className={manage.sectionHead}>
-          <h2 id="teams" className={manage.overline}>
-            Teams
-          </h2>
-          <span className={manage.note}>
-            {`${String(withLogo)} of ${String(teams.length)} have a logo`}
-          </span>
-        </div>
+        {/* The count is in the settings row just above (#239). */}
+        <h2 id="teams" className={manage.overline}>
+          Teams
+        </h2>
         <ul className={manage.list}>
           {teams.map((team) => (
             <li key={team.id} className={styles.teamRow}>

@@ -35,6 +35,23 @@ describe('PoolLogoField', () => {
     expect(screen.queryByRole('button', { name: 'Use the trophy' })).toBeNull();
   });
 
+  // In a settings row the row already names the field and the logo (#239).
+  it('inside a settings row, keeps the name for screen readers and drops the repeated lines', () => {
+    render(
+      <PoolLogoField
+        fallback="premier-league"
+        defaultLabel="Premier League trophy (default)"
+        hint="Players see it next to the pool name."
+        inRow
+        onPick={vi.fn()}
+        onReset={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('group', { name: 'Pool logo' })).toBeTruthy();
+    expect(screen.queryByText('Premier League trophy (default)')).toBeNull();
+    expect(screen.getByText('Players see it next to the pool name.')).toBeTruthy();
+  });
+
   it('draws a picked file into a square and hands it on', async () => {
     const onPick = vi.fn();
     const { container } = render(

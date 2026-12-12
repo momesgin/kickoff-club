@@ -39,6 +39,19 @@ export const matchStatusSchema = z.enum([
   'AWARDED',
 ]);
 
+/**
+ * A clock value such as `minute` or `injuryTime`. The API doesn't promise these on every plan,
+ * and has sent numbers as strings before, so anything else becomes null instead of failing the
+ * sync: the minute is nice to have, the score is what matters.
+ */
+const clockNumber = z
+  .unknown()
+  .optional()
+  .transform((value) => {
+    const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+    return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : null;
+  });
+
 const matchSchema = z.object({
   id: z.number().int(),
   utcDate: z.iso.datetime(),
@@ -47,6 +60,10 @@ const matchSchema = z.object({
   season: z.object({ id: z.number().int() }),
   homeTeam: z.object({ id: z.number().int(), tla: z.string().min(1) }),
   awayTeam: z.object({ id: z.number().int(), tla: z.string().min(1) }),
+  /** The match minute while it's played, e.g. 45 during first-half added time. */
+  minute: clockNumber,
+  /** Added minutes played past `minute`, e.g. 2 for 45+2. */
+  injuryTime: clockNumber,
   score: z.object({
     // The live score while the match is played, the final one after. Null before kickoff.
     fullTime: z.object({

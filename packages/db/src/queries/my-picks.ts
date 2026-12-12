@@ -11,7 +11,8 @@ import { users } from '../schema/users.ts';
 import type { Database } from '../database.ts';
 
 /**
- * The pools a person plays in, with what the picks page needs to know about each. Also the
+ * The pools a person plays in, with what the picks page needs to know about each (its scoring
+ * rules too, for the rules sheet, #261). Also the
  * competition's slug and the version of the pool's uploaded logo (null for the competition's
  * default), for the logo next to the pool's name.
  */
@@ -27,6 +28,8 @@ export const listPlayerPools = async (db: Database, userId: string) => {
       roundLabel: competitions.roundLabel,
       competitionSlug: competitions.slug,
       pickStyle: poolRules.pickStyle,
+      pointsPerCorrectPick: poolRules.pointsPerCorrectPick,
+      missedPickPoints: poolRules.missedPickPoints,
       logoUpdatedAt: poolLogos.updatedAt,
     })
     .from(memberships)
