@@ -72,7 +72,11 @@ export function CsvUploader({ read }: { readonly read: (form: FormData) => Promi
         }}
       />
       {outcome && (
-        <Notice kind={outcome.status === 'error' ? 'warning' : 'info'} live>
+        <Notice
+          kind={outcome.status === 'error' ? 'warning' : 'info'}
+          icon={outcome.status === 'read' ? 'check' : 'info'}
+          live
+        >
           {outcomeText(outcome)}
         </Notice>
       )}
