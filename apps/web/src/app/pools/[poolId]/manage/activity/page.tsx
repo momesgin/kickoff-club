@@ -1,5 +1,5 @@
 import { listPoolActivity } from '@kickoff/db';
-import { EmptyState, Icon, Notice } from '@kickoff/ui';
+import { ActivityItem, EmptyState, Notice } from '@kickoff/ui';
 import { notFound } from 'next/navigation';
 
 import { requireUser } from '../../../../../lib/auth/server.ts';
@@ -43,14 +43,12 @@ export default async function ActivityPage({
             <h2 className={styles.overline}>{day.label}</h2>
             <ul className={styles.list}>
               {day.items.map((item) => (
-                <li key={item.id} className={styles.activityItem}>
-                  <span className={styles.activityIcon} aria-hidden="true">
-                    <Icon name="clock" />
-                  </span>
-                  <span className={styles.activityText}>
-                    <span>{item.sentence}</span>
-                    <span className={styles.activityTime}>{item.time}</span>
-                  </span>
+                <li key={item.id}>
+                  <ActivityItem
+                    sentence={item.sentence}
+                    time={item.time}
+                    dateTime={item.dateTime}
+                  />
                 </li>
               ))}
             </ul>

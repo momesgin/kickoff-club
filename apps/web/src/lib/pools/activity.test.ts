@@ -80,17 +80,30 @@ describe('activityDays', () => {
             id: '2026-12-12T11:30:00Z',
             sentence: 'Kaveh sent a reminder to 3 players.',
             time: '11:30',
+            dateTime: '2026-12-12T11:30:00.000Z',
           },
         ],
       },
       {
         label: 'Yesterday',
-        items: [{ id: '2026-12-11T19:12:00Z', sentence: 'Mo approved Sara K.', time: '19:12' }],
+        items: [
+          {
+            id: '2026-12-11T19:12:00Z',
+            sentence: 'Mo approved Sara K.',
+            time: '19:12',
+            dateTime: '2026-12-11T19:12:00.000Z',
+          },
+        ],
       },
       {
         label: 'Tue 1 Dec',
         items: [
-          { id: '2026-12-01T21:03:00Z', sentence: 'Mo changed the team logos.', time: '21:03' },
+          {
+            id: '2026-12-01T21:03:00Z',
+            sentence: 'Mo changed the team logos.',
+            time: '21:03',
+            dateTime: '2026-12-01T21:03:00.000Z',
+          },
         ],
       },
     ]);

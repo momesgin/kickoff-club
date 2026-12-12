@@ -69,6 +69,8 @@ export interface ActivityDay {
     readonly id: string;
     readonly sentence: string;
     readonly time: string;
+    /** For the `<time>` element. */
+    readonly dateTime: string;
   }[];
 }
 
@@ -114,6 +116,7 @@ export const activityDays = (
       id: entry.id,
       sentence: activitySentence(entry, roundLabel),
       time: time.format(entry.at),
+      dateTime: entry.at.toISOString(),
     });
     days.set(key, day);
   }
