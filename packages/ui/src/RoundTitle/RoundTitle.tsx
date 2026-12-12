@@ -5,7 +5,7 @@ import { PlainLink } from '../shared/link.tsx';
 import styles from './RoundTitle.module.css';
 
 import type { LinkComponent } from '../shared/link.tsx';
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 /** `sealed`: picks still hidden (before the deadline). `live`: matches being played. */
 export type RoundState = 'sealed' | 'live' | 'final';
@@ -29,6 +29,8 @@ export interface RoundTitleProps {
   state: RoundState;
   /** Override the badge text, for translations. */
   stateLabel?: string;
+  /** Shown next to the state badge, e.g. a button that explains it. */
+  stateInfo?: ReactNode;
   previous?: RoundLink;
   next?: RoundLink;
   /** Opens the list of rounds. Without it the title is plain text. */
@@ -51,6 +53,7 @@ export function RoundTitle({
   title,
   state,
   stateLabel,
+  stateInfo,
   previous,
   next,
   onOpen,
@@ -98,9 +101,12 @@ export function RoundTitle({
             </button>
           )}
         </h2>
-        <Badge kind={badge.kind} className={styles.state}>
-          {stateLabel ?? badge.label}
-        </Badge>
+        <div className={styles.stateRow}>
+          <Badge kind={badge.kind} className={styles.state}>
+            {stateLabel ?? badge.label}
+          </Badge>
+          {stateInfo}
+        </div>
       </div>
       {arrow(next, 'next')}
     </div>
