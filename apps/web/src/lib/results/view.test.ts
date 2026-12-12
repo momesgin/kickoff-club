@@ -180,7 +180,7 @@ describe('resultCards', () => {
   });
 
   it('shows live scores, later kickoffs and matches that won’t be played', () => {
-    const [first, second] = resultCards(
+    const [early, first, lateFeed, second] = resultCards(
       input({
         pickStyle: 'home_draw_away',
         matches: [
@@ -189,6 +189,10 @@ describe('resultCards', () => {
             clock: { minute: 58, addedMinutes: null, paused: false },
           },
           match('kicking', '2026-12-13T15:00:00Z', 'live'),
+          // The feed still says not started, half an hour after kickoff.
+          match('late feed', '2026-12-13T15:30:00Z', 'scheduled'),
+          // Still not started over 4 hours on: more likely late or moved than being played.
+          match('stuck', '2026-12-13T11:45:00Z', 'scheduled'),
           match('later', '2026-12-14T16:30:00Z', 'scheduled'),
           match('off', '2026-12-14T16:30:00Z', 'postponed'),
         ],
@@ -206,6 +210,10 @@ describe('resultCards', () => {
       { status: 'live', score: undefined, minute: "46'" },
     ]);
     expect(first?.cards[0]).not.toHaveProperty('outcome');
+    expect(lateFeed?.cards).toMatchObject([{ status: 'live', score: undefined, minute: "31'" }]);
+    expect(early?.cards).toMatchObject([
+      { status: 'upcoming', kickoff: { date: 'Sun 13 Dec', time: '11:45' } },
+    ]);
     expect(second?.cards).toMatchObject([
       { status: 'upcoming', kickoff: { date: 'Mon 14 Dec', time: '16:30' }, yourPick: null },
       { status: 'upcoming', kickoff: { date: 'Postponed', time: '–' } },
