@@ -81,6 +81,8 @@ export interface ResultMatch {
     readonly minute: number | null;
     readonly addedMinutes: number | null;
     readonly paused: boolean;
+    /** When we saw the second half start, if we did (#263). */
+    readonly secondHalfAt?: Date | null;
   };
 }
 
@@ -195,13 +197,18 @@ const kickedOff = (match: Pick<ResultMatch, 'kickoffAt' | 'status'>, now: Date):
   return since >= 0 && since < STARTED_FOR;
 };
 
-/** Half-time is about 15 minutes. */
-const HALF_TIME = 15;
+/**
+ * How far the second half's minute is behind the time since kickoff, when we never saw the second
+ * half start: a 15-minute break plus some first-half added time (#263). Guessing long keeps the
+ * minute from running ahead of the game.
+ */
+const BREAK_GUESS = 20;
 
 /**
  * The minute of a live match for its badge: "67'", "45+2'", or "HT" while play is stopped. From
- * the fixtures feed when it sends the minute; otherwise worked out from the kickoff time, so it
- * can be a minute or two off. None before the planned kickoff, when the start is late.
+ * the fixtures feed when it sends the minute. Otherwise worked out: in the second half from when we
+ * saw it start (#263), else from the kickoff time, so it can be a few minutes off. None before the
+ * planned kickoff, when the start is late.
  */
 export const liveMinute = (
   match: Pick<ResultMatch, 'kickoffAt' | 'clock'>,
@@ -214,11 +221,17 @@ export const liveMinute = (
     const added = clock?.addedMinutes ? `+${String(clock.addedMinutes)}` : '';
     return `${String(minute)}${added}'`;
   }
-  const played = Math.floor((now.getTime() - match.kickoffAt.getTime()) / MINUTE) + 1;
+  const since = (from: Date) => Math.floor((now.getTime() - from.getTime()) / MINUTE) + 1;
+  const secondHalfAt = clock?.secondHalfAt ?? null;
+  if (secondHalfAt !== null) {
+    const second = 45 + Math.max(since(secondHalfAt), 1);
+    return second <= 90 ? `${String(second)}'` : "90+'";
+  }
+  const played = since(match.kickoffAt);
   if (played < 1) return undefined;
   if (played <= 45) return `${String(played)}'`;
-  if (played <= 45 + HALF_TIME) return "45+'";
-  if (played <= 90 + HALF_TIME) return `${String(played - HALF_TIME)}'`;
+  if (played <= 45 + BREAK_GUESS) return "45+'";
+  if (played <= 90 + BREAK_GUESS) return `${String(played - BREAK_GUESS)}'`;
   return "90+'";
 };
 
