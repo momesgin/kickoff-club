@@ -28,7 +28,7 @@ jobs:
       # fixtures sync (3 requests) runs at the same time. The plan has no daily limit.
       max-parallel: 1
       matrix:
-        competition: [PL]
+        competition: [PL, CL]
     # A run that is still going when the next is due makes the next one wait, never overlap.
     # Its own group: sharing the fixtures sync's would let a queued live run cancel a queued sync.
     concurrency:

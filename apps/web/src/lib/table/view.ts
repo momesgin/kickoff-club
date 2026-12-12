@@ -1,4 +1,4 @@
-import { movement, placeLabel } from '@kickoff/core';
+import { movement, placeLabel, roundTitle } from '@kickoff/core';
 
 import type { RoundSummary } from '../results/view.ts';
 import type { StandingRow } from '@kickoff/ui';
@@ -38,6 +38,8 @@ export interface SeasonTableView {
   /** The latest round in the table; undefined before the first round is scored. */
   readonly latest?: {
     readonly number: number;
+    /** The round's own name, e.g. "Final". Numbered rounds have none. */
+    readonly name: string | null;
     /** Still being played: the table includes it "so far". */
     readonly live: boolean;
     /** When the reveal job last rewrote it. */
@@ -88,6 +90,7 @@ export const seasonTable = ({
   return {
     latest: {
       number: latest.number,
+      name: rounds.find((round) => round.id === latest.id)?.name ?? null,
       live: rounds.find((round) => round.id === latest.id)?.state === 'live',
       updatedAt: new Date(Math.max(...latest.rows.map((row) => row.updatedAt.getTime()))),
     },
@@ -141,9 +144,11 @@ export const seasonSoFar = ({
   let best: StandingInput | undefined;
   for (const row of standings) if (best === undefined || row.correct > best.correct) best = row;
   if (best !== undefined && best.correct > 0) {
+    const { roundId, roundNumber } = best;
+    const name = rounds.find((round) => round.id === roundId)?.name;
     facts.push({
       label: 'Most correct in a round',
-      value: `${String(best.correct)} · ${nameOf(best)}, ${roundLabel} ${String(best.roundNumber)}`,
+      value: `${String(best.correct)} · ${nameOf(best)}, ${roundTitle(roundLabel, { number: roundNumber, name })}`,
     });
   }
 

@@ -7,6 +7,7 @@ import type { ProviderMatch } from './provider.ts';
 const match = (iso: string, status: ProviderMatch['status'] = 'scheduled'): ProviderMatch => ({
   externalId: iso,
   round: 15,
+  stage: 'REGULAR_SEASON',
   kickoffAt: new Date(iso),
   status,
   homeTeamExternalId: '1',

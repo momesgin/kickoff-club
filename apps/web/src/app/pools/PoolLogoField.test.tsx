@@ -70,6 +70,19 @@ describe('PoolLogoField', () => {
     expect(onReset).toHaveBeenCalled();
   });
 
+  it('offers to go back to the star for a Champions League pool', () => {
+    render(
+      <PoolLogoField
+        fallback="champions-league"
+        defaultLabel="Champions League star (default)"
+        src="blob:preview"
+        onPick={vi.fn()}
+        onReset={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Use the star' })).toBeTruthy();
+  });
+
   it('says so when a file is not a picture it can read', async () => {
     drawLogo.mockRejectedValueOnce(new Error('bad'));
     const { container } = render(

@@ -203,6 +203,55 @@ describe('saveSeasonFixtures', () => {
     expect(result).toEqual({ teams: 0, rounds: 0, matchesAdded: 0, changes: [] });
   });
 
+  it('saves a knockout round’s name, and renames it when the provider does', async () => {
+    const knockout = (roundName: string) =>
+      season({
+        season: {
+          externalId: '2710',
+          name: '2029/30',
+          startsOn: '2029-08-01',
+          endsOn: '2030-05-30',
+        },
+        matches: [
+          {
+            externalId: '9701',
+            round: 11,
+            roundName,
+            kickoffAt: new Date('2030-02-17T20:00:00Z'),
+            status: 'scheduled',
+            homeTeamExternalId: '57',
+            awayTeamExternalId: '61',
+            score: null,
+          },
+        ],
+      });
+    const nameOf = async () => {
+      const [row] = await connection.db
+        .select({ name: rounds.name })
+        .from(rounds)
+        .innerJoin(matches, eq(matches.roundId, rounds.id))
+        .where(eq(matches.externalId, '9701'));
+      return row?.name;
+    };
+
+    await saveSeasonFixtures(connection.db, knockout('Round of 16, 1st leg'));
+    expect(await nameOf()).toBe('Round of 16, 1st leg');
+    await saveSeasonFixtures(connection.db, knockout('Last 16, first leg'));
+    expect(await nameOf()).toBe('Last 16, first leg');
+  });
+
+  it('leaves a numbered round without a name', async () => {
+    await saveSeasonFixtures(connection.db, season());
+    const named = await connection.db.select({ name: rounds.name }).from(rounds);
+    expect(named.every((round) => round.name === null || round.name.length > 0)).toBe(true);
+    const [first] = await connection.db
+      .select({ name: rounds.name })
+      .from(rounds)
+      .innerJoin(matches, eq(matches.roundId, rounds.id))
+      .where(eq(matches.externalId, '9001'));
+    expect(first?.name).toBeNull();
+  });
+
   it('saves a score for a match it adds', async () => {
     const input = season({
       season: { externalId: '2650', name: '2025/26', startsOn: '2025-08-16', endsOn: '2026-05-24' },

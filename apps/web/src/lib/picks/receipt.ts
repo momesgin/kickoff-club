@@ -1,4 +1,4 @@
-import { formatKickoff, roundWindow } from '@kickoff/core';
+import { formatKickoff, roundTitle, roundWindow } from '@kickoff/core';
 import { findReceiptContext, listMyRoundPicks, listRoundMatches, type Database } from '@kickoff/db';
 
 import { poolHref } from '../pools/current.ts';
@@ -56,7 +56,10 @@ export const sealedReceipt = async (
   return {
     to: context.email,
     poolName: context.poolName,
-    roundTitle: `${context.roundLabel} ${String(context.roundNumber)}`,
+    roundTitle: roundTitle(context.roundLabel, {
+      number: context.roundNumber,
+      name: context.roundName,
+    }),
     deadline: formatKickoff(window.deadline, context.timeZone).replace(', ', ' · '),
     groups,
     picksUrl: new URL(poolHref(context.poolId), input.appUrl).toString(),

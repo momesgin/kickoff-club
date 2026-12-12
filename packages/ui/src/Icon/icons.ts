@@ -83,6 +83,12 @@ export const icons = {
     kind: 'stroke',
     d: 'M8 5.5L16 5.5M8 10L16 10M8 14.5L16 14.5M4.25 5a0.5 0.5 0 1 0 0 1a0.5 0.5 0 1 0 0-1ZM4.25 9.5a0.5 0.5 0 1 0 0 1a0.5 0.5 0 1 0 0-1ZM4.25 14a0.5 0.5 0 1 0 0 1a0.5 0.5 0 1 0 0-1Z',
   },
+  // A plain five-pointed star, the Champions League pool's default logo. Drawn for Kickoff Club;
+  // it is not UEFA's starball.
+  star: {
+    kind: 'fill',
+    d: 'M10 2.72L11.95 7.96L17.53 8.19L13.16 11.67L14.65 17.05L10 13.96L5.35 17.05L6.84 11.67L2.47 8.19L8.05 7.96Z',
+  },
   // A plain cup on a stand, the default pool logo. Drawn for Kickoff Club, not any real trophy.
   trophy: {
     kind: 'stroke',

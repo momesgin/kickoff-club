@@ -33,6 +33,7 @@
   --color-amber-700: #7a4b00;
   --color-amber-950: #3d2e0f;
   --color-purple-900: #3d195b;
+  --color-navy-900: #0b1d51;
   --space-0: 0;
   --space-2: 0.125rem;
   --space-4: 0.25rem;
@@ -111,6 +112,7 @@
   --color-bg-you: var(--color-lime-50);
   --color-bg-scrim: #17171c66;
   --color-bg-pool-logo-premier-league: var(--color-purple-900);
+  --color-bg-pool-logo-champions-league: var(--color-navy-900);
   --color-border-default: var(--color-gray-200);
   --color-border-strong: var(--color-gray-300);
   --color-border-on-header: var(--color-gray-600);
@@ -155,6 +157,7 @@
     --color-bg-you: var(--color-lime-950);
     --color-bg-scrim: #00000099;
     --color-bg-pool-logo-premier-league: var(--color-purple-900);
+    --color-bg-pool-logo-champions-league: var(--color-navy-900);
     --color-border-default: var(--color-gray-750);
     --color-border-strong: var(--color-gray-700);
     --color-border-on-header: var(--color-gray-600);
@@ -198,6 +201,7 @@
   --color-bg-you: var(--color-lime-950);
   --color-bg-scrim: #00000099;
   --color-bg-pool-logo-premier-league: var(--color-purple-900);
+  --color-bg-pool-logo-champions-league: var(--color-navy-900);
   --color-border-default: var(--color-gray-750);
   --color-border-strong: var(--color-gray-700);
   --color-border-on-header: var(--color-gray-600);

@@ -45,6 +45,9 @@ export const palette = {
   purple: {
     '900': '#3d195b',
   },
+  navy: {
+    '900': '#0b1d51',
+  },
 } as const;
 
 /** Semantic colours in the light theme. */
@@ -58,6 +61,7 @@ export const light = {
   bgYou: '#f4ffd6',
   bgScrim: '#17171c66',
   bgPoolLogoPremierLeague: '#3d195b',
+  bgPoolLogoChampionsLeague: '#0b1d51',
   borderDefault: '#e4e4e7',
   borderStrong: '#d4d4d8',
   borderOnHeader: '#52525b',
@@ -99,6 +103,7 @@ export const dark = {
   bgYou: '#2b3314',
   bgScrim: '#00000099',
   bgPoolLogoPremierLeague: '#3d195b',
+  bgPoolLogoChampionsLeague: '#0b1d51',
   borderDefault: '#303038',
   borderStrong: '#3f3f46',
   borderOnHeader: '#52525b',

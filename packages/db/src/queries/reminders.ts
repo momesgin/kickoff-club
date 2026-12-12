@@ -1,4 +1,4 @@
-import { roundWindow } from '@kickoff/core';
+import { roundTitle, roundWindow } from '@kickoff/core';
 import { and, eq, gt, inArray, isNotNull, lte, ne, sql } from 'drizzle-orm';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
@@ -57,6 +57,7 @@ export const listReminderCandidates = async (
       roundId: rounds.id,
       seasonId: rounds.seasonId,
       number: rounds.number,
+      name: rounds.name,
       roundLabel: competitions.roundLabel,
       matchId: matches.id,
       kickoffAt: matches.kickoffAt,
@@ -128,7 +129,7 @@ export const listReminderCandidates = async (
         reminder: player.reminder,
         poolId: player.poolId,
         poolName: player.poolName,
-        roundTitle: `${first.roundLabel} ${String(first.number)}`,
+        roundTitle: roundTitle(first.roundLabel, first),
         deadline: window.deadline,
         missing: pickable.length - player.picked,
         total: pickable.length,

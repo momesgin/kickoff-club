@@ -98,6 +98,7 @@ describe('my picks queries', () => {
         poolName: pool.name,
         roundLabel: 'Matchweek',
         roundNumber: 15,
+        roundName: null,
       });
     });
 
@@ -138,6 +139,7 @@ describe('my picks queries', () => {
       expect(await findCurrentRound(connection.db, round.seasonId, friday)).toEqual({
         id: round.id,
         number: 15,
+        name: null,
         window: { state: 'open', deadline: saturday },
       });
     });
@@ -167,6 +169,7 @@ describe('my picks queries', () => {
       expect(current).toEqual({
         id: round.id,
         number: 15,
+        name: null,
         window: { state: 'locked', deadline: saturday },
       });
     });

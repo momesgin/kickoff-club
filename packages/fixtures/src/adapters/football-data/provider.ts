@@ -59,7 +59,7 @@ export const createFootballDataProvider = (client: FootballDataClient): Fixtures
         shortName: team.shortName,
         code: team.tla,
       })),
-      matches: matches.map(toProviderMatch),
+      matches: providerMatches(matches),
     };
     return season;
   },
@@ -67,24 +67,34 @@ export const createFootballDataProvider = (client: FootballDataClient): Fixtures
   async matchesBetween(competitionCode, from, to) {
     const path = `/competitions/${encodeURIComponent(competitionCode)}/matches`;
     const body = await client.get(path, { dateFrom: from, dateTo: to });
-    return parse(matchesSchema, body, path).matches.map(toProviderMatch);
+    return providerMatches(parse(matchesSchema, body, path).matches);
   },
 });
 
-const toProviderMatch = (match: FootballDataMatch): ProviderMatch => {
-  const { home, away } = match.score.fullTime;
-  return {
-    externalId: String(match.id),
-    round: match.matchday,
-    kickoffAt: new Date(match.utcDate),
-    status: STATUS[match.status],
-    homeTeamExternalId: String(match.homeTeam.id),
-    awayTeamExternalId: String(match.awayTeam.id),
-    homeTeamCode: match.homeTeam.tla,
-    awayTeamCode: match.awayTeam.tla,
-    score: home === null || away === null ? null : { home, away },
-  };
-};
+/** Our matches, leaving out knockout matches the draw hasn't given teams yet. */
+const providerMatches = (matches: readonly FootballDataMatch[]): ProviderMatch[] =>
+  matches.flatMap((match) => {
+    const home = match.homeTeam;
+    const away = match.awayTeam;
+    if (home.id === null || away.id === null || home.tla === null || away.tla === null) return [];
+    // Picks are about the result after 90 minutes, so extra-time goals don't count.
+    const { home: homeScore, away: awayScore } = match.score.regularTime ?? match.score.fullTime;
+    return [
+      {
+        externalId: String(match.id),
+        round: match.matchday ?? null,
+        stage: match.stage,
+        kickoffAt: new Date(match.utcDate),
+        status: STATUS[match.status],
+        homeTeamExternalId: String(home.id),
+        awayTeamExternalId: String(away.id),
+        homeTeamCode: home.tla,
+        awayTeamCode: away.tla,
+        score:
+          homeScore === null || awayScore === null ? null : { home: homeScore, away: awayScore },
+      },
+    ];
+  });
 
 function parse<T>(schema: z.ZodType<T>, body: unknown, path: string): T {
   const result = schema.safeParse(body);
