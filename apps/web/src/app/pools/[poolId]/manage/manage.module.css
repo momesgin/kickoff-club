@@ -190,6 +190,13 @@
   gap: var(--space-16);
 }
 
+/* Cancel and Save side by side under a setting that opens in place (#239). */
+.formActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-12);
+}
+
 /* Approve and Decline keep their icons only where the row has room for them (#173). On a phone
    the name and email need the space, so the buttons stay text only. */
 .roomyIcon > svg {

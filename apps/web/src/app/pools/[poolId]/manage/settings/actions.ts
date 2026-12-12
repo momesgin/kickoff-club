@@ -8,7 +8,8 @@ import { getCurrentUser } from '../../../../../lib/auth/server.ts';
 import { database } from '../../../../../lib/db.ts';
 import { poolNameSchema, prizeNoteSchema } from '../../../../../lib/pools/settings.ts';
 
-export type DetailState = { readonly error: string } | null;
+/** An error to show, `saved` once the change is stored (the row then closes), or nothing yet. */
+export type DetailState = { readonly error: string } | { readonly saved: true } | null;
 
 /** The admin of this pool, or null. A server action is public, so each one checks again. */
 const adminOf = async (poolId: string) => {
@@ -18,10 +19,11 @@ const adminOf = async (poolId: string) => {
   return pool?.role === 'admin' ? user : null;
 };
 
-const saved = (poolId: string): never => {
-  // The name shows in the header and switcher on every pool page.
+const saved = (poolId: string): DetailState => {
+  // The name shows in the header and switcher on every pool page. Settings stays open: the row
+  // that was edited closes and shows the new value (#239).
   revalidatePath(`/pools/${poolId}`, 'layout');
-  redirect(`/pools/${poolId}/manage/settings`);
+  return { saved: true };
 };
 
 /** Renames the pool. Bound to the pool; reads `name`. */
