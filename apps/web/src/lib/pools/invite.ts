@@ -60,9 +60,24 @@ export const parseInviteInput = (input: string): string | undefined => {
 export const inviteUrl = (appUrl: string, code: string): string =>
   new URL(`/join/${code}`, appUrl).toString();
 
-/** A WhatsApp share link with the invite text filled in; the admin picks the chat. */
-export const whatsAppShareUrl = (poolName: string, link: string): string =>
-  `https://wa.me/?text=${encodeURIComponent(`Join ${poolName} on Kickoff Club: ${link}`)}`;
+/**
+ * A WhatsApp share link with the invite text filled in; the admin picks the chat. On a phone or
+ * tablet it uses the app's own `whatsapp://` link, which opens WhatsApp straight away: the web
+ * link in a new tab did nothing there (#172). On a computer it stays the web link, which opens
+ * WhatsApp Web or the desktop app.
+ */
+export const whatsAppShareUrl = (poolName: string, link: string, phone = false): string => {
+  const text = encodeURIComponent(`Join ${poolName} on Kickoff Club: ${link}`);
+  return phone ? `whatsapp://send?text=${text}` : `https://wa.me/?text=${text}`;
+};
+
+/**
+ * True for a phone or tablet browser, from its user agent, where WhatsApp is an app. A Chromebook
+ * can say "Android", so it counts as a computer. iPads that ask for desktop sites look like a Mac
+ * and get the web link, which still works there.
+ */
+export const isPhoneBrowser = (userAgent: string): boolean =>
+  !userAgent.includes('CrOS') && /Android|iPhone|iPad|iPod|Mobile/u.test(userAgent);
 
 /** The rules a player agrees to by asking to join, one plain sentence each. */
 export const inviteRules = (invite: PoolInvite): readonly string[] => {
