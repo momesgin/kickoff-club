@@ -25,6 +25,8 @@ export interface PoolLogoFieldProps {
   readonly onPick: (logo: Blob) => void;
   /** Go back to the default trophy. */
   readonly onReset: () => void;
+  /** The line under the field. Settings leaves out "change it later in Settings". */
+  readonly hint?: string;
 }
 
 /**
@@ -40,6 +42,7 @@ export function PoolLogoField({
   error,
   onPick,
   onReset,
+  hint = 'Players see it next to the pool name. You can change it later in Settings.',
 }: PoolLogoFieldProps) {
   const labelId = useId();
   const hintId = useId();
@@ -108,7 +111,7 @@ export function PoolLogoField({
         }}
       />
       <span id={hintId} className={styles.hint}>
-        Players see it next to the pool name. You can change it later in Settings.
+        {hint}
       </span>
       {(unreadable || error !== undefined) && (
         <Notice kind="danger" live>
