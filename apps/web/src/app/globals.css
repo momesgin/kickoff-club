@@ -19,6 +19,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* The text cursor uses the focus ring colour: lime in dark mode, near-black in light, where lime
+   would be hard to see on white. Zero specificity, so a component can still hide it. */
+:where(input, textarea) {
+  caret-color: var(--color-focus-ring);
+}
+
 :focus-visible {
   outline: var(--border-width-ring) solid var(--color-focus-ring);
   outline-offset: var(--space-2);

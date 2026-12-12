@@ -15,6 +15,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Same text cursor colour as the app: lime in dark mode. */
+:where(input, textarea) {
+  caret-color: var(--color-focus-ring);
+}
+
 /* Docs pages draw each story in a box with Storybook's own background. Give it the app's page
    colour instead, so a dark story isn't shown on white (#135). */
 .docs-story {
