@@ -13,6 +13,7 @@ vi.mock('../../lib/theme/actions.ts', () => theme);
 const emails: EmailPreferences = {
   receiptEmails: true,
   reminder: 'two_hours',
+  reminderTime: null,
   revealAlerts: true,
   weeklyRecap: false,
 };
@@ -54,6 +55,37 @@ describe('ProfileSettings', () => {
     });
     expect(actions.saveEmailPreferences).toHaveBeenNthCalledWith(1, { receiptEmails: false });
     expect(actions.saveEmailPreferences).toHaveBeenNthCalledWith(2, { reminder: 'day_before' });
+  });
+
+  // A custom reminder time (#146).
+  it('starts a custom reminder at 18:00 and saves a new time', async () => {
+    render(<ProfileSettings theme="system" emails={emails} />);
+    expect(screen.queryByLabelText('Reminder time')).toBeNull();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Custom' }));
+    const time = screen.getByLabelText<HTMLInputElement>('Reminder time');
+    expect(time.value).toBe('18:00');
+    fireEvent.change(time, { target: { value: '09:30' } });
+    fireEvent.blur(time);
+
+    await waitFor(() => {
+      expect(actions.saveEmailPreferences).toHaveBeenCalledTimes(2);
+    });
+    expect(actions.saveEmailPreferences).toHaveBeenNthCalledWith(1, {
+      reminder: 'custom',
+      reminderTime: '18:00',
+    });
+    expect(actions.saveEmailPreferences).toHaveBeenNthCalledWith(2, { reminderTime: '09:30' });
+  });
+
+  it('shows a saved custom time and keeps it when switching back to custom', () => {
+    render(
+      <ProfileSettings
+        theme="system"
+        emails={{ ...emails, reminder: 'custom', reminderTime: '07:15' }}
+      />,
+    );
+    expect(screen.getByLabelText<HTMLInputElement>('Reminder time').value).toBe('07:15');
   });
 
   it('puts a switch back and says so when saving fails', async () => {

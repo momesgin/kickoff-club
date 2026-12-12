@@ -53,6 +53,11 @@
   background: var(--color-bg-surface);
 }
 
+/* The custom reminder's time, under the Deadline reminder choices (#146). */
+.customTime {
+  padding: var(--space-0) var(--space-16) var(--space-16);
+}
+
 .identity {
   display: flex;
   flex-wrap: wrap;

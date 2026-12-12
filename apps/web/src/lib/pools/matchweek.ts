@@ -3,7 +3,7 @@ export interface ProgressInput {
   readonly membershipId: string;
   readonly userId: string | null;
   readonly name: string;
-  readonly reminder: 'off' | 'day_before' | 'two_hours' | null;
+  readonly reminder: 'off' | 'day_before' | 'two_hours' | 'custom' | null;
   readonly picked: number;
   readonly remindedAt: Date | null;
 }
