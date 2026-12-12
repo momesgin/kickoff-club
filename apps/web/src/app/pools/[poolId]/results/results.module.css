@@ -19,7 +19,7 @@
   gap: var(--space-8);
   padding: var(--space-16) var(--space-8) var(--space-16);
   color: var(--color-text-on-header);
-  background: var(--color-bg-header-start);
+  background: var(--glow-page-header), var(--color-bg-header-start);
 }
 
 /* The header is dark in both themes, so the usual focus ring would vanish against it. */
