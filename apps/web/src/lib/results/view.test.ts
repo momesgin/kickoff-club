@@ -207,7 +207,7 @@ describe('resultCards', () => {
         split: { home: 0, away: 0, draw: 2 },
       },
       // No minute from the feed: worked out from the 15:00 kickoff.
-      { status: 'live', score: undefined, minute: "46'" },
+      { status: 'live', score: undefined, minute: "45+'" },
     ]);
     expect(first?.cards[0]).not.toHaveProperty('outcome');
     expect(lateFeed?.cards).toMatchObject([{ status: 'live', score: undefined, minute: "31'" }]);
@@ -255,8 +255,19 @@ describe('liveMinute', () => {
     expect(liveMinute({ kickoffAt }, after(0))).toBe("1'");
     expect(liveMinute({ kickoffAt, clock }, after(30.5))).toBe("31'");
     expect(liveMinute({ kickoffAt }, after(50))).toBe("45+'");
-    expect(liveMinute({ kickoffAt }, after(80))).toBe("66'");
+    expect(liveMinute({ kickoffAt }, after(64))).toBe("45+'");
+    expect(liveMinute({ kickoffAt }, after(80))).toBe("61'");
     expect(liveMinute({ kickoffAt }, after(115))).toBe("90+'");
+  });
+
+  it('counts the second half from when it started (#263)', () => {
+    // Late kickoff, 5 added minutes and a long break: the second half started 70 minutes in.
+    const clock = { minute: null, addedMinutes: null, paused: false, secondHalfAt: after(70) };
+    expect(liveMinute({ kickoffAt, clock }, after(70))).toBe("46'");
+    // 74 minutes after kickoff the game is at 50', not 60'.
+    expect(liveMinute({ kickoffAt, clock }, after(74))).toBe("50'");
+    expect(liveMinute({ kickoffAt, clock }, after(114.5))).toBe("90'");
+    expect(liveMinute({ kickoffAt, clock }, after(120))).toBe("90+'");
   });
 });
 

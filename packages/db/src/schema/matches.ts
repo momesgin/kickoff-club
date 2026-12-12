@@ -54,6 +54,12 @@ export const matches = pgTable(
     liveMinute: integer('live_minute'),
     liveAddedMinutes: integer('live_added_minutes'),
     livePaused: boolean('live_paused').notNull().default(false),
+    /**
+     * When the provider first said the second half started (play went from half-time back on),
+     * by our clock (#263). The provider sends no minute on our plan, so the second-half minute is
+     * counted from here. Null when the match isn't live or we never saw its half-time.
+     */
+    liveSecondHalfAt: timestamp('live_second_half_at', { withTimezone: true }),
     ...timestamps,
   },
   (t) => [

@@ -384,6 +384,54 @@ describe('saveMatchUpdates', () => {
     expect(await statusOf('9001')).toBe('scheduled');
   });
 
+  it('saves when the second half starts, and forgets it after the match (#263)', async () => {
+    const secondHalfOf = async () => {
+      const [row] = await connection.db
+        .select({ at: matches.liveSecondHalfAt })
+        .from(matches)
+        .where(eq(matches.externalId, '9002'));
+      return row?.at ?? null;
+    };
+    const live = (clock: MatchUpdate['clock'], at: Date) =>
+      saveMatchUpdates(
+        connection.db,
+        [
+          {
+            externalId: '9002',
+            kickoffAt: secondKickoff,
+            status: 'live',
+            score: { home: 0, away: 0 },
+            clock,
+          },
+        ],
+        at,
+      );
+    const clock = { minute: null, addedMinutes: null, paused: false };
+    const restart = new Date(secondKickoff.getTime() + 68 * 60_000);
+
+    await live(clock, secondKickoff);
+    expect(await secondHalfOf()).toBeNull();
+    await live({ ...clock, paused: true }, new Date(secondKickoff.getTime() + 50 * 60_000));
+    expect(await secondHalfOf()).toBeNull();
+
+    await live(clock, restart);
+    expect(await secondHalfOf()).toEqual(restart);
+    // Later syncs keep the first time we saw it.
+    await live(clock, new Date(restart.getTime() + 10 * 60_000));
+    expect(await secondHalfOf()).toEqual(restart);
+
+    await saveMatchUpdates(connection.db, [
+      {
+        externalId: '9002',
+        kickoffAt: secondKickoff,
+        status: 'finished',
+        score: { home: 0, away: 0 },
+        clock: null,
+      },
+    ]);
+    expect(await secondHalfOf()).toBeNull();
+  });
+
   it('skips matches it does not have yet and reports them', async () => {
     const result = await saveMatchUpdates(connection.db, [
       { externalId: '404', kickoffAt: kickoff, status: 'live', score: { home: 1, away: 0 } },
