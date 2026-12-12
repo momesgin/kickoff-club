@@ -1,0 +1,19 @@
+{
+  "id": "msg_recorded",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"kind\": \"logos\", \"logos\": [{\"name\": \"Arsenal\", \"named_by\": \"printed\", \"box\": {\"left\": 40, \"top\": 60, \"right\": 220, \"bottom\": 300}}, {\"name\": \"Chelsea\", \"named_by\": \"printed\", \"box\": {\"left\": 290, \"top\": 60, \"right\": 470, \"bottom\": 300}}, {\"name\": \"Spurs\", \"named_by\": \"printed\", \"box\": {\"left\": 540, \"top\": 60, \"right\": 720, \"bottom\": 300}}, {\"name\": \"Brighton\", \"named_by\": \"badge\", \"box\": {\"left\": 790, \"top\": 60, \"right\": 960, \"bottom\": 300}}], \"doubts\": [\"The fourth logo has no name printed under it.\"]}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1580,
+    "output_tokens": 390
+  }
+}

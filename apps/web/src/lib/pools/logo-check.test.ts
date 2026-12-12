@@ -42,5 +42,6 @@ describe('checkSummary', () => {
     expect(checkSummary(rows)).toBe('2 files · 1 matched · 1 to check');
     expect(saveLabel(rows)).toBe('Save 1 logo');
     expect(checkSummary(pickTeam(rows, '1', 'mun'))).toBe('2 files · all matched');
+    expect(checkSummary(rows, 'logo')).toBe('2 logos · 1 matched · 1 to check');
   });
 });

@@ -10,3 +10,17 @@ Copy exactly what is shown. Do not guess or fix anything.
 - highlighted = the cell has a green background. has_result_colours = any cell is green.
 - Leave the arrays that do not apply empty.
 - Put anything odd (cropped columns, empty headers, duplicated rows) in doubts.`;
+
+/** The instructions sent with an image of many team logos (#212). */
+export const READ_LOGO_SHEET_PROMPT = `This image shows the logos (badges, crests) of many sports teams, for example a league poster.
+Find every team logo and give its box and the team's name.
+
+- box: the smallest rectangle around the logo itself, not its name or background panel. Give
+  left, top, right and bottom in thousandths of the image's width and height, from 0 to 1000,
+  measured from the top-left corner.
+- name: the team name printed next to the logo, copied exactly. Then named_by is "printed".
+  If no name is printed, the team you recognise from the badge, with named_by "badge".
+  If you can't tell, use an empty name with named_by "badge".
+- One entry per logo, top to bottom, left to right. Skip the league's own logo and sponsor logos.
+- If the image has no team logos, kind is "other" and logos is empty.
+- Put anything odd (logos cut off, names you couldn't read) in doubts.`;

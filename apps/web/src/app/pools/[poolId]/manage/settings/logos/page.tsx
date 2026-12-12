@@ -2,11 +2,12 @@ import { listPoolTeams } from '@kickoff/db';
 import Link from 'next/link';
 
 import { database } from '../../../../../../lib/db.ts';
+import { importEnabled } from '../../../../../../lib/import/server.ts';
 import { teamLogoUrl } from '../../../../../../lib/pools/team-logos.ts';
 import styles from '../../manage.module.css';
 import { ManageShell } from '../../ManageShell.tsx';
 import { loadSettings } from '../admin.ts';
-import { removeAllTeamLogos, removeTeamLogo, saveTeamLogos } from './actions.ts';
+import { findTeamLogos, removeAllTeamLogos, removeTeamLogo, saveTeamLogos } from './actions.ts';
 import { TeamLogos } from './TeamLogos.tsx';
 
 import type { Metadata } from 'next';
@@ -43,6 +44,7 @@ export default async function TeamLogosPage({
             }),
           }))}
           save={saveTeamLogos.bind(null, poolId)}
+          {...(importEnabled() && { find: findTeamLogos.bind(null, poolId) })}
           remove={removeTeamLogo.bind(null, poolId)}
           removeAll={removeAllTeamLogos.bind(null, poolId)}
         />

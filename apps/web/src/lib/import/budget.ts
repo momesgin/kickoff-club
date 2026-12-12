@@ -1,4 +1,9 @@
-import { readingCost, SCREENSHOT_MODEL } from '@kickoff/import';
+import {
+  LOGO_SHEET_MAX_TOKENS,
+  LOGO_SHEET_MODEL,
+  readingCost,
+  SCREENSHOT_MODEL,
+} from '@kickoff/import';
 
 import type { SpendCaps } from '@kickoff/db';
 
@@ -21,6 +26,15 @@ export const spendCaps = (totalCents: number): SpendCaps => ({
 export const MOST_PER_READING = readingCost(SCREENSHOT_MODEL, {
   inputTokens: 10_000,
   outputTokens: 16_000,
+});
+
+/**
+ * The most finding the logos in one image could cost (#212), booked before the call: a large
+ * image and the logo reader's whole output allowance. It counts against the same caps.
+ */
+export const MOST_PER_LOGO_SHEET = readingCost(LOGO_SHEET_MODEL, {
+  inputTokens: 10_000,
+  outputTokens: LOGO_SHEET_MAX_TOKENS,
 });
 
 /** Spend for people: "0.3¢". */

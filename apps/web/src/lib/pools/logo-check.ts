@@ -49,10 +49,10 @@ export const pickTeam = (rows: readonly CheckRow[], key: string, teamId: string)
     return teamId !== '' && row.teamId === teamId ? { ...row, teamId: '' } : row;
   });
 
-/** "20 files · 18 matched · 2 to check". */
-export const checkSummary = (rows: readonly CheckRow[]): string => {
+/** "20 files · 18 matched · 2 to check", or "20 logos · …" for logos cut from one image. */
+export const checkSummary = (rows: readonly CheckRow[], unit: 'file' | 'logo' = 'file'): string => {
   const ready = rows.filter((row) => row.teamId !== '').length;
-  const files = rows.length === 1 ? '1 file' : `${String(rows.length)} files`;
+  const files = rows.length === 1 ? `1 ${unit}` : `${String(rows.length)} ${unit}s`;
   const open = rows.length - ready;
   return open === 0
     ? `${files} · all matched`

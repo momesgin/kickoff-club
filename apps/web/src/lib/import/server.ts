@@ -1,12 +1,12 @@
 import 'server-only';
 
-import { createAnthropicReader } from '@kickoff/import';
+import { createAnthropicLogoSheetReader, createAnthropicReader } from '@kickoff/import';
 
 import { env } from '../../env.ts';
 import { spendCaps } from './budget.ts';
 
 import type { SpendCaps } from '@kickoff/db';
-import type { ScreenshotReader } from '@kickoff/import';
+import type { LogoSheetReader, ScreenshotReader } from '@kickoff/import';
 
 let reader: ScreenshotReader | undefined;
 
@@ -15,6 +15,15 @@ export const screenshotReader = (): ScreenshotReader | null => {
   const apiKey = env().ANTHROPIC_API_KEY;
   if (!apiKey) return null;
   return (reader ??= createAnthropicReader({ apiKey }));
+};
+
+let logoReader: LogoSheetReader | undefined;
+
+/** The team logo finder (#212), or null when no Claude API key is set (its button is hidden). */
+export const logoSheetReader = (): LogoSheetReader | null => {
+  const apiKey = env().ANTHROPIC_API_KEY;
+  if (!apiKey) return null;
+  return (logoReader ??= createAnthropicLogoSheetReader({ apiKey }));
 };
 
 /** Whether history import is offered at all. */

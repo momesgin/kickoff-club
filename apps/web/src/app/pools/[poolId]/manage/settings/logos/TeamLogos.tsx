@@ -3,6 +3,7 @@
 import { Badge, Button, Notice, Shirt } from '@kickoff/ui';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 
+import { cutLogos, imageToSend } from '../../../../../../lib/pools/cut-logos.ts';
 import { drawLogo } from '../../../../../../lib/pools/draw-logo.ts';
 import {
   checkRows,
@@ -15,6 +16,7 @@ import manage from '../../manage.module.css';
 import styles from './logos.module.css';
 
 import type { CheckRow } from '../../../../../../lib/pools/logo-check.ts';
+import type { FindLogosOutcome } from '../../../../../../lib/pools/logo-sheet.ts';
 import type { LogoResult } from './actions.ts';
 
 export interface LogoTeam {
@@ -45,31 +47,42 @@ const statusBadge = {
 /**
  * Team logos (Penpot `phone / manage-team-logos` and `-check`, #211). The admin says they may use
  * the logos, uploads one file per team or many at once, and checks how the files were matched to
- * teams before anything is saved. Each image is drawn small in the browser first.
+ * teams before anything is saved. Each image is drawn small in the browser first. Where image
+ * reading is on, one image of every logo works too (#212): the server finds the logos, the
+ * browser cuts them out, and they go through the same check.
  */
 export function TeamLogos({
   teams,
   save,
+  find,
   remove,
   removeAll,
 }: {
   readonly teams: readonly LogoTeam[];
   readonly save: (form: FormData) => Promise<LogoResult>;
+  /** Finds the logos in one image; left out when image reading is off. */
+  readonly find?: (form: FormData) => Promise<FindLogosOutcome>;
   readonly remove: (teamId: string) => Promise<void>;
   readonly removeAll: () => Promise<void>;
 }) {
   const agreeId = useId();
   const manyRef = useRef<HTMLInputElement>(null);
   const oneRef = useRef<HTMLInputElement>(null);
+  const sheetRef = useRef<HTMLInputElement>(null);
   const targetRef = useRef<string | null>(null);
   const urlsRef = useRef(new Set<string>());
   const [agreed, setAgreed] = useState(false);
   const [rows, setRows] = useState<CheckRow[] | null>(null);
   const [drawn, setDrawn] = useState<ReadonlyMap<string, Drawn>>(() => new Map());
   const [unreadable, setUnreadable] = useState<readonly string[]>([]);
+  /** What the check screen lists: uploaded files, or logos cut from one image. */
+  const [unit, setUnit] = useState<'file' | 'logo'>('file');
+  /** Logos the reader named from the badge alone, not from text by it. */
+  const [fromBadge, setFromBadge] = useState<ReadonlySet<string>>(() => new Set());
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [confirmingRemoveAll, setConfirmingRemoveAll] = useState(false);
   const [reading, setReading] = useState(false);
+  const [finding, setFinding] = useState(false);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -82,17 +95,20 @@ export function TeamLogos({
   const withLogo = teams.filter((team) => team.logo !== undefined).length;
   const teamName = new Map(teams.map((team) => [team.id, team.name]));
 
+  const keep = (blob: Blob) => {
+    const previewUrl = URL.createObjectURL(blob);
+    urlsRef.current.add(previewUrl);
+    return { blob, previewUrl };
+  };
+
   const draw = async (files: readonly File[]) => {
     const done = new Map<string, Drawn>();
     const failed: string[] = [];
     const named: { key: string; name: string }[] = [];
     for (const file of files) {
       try {
-        const blob = await drawLogo(file);
-        const previewUrl = URL.createObjectURL(blob);
-        urlsRef.current.add(previewUrl);
         const key = crypto.randomUUID();
-        done.set(key, { blob, previewUrl });
+        done.set(key, keep(await drawLogo(file)));
         named.push({ key, name: file.name });
       } catch {
         failed.push(file.name);
@@ -144,11 +160,65 @@ export function TeamLogos({
     setReading(false);
     setDrawn(done);
     setUnreadable(failed);
+    setUnit('file');
+    setFromBadge(new Set());
     if (named.length === 0) {
       setMessage({ kind: 'error', text: 'None of those files could be read as images.' });
       return;
     }
     setRows(checkRows(named, teams));
+  };
+
+  const onSheet = async (file: File) => {
+    if (!find) return;
+    setMessage(null);
+    setFinding(true);
+    try {
+      const form = new FormData();
+      form.set('agree', agreed ? 'yes' : '');
+      form.set('image', await imageToSend(file));
+      let found: FindLogosOutcome;
+      try {
+        found = await find(form);
+      } catch {
+        found = {
+          status: 'error',
+          message: 'Couldn’t read the image. Check your connection and try again.',
+        };
+      }
+      if (found.status === 'error') {
+        setMessage({ kind: 'error', text: found.message });
+        return;
+      }
+      const cut = await cutLogos(
+        file,
+        found.logos.map((logo) => logo.box),
+      );
+      const done = new Map<string, Drawn>();
+      const named: { key: string; name: string }[] = [];
+      const badge = new Set<string>();
+      found.logos.forEach((logo, index) => {
+        const blob = cut[index];
+        if (!blob) return;
+        const key = crypto.randomUUID();
+        done.set(key, keep(blob));
+        named.push({ key, name: logo.name });
+        if (logo.fromBadge) badge.add(key);
+      });
+      if (named.length === 0) {
+        setMessage({ kind: 'error', text: 'The logos couldn’t be cut out of that image.' });
+        return;
+      }
+      setDrawn(done);
+      setUnreadable([]);
+      setUnit('logo');
+      setFromBadge(badge);
+      setRows(checkRows(named, teams));
+    } catch {
+      setMessage({ kind: 'error', text: `${file.name} couldn’t be read as an image.` });
+    } finally {
+      setFinding(false);
+    }
   };
 
   const onOne = async (teamId: string, file: File) => {
@@ -200,6 +270,21 @@ export function TeamLogos({
           if (file && teamId) void onOne(teamId, file);
         }}
       />
+      {find && (
+        <input
+          ref={sheetRef}
+          className={styles.fileInput}
+          type="file"
+          accept={ACCEPT}
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(event) => {
+            const [file] = event.target.files ?? [];
+            event.target.value = '';
+            if (file) void onSheet(file);
+          }}
+        />
+      )}
     </>
   );
 
@@ -215,13 +300,13 @@ export function TeamLogos({
       <div className={styles.flow}>
         <div className={styles.heading}>
           <h2 className={styles.title}>Check the logos</h2>
-          <p className={manage.note}>{checkSummary(rows)}</p>
+          <p className={manage.note}>{checkSummary(rows, unit)}</p>
         </div>
         {open > 0 && (
           <Notice kind="warning" icon="info">
             {open === 1
-              ? '1 file needs you: pick its team, or leave it out.'
-              : `${String(open)} files need you: pick the team for each one, or leave them out.`}
+              ? `1 ${unit} needs you: pick its team, or leave it out.`
+              : `${String(open)} ${unit}s need you: pick the team for each one, or leave them out.`}
           </Notice>
         )}
         {unreadable.length > 0 && (
@@ -261,7 +346,7 @@ export function TeamLogos({
                       setRows(pickTeam(rows, row.key, event.target.value));
                     }}
                   >
-                    <option value="">Leave this file out</option>
+                    <option value="">{`Leave this ${unit} out`}</option>
                     {row.candidates.length > 0 && row.status !== 'matched' && (
                       <optgroup label="Close matches">
                         {row.candidates.map((id) => (
@@ -279,6 +364,9 @@ export function TeamLogos({
                       ))}
                     </optgroup>
                   </select>
+                  {fromBadge.has(row.key) && (
+                    <span className={manage.note}>Named from the badge. Check it’s right.</span>
+                  )}
                 </div>
               </li>
             );
@@ -340,7 +428,7 @@ export function TeamLogos({
           kind="primary"
           iconStart="image"
           fullWidth
-          disabled={!agreed}
+          disabled={!agreed || finding}
           loading={reading}
           onClick={() => manyRef.current?.click()}
         >
@@ -351,6 +439,25 @@ export function TeamLogos({
             ? 'Pick one file per team, or all of them at once. Name each file after its team, like arsenal.png, and they’re matched for you to check.'
             : 'Tick the box above first.'}
         </p>
+        {find && agreed && (
+          <>
+            <Button
+              kind="secondary"
+              iconStart="image"
+              fullWidth
+              disabled={reading}
+              loading={finding}
+              onClick={() => sheetRef.current?.click()}
+            >
+              Upload one image of all logos
+            </Button>
+            <p className={manage.note}>
+              {finding
+                ? 'Finding the logos. This can take a few seconds.'
+                : 'One picture with every team’s logo. Each logo is cut out and matched for you to check.'}
+            </p>
+          </>
+        )}
       </div>
 
       {message && (
