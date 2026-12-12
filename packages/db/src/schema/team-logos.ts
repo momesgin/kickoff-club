@@ -1,15 +1,10 @@
 import { sql } from 'drizzle-orm';
-import { check, customType, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
+import { check, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
 
-import { timestamps } from './columns.ts';
+import { bytes, timestamps } from './columns.ts';
 import { pools } from './pools.ts';
 import { teams } from './teams.ts';
 import { users } from './users.ts';
-
-/** Raw bytes (`bytea`). Postgres drivers hand them over as a Node `Buffer`, a `Uint8Array`. */
-const bytes = customType<{ data: Uint8Array; driverData: Uint8Array }>({
-  dataType: () => 'bytea',
-});
 
 /** The largest logo we keep. The browser shrinks each upload to a small square first. */
 export const MAX_TEAM_LOGO_BYTES = 64 * 1024;

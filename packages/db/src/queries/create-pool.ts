@@ -19,6 +19,7 @@ export const listOpenSeasons = async (db: Database, today: string) => {
       seasonName: seasons.name,
       startsOn: seasons.startsOn,
       competitionName: competitions.name,
+      competitionSlug: competitions.slug,
       roundLabel: competitions.roundLabel,
       matchCount: countDistinct(matches.id),
       teamCount: sql<number>`(

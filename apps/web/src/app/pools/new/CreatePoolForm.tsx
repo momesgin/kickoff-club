@@ -9,9 +9,11 @@ import {
   Stepper,
   TextField,
 } from '@kickoff/ui';
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 
+import { defaultLogoLabel, poolLogoDefault } from '../../../lib/pools/pool-logo.ts';
 import { MAX_POINTS } from '../../../lib/pools/rules.ts';
+import { PoolLogoField } from '../PoolLogoField.tsx';
 import { createPoolAction } from './actions.ts';
 import styles from './create.module.css';
 import { CreatePoolHeader } from './CreatePoolHeader.tsx';
@@ -21,6 +23,8 @@ import type { CreatePoolState } from './actions.ts';
 export interface SeasonChoice {
   readonly seasonId: string;
   readonly competitionName: string;
+  /** `premier-league`: picks the pool's default logo. */
+  readonly competitionSlug: string;
   /** "Matchweek", for "From next matchweek". */
   readonly roundLabel: string;
   /** "2026/27 · 20 teams · 380 matches". */
@@ -75,10 +79,21 @@ export function CreatePoolForm({
   const [pickStyle, setPickStyle] = useState<PickStyle>('home_away');
   const [points, setPoints] = useState(1);
   const [startFrom, setStartFrom] = useState<StartFrom>('season');
+  /** The picture the admin picked for the pool's logo, drawn small, and its preview. */
+  const [logo, setLogo] = useState<{ readonly blob: Blob; readonly url: string }>();
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
 
   const season = seasons.find((candidate) => candidate.seasonId === seasonId);
+  const competitionSlug = season?.competitionSlug ?? '';
+
+  // Let go of the preview's memory when it changes or the form goes away.
+  useEffect(
+    () => () => {
+      if (logo) URL.revokeObjectURL(logo.url);
+    },
+    [logo],
+  );
   const roundLabel = (season?.roundLabel ?? 'Round').toLocaleLowerCase();
   const last = step === STEPS.length - 1;
 
@@ -93,15 +108,20 @@ export function CreatePoolForm({
       return;
     }
     startTransition(async () => {
-      const state = await createPoolAction({
-        seasonId,
-        name,
-        description,
-        prizeNote,
-        pickStyle,
-        pointsPerCorrectPick: points,
-        startFrom,
-      });
+      const picture = new FormData();
+      if (logo) picture.set('logo', logo.blob);
+      const state = await createPoolAction(
+        {
+          seasonId,
+          name,
+          description,
+          prizeNote,
+          pickStyle,
+          pointsPerCorrectPick: points,
+          startFrom,
+        },
+        logo ? picture : undefined,
+      );
       // Success redirects to the new pool, so only failures come back.
       setError(failure(state));
     });
@@ -152,6 +172,17 @@ export function CreatePoolForm({
 
           {step === 1 && (
             <>
+              <PoolLogoField
+                fallback={poolLogoDefault(competitionSlug)}
+                defaultLabel={defaultLogoLabel(competitionSlug, season?.competitionName ?? '')}
+                {...(logo && { src: logo.url })}
+                onPick={(blob) => {
+                  setLogo({ blob, url: URL.createObjectURL(blob) });
+                }}
+                onReset={() => {
+                  setLogo(undefined);
+                }}
+              />
               <TextField
                 label="Pool name"
                 placeholder="Sunday League"

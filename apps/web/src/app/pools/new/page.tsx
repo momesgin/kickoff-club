@@ -38,6 +38,7 @@ export default async function CreatePoolPage() {
       seasons={seasons.map((season) => ({
         seasonId: season.seasonId,
         competitionName: season.competitionName,
+        competitionSlug: season.competitionSlug,
         roundLabel: season.roundLabel,
         detail: `${season.seasonName} · ${String(season.teamCount)} teams · ${String(season.matchCount)} matches`,
       }))}

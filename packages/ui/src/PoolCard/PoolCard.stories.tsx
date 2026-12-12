@@ -36,6 +36,9 @@ export const Admin: Story = {
 
 export const Player: Story = { args: { admin: false } };
 
+/** A Premier League pool with the default logo: the trophy on dark purple. */
+export const WithPoolLogo: Story = { args: { logo: { fallback: 'premier-league' } } };
+
 /** All picked: nothing to do, so no button. */
 export const AllPicked: Story = {
   args: {

@@ -40,6 +40,7 @@ describe('pool settings queries', () => {
       name: 'Friday Five-a-side',
       prizeNote: null,
       competitionName: 'Test League',
+      competitionSlug: expect.any(String) as string,
       seasonName: '2026/27',
       roundLabel: 'Matchweek',
       pickStyle: 'home_away',

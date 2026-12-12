@@ -1,0 +1,35 @@
+/* Fills its tile: the tile sets the size and the corners. */
+.logo {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  color: var(--color-text-on-header);
+  border-radius: inherit;
+}
+
+.plain {
+  background: var(--color-bg-tile);
+}
+
+.premierLeague {
+  background: var(--color-bg-pool-logo-premier-league);
+}
+
+/* A picture with see-through parts sits on a quiet surface, not on the dark tile. */
+.picture {
+  background: var(--color-bg-sunken);
+}
+
+.image {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* The trophy takes about 60% of the tile at any size. */
+.trophy {
+  inline-size: 60%;
+  block-size: 60%;
+}

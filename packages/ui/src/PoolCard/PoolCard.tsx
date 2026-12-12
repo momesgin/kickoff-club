@@ -1,7 +1,10 @@
 import { Badge } from '../Badge/Badge.tsx';
 import { Button } from '../Button/Button.tsx';
 import { Logo } from '../Logo/Logo.tsx';
+import { PoolLogo } from '../PoolLogo/PoolLogo.tsx';
 import styles from './PoolCard.module.css';
+
+import type { PoolLogoProps } from '../PoolLogo/PoolLogo.tsx';
 
 export interface PoolStat {
   value: string;
@@ -18,6 +21,8 @@ export interface PoolCardProps {
   stats?: readonly PoolStat[];
   /** The one thing to do next, e.g. "Finish your picks · 1d 16h left". */
   action?: { label: string; href: string };
+  /** The pool's logo: its picture or default trophy. Without it, the Kickoff Club mark shows. */
+  logo?: PoolLogoProps;
   /** Heading level for the pool name, to fit the page outline. */
   headingLevel?: 2 | 3;
   className?: string;
@@ -30,6 +35,7 @@ export function PoolCard({
   admin = false,
   stats,
   action,
+  logo,
   headingLevel = 2,
   className,
 }: PoolCardProps) {
@@ -39,7 +45,7 @@ export function PoolCard({
     <article className={[styles.card, className].filter(Boolean).join(' ')}>
       <div className={styles.top}>
         <span className={styles.tile} aria-hidden="true">
-          <Logo className={styles.logo} />
+          {logo ? <PoolLogo {...logo} /> : <Logo className={styles.logo} />}
         </span>
         <div className={styles.text}>
           <Heading className={styles.name} dir="auto">

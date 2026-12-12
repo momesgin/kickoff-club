@@ -83,6 +83,11 @@ export const icons = {
     kind: 'stroke',
     d: 'M8 5.5L16 5.5M8 10L16 10M8 14.5L16 14.5M4.25 5a0.5 0.5 0 1 0 0 1a0.5 0.5 0 1 0 0-1ZM4.25 9.5a0.5 0.5 0 1 0 0 1a0.5 0.5 0 1 0 0-1ZM4.25 14a0.5 0.5 0 1 0 0 1a0.5 0.5 0 1 0 0-1Z',
   },
+  // A plain cup on a stand, the default pool logo. Drawn for Kickoff Club, not any real trophy.
+  trophy: {
+    kind: 'stroke',
+    d: 'M6.5 3.5L13.5 3.5L13.5 7.5A3.5 3.5 0 0 1 6.5 7.5ZM6.5 5L4.5 5A2 2 0 0 0 6.9 8.4M13.5 5L15.5 5A2 2 0 0 1 13.1 8.4M10 11L10 14.5M8 14.5L12 14.5M7 16.5L13 16.5',
+  },
   // The WhatsApp glyph in one colour (#173), as WhatsApp's brand rules allow. Like the Google "G",
   // it takes the text colour and the padded grid sizes it like the outline icons.
   whatsapp: {

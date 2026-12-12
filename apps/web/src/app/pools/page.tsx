@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { requireUser } from '../../lib/auth/server.ts';
 import { database } from '../../lib/db.ts';
 import { AppLink } from '../../lib/nav.tsx';
+import { poolLogo } from '../../lib/pools/pool-logo.ts';
 import { loadLastPool } from '../../lib/pools/server.ts';
 import { yourPools } from '../../lib/pools/view.ts';
 import { HowItWorks } from './HowItWorks.tsx';
@@ -69,6 +70,11 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
         competitionName: summary.competitionName,
         seasonName: summary.seasonName,
         playerCount: summary.playerCount,
+        logo: poolLogo({
+          poolId: pool.poolId,
+          competitionSlug: summary.competitionSlug,
+          logoVersion: summary.logoVersion,
+        }),
         ...(place && { place }),
         ...(round && {
           round: {

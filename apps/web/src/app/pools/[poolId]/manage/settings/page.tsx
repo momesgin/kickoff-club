@@ -1,8 +1,9 @@
-import { listPoolTeams } from '@kickoff/db';
+import { findPoolLogoVersion, listPoolTeams } from '@kickoff/db';
 import { Notice, SettingsRow } from '@kickoff/ui';
 
 import { database } from '../../../../../lib/db.ts';
 import { importEnabled } from '../../../../../lib/import/server.ts';
+import { defaultLogoLabel } from '../../../../../lib/pools/pool-logo.ts';
 import { settingsView } from '../../../../../lib/pools/settings.ts';
 import styles from '../manage.module.css';
 import { ManageShell } from '../ManageShell.tsx';
@@ -19,7 +20,10 @@ export default async function SettingsPage({
 }: PageProps<'/pools/[poolId]/manage/settings'>) {
   const { poolId } = await params;
   const { user, loaded, settings } = await loadSettings(poolId);
-  const teams = await listPoolTeams(database().db, poolId);
+  const [teams, logoVersion] = await Promise.all([
+    listPoolTeams(database().db, poolId),
+    findPoolLogoVersion(database().db, poolId),
+  ]);
   const view = settingsView(settings);
   const withLogo = teams.filter((team) => team.logoVersion !== null).length;
   const base = `/pools/${poolId}/manage/settings`;
@@ -36,6 +40,16 @@ export default async function SettingsPage({
             hint="Shown to every player"
             value={settings.name}
             href={`${base}/name`}
+          />
+          <SettingsLink
+            label="Pool logo"
+            hint={
+              logoVersion === null
+                ? defaultLogoLabel(settings.competitionSlug, settings.competitionName)
+                : 'Your picture'
+            }
+            value=""
+            href={`${base}/logo`}
           />
           <SettingsLink
             label="Prize note"

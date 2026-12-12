@@ -1,0 +1,49 @@
+/* Pool logo field: label, then the 64px logo beside what it is and its buttons, then the hint. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.label {
+  color: var(--color-text-primary);
+  font: var(--text-body-strong);
+  letter-spacing: var(--text-body-strong-letter-spacing);
+}
+
+.body {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+}
+
+.tile {
+  flex: none;
+  inline-size: var(--space-64);
+  block-size: var(--space-64);
+  border-radius: var(--radius-md);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-inline-size: 0;
+}
+
+.current,
+.hint {
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.file {
+  display: none;
+}

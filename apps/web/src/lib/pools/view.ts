@@ -2,6 +2,7 @@ import { formatTimeLeft, placeLabel } from '@kickoff/core';
 
 import { poolHref } from './current.ts';
 
+import type { PoolLogoView } from './pool-logo.ts';
 import type { RoundWindow } from '@kickoff/core';
 import type { PoolCardProps, PoolRowProps } from '@kickoff/ui';
 
@@ -13,6 +14,8 @@ export interface PoolOverview {
   readonly competitionName: string;
   readonly seasonName: string;
   readonly playerCount: number;
+  /** The pool's logo: its picture or its competition's trophy. */
+  readonly logo?: PoolLogoView;
   /** Place after the latest scored round; undefined before the first one. */
   readonly place?: {
     readonly rank: number;
@@ -68,6 +71,7 @@ const cardFor = (pool: PoolOverview, now: Date): NonNullable<YourPoolsView['curr
     admin: isAdmin(pool),
     ...(stats.length > 0 && { stats }),
     action: { label, href: poolHref(pool.poolId) },
+    ...(pool.logo && { logo: pool.logo }),
   };
 };
 
@@ -91,6 +95,7 @@ const rowFor = (pool: PoolOverview): YourPoolsView['others'][number] => {
     meta: parts.join(' · '),
     href: poolHref(pool.poolId),
     admin: isAdmin(pool),
+    ...(pool.logo && { logo: pool.logo }),
   };
 };
 
