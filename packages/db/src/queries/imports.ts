@@ -3,7 +3,7 @@ import { alias } from 'drizzle-orm/pg-core';
 
 import { rounds } from '../schema/competitions.ts';
 import { aiSpend, importReadings } from '../schema/imports.ts';
-import { matches } from '../schema/matches.ts';
+import { matches, results } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { teams } from '../schema/teams.ts';
@@ -185,7 +185,11 @@ export interface ImportContext {
     readonly roundNumber: number;
     readonly homeTeamId: string;
     readonly awayTeamId: string;
+    /** Who won, once the match is finished; null before then. */
+    readonly outcome: 'home' | 'draw' | 'away' | null;
   }[];
+  /** The first round that counts for the pool: tables count from here. */
+  readonly firstRound: number;
   /** Active members, people and placeholders, by the name the pool sees. */
   readonly players: readonly { readonly membershipId: string; readonly name: string }[];
   /** Round numbers that may take imported picks: locked, and counting for this pool. */
@@ -225,6 +229,8 @@ export const loadImportContext = async (
         roundNumber: rounds.number,
         homeTeamId: matches.homeTeamId,
         awayTeamId: matches.awayTeamId,
+        status: matches.status,
+        outcome: results.outcome,
         home: {
           id: homeTeams.id,
           name: homeTeams.name,
@@ -242,6 +248,7 @@ export const loadImportContext = async (
       .innerJoin(rounds, eq(rounds.id, matches.roundId))
       .innerJoin(homeTeams, eq(homeTeams.id, matches.homeTeamId))
       .innerJoin(awayTeams, eq(awayTeams.id, matches.awayTeamId))
+      .leftJoin(results, eq(results.matchId, matches.id))
       .where(eq(rounds.seasonId, pool.seasonId)),
     db
       .select({ number: rounds.number })
@@ -275,12 +282,15 @@ export const loadImportContext = async (
   );
   return {
     teams: [...teamRows.values()],
-    matches: matchRows.map(({ id, roundNumber, homeTeamId, awayTeamId }) => ({
+    matches: matchRows.map(({ id, roundNumber, homeTeamId, awayTeamId, status, outcome }) => ({
       id,
       roundNumber,
       homeTeamId,
       awayTeamId,
+      // The score is live until the match is finished, so only a finished match has a winner.
+      outcome: status === 'finished' ? outcome : null,
     })),
+    firstRound: pool.first,
     players: playerRows,
     importable: roundRows.map((row) => row.number),
   };

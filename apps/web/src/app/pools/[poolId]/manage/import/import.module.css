@@ -35,6 +35,12 @@
   outline-offset: calc(-1 * var(--border-width-thick));
 }
 
+/* The first line of the table check: what it found. */
+.tableTitle {
+  margin: var(--space-0) var(--space-0) var(--space-4);
+  font-weight: var(--font-weight-semibold);
+}
+
 .notes {
   display: grid;
   gap: var(--space-4);

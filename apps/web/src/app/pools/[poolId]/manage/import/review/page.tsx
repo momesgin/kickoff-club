@@ -3,7 +3,7 @@ import { Button, Notice, SettingsRow } from '@kickoff/ui';
 import { notFound } from 'next/navigation';
 
 import { database } from '../../../../../../lib/db.ts';
-import { poolPlan, reviewView } from '../../../../../../lib/import/review.ts';
+import { poolPlan, poolTableNotes, reviewView } from '../../../../../../lib/import/review.ts';
 import manage from '../../manage.module.css';
 import { ManageShell } from '../../ManageShell.tsx';
 import { saveImportAction } from '../actions.ts';
@@ -29,7 +29,9 @@ export default async function ReviewPage({
     listImportReadings(db, poolId),
   ]);
   if (!context) notFound();
-  const view = reviewView(poolPlan(context, readings), context.players, loaded.pool.roundLabel);
+  const plan = poolPlan(context, readings);
+  const view = reviewView(plan, context.players, loaded.pool.roundLabel);
+  const tables = poolTableNotes(context, readings, plan, loaded.pool.roundLabel);
 
   return (
     <ManageShell
@@ -47,6 +49,19 @@ export default async function ReviewPage({
               <li key={note}>{note}</li>
             ))}
           </ul>
+        </Notice>
+      )}
+
+      {tables && (
+        <Notice kind={tables.kind} icon={tables.kind === 'info' ? 'table' : 'info'}>
+          <p className={styles.tableTitle}>{tables.title}</p>
+          {tables.lines.length > 0 && (
+            <ul className={styles.notes}>
+              {tables.lines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
         </Notice>
       )}
 
