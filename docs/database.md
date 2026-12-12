@@ -33,6 +33,8 @@ erDiagram
     pools ||--o{ round_standings : "ranks"
     rounds ||--o{ round_standings : "after"
     memberships ||--o{ round_standings : "places"
+    pools ||--o{ pool_team_logos : "shows"
+    teams ||--o{ pool_team_logos : "has a logo in"
 
     competitions {
         uuid id PK
@@ -174,6 +176,9 @@ uses them.
 - **Tables are a cache.** `round_standings` holds every pool's table after each round, rebuilt
   from the picks and results whenever a result changes. Movement and form come from earlier rounds'
   rows. Rounds count only once all their picks are open.
+- **Team logos.** `pool_team_logos` holds a logo a pool's admin uploaded for a team, shown only in
+  that pool in place of the shirt. Each is a small PNG or WebP the browser drew (64 KB at most,
+  checked in the database too), kept in Postgres (ADR 0013).
 - **Postponed matches** keep their round and their picks; the picks count when the match is played.
 - **Deleting an account** deletes that person's memberships and picks. Pools they created stay,
   with `created_by` cleared.
