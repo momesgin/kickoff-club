@@ -82,6 +82,7 @@ describe('profile settings', () => {
       timeZone: 'UTC',
       receiptEmails: true,
       reminder: 'two_hours',
+      reminderTime: null,
       revealAlerts: true,
       weeklyRecap: true,
       signInProviders: [],
@@ -104,6 +105,28 @@ describe('profile settings', () => {
       revealAlerts: true,
       weeklyRecap: true,
     });
+  });
+
+  it('saves a custom reminder time, and the database refuses a badly written one (#146)', async () => {
+    const user = await make.user();
+
+    await updateEmailPreferences(connection.db, {
+      userId: user.id,
+      changes: { reminder: 'custom', reminderTime: '18:30' },
+      now,
+    });
+    await expect(findProfile(connection.db, user.id)).resolves.toMatchObject({
+      reminder: 'custom',
+      reminderTime: '18:30',
+    });
+
+    await expect(
+      updateEmailPreferences(connection.db, {
+        userId: user.id,
+        changes: { reminderTime: '6pm' },
+        now,
+      }),
+    ).rejects.toThrow();
   });
 
   it('renames and moves time zone', async () => {
