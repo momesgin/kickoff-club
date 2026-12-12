@@ -11,9 +11,9 @@
 .band {
   display: grid;
   gap: var(--space-12);
-  padding: var(--space-16) var(--space-16) var(--space-20);
+  padding: var(--space-16) var(--space-16) var(--space-24);
   color: var(--color-text-on-header);
-  background: var(--glow-page-header), var(--color-bg-header-start);
+  background: var(--bg-page-header);
 }
 
 .bandInner {

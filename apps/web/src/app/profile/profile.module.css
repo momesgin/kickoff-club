@@ -7,7 +7,7 @@
 
 /* On phones the identity card sits in the dark header, under the back row. */
 .phoneHeader {
-  background: var(--color-bg-header-start);
+  background: var(--fade-page-header);
 }
 
 .main {
@@ -67,7 +67,7 @@
 }
 
 .phoneHeader > .identity {
-  padding: var(--space-16) var(--space-16) var(--space-20);
+  padding: var(--space-16) var(--space-16) var(--space-24);
   background: var(--glow-page-header);
 }
 
