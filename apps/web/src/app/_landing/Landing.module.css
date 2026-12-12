@@ -78,6 +78,16 @@
   margin-block-end: var(--space-4);
 }
 
+/* The brand reads at a glance next to the headline (#215): a 56px mark and a 28px name. */
+.logo svg {
+  width: calc(7 * var(--space-8));
+  height: calc(7 * var(--space-8));
+}
+
+.logo > span {
+  font-size: var(--font-size-28);
+}
+
 .headline {
   margin: 0;
   font: var(--text-display);
@@ -152,10 +162,11 @@
   font: var(--text-small);
 }
 
-/* The three phone screens, fanned out. Edge to edge on a phone, so it ignores the page padding. */
+/* The three phone screens, fanned out. They stay inside the page padding, so a phone's edges
+   don't cut off the side screens (#215). */
 .showcase {
   container-type: inline-size;
-  width: calc(100% + 2 * var(--space-24));
+  width: 100%;
   margin-block-start: var(--space-32);
 }
 
@@ -195,26 +206,27 @@
   border-radius: 3.6cqi;
 }
 
+/* The side screens show about two thirds of their width beside the front one. */
 .front {
   top: 0;
-  left: 25cqi;
-  width: 50cqi;
+  left: 28cqi;
+  width: 44cqi;
 }
 
 .left,
 .right {
-  top: 6.7cqi;
-  width: 43cqi;
+  top: 6cqi;
+  width: 40cqi;
 }
 
 .left {
-  left: 0.5cqi;
-  rotate: -8deg;
+  left: 1cqi;
+  rotate: -6deg;
 }
 
 .right {
-  right: 0.5cqi;
-  rotate: 8deg;
+  right: 1cqi;
+  rotate: 6deg;
 }
 
 /* An invite is about joining: on a phone the screens would push the buttons down. */
@@ -250,6 +262,15 @@
 
   .logo {
     margin-block-end: var(--space-16);
+  }
+
+  .logo svg {
+    width: var(--space-64);
+    height: var(--space-64);
+  }
+
+  .logo > span {
+    font-size: var(--font-size-34);
   }
 
   .headline {
