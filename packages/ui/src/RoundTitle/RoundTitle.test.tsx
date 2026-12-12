@@ -8,7 +8,7 @@ describe('RoundTitle', () => {
     render(<RoundTitle title="Matchweek 14" state="final" />);
 
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Matchweek 14');
-    expect(screen.getByText('Full time')).toBeTruthy();
+    expect(screen.getByText('Finished')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
 
