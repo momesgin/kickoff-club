@@ -178,6 +178,14 @@ describe('saveSeasonFixtures', () => {
     expect(await scoreOf('9002')).toEqual({ homeScore: 0, awayScore: 3, outcome: 'away' });
   });
 
+  it('keeps a finished match when the season data is older than ours', async () => {
+    // 9002 is finished 0–3 from the test above; the provider sends it as not started.
+    const result = await saveSeasonFixtures(connection.db, season());
+
+    expect(result.changes).toEqual([]);
+    expect(await scoreOf('9002')).toEqual({ homeScore: 0, awayScore: 3, outcome: 'away' });
+  });
+
   it('updates team details and kit colours from the input', async () => {
     const input = season();
     await saveSeasonFixtures(connection.db, {
@@ -244,6 +252,13 @@ describe('saveSeasonFixtures', () => {
 describe('saveMatchUpdates', () => {
   let connection: DatabaseConnection;
   const scoreOf = (externalId: string) => readScore(connection, externalId);
+  const statusOf = async (externalId: string) => {
+    const [match] = await connection.db
+      .select({ status: matches.status })
+      .from(matches)
+      .where(eq(matches.externalId, externalId));
+    return match?.status;
+  };
 
   beforeAll(async () => {
     connection = await createTestDatabase();
@@ -311,13 +326,62 @@ describe('saveMatchUpdates', () => {
     expect(after?.updatedAt).toEqual(before?.updatedAt);
   });
 
-  it('removes a score the provider takes back', async () => {
-    const result = await saveMatchUpdates(connection.db, [
+  it('keeps a live or finished match when the provider sends old data for it', async () => {
+    // Seen on 12 Dec: "not started" with no score, an hour after a live score.
+    const backToScheduled = await saveMatchUpdates(connection.db, [
       { externalId: '9001', kickoffAt: kickoff, status: 'scheduled', score: null },
     ]);
+    const backToLive = await saveMatchUpdates(connection.db, [
+      { externalId: '9001', kickoffAt: kickoff, status: 'live', score: { home: 0, away: 0 } },
+    ]);
+    const noScore = await saveMatchUpdates(connection.db, [
+      { externalId: '9001', kickoffAt: kickoff, status: 'finished', score: null },
+    ]);
 
-    expect(result.changes[0]?.score).toEqual({ from: { home: 1, away: 0 }, to: null });
+    expect([backToScheduled, backToLive, noScore]).toEqual([
+      { changes: [], unknown: [] },
+      { changes: [], unknown: [] },
+      { changes: [], unknown: [] },
+    ]);
+    expect(await statusOf('9001')).toBe('finished');
+    expect(await scoreOf('9001')).toMatchObject({ homeScore: 1, awayScore: 0 });
+  });
+
+  it('still saves a corrected final score', async () => {
+    const result = await saveMatchUpdates(connection.db, [
+      { externalId: '9001', kickoffAt: kickoff, status: 'finished', score: { home: 2, away: 0 } },
+    ]);
+
+    expect(result.changes[0]?.score).toEqual({
+      from: { home: 1, away: 0 },
+      to: { home: 2, away: 0 },
+    });
+    expect(await scoreOf('9001')).toMatchObject({ homeScore: 2, awayScore: 0 });
+  });
+
+  it('removes the score of a match that is postponed after kickoff', async () => {
+    const result = await saveMatchUpdates(connection.db, [
+      { externalId: '9001', kickoffAt: kickoff, status: 'postponed', score: null },
+    ]);
+
+    expect(result.changes[0]).toMatchObject({
+      status: { from: 'finished', to: 'postponed' },
+      score: { from: { home: 2, away: 0 }, to: null },
+    });
     expect(await scoreOf('9001')).toBeUndefined();
+  });
+
+  it('lets a rescheduled match go back to not started', async () => {
+    const newKickoff = new Date('2026-09-15T19:00:00Z');
+    const result = await saveMatchUpdates(connection.db, [
+      { externalId: '9001', kickoffAt: newKickoff, status: 'scheduled', score: null },
+    ]);
+
+    expect(result.changes[0]).toMatchObject({
+      kickoffAt: { from: kickoff, to: newKickoff },
+      status: { from: 'postponed', to: 'scheduled' },
+    });
+    expect(await statusOf('9001')).toBe('scheduled');
   });
 
   it('skips matches it does not have yet and reports them', async () => {
