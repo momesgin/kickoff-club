@@ -1,6 +1,5 @@
 import { listImportReadings, loadImportContext } from '@kickoff/db';
 import { Button, Notice, SettingsRow } from '@kickoff/ui';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { database } from '../../../../../../lib/db.ts';
@@ -33,10 +32,12 @@ export default async function ReviewPage({
   const view = reviewView(poolPlan(context, readings), context.players, loaded.pool.roundLabel);
 
   return (
-    <ManageShell user={user} {...loaded} active="settings">
-      <Link href={`/pools/${poolId}/manage/import`} className={manage.textLink}>
-        Back to Import
-      </Link>
+    <ManageShell
+      user={user}
+      {...loaded}
+      active="settings"
+      back={{ title: 'Check the import', href: `/pools/${poolId}/manage/import`, to: 'Import' }}
+    >
       <h2 className={styles.heading}>Check the import</h2>
 
       {view.notes.length > 0 && (

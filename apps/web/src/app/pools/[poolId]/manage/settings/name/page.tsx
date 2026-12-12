@@ -1,7 +1,4 @@
-import Link from 'next/link';
-
 import { MAX_POOL_NAME } from '../../../../../../lib/pools/settings.ts';
-import styles from '../../manage.module.css';
 import { ManageShell } from '../../ManageShell.tsx';
 import { savePoolName } from '../actions.ts';
 import { loadSettings } from '../admin.ts';
@@ -17,10 +14,12 @@ export default async function PoolNamePage({
   const { poolId } = await params;
   const { user, loaded, settings } = await loadSettings(poolId);
   return (
-    <ManageShell user={user} {...loaded} active="settings">
-      <Link href={`/pools/${poolId}/manage/settings`} className={styles.textLink}>
-        Back to Settings
-      </Link>
+    <ManageShell
+      user={user}
+      {...loaded}
+      active="settings"
+      back={{ title: 'Pool name', href: `/pools/${poolId}/manage/settings`, to: 'Settings' }}
+    >
       <DetailForm
         action={savePoolName.bind(null, poolId)}
         label="Pool name"

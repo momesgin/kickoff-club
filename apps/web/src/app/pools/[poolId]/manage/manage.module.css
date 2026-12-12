@@ -127,6 +127,27 @@
   }
 }
 
+/* Pages one level under a tab: the back header on phones, the pool header on wide screens. */
+.pageTitle {
+  margin: 0;
+  font: var(--text-title);
+  letter-spacing: var(--text-title-letter-spacing);
+}
+
+.wideOnly {
+  display: none;
+}
+
+@media (width >= 48rem) {
+  .phoneOnly {
+    display: none;
+  }
+
+  .wideOnly {
+    display: revert;
+  }
+}
+
 /* Matchweek: the countdown card. */
 .summary {
   display: grid;
