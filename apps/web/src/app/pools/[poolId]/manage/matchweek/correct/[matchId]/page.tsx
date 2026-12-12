@@ -45,7 +45,7 @@ export default async function CorrectResultPage({
         to: 'Matchweek',
       }}
     >
-      <Notice>
+      <Notice icon="info">
         {`${match.home} v ${match.away} · `}
         {feed === null
           ? 'the feed has no score yet'
