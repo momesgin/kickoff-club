@@ -10,6 +10,7 @@ import styles from './SettingsRow.module.css';
 
 import type { SegmentOption } from '../SegmentedControl/SegmentedControl.tsx';
 import type { LinkComponent } from '../shared/link.tsx';
+import type { ReactNode } from 'react';
 
 interface CommonProps {
   label: string;
@@ -44,6 +45,8 @@ export interface ChoiceSettingsRowProps<Value extends string = string> extends C
 /** Penpot `Control=none`: read-only, e.g. how you signed in. */
 export interface PlainSettingsRowProps extends CommonProps {
   control?: 'none';
+  /** Shown before the text, e.g. a pool's logo. Decoration: the label still names the row. */
+  leading?: ReactNode;
 }
 
 export type SettingsRowProps<Value extends string = string> =
@@ -112,6 +115,11 @@ export function SettingsRow<Value extends string>(props: SettingsRowProps<Value>
     default:
       return (
         <div className={classes}>
+          {props.leading !== undefined && (
+            <span className={styles.leading} aria-hidden="true">
+              {props.leading}
+            </span>
+          )}
           <span className={styles.text}>
             <span className={styles.label}>{props.label}</span>
             {hint}

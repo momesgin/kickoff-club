@@ -1,5 +1,5 @@
 import { findProfile, listPoolStandings, listPoolSummaries, listSeasonRounds } from '@kickoff/db';
-import { Avatar, Button, Divider, SettingsRow } from '@kickoff/ui';
+import { Avatar, Button, Divider, PoolLogo, SettingsRow } from '@kickoff/ui';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
@@ -7,6 +7,7 @@ import { requireUser } from '../../lib/auth/server.ts';
 import { database } from '../../lib/db.ts';
 import { timeZoneCity } from '../../lib/onboarding/time-zones.ts';
 import { poolHref, switcherOf } from '../../lib/pools/current.ts';
+import { poolLogo } from '../../lib/pools/pool-logo.ts';
 import { loadLastPool } from '../../lib/pools/server.ts';
 import { poolLine, rulesSentence, signInMethod } from '../../lib/profile/preferences.ts';
 import { summariseRounds } from '../../lib/results/view.ts';
@@ -179,7 +180,11 @@ export default async function ProfilePage() {
 
           {pools.map((pool) => (
             <Section key={pool.poolId} title={pools.length > 1 ? pool.poolName : 'League'}>
-              <SettingsRow label={pool.poolName} hint={poolLine(pool)} />
+              <SettingsRow
+                label={pool.poolName}
+                hint={poolLine(pool)}
+                leading={<PoolLogo {...poolLogo(pool)} />}
+              />
               <Divider />
               <SettingsRow label="Rules" hint={rulesSentence(pool)} />
             </Section>

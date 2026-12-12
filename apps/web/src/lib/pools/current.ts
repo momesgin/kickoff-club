@@ -1,3 +1,5 @@
+import { poolLogo } from './pool-logo.ts';
+
 import type { Route } from 'next';
 
 /**
@@ -38,6 +40,8 @@ interface NamedPool {
   readonly poolId: string;
   readonly poolName: string;
   readonly role?: 'admin' | 'co_admin' | 'player';
+  readonly competitionSlug: string;
+  readonly logoVersion: string | null;
 }
 
 /**
@@ -48,8 +52,13 @@ export const switcherOf = (pools: readonly NamedPool[], current: NamedPool) => (
   current: {
     poolId: current.poolId,
     poolName: current.poolName,
+    logo: poolLogo(current),
     // Admins and co-admins get their tools in the switcher.
     admin: current.role !== undefined && current.role !== 'player',
   },
-  pools: pools.map(({ poolId, poolName }) => ({ poolId, poolName })),
+  pools: pools.map((pool) => ({
+    poolId: pool.poolId,
+    poolName: pool.poolName,
+    logo: poolLogo(pool),
+  })),
 });

@@ -34,15 +34,13 @@
 }
 
 /* The pool's first letter, as on the pool rows. Near-black in both themes. */
+
+/* The pool's logo: it fills the tile. */
 .tile {
-  display: grid;
   flex: none;
-  place-items: center;
   inline-size: var(--size-avatar-lg);
   block-size: var(--size-avatar-lg);
-  color: var(--color-text-on-header);
-  font: var(--font-weight-bold) var(--font-size-17) / 1 var(--font-family-display);
-  background: var(--color-bg-tile);
+  overflow: hidden;
   border-radius: var(--radius-md);
 }
 

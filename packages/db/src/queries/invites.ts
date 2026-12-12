@@ -1,6 +1,7 @@
 import { and, asc, count, eq } from 'drizzle-orm';
 
 import { competitions, seasons } from '../schema/competitions.ts';
+import { poolLogos } from '../schema/pool-logos.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { users } from '../schema/users.ts';
 
@@ -24,6 +25,10 @@ export interface PoolInvite {
   readonly pointsPerCorrectPick: number;
   /** The admin's prize note, shown to signed-in visitors before they ask to join. */
   readonly prizeNote: string | null;
+  /** The competition's slug, for the pool's default logo. */
+  readonly competitionSlug: string;
+  /** The version of the pool's uploaded logo, or null when it shows the default. */
+  readonly logoVersion: string | null;
 }
 
 /**
@@ -40,15 +45,18 @@ export const findPoolInvite = async (
       poolName: pools.name,
       prizeNote: pools.prizeNote,
       competitionName: competitions.name,
+      competitionSlug: competitions.slug,
       seasonName: seasons.name,
       roundLabel: competitions.roundLabel,
       pickStyle: poolRules.pickStyle,
       pointsPerCorrectPick: poolRules.pointsPerCorrectPick,
+      logoUpdatedAt: poolLogos.updatedAt,
     })
     .from(pools)
     .innerJoin(seasons, eq(seasons.id, pools.seasonId))
     .innerJoin(competitions, eq(competitions.id, seasons.competitionId))
     .leftJoin(poolRules, eq(poolRules.poolId, pools.id))
+    .leftJoin(poolLogos, eq(poolLogos.poolId, pools.id))
     .where(eq(pools.inviteCode, inviteCode));
   if (!pool) return null;
 
@@ -76,5 +84,23 @@ export const findPoolInvite = async (
     pickStyle: pool.pickStyle ?? 'home_away',
     pointsPerCorrectPick: pool.pointsPerCorrectPick ?? 1,
     prizeNote: pool.prizeNote,
+    competitionSlug: pool.competitionSlug,
+    logoVersion: pool.logoUpdatedAt === null ? null : String(pool.logoUpdatedAt.getTime()),
   };
+};
+
+/**
+ * Whether an invite code is the pool's current one, so someone holding the invite link can see
+ * the pool's logo before they join. A code from another pool, or an old one, says no.
+ */
+export const isPoolInviteCode = async (
+  db: Database,
+  poolId: string,
+  inviteCode: string,
+): Promise<boolean> => {
+  const [pool] = await db
+    .select({ id: pools.id })
+    .from(pools)
+    .where(and(eq(pools.id, poolId), eq(pools.inviteCode, inviteCode)));
+  return pool !== undefined;
 };

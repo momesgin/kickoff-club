@@ -1,6 +1,6 @@
 export { createPool, listOpenSeasons } from './create-pool.ts';
 export type { CreatePoolInput, CreatePoolResult, OpenSeason } from './create-pool.ts';
-export { findPoolInvite } from './invites.ts';
+export { findPoolInvite, isPoolInviteCode } from './invites.ts';
 export type { PoolInvite } from './invites.ts';
 export {
   answerJoinRequest,

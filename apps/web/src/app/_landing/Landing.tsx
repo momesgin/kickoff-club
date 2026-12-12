@@ -1,7 +1,8 @@
-import { Avatar, Logo } from '@kickoff/ui';
+import { Logo, PoolLogo } from '@kickoff/ui';
 import Image from 'next/image';
 
 import { approver, inviteLead, inviteMeta } from '../../lib/pools/invite.ts';
+import { poolLogo } from '../../lib/pools/pool-logo.ts';
 import { EmailSignIn } from './EmailSignIn.tsx';
 import { GoogleButton } from './GoogleButton.tsx';
 import styles from './Landing.module.css';
@@ -21,6 +22,8 @@ export interface LandingProps {
   readonly googleEnabled: boolean;
   /** Arrived from a pool's invite link: show who invited them and to what. */
   readonly invite?: PoolInvite;
+  /** The invite link's code, so the invite card can show the pool's uploaded logo. */
+  readonly inviteCode?: string;
   /** Arrived from an invite link that no longer works (wrong, or the admin made a new one). */
   readonly inviteGone?: boolean;
 }
@@ -69,7 +72,7 @@ function Screen({
  * words and buttons on the left, the desktop app in a browser window and a phone on the right.
  * The whole page follows the theme (#144).
  */
-export function Landing({ googleEnabled, invite, inviteGone = false }: LandingProps) {
+export function Landing({ googleEnabled, invite, inviteCode, inviteGone = false }: LandingProps) {
   return (
     <div className={cx(styles.page, invite && styles.invite)}>
       <main className={styles.main}>
@@ -78,7 +81,9 @@ export function Landing({ googleEnabled, invite, inviteGone = false }: LandingPr
 
           {invite && (
             <section className={styles.card} aria-label="Your invite">
-              <Avatar name={invite.adminName ?? invite.poolName} size="lg" />
+              <span className={styles.poolLogo}>
+                <PoolLogo {...poolLogo(invite, inviteCode)} />
+              </span>
               <div className={styles.inviteText}>
                 <p className={styles.muted}>{inviteLead(invite)}</p>
                 <p className={styles.poolName} dir="auto">

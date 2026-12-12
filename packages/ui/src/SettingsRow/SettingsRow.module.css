@@ -7,6 +7,16 @@
   color: var(--color-text-primary);
 }
 
+/* A 32px slot before the text, e.g. for a pool's logo. */
+.leading {
+  flex: none;
+  inline-size: var(--space-32);
+  block-size: var(--space-32);
+  margin-inline-end: calc(var(--space-4) * -1);
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+
 .text {
   display: flex;
   flex: 1;

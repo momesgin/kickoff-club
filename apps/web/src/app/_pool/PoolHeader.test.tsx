@@ -47,6 +47,22 @@ describe('PoolHeader', () => {
     );
   });
 
+  it('shows each pool’s logo in the header and the switcher', () => {
+    const withLogo = {
+      ...sunday,
+      logo: { fallback: 'plain' as const, src: '/pools/sunday/logo?v=1' },
+    };
+    render(
+      <PoolHeader user={{ name: 'Mo' }} current={withLogo} pools={[withLogo]} active="picks" />,
+    );
+    const button = screen.getByRole('button', { name: 'Sunday Picks, switch pool' });
+    expect(button.querySelector('img')?.getAttribute('src')).toBe('/pools/sunday/logo?v=1');
+    fireEvent.click(button);
+    const sheet = screen.getByRole('dialog', { name: 'Switch pool' });
+    const row = within(sheet).getByRole('link', { name: 'Sunday Picks' });
+    expect(row.querySelector('img')?.getAttribute('src')).toBe('/pools/sunday/logo?v=1');
+  });
+
   it('links the logo to Your pools', () => {
     render(<PoolHeader user={{ name: 'Mo' }} current={sunday} pools={[sunday]} active="picks" />);
     expect(

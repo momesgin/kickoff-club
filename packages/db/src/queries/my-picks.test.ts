@@ -62,7 +62,9 @@ describe('my picks queries', () => {
           prizeNote: null,
           seasonId: pool.seasonId,
           roundLabel: 'Matchweek',
+          competitionSlug: expect.any(String) as string,
           pickStyle: 'home_away',
+          logoVersion: null,
         },
       ]);
     });

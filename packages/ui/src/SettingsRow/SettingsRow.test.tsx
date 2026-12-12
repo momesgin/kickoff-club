@@ -52,4 +52,10 @@ describe('SettingsRow', () => {
     expect(screen.getByText('Signed in with Google')).toBeTruthy();
     expect(screen.queryByRole('link')).toBeNull();
   });
+
+  it('none: shows what leads the row, hidden from screen readers', () => {
+    render(<SettingsRow label="Sunday League" leading={<span data-testid="logo" />} />);
+    expect(screen.getByTestId('logo').closest('[aria-hidden="true"]')).toBeTruthy();
+    expect(screen.getByText('Sunday League')).toBeTruthy();
+  });
 });

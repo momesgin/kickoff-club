@@ -1,10 +1,12 @@
 import { Avatar } from '../Avatar/Avatar.tsx';
 import { Icon } from '../Icon/Icon.tsx';
 import { Logo } from '../Logo/Logo.tsx';
+import { PoolLogo } from '../PoolLogo/PoolLogo.tsx';
 import a11y from '../shared/a11y.module.css';
 import { PlainLink } from '../shared/link.tsx';
 import styles from './AppHeader.module.css';
 
+import type { PoolLogoProps } from '../PoolLogo/PoolLogo.tsx';
 import type { LinkComponent, NavItem } from '../shared/link.tsx';
 import type { ReactNode, Ref } from 'react';
 
@@ -29,6 +31,8 @@ export interface PoolHeaderProps extends CommonProps {
   /** The pool header: logo, pool switcher and (on desktop) the main tabs. */
   variant?: 'pool';
   poolName: string;
+  /** The pool's logo, shown before its name. Leave out to show the name alone. */
+  poolLogo?: PoolLogoProps;
   /** Opens the pool switcher. */
   onPoolClick?: () => void;
   /** Whether the pool switcher is open, so screen readers hear "expanded". */
@@ -116,7 +120,7 @@ export function AppHeader(props: AppHeaderProps) {
     );
   }
 
-  const { poolName, onPoolClick, poolMenuOpen, poolButtonRef, active } = props;
+  const { poolName, poolLogo, onPoolClick, poolMenuOpen, poolButtonRef, active } = props;
   const tabs = props.tabs ?? [];
 
   return (
@@ -137,6 +141,11 @@ export function AppHeader(props: AppHeaderProps) {
           aria-expanded={poolMenuOpen ?? false}
           aria-label={`${poolName}, switch pool`}
         >
+          {poolLogo && (
+            <span className={styles.poolLogo}>
+              <PoolLogo {...poolLogo} />
+            </span>
+          )}
           <span className={styles.poolName} dir="auto">
             {poolName}
           </span>

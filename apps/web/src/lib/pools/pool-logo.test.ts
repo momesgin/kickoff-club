@@ -23,4 +23,10 @@ describe('pool logos', () => {
       poolLogo({ poolId: 'p1', competitionSlug: 'premier-league', logoVersion: null }),
     ).toEqual({ fallback: 'premier-league' });
   });
+
+  it('adds the invite code for someone who is not in the pool yet', () => {
+    expect(
+      poolLogo({ poolId: 'p1', competitionSlug: 'serie-a', logoVersion: '42' }, 'ab c'),
+    ).toEqual({ fallback: 'plain', src: '/pools/p1/logo?v=42&invite=ab%20c' });
+  });
 });

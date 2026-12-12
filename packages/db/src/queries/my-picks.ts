@@ -4,14 +4,19 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
+import { poolLogos } from '../schema/pool-logos.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { users } from '../schema/users.ts';
 
 import type { Database } from '../database.ts';
 
-/** The pools a person plays in, with what the picks page needs to know about each. */
-export const listPlayerPools = (db: Database, userId: string) =>
-  db
+/**
+ * The pools a person plays in, with what the picks page needs to know about each. Also the
+ * competition's slug and the version of the pool's uploaded logo (null for the competition's
+ * default), for the logo next to the pool's name.
+ */
+export const listPlayerPools = async (db: Database, userId: string) => {
+  const rows = await db
     .select({
       membershipId: memberships.id,
       role: memberships.role,
@@ -20,15 +25,23 @@ export const listPlayerPools = (db: Database, userId: string) =>
       prizeNote: pools.prizeNote,
       seasonId: pools.seasonId,
       roundLabel: competitions.roundLabel,
+      competitionSlug: competitions.slug,
       pickStyle: poolRules.pickStyle,
+      logoUpdatedAt: poolLogos.updatedAt,
     })
     .from(memberships)
     .innerJoin(pools, eq(pools.id, memberships.poolId))
     .innerJoin(poolRules, eq(poolRules.poolId, pools.id))
     .innerJoin(seasons, eq(seasons.id, pools.seasonId))
     .innerJoin(competitions, eq(competitions.id, seasons.competitionId))
+    .leftJoin(poolLogos, eq(poolLogos.poolId, pools.id))
     .where(and(eq(memberships.userId, userId), eq(memberships.status, 'active')))
     .orderBy(asc(sql`lower(${pools.name})`), asc(pools.id));
+  return rows.map(({ logoUpdatedAt, ...row }) => ({
+    ...row,
+    logoVersion: logoUpdatedAt === null ? null : String(logoUpdatedAt.getTime()),
+  }));
+};
 
 export type PlayerPool = Awaited<ReturnType<typeof listPlayerPools>>[number];
 

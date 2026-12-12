@@ -46,6 +46,16 @@ export const Desktop: Story = {
   },
 };
 
+/** The pool's logo before its name: the Premier League trophy on dark purple. */
+export const WithPoolLogo: Story = {
+  args: { poolLogo: { fallback: 'premier-league' } },
+};
+
+export const DesktopWithPoolLogo: Story = {
+  args: { poolLogo: { fallback: 'premier-league' } },
+  globals: { viewport: { value: 'desktop' } },
+};
+
 /** Player without admin rights: no Manage tab. */
 export const DesktopPlayer: Story = {
   args: { tabs: adminTabs.slice(0, 3), active: 'table' },

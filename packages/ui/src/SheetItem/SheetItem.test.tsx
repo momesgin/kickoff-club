@@ -22,6 +22,16 @@ describe('SheetItem', () => {
     expect(link.getAttribute('aria-current')).toBe('page');
   });
 
+  it('shows what leads the row without adding to its name', () => {
+    render(
+      <SheetItem href="/pools/sunday" leading={<span data-testid="logo" />}>
+        Sunday League
+      </SheetItem>,
+    );
+    const link = screen.getByRole('link', { name: 'Sunday League' });
+    expect(link.contains(screen.getByTestId('logo'))).toBe(true);
+  });
+
   it('marks a current button choice without a page', () => {
     render(
       <SheetItem current onClick={vi.fn()}>

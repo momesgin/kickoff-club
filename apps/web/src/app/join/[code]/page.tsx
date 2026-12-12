@@ -1,5 +1,5 @@
 import { findPoolInvite, type PoolInvite } from '@kickoff/db';
-import { AppHeader, buttonClassName, EmptyState, Icon, Notice } from '@kickoff/ui';
+import { AppHeader, buttonClassName, EmptyState, Icon, Notice, PoolLogo } from '@kickoff/ui';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
@@ -14,6 +14,7 @@ import {
   looksLikeInviteCode,
 } from '../../../lib/pools/invite.ts';
 import { loadJoinState } from '../../../lib/pools/join.ts';
+import { poolLogo } from '../../../lib/pools/pool-logo.ts';
 import { Landing } from '../../_landing/Landing.tsx';
 import styles from '../join.module.css';
 import { AskToJoin } from './AskToJoin.tsx';
@@ -37,7 +38,7 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
   if (!user) {
     const invite = looksLikeInviteCode(code) ? await findPoolInvite(database().db, code) : null;
     return invite ? (
-      <Landing googleEnabled={isGoogleEnabled()} invite={invite} />
+      <Landing googleEnabled={isGoogleEnabled()} invite={invite} inviteCode={code} />
     ) : (
       <Landing googleEnabled={isGoogleEnabled()} inviteGone />
     );
@@ -70,7 +71,7 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
           />
         ) : (
           <>
-            <PoolPreview invite={state.invite} />
+            <PoolPreview invite={state.invite} code={code} />
             {state.kind === 'invited' && (
               <Notice kind="info" icon="check">
                 You were invited by email, so you’re in as soon as you join.
@@ -106,13 +107,12 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
   );
 }
 
-function PoolPreview({ invite }: { readonly invite: PoolInvite }) {
-  const initial = (Array.from(invite.poolName.trim())[0] ?? '').toLocaleUpperCase();
+function PoolPreview({ invite, code }: { readonly invite: PoolInvite; readonly code: string }) {
   return (
     <section className={styles.card} aria-label="The pool">
       <div className={styles.pool}>
-        <span className={styles.tile} aria-hidden="true">
-          {initial}
+        <span className={styles.tile}>
+          <PoolLogo {...poolLogo(invite, code)} />
         </span>
         <div className={styles.poolText}>
           <h2 className={styles.poolName} dir="auto">

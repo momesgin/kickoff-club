@@ -31,6 +31,8 @@ const invite: PoolInvite = {
   pickStyle: 'home_draw_away',
   pointsPerCorrectPick: 1,
   prizeNote: '£10 each, winner takes all',
+  competitionSlug: 'premier-league',
+  logoVersion: null,
 };
 
 afterEach(() => {
@@ -102,6 +104,15 @@ describe('Landing', () => {
     expect(within(card).getByText('8 players · Premier League · Home, Draw or Away')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sign in. Pick. Join in.');
     expect(screen.getByText(/Then Dan P approves your request/u)).toBeTruthy();
+  });
+
+  it('shows the pool’s uploaded logo through the invite code', () => {
+    render(<Landing googleEnabled invite={{ ...invite, logoVersion: '7' }} inviteCode="abc123" />);
+
+    const card = screen.getByRole('region', { name: 'Your invite' });
+    expect(card.querySelector('img')?.getAttribute('src')).toBe(
+      `/pools/${invite.poolId}/logo?v=7&invite=abc123`,
+    );
   });
 
   it('explains a link that no longer works', () => {
