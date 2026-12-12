@@ -12,6 +12,7 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: {
     poolName: 'Sunday League',
+    poolLogo: { fallback: 'premier-league' },
     tabs: adminTabs,
     active: 'picks',
     user: { name: 'Mo', href: '#profile' },
@@ -46,14 +47,9 @@ export const Desktop: Story = {
   },
 };
 
-/** The pool's logo before its name: the Premier League trophy on dark purple. */
-export const WithPoolLogo: Story = {
-  args: { poolLogo: { fallback: 'premier-league' } },
-};
-
-export const DesktopWithPoolLogo: Story = {
-  args: { poolLogo: { fallback: 'premier-league' } },
-  globals: { viewport: { value: 'desktop' } },
+/** An uploaded pool logo in place of the default trophy. */
+export const UploadedPoolLogo: Story = {
+  args: { poolLogo: { fallback: 'plain', src: 'https://placehold.co/48x48/png' } },
 };
 
 /** Player without admin rights: no Manage tab. */

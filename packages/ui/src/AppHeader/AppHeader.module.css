@@ -64,7 +64,7 @@
   align-items: center;
   min-inline-size: 0;
   min-block-size: var(--space-32);
-  padding: 0 var(--space-10) 0 var(--space-12);
+  padding: 0 var(--space-10) 0 var(--space-6);
   color: inherit;
   font: var(--text-body-strong);
   letter-spacing: var(--text-body-strong-letter-spacing);
@@ -74,11 +74,6 @@
   /* An outlined pill, so it reads as a button. */
   border: var(--border-width-thin) solid var(--color-border-on-header);
   border-radius: var(--radius-full);
-}
-
-/* The pool's logo sits inside the pill's curve. */
-.poolButton:has(.poolLogo) {
-  padding-inline-start: var(--space-4);
 }
 
 /* The pool's logo before its name: a 24px rounded tile. */
@@ -210,9 +205,5 @@
     padding-block: var(--space-6);
     font: var(--text-small);
     letter-spacing: var(--text-small-letter-spacing);
-  }
-
-  .pool .poolButton:has(.poolLogo) {
-    padding-inline-start: var(--space-6);
   }
 }

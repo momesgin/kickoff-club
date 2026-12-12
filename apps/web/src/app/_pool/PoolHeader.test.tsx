@@ -17,8 +17,9 @@ beforeAll(() => {
 
 afterEach(cleanup);
 
-const sunday = { poolId: 'sunday', poolName: 'Sunday Picks' };
-const work = { poolId: 'work', poolName: 'Work pool' };
+const trophy = { fallback: 'premier-league' as const };
+const sunday = { poolId: 'sunday', poolName: 'Sunday Picks', logo: trophy };
+const work = { poolId: 'work', poolName: 'Work pool', logo: trophy };
 
 const open = (active: 'results' | 'profile') => {
   render(

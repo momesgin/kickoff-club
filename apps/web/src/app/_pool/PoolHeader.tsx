@@ -16,7 +16,7 @@ export interface PoolHeaderProps {
     readonly poolId: string;
     readonly poolName: string;
     /** The pool's logo, shown before its name. */
-    readonly logo?: PoolLogoView;
+    readonly logo: PoolLogoView;
     /** Runs the pool: the tabs add Manage. */
     readonly admin?: boolean;
   };
@@ -24,7 +24,7 @@ export interface PoolHeaderProps {
   readonly pools: readonly {
     readonly poolId: string;
     readonly poolName: string;
-    readonly logo?: PoolLogoView;
+    readonly logo: PoolLogoView;
   }[];
   /** The current tab, or `profile` on the profile pages. */
   readonly active: TabId | 'profile';
@@ -73,7 +73,7 @@ export function PoolHeader({ user, current, pools, active }: PoolHeaderProps) {
             href={poolHref(pool.poolId, to)}
             linkAs={AppLink}
             current={pool.poolId === current.poolId}
-            leading={pool.logo && <PoolLogo {...pool.logo} />}
+            leading={<PoolLogo {...pool.logo} />}
           >
             {pool.poolName}
           </SheetItem>

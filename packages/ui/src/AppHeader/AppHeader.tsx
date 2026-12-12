@@ -31,8 +31,8 @@ export interface PoolHeaderProps extends CommonProps {
   /** The pool header: logo, pool switcher and (on desktop) the main tabs. */
   variant?: 'pool';
   poolName: string;
-  /** The pool's logo, shown before its name. Leave out to show the name alone. */
-  poolLogo?: PoolLogoProps;
+  /** The pool's logo, shown before its name. */
+  poolLogo: PoolLogoProps;
   /** Opens the pool switcher. */
   onPoolClick?: () => void;
   /** Whether the pool switcher is open, so screen readers hear "expanded". */
@@ -141,11 +141,9 @@ export function AppHeader(props: AppHeaderProps) {
           aria-expanded={poolMenuOpen ?? false}
           aria-label={`${poolName}, switch pool`}
         >
-          {poolLogo && (
-            <span className={styles.poolLogo}>
-              <PoolLogo {...poolLogo} />
-            </span>
-          )}
+          <span className={styles.poolLogo}>
+            <PoolLogo {...poolLogo} />
+          </span>
           <span className={styles.poolName} dir="auto">
             {poolName}
           </span>
