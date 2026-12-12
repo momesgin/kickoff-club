@@ -7,6 +7,10 @@ import { InstallBanner, resetInstallBanner } from './InstallBanner.tsx';
 
 const SAFARI_26 =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+const ANDROID_CHROME =
+  'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const WINDOWS_CHROME =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 let standalone = false;
 let stopListening: () => void = () => undefined;
@@ -27,7 +31,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const chromeOffers = (outcome: 'accepted' | 'dismissed' = 'accepted') => {
+const chromeOffers = (
+  outcome: 'accepted' | 'dismissed' = 'accepted',
+  userAgent: string = ANDROID_CHROME,
+) => {
+  vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(userAgent);
   const event = new Event('beforeinstallprompt', { cancelable: true });
   const prompt = vi.fn(() => Promise.resolve());
   Object.assign(event, { prompt, userChoice: Promise.resolve({ outcome }) });
@@ -57,6 +65,12 @@ describe('InstallBanner', () => {
     act(() => {
       window.dispatchEvent(new Event('appinstalled'));
     });
+    expect(banner()).toBeNull();
+  });
+
+  it('shows nothing in desktop Chrome, whose address bar offers to install', () => {
+    render(<InstallBanner />);
+    chromeOffers('accepted', WINDOWS_CHROME);
     expect(banner()).toBeNull();
   });
 

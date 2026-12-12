@@ -3,6 +3,7 @@
 import { Button, Icon, Logo } from '@kickoff/ui';
 import { useId, useSyncExternalStore } from 'react';
 
+import { isPhoneOrTablet } from '../../lib/pwa/device.ts';
 import { isInstallDismissed, saveInstallDismissal } from '../../lib/pwa/dismissal.ts';
 import {
   canPromptInstall,
@@ -35,9 +36,12 @@ const subscribe = (onChange: () => void) => {
 const readOffer = (): Offer => {
   if (closedNow || wasInstalledNow()) return 'none';
   let offer: Offer = 'none';
-  if (canPromptInstall()) offer = 'button';
+  const { userAgent } = window.navigator;
+  const { mobile } =
+    (window.navigator as { userAgentData?: { mobile?: boolean } }).userAgentData ?? {};
+  if (canPromptInstall() && isPhoneOrTablet(userAgent, mobile)) offer = 'button';
   else {
-    const steps = iosInstallSteps(window.navigator.userAgent, window.navigator.maxTouchPoints);
+    const steps = iosInstallSteps(userAgent, window.navigator.maxTouchPoints);
     if (steps) offer = `ios-${steps}`;
   }
   // Most browsers stop here; only the ones that can install ask the rest.
@@ -61,8 +65,9 @@ export interface InstallBannerProps {
 }
 
 /**
- * Asks the player to add Kickoff Club to their home screen (#145, option A). Chrome gets an
- * Install button; Safari on iOS gets the steps, as it has no button. It shows nothing in the
+ * Asks the player to add Kickoff Club to their home screen (#145, option A). Chrome on Android
+ * gets an Install button; Safari on iOS gets the steps, as it has no button. Desktop browsers
+ * get nothing: their address bar already offers to install. It shows nothing in the
  * installed app, in other browsers, or for 30 days after the player closes it. The server renders
  * nothing: only the browser knows these things.
  */
