@@ -56,10 +56,16 @@ export default async function ImportPage({
   const done = savedNote(savedPicks, added);
 
   return (
-    <ManageShell user={user} {...loaded} active="settings">
-      <Link href={`/pools/${poolId}/manage/settings`} className={manage.textLink}>
-        Back to Settings
-      </Link>
+    <ManageShell
+      user={user}
+      {...loaded}
+      active="settings"
+      back={{
+        title: 'Import old results',
+        href: `/pools/${poolId}/manage/settings`,
+        to: 'Settings',
+      }}
+    >
       {done && (
         <Notice kind="info" icon="check" live>
           {done}{' '}

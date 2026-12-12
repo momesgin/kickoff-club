@@ -1,6 +1,5 @@
 import { findImportReading } from '@kickoff/db';
 import { Button, Notice } from '@kickoff/ui';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 
@@ -109,10 +108,12 @@ export default async function ReadingPage({
   const { notes } = detail;
 
   return (
-    <ManageShell user={user} {...loaded} active="settings">
-      <Link href={`/pools/${poolId}/manage/import`} className={manage.textLink}>
-        Back to Import
-      </Link>
+    <ManageShell
+      user={user}
+      {...loaded}
+      active="settings"
+      back={{ title: 'Check a screenshot', href: `/pools/${poolId}/manage/import`, to: 'Import' }}
+    >
       <section className={manage.section} aria-labelledby="reading">
         <h2 id="reading" className={styles.heading}>
           {detail.row.title}
