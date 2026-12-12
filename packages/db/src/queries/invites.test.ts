@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createTestDatabase, fixtures } from '../testing/index.ts';
-import { findPoolInvite } from './invites.ts';
+import { findPoolInvite, isPoolInviteCode } from './invites.ts';
+import { savePoolLogo } from './pool-logos.ts';
 
 import type { DatabaseConnection } from '../database.ts';
 
@@ -42,6 +43,26 @@ describe('findPoolInvite', () => {
       pickStyle: 'home_away',
       pointsPerCorrectPick: 1,
       prizeNote: null,
+      competitionSlug: expect.any(String) as string,
+      logoVersion: null,
+    });
+  });
+
+  it('gives the version of an uploaded pool logo', async () => {
+    const round = await make.round();
+    const admin = await make.user();
+    const pool = await make.pool(round.seasonId, admin.id);
+    const now = new Date('2026-12-12T04:00:00Z');
+    await savePoolLogo(connection.db, {
+      poolId: pool.id,
+      uploadedBy: admin.id,
+      image: new Uint8Array([137, 80, 78, 71]),
+      contentType: 'image/png',
+      now,
+    });
+
+    await expect(findPoolInvite(connection.db, pool.inviteCode)).resolves.toMatchObject({
+      logoVersion: String(now.getTime()),
     });
   });
 
@@ -61,5 +82,30 @@ describe('findPoolInvite', () => {
     await poolWithAdmin();
 
     await expect(findPoolInvite(connection.db, 'no-such-code')).resolves.toBeNull();
+  });
+});
+
+describe('isPoolInviteCode', () => {
+  let connection: DatabaseConnection;
+  let make: ReturnType<typeof fixtures>;
+
+  beforeAll(async () => {
+    connection = await createTestDatabase();
+    make = fixtures(connection.db);
+  });
+
+  afterAll(async () => {
+    await connection.close();
+  });
+
+  it('says yes only to the pool’s own code', async () => {
+    const round = await make.round();
+    const admin = await make.user();
+    const pool = await make.pool(round.seasonId, admin.id);
+    const other = await make.pool(round.seasonId, admin.id);
+
+    await expect(isPoolInviteCode(connection.db, pool.id, pool.inviteCode)).resolves.toBe(true);
+    await expect(isPoolInviteCode(connection.db, pool.id, other.inviteCode)).resolves.toBe(false);
+    await expect(isPoolInviteCode(connection.db, pool.id, 'no-such-code')).resolves.toBe(false);
   });
 });

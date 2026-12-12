@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { expect, userEvent } from 'storybook/test';
 
+import { PoolLogo } from '../PoolLogo/PoolLogo.tsx';
 import { SettingsRow } from './SettingsRow.tsx';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -41,6 +42,11 @@ function Settings({ initiallyOn = true }: { initiallyOn?: boolean }) {
         onChange={setReminder}
       />
       <SettingsRow label="Email" hint="Signed in with Google" />
+      <SettingsRow
+        label="Sunday League"
+        hint="Playing in Premier League 2026/27"
+        leading={<PoolLogo fallback="premier-league" />}
+      />
     </div>
   );
 }

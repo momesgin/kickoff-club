@@ -73,6 +73,14 @@
   border-radius: var(--radius-sm);
 }
 
+/* The pool's logo before its name: a 24px rounded tile. */
+.poolLogo {
+  flex: none;
+  inline-size: var(--space-24);
+  block-size: var(--space-24);
+  border-radius: var(--radius-sm);
+}
+
 .poolName {
   min-inline-size: 0;
   overflow-x: clip;

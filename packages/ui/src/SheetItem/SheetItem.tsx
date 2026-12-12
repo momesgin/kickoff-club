@@ -9,6 +9,8 @@ interface CommonProps {
   children: ReactNode;
   /** A second, quieter line, e.g. "Won by Kaveh · you 8 of 10" under a round's name. */
   detail?: ReactNode;
+  /** Shown before the label, e.g. a pool's logo. Decoration: the label still names the row. */
+  leading?: ReactNode;
   /** The current choice (e.g. the pool you're in): shows a check and is announced as current. */
   current?: boolean;
   /** `danger` for destructive actions such as Remove from pool. */
@@ -36,12 +38,17 @@ export type SheetItemProps = SheetLinkItemProps | SheetButtonItemProps;
  * choice. A link when it navigates (switching pool), a button when it acts (Make co-admin).
  */
 export function SheetItem(props: SheetItemProps) {
-  const { children, detail, current = false, kind = 'default', className } = props;
+  const { children, detail, leading, current = false, kind = 'default', className } = props;
   const classes = [styles.item, kind === 'danger' && styles.danger, className]
     .filter(Boolean)
     .join(' ');
   const content = (
     <>
+      {leading !== undefined && (
+        <span className={styles.leading} aria-hidden="true">
+          {leading}
+        </span>
+      )}
       <span className={styles.label} dir="auto">
         {children}
         {detail !== undefined && <span className={styles.detail}>{detail}</span>}

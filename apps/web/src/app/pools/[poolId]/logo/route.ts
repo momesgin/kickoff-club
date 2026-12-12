@@ -1,27 +1,36 @@
-import { findMembershipStatus, findPoolLogo } from '@kickoff/db';
+import { findMembershipStatus, findPoolLogo, isPoolInviteCode } from '@kickoff/db';
 
 import { getCurrentUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
 
 const notFound = () => new Response('Not found', { status: 404 });
 
+/** Whether the request may see the pool's logo: a player in the pool, or someone with its invite. */
+const mayView = async (poolId: string, invite: string | null): Promise<boolean> => {
+  const { db } = database();
+  if (invite !== null && (await isPoolInviteCode(db, poolId, invite))) return true;
+  const user = await getCurrentUser();
+  return user !== null && (await findMembershipStatus(db, poolId, user.id)) === 'active';
+};
+
 /**
- * A pool's uploaded logo, for the pool's players only, like its team logos (#211). `?v=` is the
- * logo's version, so the browser can keep it until the admin changes it.
+ * A pool's uploaded logo, for the pool's players, and for anyone holding its invite link, who
+ * already sees the pool's name. `?v=` is the logo's version, so the browser can keep it until the
+ * admin changes it. `?invite=` is the invite code.
  */
 export async function GET(request: Request, { params }: RouteContext<'/pools/[poolId]/logo'>) {
-  const [{ poolId }, user] = await Promise.all([params, getCurrentUser()]);
-  const { db } = database();
+  const { poolId } = await params;
+  const search = new URL(request.url).searchParams;
   // Same answer for "no logo" and "not your pool": an id gives nothing away.
-  if (!user || (await findMembershipStatus(db, poolId, user.id)) !== 'active') return notFound();
-  const logo = await findPoolLogo(db, poolId);
+  if (!(await mayView(poolId, search.get('invite')))) return notFound();
+  const logo = await findPoolLogo(database().db, poolId);
   if (!logo) return notFound();
 
-  const current = new URL(request.url).searchParams.get('v') === logo.version;
+  const current = search.get('v') === logo.version;
   return new Response(logo.image, {
     headers: {
       'Content-Type': logo.contentType,
-      // Private: only this pool's players may see it. A versioned URL never changes.
+      // Private: only this pool's players and invitees may see it. A versioned URL never changes.
       'Cache-Control': current ? 'private, max-age=31536000, immutable' : 'private, no-cache',
       'Content-Security-Policy': "default-src 'none'",
       'X-Content-Type-Options': 'nosniff',

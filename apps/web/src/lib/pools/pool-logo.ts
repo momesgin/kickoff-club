@@ -11,9 +11,14 @@ export const poolLogoDefault = (competitionSlug: string): PoolLogoDefault =>
 export const defaultLogoLabel = (competitionSlug: string, competitionName: string): string =>
   competitionSlug === PREMIER_LEAGUE ? `${competitionName} trophy (default)` : 'Trophy (default)';
 
-/** Where a pool's uploaded logo is served. The version changes with the logo, so it caches. */
-export const poolLogoUrl = (poolId: string, version: string): string =>
-  `/pools/${poolId}/logo?v=${version}`;
+/**
+ * Where a pool's uploaded logo is served. The version changes with the logo, so it caches. Someone
+ * who isn't in the pool yet sees it through the pool's invite code.
+ */
+export const poolLogoUrl = (poolId: string, version: string, inviteCode?: string): string =>
+  inviteCode === undefined
+    ? `/pools/${poolId}/logo?v=${version}`
+    : `/pools/${poolId}/logo?v=${version}&invite=${encodeURIComponent(inviteCode)}`;
 
 /** What a pool's logo shows: its competition's default, and its uploaded picture if it has one. */
 export interface PoolLogoView {
@@ -22,15 +27,18 @@ export interface PoolLogoView {
 }
 
 /** A pool's logo: its uploaded picture when it has one, and its competition's default always. */
-export const poolLogo = ({
-  poolId,
-  competitionSlug,
-  logoVersion,
-}: {
-  readonly poolId: string;
-  readonly competitionSlug: string;
-  readonly logoVersion: string | null;
-}): PoolLogoView => ({
+export const poolLogo = (
+  {
+    poolId,
+    competitionSlug,
+    logoVersion,
+  }: {
+    readonly poolId: string;
+    readonly competitionSlug: string;
+    readonly logoVersion: string | null;
+  },
+  inviteCode?: string,
+): PoolLogoView => ({
   fallback: poolLogoDefault(competitionSlug),
-  ...(logoVersion !== null && { src: poolLogoUrl(poolId, logoVersion) }),
+  ...(logoVersion !== null && { src: poolLogoUrl(poolId, logoVersion, inviteCode) }),
 });

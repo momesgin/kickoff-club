@@ -44,25 +44,51 @@ describe('poolIdInPath', () => {
 });
 
 describe('switcherOf', () => {
-  it('keeps only the ids and names that the browser needs', () => {
+  it('keeps only the ids, names and logos that the browser needs', () => {
     const work = {
       poolId: 'b',
       poolName: 'Work pool',
       membershipId: 'm2',
       role: 'player' as const,
+      competitionSlug: 'premier-league',
+      logoVersion: null,
     };
-    const rows = [{ poolId: 'a', poolName: 'Sunday Picks', membershipId: 'm1' }, work];
+    const rows = [
+      {
+        poolId: 'a',
+        poolName: 'Sunday Picks',
+        membershipId: 'm1',
+        competitionSlug: 'serie-a',
+        logoVersion: '17',
+      },
+      work,
+    ];
     expect(switcherOf(rows, work)).toEqual({
-      current: { poolId: 'b', poolName: 'Work pool', admin: false },
+      current: {
+        poolId: 'b',
+        poolName: 'Work pool',
+        logo: { fallback: 'premier-league' },
+        admin: false,
+      },
       pools: [
-        { poolId: 'a', poolName: 'Sunday Picks' },
-        { poolId: 'b', poolName: 'Work pool' },
+        {
+          poolId: 'a',
+          poolName: 'Sunday Picks',
+          logo: { fallback: 'plain', src: '/pools/a/logo?v=17' },
+        },
+        { poolId: 'b', poolName: 'Work pool', logo: { fallback: 'premier-league' } },
       ],
     });
   });
 
   it('marks pools the player runs', () => {
-    const own = { poolId: 'a', poolName: 'Sunday Picks', role: 'co_admin' as const };
+    const own = {
+      poolId: 'a',
+      poolName: 'Sunday Picks',
+      role: 'co_admin' as const,
+      competitionSlug: 'premier-league',
+      logoVersion: null,
+    };
     expect(switcherOf([own], own).current.admin).toBe(true);
   });
 });

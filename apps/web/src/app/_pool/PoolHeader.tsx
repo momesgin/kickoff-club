@@ -1,12 +1,13 @@
 'use client';
 
-import { AppHeader, Divider, Sheet, SheetItem } from '@kickoff/ui';
+import { AppHeader, Divider, PoolLogo, Sheet, SheetItem } from '@kickoff/ui';
 import { useRef, useState } from 'react';
 
 import { AppLink, playerTabs } from '../../lib/nav.tsx';
 import { poolHref } from '../../lib/pools/current.ts';
 
 import type { TabId } from '../../lib/nav.tsx';
+import type { PoolLogoView } from '../../lib/pools/pool-logo.ts';
 
 export interface PoolHeaderProps {
   readonly user: { readonly name: string };
@@ -14,11 +15,17 @@ export interface PoolHeaderProps {
   readonly current: {
     readonly poolId: string;
     readonly poolName: string;
+    /** The pool's logo, shown before its name. */
+    readonly logo?: PoolLogoView;
     /** Runs the pool: the tabs add Manage. */
     readonly admin?: boolean;
   };
   /** Every pool the player is in, the current one included. */
-  readonly pools: readonly { readonly poolId: string; readonly poolName: string }[];
+  readonly pools: readonly {
+    readonly poolId: string;
+    readonly poolName: string;
+    readonly logo?: PoolLogoView;
+  }[];
   /** The current tab, or `profile` on the profile pages. */
   readonly active: TabId | 'profile';
 }
@@ -41,6 +48,7 @@ export function PoolHeader({ user, current, pools, active }: PoolHeaderProps) {
     <>
       <AppHeader
         poolName={current.poolName}
+        poolLogo={current.logo}
         user={{ name: user.name, href: '/profile' }}
         tabs={playerTabs(current.poolId, current.admin)}
         active={active}
@@ -65,6 +73,7 @@ export function PoolHeader({ user, current, pools, active }: PoolHeaderProps) {
             href={poolHref(pool.poolId, to)}
             linkAs={AppLink}
             current={pool.poolId === current.poolId}
+            leading={pool.logo && <PoolLogo {...pool.logo} />}
           >
             {pool.poolName}
           </SheetItem>

@@ -30,6 +30,8 @@ const invite: PoolInvite = {
   pickStyle: 'home_draw_away',
   pointsPerCorrectPick: 1,
   prizeNote: '£10 each, winner takes all',
+  competitionSlug: 'premier-league',
+  logoVersion: null,
 };
 
 describe('invite text', () => {

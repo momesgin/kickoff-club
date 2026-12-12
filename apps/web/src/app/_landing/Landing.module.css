@@ -120,6 +120,15 @@
   text-align: start;
 }
 
+/* The pool's logo on the invite card: a 48px rounded tile. */
+.poolLogo {
+  flex: none;
+  inline-size: var(--size-avatar-lg);
+  block-size: var(--size-avatar-lg);
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}
+
 .inviteText {
   display: grid;
   gap: var(--space-2);

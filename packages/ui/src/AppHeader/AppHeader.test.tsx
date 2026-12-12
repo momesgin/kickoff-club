@@ -25,6 +25,14 @@ describe('AppHeader', () => {
     expect(button.getAttribute('aria-expanded')).toBe('true');
   });
 
+  it('shows the pool logo inside the pool button, hidden from screen readers', () => {
+    render(<AppHeader poolName="Sunday League" poolLogo={{ src: '/pools/1/logo?v=1' }} />);
+    const button = screen.getByRole('button', { name: 'Sunday League, switch pool' });
+    const image = button.querySelector('img');
+    expect(image?.getAttribute('src')).toBe('/pools/1/logo?v=1');
+    expect(image?.closest('[aria-hidden="true"]')).toBeTruthy();
+  });
+
   it('links the logo to Your pools only when given a home', () => {
     const { rerender } = render(<AppHeader poolName="Sunday League" />);
     expect(screen.queryByRole('link', { name: 'Kickoff Club, your pools' })).toBeNull();
