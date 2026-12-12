@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 
 import { parseTheme, themeAttribute, themeCookie } from '../lib/theme/theme.ts';
+import { InstallPromptListener } from './_install/InstallPromptListener.tsx';
 import { bodyFont, displayFont } from './fonts.ts';
 
 import type { Metadata, Viewport } from 'next';
@@ -36,7 +37,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       data-theme={themeAttribute(theme)}
       className={`${displayFont.variable} ${bodyFont.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        {children}
+        <InstallPromptListener />
+      </body>
     </html>
   );
 }
