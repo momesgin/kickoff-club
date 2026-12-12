@@ -1,5 +1,4 @@
 import { listPoolTeams } from '@kickoff/db';
-import Link from 'next/link';
 
 import { database } from '../../../../../../lib/db.ts';
 import { importEnabled } from '../../../../../../lib/import/server.ts';
@@ -23,10 +22,12 @@ export default async function TeamLogosPage({
   const teams = await listPoolTeams(database().db, poolId);
 
   return (
-    <ManageShell user={user} {...loaded} active="settings">
-      <Link href={`/pools/${poolId}/manage/settings`} className={styles.textLink}>
-        Back to Settings
-      </Link>
+    <ManageShell
+      user={user}
+      {...loaded}
+      active="settings"
+      back={{ title: 'Team logos', href: `/pools/${poolId}/manage/settings`, to: 'Settings' }}
+    >
       {teams.length === 0 ? (
         <p className={styles.note}>
           The fixtures haven’t been published yet. Teams show here once they are.

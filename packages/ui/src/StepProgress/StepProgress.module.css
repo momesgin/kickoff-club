@@ -1,4 +1,4 @@
-/* Penpot form / step-progress: a caption over equal bars, the steps done so far in white. */
+/* Penpot form / step-progress: a caption over equal bars, the steps done so far in lime. */
 .progress {
   display: grid;
   gap: var(--space-12);
@@ -30,7 +30,8 @@
 }
 
 .done {
-  background: var(--color-text-on-header);
+  /* Lime, the brand colour: the header is dark in both themes, so it reads well on both. */
+  background: var(--color-accent-brand);
 }
 
 .todo {

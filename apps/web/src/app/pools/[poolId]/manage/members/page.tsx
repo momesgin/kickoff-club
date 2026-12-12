@@ -1,5 +1,5 @@
 import { listJoinRequests, listPoolMembers } from '@kickoff/db';
-import { ActionRow, Button } from '@kickoff/ui';
+import { ActionRow, Button, buttonClassName, Icon } from '@kickoff/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
@@ -17,7 +17,10 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Members' };
 
-/** Manage › Members (Penpot `phone / manage-members`): join requests, then everyone in the pool. */
+/**
+ * Manage › Members (Penpot `phone / manage-members`): join requests, then everyone in the pool,
+ * with a button to add players.
+ */
 export default async function MembersPage({ params }: PageProps<'/pools/[poolId]/manage/members'>) {
   const [{ poolId }, user] = await Promise.all([params, requireUser()]);
   const loaded = await loadPool(user.id, poolId);
@@ -93,14 +96,20 @@ export default async function MembersPage({ params }: PageProps<'/pools/[poolId]
       )}
 
       <section className={styles.section} aria-labelledby="players">
-        <div className={styles.sectionHead}>
-          <h2 id="players" className={styles.overline}>
-            {`${String(playing)} ${playing === 1 ? 'player' : 'players'}`}
-          </h2>
-          <Link href={`/pools/${pool.poolId}/invite`} className={styles.textLink}>
-            Invite link
-          </Link>
-        </div>
+        <h2 id="players" className={styles.overline}>
+          {`${String(playing)} ${playing === 1 ? 'player' : 'players'}`}
+        </h2>
+        {/* The way to add people, easy to find: the invite page has the link, QR code and email. */}
+        <Link
+          href={`/pools/${pool.poolId}/invite`}
+          className={[
+            buttonClassName({ kind: 'secondary', fullWidth: true }),
+            styles.addPlayers,
+          ].join(' ')}
+        >
+          <Icon name="plus" />
+          Add players
+        </Link>
         <MembersList poolId={pool.poolId} members={rows} />
       </section>
     </ManageShell>
