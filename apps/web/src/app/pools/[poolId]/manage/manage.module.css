@@ -7,19 +7,6 @@
   background: var(--color-bg-page);
 }
 
-/* The page's title for screen readers only. */
-.visuallyHidden {
-  position: absolute;
-  width: var(--border-width-thin);
-  height: var(--border-width-thin);
-  padding: 0;
-  margin: calc(var(--border-width-thin) * -1);
-  overflow: hidden;
-  white-space: nowrap;
-  border: 0;
-  clip-path: inset(50%);
-}
-
 .title {
   margin: 0;
 

@@ -2,6 +2,7 @@ import { AppHeader, BottomNav, SubTabs } from '@kickoff/ui';
 
 import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
 import { switcherOf } from '../../../../lib/pools/current.ts';
+import { PageTitle } from '../../../_pool/PageTitle.tsx';
 import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
 import styles from './manage.module.css';
 
@@ -72,8 +73,7 @@ export function ManageShell({
   return (
     <div className={styles.screen}>
       {header}
-      {/* No visible title: the Manage tab, in the bottom bar or the top bar, already says where you are. */}
-      <h1 className={styles.visuallyHidden}>Manage pool</h1>
+      <PageTitle title="Manage" />
       <SubTabs
         className={styles.subTabs}
         label="Manage"

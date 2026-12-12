@@ -17,6 +17,7 @@ import { groupByKickoff } from '../../../../lib/picks/view.ts';
 import { switcherOf } from '../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { withTeamLogos } from '../../../../lib/pools/team-logos.ts';
+import { PageTitle } from '../../../_pool/PageTitle.tsx';
 import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
 import styles from './picks.module.css';
 import { PicksForm } from './PicksForm.tsx';
@@ -93,7 +94,15 @@ export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]
     <div className={styles.screen}>
       {header}
       <main className={styles.main}>
-        <h1 className={styles.visuallyHidden}>My picks</h1>
+        <PageTitle
+          title="My picks"
+          aside={
+            round && round.window.state !== 'empty'
+              ? `${pool.roundLabel} ${String(round.number)}`
+              : undefined
+          }
+          asidePhoneOnly
+        />
         {content}
       </main>
       {nav}
