@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { rounds } from '../schema/competitions.ts';
 import { importReadings } from '../schema/imports.ts';
+import { matches, results } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
 import { memberships } from '../schema/pools.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
@@ -135,11 +136,13 @@ describe('import queries', () => {
     const { pool, played, you, imported, home } = await seasonWithTwoRounds();
     const context = await loadImportContext(connection.db, pool.id);
     expect(context?.importable).toEqual([1]);
+    expect(context?.firstRound).toBe(1);
     expect(context?.matches).toContainEqual({
       id: played.id,
       roundNumber: 1,
       homeTeamId: home.id,
       awayTeamId: played.awayTeamId,
+      outcome: null,
     });
     expect(context?.teams).toHaveLength(2);
     expect(context?.teams).toContainEqual({
@@ -154,6 +157,22 @@ describe('import queries', () => {
         { membershipId: imported.id, name: 'Kim' },
       ]),
     );
+  });
+
+  it('gives a match its winner only once it is finished (#129)', async () => {
+    const { db } = connection;
+    const { pool, played, open } = await seasonWithTwoRounds();
+    await db.insert(results).values([
+      { matchId: played.id, homeScore: 2, awayScore: 1 },
+      { matchId: open.id, homeScore: 0, awayScore: 1 },
+    ]);
+    // Only the first match is over; the second is still being played.
+    await db.update(matches).set({ status: 'finished' }).where(eq(matches.id, played.id));
+    await db.update(matches).set({ status: 'live' }).where(eq(matches.id, open.id));
+    const context = await loadImportContext(db, pool.id);
+    const outcome = (id: string) => context?.matches.find((match) => match.id === id)?.outcome;
+    expect(outcome(played.id)).toBe('home');
+    expect(outcome(open.id)).toBeNull();
   });
 
   it('saves picks and new players, and only what the pool may take', async () => {

@@ -1,9 +1,9 @@
-import { planImport } from '@kickoff/import';
+import { checkTables, planImport } from '@kickoff/import';
 
 import { parseReading } from './view.ts';
 
 import type { ImportContext, ImportPlayer, SaveImportInput } from '@kickoff/db';
-import type { ImportPlan, PoolPlayer } from '@kickoff/import';
+import type { ImportPlan, PoolPlayer, TableCheck } from '@kickoff/import';
 
 /** What a name in the screenshots becomes: a member, a new imported player, the same as another name, or left out. */
 export type NameChoice =
@@ -173,3 +173,83 @@ export const poolPlan = (
     players: context.players,
     importable: new Set(context.importable),
   });
+
+const listRounds = (label: string, numbers: readonly number[]) => {
+  const text = numbers.map(String);
+  if (text.length <= 1) return `${label} ${text.join('')}`;
+  return `${label}s ${text.slice(0, -1).join(', ')} and ${text.at(-1) ?? ''}`;
+};
+
+/** The check against the league tables (#129), in plain words, or null when there's nothing to say. */
+export interface TableNotes {
+  readonly kind: 'info' | 'warning';
+  readonly title: string;
+  readonly lines: readonly string[];
+}
+
+/**
+ * What the table check found: the players whose wins differ, and where to look; or that
+ * everyone matched; or which picks grids to add so a table can be checked.
+ */
+export const tableNotes = (check: TableCheck | null, roundLabel: string): TableNotes | null => {
+  if (!check) return null;
+  const table = (round: number) => `your ${roundLabel} ${String(round)} table`;
+  const extra = [
+    ...(check.missing.length > 0
+      ? [
+          `Add the picks ${check.missing.length === 1 ? 'grid' : 'grids'} for ${listRounds(roundLabel, check.missing)} to check against your latest table.`,
+        ]
+      : []),
+    ...(check.unplaced > 0
+      ? [
+          `${plural(check.unplaced, 'table')} didn’t fit any ${roundLabel.toLocaleLowerCase('en-GB')}, so ${check.unplaced === 1 ? 'it isn’t' : 'they aren’t'} checked.`,
+        ]
+      : []),
+  ];
+
+  if (check.round === null) {
+    return extra.length > 0
+      ? { kind: 'info', title: 'The tables can’t be checked yet', lines: extra }
+      : null;
+  }
+  if (check.differences.length === 0) {
+    if (check.compared === 0) {
+      return {
+        kind: 'info',
+        title: `No names in ${table(check.round)} match the picks grids`,
+        lines: extra,
+      };
+    }
+    return { kind: 'info', title: `Everyone’s wins match ${table(check.round)}`, lines: extra };
+  }
+  const others = check.compared - check.differences.length;
+  return {
+    kind: 'warning',
+    title: `Some wins don’t match ${table(check.round)}`,
+    lines: [
+      ...check.differences.map(
+        (difference) =>
+          `${difference.written}: ${plural(difference.pickWins, 'win')} from the picks, ${String(difference.tableWins)} in the table. Check ${listRounds(roundLabel, difference.rounds)}.`,
+      ),
+      ...(others > 0 ? ['Everyone else matched the table exactly.'] : []),
+      ...extra,
+    ],
+  };
+};
+
+/** The pool's saved readings checked against its league tables. */
+export const poolTableNotes = (
+  context: ImportContext,
+  readings: readonly { readonly id: string; readonly reading: unknown }[],
+  plan: ImportPlan,
+  roundLabel: string,
+): TableNotes | null =>
+  tableNotes(
+    checkTables({
+      readings: readings.map((row) => ({ screenshot: parseReading(row.reading) })),
+      plan,
+      matches: context.matches,
+      firstRound: context.firstRound,
+    }),
+    roundLabel,
+  );

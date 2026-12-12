@@ -33,3 +33,5 @@ export type {
   SeasonTeam,
   Side,
 } from './plan.ts';
+export { checkTables } from './tables.ts';
+export type { ResultMatch, TableCheck, TableCheckInput, TableDifference } from './tables.ts';
