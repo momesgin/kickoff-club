@@ -38,3 +38,16 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The lime glow at the top of a page header (the dark band under the top bar, e.g. "Your pools"),
+   so the band reads apart from the top bar in dark mode with no new colour. It fades out before
+   the band ends, so there is no hard edge. Use it under the band's own colour:
+   `background: var(--glow-page-header), var(--color-bg-header-start);` */
+:root {
+  --glow-page-header: radial-gradient(
+    ellipse 80% 100% at 50% 0%,
+    color-mix(in srgb, var(--color-accent-brand) 22%, transparent),
+    color-mix(in srgb, var(--color-accent-brand) 7%, transparent) 45%,
+    transparent 90%
+  );
+}

@@ -63,6 +63,7 @@
 
 .phoneHeader > .identity {
   padding: var(--space-16) var(--space-16) var(--space-20);
+  background: var(--glow-page-header);
 }
 
 .side > .identity {

@@ -16,6 +16,7 @@
   max-width: 40rem;
   padding: 0 var(--space-16) var(--space-16);
   margin-inline: auto;
+  background: var(--glow-page-header);
 }
 
 /* Wide screens: the page title sits under the app header, lined up with the step progress. */
