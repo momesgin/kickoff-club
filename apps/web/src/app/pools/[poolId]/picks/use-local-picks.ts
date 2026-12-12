@@ -8,14 +8,16 @@ import {
   saveLocalPicks,
 } from '../../../../lib/picks/local-copy.ts';
 
+import type { LocalPicksKind } from '../../../../lib/picks/local-copy.ts';
 import type { Side } from '@kickoff/core';
 
 type Picks = Readonly<Record<string, Side>>;
 
 const NONE: Picks = {};
 const listeners = new Set<() => void>();
-// useSyncExternalStore needs the same object back while nothing changed.
-let cached: { key: string; raw: string | null; picks: Picks } | null = null;
+// useSyncExternalStore needs the same object back while nothing changed. One entry per key, as
+// the page reads two copies (the picks and what was last sent).
+const cache = new Map<string, { raw: string | null; picks: Picks }>();
 
 const read = (key: string): Picks => {
   let raw: string | null = null;
@@ -24,8 +26,12 @@ const read = (key: string): Picks => {
   } catch {
     // Storage blocked: behave as if nothing is stored.
   }
-  if (cached?.key !== key || cached.raw !== raw) cached = { key, raw, picks: parseLocalPicks(raw) };
-  return cached.picks;
+  let entry = cache.get(key);
+  if (entry?.raw !== raw) {
+    entry = { raw, picks: parseLocalPicks(raw) };
+    cache.set(key, entry);
+  }
+  return entry.picks;
 };
 
 const subscribe = (onChange: () => void) => {
@@ -39,11 +45,16 @@ const subscribe = (onChange: () => void) => {
 };
 
 /**
- * This device's copy of the player's picks for a round. The server renders with none (it can't
- * read the device), then the browser fills them in.
+ * This device's copy of the player's picks for a round, or with `kind: 'sent'`, of the picks it
+ * last saved. The server renders with none (it can't read the device), then the browser fills
+ * them in.
  */
-export const useLocalPicks = (membershipId: string, roundId: string) => {
-  const key = localPicksKey(membershipId, roundId);
+export const useLocalPicks = (
+  membershipId: string,
+  roundId: string,
+  kind: LocalPicksKind = 'picks',
+) => {
+  const key = localPicksKey(membershipId, roundId, kind);
   const picks = useSyncExternalStore(
     subscribe,
     () => read(key),
