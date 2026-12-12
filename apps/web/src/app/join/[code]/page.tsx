@@ -63,7 +63,7 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
             heading="This invite link doesn’t work"
             body="It may be mistyped, or the admin made a new one. Ask them for the current link."
             action={
-              <Link href="/join" className={buttonClassName({ kind: 'outline' })}>
+              <Link href="/pools?join=1" className={buttonClassName({ kind: 'outline' })}>
                 Enter a link or code
               </Link>
             }

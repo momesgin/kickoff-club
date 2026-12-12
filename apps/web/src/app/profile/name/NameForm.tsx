@@ -23,6 +23,7 @@ export function NameForm({ current }: { readonly current: string }) {
         dir="auto"
         hint={`Shown on the table and in group messages. Up to ${String(maxNameLength)} characters.`}
         error={state?.error}
+        focusOnMount
       />
       <Button type="submit" kind="secondary" fullWidth loading={pending}>
         Save

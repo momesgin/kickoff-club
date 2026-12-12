@@ -14,6 +14,7 @@ import { database } from '../../lib/db.ts';
 import { AppLink } from '../../lib/nav.tsx';
 import { loadLastPool } from '../../lib/pools/server.ts';
 import { yourPools } from '../../lib/pools/view.ts';
+import { JoinWithCode } from './JoinWithCode.tsx';
 import styles from './pools.module.css';
 
 import type { PoolOverview } from '../../lib/pools/view.ts';
@@ -25,8 +26,9 @@ export const metadata: Metadata = { title: 'Your pools' };
  * Your pools (Penpot `phone / your-pools`): every pool the player is in, the one they last opened
  * first with where they stand and what to do next. The logo in the pool header comes here.
  */
-export default async function YourPoolsPage() {
+export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'>) {
   const user = await requireUser();
+  const { join } = await searchParams;
   const { db } = database();
   const now = new Date();
   const [{ pools, pool: current }, summaries, places, pending] = await Promise.all([
@@ -130,10 +132,7 @@ export default async function YourPoolsPage() {
           <Icon name="plus" />
           Create a pool
         </Link>
-        <Link href="/join" className={buttonClassName({ kind: 'outline', fullWidth: true })}>
-          <Icon name="link" />
-          Join with a link or code
-        </Link>
+        <JoinWithCode open={join !== undefined} />
         <p className={styles.note}>
           Anyone can create a pool. You’ll be its admin, and you play like everyone else.
         </p>

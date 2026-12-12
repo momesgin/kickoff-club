@@ -67,4 +67,9 @@ describe('CodeInput', () => {
     const errorId = input.getAttribute('aria-describedby') ?? '';
     expect(document.getElementById(errorId)?.textContent).toBe('Expired');
   });
+
+  it('puts the cursor in the boxes when asked (#209)', () => {
+    render(<CodeInput label="6-digit code" focusOnMount />);
+    expect(document.activeElement).toBe(screen.getByLabelText('6-digit code'));
+  });
 });
