@@ -26,6 +26,7 @@
     "@kickoff/core": "workspace:*",
     "@kickoff/db": "workspace:*",
     "@kickoff/email": "workspace:*",
+    "@kickoff/fixtures": "workspace:*",
     "@kickoff/import": "workspace:*",
     "@kickoff/tokens": "workspace:*",
     "@kickoff/ui": "workspace:*",

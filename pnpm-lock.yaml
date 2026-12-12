@@ -272,6 +272,9 @@ importers:
       '@kickoff/email':
         specifier: workspace:*
         version: link:../../packages/email
+      '@kickoff/fixtures':
+        specifier: workspace:*
+        version: link:../../packages/fixtures
       '@kickoff/import':
         specifier: workspace:*
         version: link:../../packages/import

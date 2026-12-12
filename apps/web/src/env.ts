@@ -34,6 +34,12 @@ const schema = z
      */
     JOBS_SECRET: optional.pipe(z.string().min(32, 'must be at least 32 characters').optional()),
     /**
+     * football-data.org key. With it, opening a pool page while a match is on brings the scores
+     * up to date, at most once a minute (see `lib/live`). Without it, only the scheduled GitHub
+     * workflow updates scores. The same key the workflow uses.
+     */
+    FOOTBALL_DATA_API_KEY: optional,
+    /**
      * Claude API key for reading league screenshots (#46). Without it, history import is hidden.
      * Use a key from a Claude Console workspace with its own spend limit.
      */

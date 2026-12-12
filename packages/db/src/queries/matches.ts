@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, gte, lte, notInArray, or, ne } from 'drizzle-orm';
 import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { matches, results } from '../schema/matches.ts';
@@ -46,3 +46,39 @@ export const listRoundMatches = (db: Database, roundId: string) =>
     .orderBy(asc(matches.kickoffAt), asc(homeTeams.name));
 
 export type RoundMatch = Awaited<ReturnType<typeof listRoundMatches>>[number];
+
+export interface LiveWindow {
+  /** How long after kickoff a match counts as on whatever its status. */
+  readonly settleHours: number;
+  /** How long a match that never reported full time still counts as on. */
+  readonly stuckHours: number;
+}
+
+const HOUR = 3_600_000;
+
+/**
+ * Whether any match is on right now, by our own data: kicked off less than `settleHours` ago, or
+ * less than `stuckHours` ago and not finished. Postponed and cancelled matches are never on. The
+ * same rule as the fixtures package's `matchesOn`, which decides from the provider's data.
+ */
+export const hasMatchOn = async (
+  db: Database,
+  now: Date,
+  { settleHours, stuckHours }: LiveWindow,
+): Promise<boolean> => {
+  const settled = new Date(now.getTime() - settleHours * HOUR);
+  const stuck = new Date(now.getTime() - stuckHours * HOUR);
+  const [row] = await db
+    .select({ id: matches.id })
+    .from(matches)
+    .where(
+      and(
+        lte(matches.kickoffAt, now),
+        gte(matches.kickoffAt, stuck),
+        notInArray(matches.status, ['postponed', 'cancelled']),
+        or(gte(matches.kickoffAt, settled), ne(matches.status, 'finished')),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+};

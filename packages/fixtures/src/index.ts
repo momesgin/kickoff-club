@@ -6,6 +6,7 @@ export type {
 export { createFootballDataProvider } from './adapters/football-data/provider.ts';
 export { COMPETITIONS } from './competitions.ts';
 export type { CompetitionConfig } from './competitions.ts';
+export { SETTLE_HOURS, STUCK_HOURS } from './live-window.ts';
 export type { FixturesProvider, ProviderMatch, ProviderSeason, ProviderTeam } from './provider.ts';
 export {
   formatLiveSummary,
