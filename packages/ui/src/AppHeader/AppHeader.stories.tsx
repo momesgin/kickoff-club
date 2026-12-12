@@ -34,7 +34,7 @@ export const Phone: Story = {
   },
 };
 
-/** Desktop: wordmark, pool pill and the main tabs with a lime underline on the current one. */
+/** Desktop: wordmark, pool button and the main tabs with a lime underline on the current one. */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas }) => {

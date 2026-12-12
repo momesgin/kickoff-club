@@ -71,9 +71,9 @@
   cursor: pointer;
   background: none;
 
-  /* An outlined pill, so it reads as a button. */
+  /* Outlined, with the same corners as our buttons, so it reads as a button. */
   border: var(--border-width-thin) solid var(--color-border-on-header);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-md);
 }
 
 /* The pool's logo before its name: a 24px rounded tile. */
