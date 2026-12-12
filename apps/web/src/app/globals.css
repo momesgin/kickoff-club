@@ -5,6 +5,12 @@
   box-sizing: border-box;
 }
 
+/* Space taken by the status bar on an installed iPhone app; 0 in a browser tab. The page fills
+   the screen (viewport-fit=cover), so it keeps this space clear itself (#249). */
+:root {
+  --safe-top: env(safe-area-inset-top);
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -12,11 +18,25 @@ html {
 
 body {
   margin: 0;
+  padding-block-start: var(--safe-top);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   min-height: 100dvh;
   background: var(--color-bg-page);
   color: var(--color-text-primary);
   font: var(--text-body);
   -webkit-font-smoothing: antialiased;
+}
+
+/* A strip behind the status bar in the header colour, so its white text stays readable in both
+   themes and the page scrolls under it. Nothing shows when the inset is 0. */
+body::before {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  block-size: var(--safe-top);
+  content: '';
+  background: var(--color-bg-header-start);
+  pointer-events: none;
 }
 
 /* The text cursor uses the focus ring colour: lime in dark mode, near-black in light, where lime
