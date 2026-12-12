@@ -25,7 +25,6 @@ export function EmailSignIn({ primary }: EmailSignInProps) {
 
   useEffect(() => {
     if (!open) return undefined;
-    // The email field puts the cursor in itself when it appears (#209).
     // Escape inside the form closes it and puts focus back on the button.
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || !formRef.current?.contains(document.activeElement)) return;
