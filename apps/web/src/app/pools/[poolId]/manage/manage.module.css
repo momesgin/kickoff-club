@@ -188,3 +188,16 @@
     display: revert;
   }
 }
+
+/* Add players on Members: black in light mode like the other buttons, lime in dark mode. */
+:global(:root[data-theme='dark']) .addPlayers {
+  background: var(--color-action-primary-bg);
+  color: var(--color-action-primary-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'], [data-theme='dark'])) .addPlayers {
+    background: var(--color-action-primary-bg);
+    color: var(--color-action-primary-text);
+  }
+}
