@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { parseTheme, themeAttribute, themeCookie } from '../lib/theme/theme.ts';
 import { InstallPromptListener } from './_install/InstallPromptListener.tsx';
 import { bodyFont, displayFont } from './fonts.ts';
+import { StatusBarStrip } from './StatusBarStrip.tsx';
 
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
@@ -26,10 +27,10 @@ export const viewport: Viewport = {
   // the bar and sometimes sizes it as if the bar wasn't there after a relaunch, which pushed the
   // bottom nav off the screen (#249).
   viewportFit: 'cover',
-  // The header colour in both themes, like the manifest: every page starts with the dark header,
-  // and iOS draws its soft blur behind the status bar in this colour. The light page grey left a
-  // pale fade over the top of the header in the light theme (#259). A meta tag can't read a CSS
-  // variable, so this is the token's raw value (the same in both themes).
+  // The header colour in both themes, like the manifest: every page starts with the dark header.
+  // Browsers that colour their bar with it use the dark header colour (#259). iOS 26 and later
+  // ignore it, so StatusBarStrip sets that colour on the iPhone (#271). A meta tag can't read a
+  // CSS variable, so this is the token's raw value (the same in both themes).
   themeColor: light.bgHeaderStart,
 };
 
@@ -45,6 +46,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       className={`${displayFont.variable} ${bodyFont.variable}`}
     >
       <body>
+        <StatusBarStrip />
         {children}
         <InstallPromptListener />
       </body>
