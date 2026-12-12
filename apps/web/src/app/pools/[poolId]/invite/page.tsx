@@ -1,5 +1,5 @@
 import { findInviteCode, listEmailInvites } from '@kickoff/db';
-import { AppHeader, Button, buttonClassName, Icon } from '@kickoff/ui';
+import { AppHeader, Button, Icon } from '@kickoff/ui';
 import { headers } from 'next/headers';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -15,6 +15,7 @@ import { cancelInviteAction } from './actions.ts';
 import { CopyLink } from './CopyLink.tsx';
 import { EmailInviteForm } from './EmailInviteForm.tsx';
 import styles from './invite.module.css';
+import { WhatsAppButton } from './WhatsAppButton.tsx';
 
 import type { Metadata } from 'next';
 
@@ -57,15 +58,7 @@ export default async function InvitePage({ params }: PageProps<'/pools/[poolId]/
           <p className={styles.link}>{link}</p>
           <div className={styles.buttons}>
             <CopyLink link={link} />
-            <a
-              href={whatsAppShareUrl(pool.poolName, link, phone)}
-              // On a phone the app link opens WhatsApp itself; a new tab there did nothing (#172).
-              {...(phone ? {} : { target: '_blank', rel: 'noreferrer' })}
-              className={buttonClassName({ kind: 'outline', fullWidth: true })}
-            >
-              <Icon name="whatsapp" />
-              WhatsApp
-            </a>
+            <WhatsAppButton url={whatsAppShareUrl(pool.poolName, link, phone)} phone={phone} />
           </div>
           <div className={styles.qr}>
             {/* Decorative here: the link above says the same, and screen readers can copy it. */}
