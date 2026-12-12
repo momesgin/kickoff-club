@@ -39,6 +39,7 @@ export function PoolLogoSettings({
       defaultLabel={defaultLabel}
       {...(src !== undefined && { src })}
       hint="Players see it next to the pool name."
+      inRow
       busy={pending}
       {...(error !== undefined && { error })}
       onPick={(logo) => {

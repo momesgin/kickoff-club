@@ -9,8 +9,9 @@ import type { DetailState } from './actions.ts';
 
 /**
  * One text setting with Save and Cancel: the pool name or the prize note. It sits inside a
- * settings row that opens in place (#239): opening the row puts the cursor in the field, and
- * Save (once stored) or Cancel closes the row again.
+ * settings row that opens in place (#239), so the label is for screen readers only: the row just
+ * above already says it. Opening the row puts the cursor in the field, and Save (once stored) or
+ * Cancel closes the row again.
  */
 export function DetailForm({
   action,
@@ -60,6 +61,7 @@ export function DetailForm({
     <form ref={formRef} action={formAction} className={styles.form}>
       <TextField
         label={label}
+        hideLabel
         name={name}
         defaultValue={current}
         required={required}

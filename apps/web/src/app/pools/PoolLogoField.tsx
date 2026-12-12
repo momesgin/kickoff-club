@@ -27,6 +27,11 @@ export interface PoolLogoFieldProps {
   readonly onReset: () => void;
   /** The line under the field. Settings leaves out "change it later in Settings". */
   readonly hint?: string;
+  /**
+   * Inside a settings row that opens in place, the row already names the field and the current
+   * logo: the label is for screen readers only and the logo's name is left out.
+   */
+  readonly inRow?: boolean;
 }
 
 /**
@@ -43,6 +48,7 @@ export function PoolLogoField({
   onPick,
   onReset,
   hint = 'Players see it next to the pool name. You can change it later in Settings.',
+  inRow = false,
 }: PoolLogoFieldProps) {
   const labelId = useId();
   const hintId = useId();
@@ -66,7 +72,7 @@ export function PoolLogoField({
 
   return (
     <div className={styles.field} role="group" aria-labelledby={labelId} aria-describedby={hintId}>
-      <span id={labelId} className={styles.label}>
+      <span id={labelId} className={inRow ? styles.visuallyHidden : styles.label}>
         Pool logo
       </span>
       <div className={styles.body}>
@@ -74,9 +80,11 @@ export function PoolLogoField({
           <PoolLogo fallback={fallback} {...(src !== undefined && { src })} />
         </span>
         <div className={styles.side}>
-          <span className={styles.current}>
-            {src === undefined ? defaultLabel : 'Your picture'}
-          </span>
+          {!inRow && (
+            <span className={styles.current}>
+              {src === undefined ? defaultLabel : 'Your picture'}
+            </span>
+          )}
           <div className={styles.buttons}>
             <Button
               kind="outline"

@@ -68,7 +68,7 @@ export default async function SettingsPage({
               name="name"
               current={settings.name}
               maxLength={MAX_POOL_NAME}
-              hint={`Shown to every player. Up to ${String(MAX_POOL_NAME)} characters.`}
+              hint={`Up to ${String(MAX_POOL_NAME)} characters.`}
               required
             />
           </SettingsDisclosure>
@@ -98,7 +98,7 @@ export default async function SettingsPage({
               name="prizeNote"
               current={settings.prizeNote ?? ''}
               maxLength={MAX_PRIZE_NOTE}
-              hint="What the winner gets, for example “£20 each, winner takes the pot”. A note only: no money goes through Kickoff Club. Leave it empty to remove it."
+              hint="For example “£20 each, winner takes the pot”. Leave it empty to remove it."
             />
           </SettingsDisclosure>
           <SettingsRow label="Competition" hint={view.competition} />
