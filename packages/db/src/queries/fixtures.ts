@@ -157,7 +157,9 @@ export const saveSeasonFixtures = async (
 
     const changes: FixtureChange[] = [];
     let matchesAdded = 0;
-    for (const match of input.matches) {
+    for (const provided of input.matches) {
+      const old = before.get(provided.externalId);
+      const match = old === undefined ? provided : keepProgress(old, provided);
       const values = {
         externalId: match.externalId,
         roundId: lookup(roundIds, match.round, 'round'),
@@ -166,7 +168,6 @@ export const saveSeasonFixtures = async (
         kickoffAt: match.kickoffAt,
         status: match.status,
       };
-      const old = before.get(match.externalId);
       const change = old === undefined ? null : compare(old, match, match.round);
       if (old === undefined) matchesAdded += 1;
       // Most of a season doesn't change between runs; skip those rows instead of rewriting them.
@@ -215,12 +216,13 @@ export const saveMatchUpdates = async (
     );
     const changes: FixtureChange[] = [];
     const unknown: string[] = [];
-    for (const update of updates) {
-      const old = before.get(update.externalId);
+    for (const provided of updates) {
+      const old = before.get(provided.externalId);
       if (old === undefined) {
-        unknown.push(update.externalId);
+        unknown.push(provided.externalId);
         continue;
       }
+      const update = keepProgress(old, provided);
       const change = compare(old, update, old.round);
       // The clock moves every minute without being a change worth reporting, so it's saved apart.
       // Only a live match keeps one.
@@ -318,6 +320,31 @@ function compare(old: CurrentMatch, update: MatchUpdate, round: number): Fixture
     status: restatused ? { from: old.status, to: update.status } : null,
     score: rescored ? { from: old.score, to: update.score } : null,
   };
+}
+
+/** How far a match has got. Postponed and cancelled matches are off this line. */
+const PROGRESS: Partial<Record<MatchStatus, number>> = { scheduled: 0, live: 1, finished: 2 };
+
+/**
+ * The update with any step backwards undone. The provider sometimes sends old data for a match
+ * that is being played: "not started" with no score, minutes after it sent a live score. Saving
+ * that would hide the live score, so a match only goes back (finished to live, or to scheduled)
+ * when its kickoff time moved too, which a real reschedule does. A postponement or cancellation
+ * still goes through, and so does a score correction. A live or finished match also keeps its
+ * score when the provider sends none.
+ */
+function keepProgress<T extends MatchUpdate>(old: CurrentMatch, update: T): T {
+  const moved = old.kickoffAt.getTime() !== update.kickoffAt.getTime();
+  const was = PROGRESS[old.status];
+  const now = PROGRESS[update.status];
+  if (!moved && was !== undefined && now !== undefined && now < was) {
+    // Leave the clock alone too: the old data says nothing about it.
+    return { ...update, status: old.status, score: old.score, clock: undefined };
+  }
+  if (update.score === null && old.score !== null && now !== undefined && now > 0) {
+    return { ...update, score: old.score };
+  }
+  return update;
 }
 
 const sameClock = (a: MatchClock, b: MatchClock) =>
