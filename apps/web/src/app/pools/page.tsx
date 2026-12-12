@@ -134,7 +134,7 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
     <div className={styles.screen}>
       <AppHeader variant="home" user={{ name: user.name, href: '/profile' }} linkAs={AppLink} />
       <div className={styles.band}>
-        <div className={view.current ? styles.bandInner : `${styles.bandInner} ${styles.wide}`}>
+        <div className={[styles.bandInner, !view.current && styles.wide].filter(Boolean).join(' ')}>
           <h1 className={styles.title}>Your pools</h1>
           <p className={styles.lede} dir="auto">
             {view.current ? 'Pick a pool, or start a new one.' : `Welcome, ${user.name}.`}
