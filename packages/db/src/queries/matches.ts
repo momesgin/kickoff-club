@@ -41,7 +41,6 @@ export const listRoundMatches = (db: Database, roundId: string) =>
         minute: matches.liveMinute,
         addedMinutes: matches.liveAddedMinutes,
         paused: matches.livePaused,
-        secondHalfAt: matches.liveSecondHalfAt,
       },
     })
     .from(matches)

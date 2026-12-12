@@ -119,7 +119,6 @@ export async function ResultsScreen({
     splits,
     mine: myPicks,
     timeZone: user.timeZone,
-    now,
   });
   const stats = statsFor(round);
   const counted = matches.filter((match) => match.status === 'finished').length;

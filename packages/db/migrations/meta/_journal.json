@@ -120,6 +120,13 @@
       "when": 1797101180667,
       "tag": "0016_live_second_half",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797102552932,
+      "tag": "0017_drop_live_second_half",
+      "breakpoints": true
     }
   ]
 }
