@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 import { id, timestamps } from './columns.ts';
 import { rounds } from './competitions.ts';
@@ -36,6 +46,14 @@ export const matches = pgTable(
     kickoffAt: timestamp('kickoff_at', { withTimezone: true }).notNull(),
     status: matchStatus('status').notNull().default('scheduled'),
     externalId: text('external_id').unique(),
+    /**
+     * The match clock while it's live, from the fixtures provider: the minute, the added minutes
+     * of the half ("45+2" is 45 and 2) and whether play is paused (half-time). Null and false
+     * when the match isn't live, or the provider didn't say.
+     */
+    liveMinute: integer('live_minute'),
+    liveAddedMinutes: integer('live_added_minutes'),
+    livePaused: boolean('live_paused').notNull().default(false),
     ...timestamps,
   },
   (t) => [
