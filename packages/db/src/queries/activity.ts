@@ -32,6 +32,18 @@ export const activityDetailsSchema = z.discriminatedUnion('kind', [
     playersAdded: z.int().min(0),
     rounds: z.array(z.int().min(1)).max(100),
   }),
+  z.object({
+    kind: z.literal('result_corrected'),
+    /** "Brentford v Newcastle". */
+    match: name,
+    change: z.enum(['score', 'postponed', 'void']),
+    /** The corrected score, "2–1"; null when marked postponed or void. */
+    score: z.string().max(20).nullable(),
+    /** What the feed said, "1–1"; null if it had no score. */
+    feed: z.string().max(20).nullable(),
+    reason: z.string().min(1).max(200),
+  }),
+  z.object({ kind: z.literal('result_reverted'), match: name }),
 ]);
 
 export type ActivityDetails = z.infer<typeof activityDetailsSchema>;

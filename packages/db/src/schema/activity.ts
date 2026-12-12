@@ -19,6 +19,8 @@ export const activityKind = pgEnum('activity_kind', [
   'pool_logo_changed',
   'team_logos_changed',
   'import_saved',
+  'result_corrected',
+  'result_reverted',
 ]);
 
 /**

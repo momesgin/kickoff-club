@@ -5,6 +5,14 @@ export {
   recordActivity,
 } from './activity.ts';
 export type { ActivityDetails, ActivityEntry, RecordActivityInput } from './activity.ts';
+export {
+  applyCorrection,
+  findCorrectableMatch,
+  listPoolCorrections,
+  removeCorrection,
+  saveCorrection,
+} from './corrections.ts';
+export type { CorrectionKind, ResultCorrection, SaveCorrectionInput } from './corrections.ts';
 export { createPool, listOpenSeasons } from './create-pool.ts';
 export type { CreatePoolInput, CreatePoolResult, OpenSeason } from './create-pool.ts';
 export { findPoolInvite, isPoolInviteCode } from './invites.ts';
