@@ -16,11 +16,37 @@ export interface ShirtProps {
   on?: KitBackground;
   /** The team name for screen readers. Leave it out when the name is shown next to the shirt. */
   label?: string;
+  /**
+   * The address of a logo the pool's admin uploaded (#211). When given it shows in place of the
+   * shirt, at the same size; the shirt stays the fallback for teams without one.
+   */
+  logo?: string;
   className?: string;
 }
 
-/** A team shirt in its kit colour (Penpot `shirt`). */
-export function Shirt({ colour, outline = 'auto', on = 'card', label, className }: ShirtProps) {
+/** A team shirt in its kit colour (Penpot `shirt`), or the team's logo when the pool has one. */
+export function Shirt({
+  colour,
+  outline = 'auto',
+  on = 'card',
+  label,
+  logo,
+  className,
+}: ShirtProps) {
+  if (logo) {
+    return (
+      <img
+        className={[styles.logo, className].filter(Boolean).join(' ')}
+        src={logo}
+        alt={label ?? ''}
+        width={24}
+        height={24}
+        decoding="async"
+        draggable={false}
+      />
+    );
+  }
+
   const auto = outline === 'auto' ? kitOutline(colour, on) : undefined;
   const classes = [
     styles.shirt,

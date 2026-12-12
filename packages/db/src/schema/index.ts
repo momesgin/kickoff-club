@@ -8,5 +8,6 @@ export * from './pools.ts';
 export * from './reminders.ts';
 export * from './request-limits.ts';
 export * from './standings.ts';
+export * from './team-logos.ts';
 export * from './teams.ts';
 export * from './users.ts';

@@ -118,3 +118,12 @@ export type {
   SaveReadingInput,
   SpendCaps,
 } from './imports.ts';
+export {
+  findPoolTeamLogo,
+  listPoolLogoVersions,
+  listPoolTeams,
+  MAX_TEAM_LOGO_BYTES,
+  removePoolTeamLogos,
+  savePoolTeamLogos,
+} from './team-logos.ts';
+export type { PoolTeam, TeamLogoType, TeamLogoUpload } from './team-logos.ts';

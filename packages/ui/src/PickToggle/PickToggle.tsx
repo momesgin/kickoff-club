@@ -15,6 +15,8 @@ export interface PickTeam {
   name: string;
   /** Kit colour as `#rrggbb`. */
   colour: string;
+  /** The pool's logo for this team, shown in place of the shirt (#211). */
+  logo?: string;
 }
 
 export interface PickToggleProps {
@@ -82,7 +84,7 @@ export function PickToggle({
   const check = <CheckBadge className={styles.check} />;
   const shirt = (side: 'home' | 'away') => {
     const team = side === 'home' ? home : away;
-    return <Shirt colour={team.colour} on={pick === side ? 'picked' : 'card'} />;
+    return <Shirt colour={team.colour} logo={team.logo} on={pick === side ? 'picked' : 'card'} />;
   };
 
   return (

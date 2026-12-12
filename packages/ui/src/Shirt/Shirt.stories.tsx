@@ -1,5 +1,6 @@
 import { expect } from 'storybook/test';
 
+import { sampleLogo } from '../shared/sample-logos.ts';
 import { Shirt } from './Shirt.tsx';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -69,5 +70,24 @@ export const WithLabel: Story = {
   args: { colour: '#034694', label: 'Chelsea' },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('img', { name: 'Chelsea' })).toBeVisible();
+  },
+};
+
+/**
+ * A pool's admin can upload team logos (#211). A team with one shows it at the shirt's size; the
+ * others keep their shirts. These crests are made up.
+ */
+export const WithLogo: Story = {
+  render: () => (
+    <div style={{ display: 'flex', gap: 'var(--space-12)', alignItems: 'center' }}>
+      <Shirt colour="#ef0107" logo={sampleLogo('#ef0107', 'R')} label="Reds" />
+      <Shirt colour="#034694" logo={sampleLogo('#034694', 'B')} label="Blues" />
+      <Shirt colour="#670e36" label="Clarets" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const logo = canvas.getByRole('img', { name: 'Reds' });
+    await expect(logo.tagName).toBe('IMG');
+    await expect(canvas.getByRole('img', { name: 'Clarets' }).tagName.toLowerCase()).toBe('svg');
   },
 };

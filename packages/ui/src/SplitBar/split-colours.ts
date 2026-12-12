@@ -6,6 +6,8 @@ export interface SplitTeam {
   colour: string;
   /** A second kit colour as `#rrggbb`, used for the away side when the two home kits clash. */
   altColour?: string;
+  /** The pool's logo for this team, shown in place of the shirt (#211). */
+  logo?: string;
 }
 
 /**

@@ -4,6 +4,13 @@
   height: var(--size-shirt);
 }
 
+.logo {
+  flex: none;
+  width: var(--size-shirt);
+  height: var(--size-shirt);
+  object-fit: contain;
+}
+
 .kit {
   fill: var(--kit-colour);
   stroke: transparent;

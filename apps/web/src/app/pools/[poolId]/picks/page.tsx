@@ -1,5 +1,10 @@
 import { deadlineLabel } from '@kickoff/core';
-import { findCurrentRound, listMyRoundPicks, listRoundMatches } from '@kickoff/db';
+import {
+  findCurrentRound,
+  listMyRoundPicks,
+  listPoolLogoVersions,
+  listRoundMatches,
+} from '@kickoff/db';
 import { BottomNav, EmptyState } from '@kickoff/ui';
 import { cookies } from 'next/headers';
 
@@ -10,6 +15,7 @@ import { sealedNoticeCookie } from '../../../../lib/picks/notice.ts';
 import { groupByKickoff } from '../../../../lib/picks/view.ts';
 import { switcherOf } from '../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
+import { withTeamLogos } from '../../../../lib/pools/team-logos.ts';
 import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
 import styles from './picks.module.css';
 import { PicksForm } from './PicksForm.tsx';
@@ -52,11 +58,13 @@ export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]
     );
   } else {
     nav = undefined;
-    const [matches, mine, cookieStore] = await Promise.all([
+    const [roundMatches, logos, mine, cookieStore] = await Promise.all([
       listRoundMatches(db, round.id),
+      listPoolLogoVersions(db, pool.poolId),
       listMyRoundPicks(db, pool.membershipId, round.id),
       cookies(),
     ]);
+    const matches = withTeamLogos(roundMatches, pool.poolId, logos);
     const revealed: Record<string, Side> = {};
     for (const pick of mine) if (pick.side) revealed[pick.matchId] = pick.side;
 
