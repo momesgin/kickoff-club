@@ -1,0 +1,117 @@
+/* Team logos (Penpot `phone / manage-team-logos` and `-check`, #211). */
+.flow {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.fileInput {
+  display: none;
+}
+
+.intro {
+  margin: 0;
+  font: var(--text-body);
+}
+
+.agree {
+  display: flex;
+  gap: var(--space-12);
+  align-items: flex-start;
+  padding: var(--space-16);
+  font: var(--text-body);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+
+.checkbox {
+  flex: none;
+  width: var(--size-icon);
+  height: var(--size-icon);
+  margin: 0;
+  accent-color: var(--color-text-primary);
+}
+
+.checkbox:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-focus-ring);
+  outline-offset: var(--border-width-thin);
+}
+
+.upload,
+.actions {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.teamRow,
+.checkRow {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  min-height: var(--size-tap);
+  padding: var(--space-8) var(--space-16);
+}
+
+.teamName {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: var(--text-body);
+}
+
+.teamActions {
+  display: flex;
+  flex: none;
+  gap: var(--space-16);
+}
+
+.heading {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.title {
+  margin: 0;
+  font: var(--text-title);
+  letter-spacing: var(--text-title-letter-spacing);
+}
+
+.preview {
+  flex: none;
+  width: var(--size-avatar);
+  height: var(--size-avatar);
+  object-fit: contain;
+}
+
+.checkText {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.fileName {
+  overflow: hidden;
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select {
+  width: 100%;
+  min-height: var(--size-tap);
+  padding-inline: var(--space-12);
+  color: var(--color-text-primary);
+
+  /* 16px: iOS Safari zooms the page into any field with smaller text (#156). */
+  font: var(--text-input);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.select:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-focus-ring);
+  outline-offset: var(--border-width-thin);
+}

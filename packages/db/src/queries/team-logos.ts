@@ -8,6 +8,8 @@ import { teams } from '../schema/teams.ts';
 
 import type { Database } from '../database.ts';
 
+export { MAX_TEAM_LOGO_BYTES } from '../schema/team-logos.ts';
+
 export type TeamLogoType = 'image/png' | 'image/webp';
 
 /**

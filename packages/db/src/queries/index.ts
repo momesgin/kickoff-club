@@ -122,6 +122,7 @@ export {
   findPoolTeamLogo,
   listPoolLogoVersions,
   listPoolTeams,
+  MAX_TEAM_LOGO_BYTES,
   removePoolTeamLogos,
   savePoolTeamLogos,
 } from './team-logos.ts';

@@ -58,4 +58,17 @@ describe('Shirt', () => {
     expect(cls(<Shirt colour="#ef0107" outline />)).toMatch(/outline\b|_outline_/);
     expect(cls(<Shirt colour="#ffffff" outline={false} />)).not.toMatch(/outlineOn/);
   });
+
+  it('shows the pool\'s logo in place of the shirt when there is one', () => {
+    const { container } = render(<Shirt colour="#ef0107" logo="/logo.webp" label="Arsenal" />);
+    const logo = screen.getByRole('img', { name: 'Arsenal' });
+    expect(logo.tagName).toBe('IMG');
+    expect(logo.getAttribute('src')).toBe('/logo.webp');
+    expect(container.querySelector('svg')).toBeNull();
+  });
+
+  it('keeps an unlabelled logo out of the reading order, like the shirt', () => {
+    const { container } = render(<Shirt colour="#ef0107" logo="/logo.webp" />);
+    expect(container.querySelector('img')?.getAttribute('alt')).toBe('');
+  });
 });

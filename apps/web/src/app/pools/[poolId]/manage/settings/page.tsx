@@ -1,5 +1,7 @@
+import { listPoolTeams } from '@kickoff/db';
 import { Notice, SettingsRow } from '@kickoff/ui';
 
+import { database } from '../../../../../lib/db.ts';
 import { importEnabled } from '../../../../../lib/import/server.ts';
 import { settingsView } from '../../../../../lib/pools/settings.ts';
 import styles from '../manage.module.css';
@@ -17,7 +19,9 @@ export default async function SettingsPage({
 }: PageProps<'/pools/[poolId]/manage/settings'>) {
   const { poolId } = await params;
   const { user, loaded, settings } = await loadSettings(poolId);
+  const teams = await listPoolTeams(database().db, poolId);
   const view = settingsView(settings);
+  const withLogo = teams.filter((team) => team.logoVersion !== null).length;
   const base = `/pools/${poolId}/manage/settings`;
 
   return (
@@ -40,6 +44,16 @@ export default async function SettingsPage({
             href={`${base}/prize`}
           />
           <SettingsRow label="Competition" hint={view.competition} />
+          <SettingsLink
+            label="Team logos"
+            hint={
+              withLogo === 0
+                ? 'Shirts for now. Add logos for this pool.'
+                : `${String(withLogo)} of ${String(teams.length)} teams have a logo`
+            }
+            value=""
+            href={`${base}/logos`}
+          />
         </div>
       </section>
 

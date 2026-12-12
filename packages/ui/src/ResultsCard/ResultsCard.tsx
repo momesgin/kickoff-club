@@ -98,7 +98,7 @@ export function ResultsCard({
     <article className={[styles.card, className].filter(Boolean).join(' ')}>
       <div className={styles.scoreRow}>
         <div className={styles.team}>
-          <Shirt colour={home.colour} />
+          <Shirt colour={home.colour} logo={home.logo} />
           <span className={styles.name} dir="auto">
             {home.name}
           </span>
@@ -108,7 +108,7 @@ export function ResultsCard({
           {badge}
         </div>
         <div className={styles.team}>
-          <Shirt colour={away.colour} />
+          <Shirt colour={away.colour} logo={away.logo} />
           <span className={styles.name} dir="auto">
             {away.name}
           </span>
