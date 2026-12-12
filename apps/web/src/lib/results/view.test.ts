@@ -342,7 +342,7 @@ describe('roundDetail', () => {
 
   it('falls back to the date and state', () => {
     expect(roundDetail(round('sealed'), {}, 'Europe/London')).toBe('Sun 6 Dec · Sealed');
-    expect(roundDetail(round('final'), {}, 'Europe/London')).toBe('Sun 6 Dec · Full time');
+    expect(roundDetail(round('final'), {}, 'Europe/London')).toBe('Sun 6 Dec · Finished');
   });
 });
 

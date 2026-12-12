@@ -13,7 +13,7 @@ export type RoundState = 'sealed' | 'live' | 'final';
 const states = {
   sealed: { kind: 'warning', label: 'Sealed' },
   live: { kind: 'danger', label: 'Live' },
-  final: { kind: 'neutral', label: 'Full time' },
+  final: { kind: 'neutral', label: 'Finished' },
 } as const;
 
 /** A neighbouring round: where its arrow goes, and what screen readers call it. */
@@ -44,7 +44,7 @@ export interface RoundTitleProps {
 
 /**
  * The round heading on Results (Penpot `header / matchweek-title`): arrows to the rounds either
- * side, the round's name (a button that opens the list of rounds) and its state. Text takes the
+ * side, the round's name (a button that opens the list of rounds) and its state under it. Text takes the
  * colour around it, so it works on the dark header on phones and on the page on desktop.
  */
 export function RoundTitle({
@@ -80,26 +80,28 @@ export function RoundTitle({
   return (
     <div className={[styles.roundTitle, className].filter(Boolean).join(' ')}>
       {arrow(previous, 'previous')}
-      <h2 className={styles.heading}>
-        {onOpen === undefined ? (
-          <span className={styles.title}>{title}</span>
-        ) : (
-          <button
-            ref={buttonRef}
-            type="button"
-            className={[styles.title, styles.button].join(' ')}
-            aria-haspopup="dialog"
-            aria-expanded={expanded}
-            onClick={onOpen}
-          >
-            {title}
-            <Icon name="chevron-down" className={styles.chevron} />
-          </button>
-        )}
-      </h2>
-      <Badge kind={badge.kind} className={styles.state}>
-        {stateLabel ?? badge.label}
-      </Badge>
+      <div className={styles.middle}>
+        <h2 className={styles.heading}>
+          {onOpen === undefined ? (
+            <span className={styles.title}>{title}</span>
+          ) : (
+            <button
+              ref={buttonRef}
+              type="button"
+              className={[styles.title, styles.button].join(' ')}
+              aria-haspopup="dialog"
+              aria-expanded={expanded}
+              onClick={onOpen}
+            >
+              {title}
+              <Icon name="chevron-down" className={styles.chevron} />
+            </button>
+          )}
+        </h2>
+        <Badge kind={badge.kind} className={styles.state}>
+          {stateLabel ?? badge.label}
+        </Badge>
+      </div>
       {arrow(next, 'next')}
     </div>
   );

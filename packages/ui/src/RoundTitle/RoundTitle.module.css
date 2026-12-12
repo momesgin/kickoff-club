@@ -1,6 +1,6 @@
-/* Penpot header / matchweek-title: title 24 bold, chevron, 8 gap, state badge. On phones the
-   arrows sit at both ends with the title and badge between; on wide screens both arrows hug the
-   title and the badge follows, as in the desktop Results screen. */
+/* Penpot header / matchweek-title: title 24 bold, chevron, state badge under the title (#253).
+   On phones the arrows sit at both ends with the title and badge between; on wide screens both
+   arrows hug them. */
 .roundTitle {
   display: flex;
   gap: var(--space-8);
@@ -9,8 +9,20 @@
   color: inherit;
 }
 
-.heading {
+.middle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  align-items: center;
   order: 1;
+  min-inline-size: 0;
+}
+
+.state {
+  flex: none;
+}
+
+.heading {
   min-inline-size: 0;
   margin: 0;
   font: inherit;
@@ -40,11 +52,6 @@
   flex: none;
 }
 
-.state {
-  flex: none;
-  order: 2;
-}
-
 .arrow {
   display: inline-flex;
   flex: none;
@@ -66,7 +73,7 @@
   outline-offset: var(--border-width-ring);
 }
 
-/* Phone: ‹  Matchweek 14 ⌄  [Full time]  › */
+/* Phone: ‹  Matchweek 14 ⌄  ›, with [Finished] under the title */
 .previous {
   order: 0;
   margin-inline-end: auto;
@@ -78,7 +85,7 @@
 }
 
 @media (width >= 48rem) {
-  /* Desktop: ‹ Matchweek 14 ⌄ ›  [Full time] */
+  /* Desktop: ‹ Matchweek 14 ⌄ ›, with [Finished] under the title */
   .previous,
   .next {
     margin: 0;
@@ -86,11 +93,6 @@
 
   .next {
     order: 2;
-  }
-
-  .state {
-    order: 3;
-    margin-inline-start: var(--space-16);
   }
 
   .placeholder {
