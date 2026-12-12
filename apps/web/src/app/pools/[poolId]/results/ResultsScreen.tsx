@@ -1,5 +1,6 @@
 import {
   listMyRoundPicks,
+  listPoolCorrections,
   listPoolStandings,
   listPoolLogoVersions,
   listRoundMatches,
@@ -13,6 +14,7 @@ import { notFound } from 'next/navigation';
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
 import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
+import { correctRoundMatches } from '../../../../lib/pools/corrections.ts';
 import { poolHref, switcherOf } from '../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { withTeamLogos } from '../../../../lib/pools/team-logos.ts';
@@ -82,14 +84,18 @@ export async function ResultsScreen({
   }
 
   const sealed = round.state === 'sealed';
-  const [roundMatches, logos, splits, poolStandings, mine, roundPicks] = await Promise.all([
-    listRoundMatches(db, round.id),
-    listPoolLogoVersions(db, pool.poolId),
-    sealed ? [] : listRoundPickSplits(db, pool.poolId, round.id),
-    listPoolStandings(db, pool.poolId),
-    sealed ? [] : listMyRoundPicks(db, pool.membershipId, round.id),
-    sealed ? [] : listRoundPicks(db, pool.poolId, round.id),
-  ]);
+  const [feedMatches, corrections, logos, splits, poolStandings, mine, roundPicks] =
+    await Promise.all([
+      listRoundMatches(db, round.id),
+      listPoolCorrections(db, pool.poolId),
+      listPoolLogoVersions(db, pool.poolId),
+      sealed ? [] : listRoundPickSplits(db, pool.poolId, round.id),
+      listPoolStandings(db, pool.poolId),
+      sealed ? [] : listMyRoundPicks(db, pool.membershipId, round.id),
+      sealed ? [] : listRoundPicks(db, pool.poolId, round.id),
+    ]);
+  // An admin's corrections (#44) count for this pool, so its results show them too.
+  const roundMatches = correctRoundMatches(feedMatches, corrections);
   const matches = withTeamLogos(roundMatches, pool.poolId, logos);
   const statsFor = (summary: RoundSummary) =>
     roundStats({

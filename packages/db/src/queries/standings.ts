@@ -5,6 +5,7 @@ import { matches, results } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
+import { applyCorrection, listPoolCorrections } from './corrections.ts';
 
 import type { Database } from '../database.ts';
 import type { StandingRow, StandingsInput, StandingsRound, Side } from '@kickoff/core';
@@ -100,6 +101,17 @@ export const loadPoolScoring = async (
     .innerJoin(matches, eq(matches.id, picks.matchId))
     .where(and(inArray(picks.membershipId, players), inArray(matches.roundId, roundIds)));
 
+  // The pool's own corrections (#44) take the place of the feed.
+  const corrections = new Map(
+    (
+      await listPoolCorrections(
+        db,
+        poolId,
+        matchRows.map((m) => m.id),
+      )
+    ).map((c) => [c.matchId, c]),
+  );
+
   const roundOf = new Map(matchRows.map((m) => [m.id, m.roundId]));
   const stillSealed = new Set(
     pickRows.filter((p) => p.side === null).map((p) => roundOf.get(p.matchId)),
@@ -112,12 +124,17 @@ export const loadPoolScoring = async (
       id,
       matches: matchRows
         .filter((m) => m.roundId === id)
-        .map((m) => ({
-          id: m.id,
-          status: m.status,
-          ...(m.homeScore !== null &&
-            m.awayScore !== null && { score: { home: m.homeScore, away: m.awayScore } }),
-        })),
+        .map((m) =>
+          applyCorrection(
+            {
+              id: m.id,
+              status: m.status,
+              ...(m.homeScore !== null &&
+                m.awayScore !== null && { score: { home: m.homeScore, away: m.awayScore } }),
+            },
+            corrections.get(m.id),
+          ),
+        ),
     });
   }
 

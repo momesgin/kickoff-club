@@ -20,6 +20,43 @@ describe('activitySentence (#44)', () => {
   it.each<[ActivityDetails, string]>([
     [{ kind: 'reminder_sent', players: 3 }, 'Mo sent a reminder to 3 players.'],
     [{ kind: 'reminder_sent', players: 1 }, 'Mo sent a reminder to 1 player.'],
+    [
+      {
+        kind: 'result_corrected',
+        match: 'Brentford v Newcastle',
+        change: 'score',
+        score: '2–1',
+        feed: '1–1',
+        reason: 'Late goal missing in the feed',
+      },
+      'Mo corrected Brentford v Newcastle to 2–1. The feed showed 1–1. Reason: Late goal missing in the feed',
+    ],
+    [
+      {
+        kind: 'result_corrected',
+        match: 'Spurs v Leeds',
+        change: 'postponed',
+        score: null,
+        feed: null,
+        reason: 'Called off for fog',
+      },
+      'Mo marked Spurs v Leeds as postponed. Reason: Called off for fog',
+    ],
+    [
+      {
+        kind: 'result_corrected',
+        match: 'Spurs v Leeds',
+        change: 'void',
+        score: null,
+        feed: '0–0',
+        reason: 'Abandoned',
+      },
+      'Mo marked Spurs v Leeds as void. The feed showed 0–0. Reason: Abandoned',
+    ],
+    [
+      { kind: 'result_reverted', match: 'Spurs v Leeds' },
+      'Mo used the data feed again for Spurs v Leeds.',
+    ],
     [{ kind: 'request_answered', name: 'Sara K', approved: true }, 'Mo approved Sara K.'],
     [
       { kind: 'request_answered', name: 'Dan P', approved: false },

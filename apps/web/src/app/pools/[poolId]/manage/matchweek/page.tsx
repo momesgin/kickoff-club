@@ -11,6 +11,7 @@ import { groupNudgeUrl, matchweekView } from '../../../../../lib/pools/matchweek
 import { loadPool } from '../../../../../lib/pools/server.ts';
 import styles from '../manage.module.css';
 import { ManageShell } from '../ManageShell.tsx';
+import { RoundResults } from './RoundResults.tsx';
 import { StillToPick } from './StillToPick.tsx';
 
 import type { Metadata } from 'next';
@@ -19,7 +20,8 @@ export const metadata: Metadata = { title: 'Matchweek' };
 
 /**
  * Manage › Matchweek (Penpot `phone / manage-matchweek`): how long until picks lock, who is in,
- * and who still has picks to make, with Remind. Counts only: never what anyone picked.
+ * and who still has picks to make, with Remind. Counts only: never what anyone picked. Below it,
+ * the latest locked round's results, where an admin can correct a wrong feed result (#44).
  */
 export default async function MatchweekPage({
   params,
@@ -32,6 +34,9 @@ export default async function MatchweekPage({
   const { db } = database();
   const now = new Date();
   const round = await findCurrentRound(db, pool.seasonId, now);
+  const results = (
+    <RoundResults poolId={pool.poolId} seasonId={pool.seasonId} roundLabel={pool.roundLabel} />
+  );
 
   if (round?.window.state !== 'open') {
     return (
@@ -41,6 +46,7 @@ export default async function MatchweekPage({
           heading="No matchweek open for picks"
           body="Once the next fixtures are out, you’ll see here who has picked and who to remind."
         />
+        {results}
       </ManageShell>
     );
   }
@@ -93,6 +99,7 @@ export default async function MatchweekPage({
           Everyone is in for {title}.
         </Notice>
       )}
+      {results}
     </ManageShell>
   );
 }

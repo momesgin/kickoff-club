@@ -2,6 +2,7 @@
 export * from './activity.ts';
 export * from './auth.ts';
 export * from './competitions.ts';
+export * from './corrections.ts';
 export * from './imports.ts';
 export * from './matches.ts';
 export * from './picks.ts';
