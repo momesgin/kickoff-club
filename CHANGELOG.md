@@ -1,5 +1,54 @@
 # Changelog
 
+## [0.6.0](https://github.com/momesgin/kickoff-club/compare/v0.5.0...v0.6.0) (2026-12-12)
+
+
+### Features
+
+* **ui:** bounce the first team pick in a match ([#197](https://github.com/momesgin/kickoff-club/issues/197)) ([7448b7d](https://github.com/momesgin/kickoff-club/commit/7448b7d1b9f3d5b7e908348dcaa59481f8a879e6))
+* **ui:** pulse the file row thumbnail while it is read ([#178](https://github.com/momesgin/kickoff-club/issues/178)) ([d39a220](https://github.com/momesgin/kickoff-club/commit/d39a2200fd75e29333504e456f3430de993197ff))
+* **ui:** slide the chosen option like the team pick ([#194](https://github.com/momesgin/kickoff-club/issues/194)) ([dd09f91](https://github.com/momesgin/kickoff-club/commit/dd09f91ef9aaa8c19b1bc641d639f0361712000b))
+* **web:** device note under Email me my picks ([#199](https://github.com/momesgin/kickoff-club/issues/199)) ([6e79025](https://github.com/momesgin/kickoff-club/commit/6e79025feabe5321094975f6a24c89e7e9b5f057))
+* **web:** explain how it works beside or under the empty Your pools ([#214](https://github.com/momesgin/kickoff-club/issues/214)) ([eef9fcc](https://github.com/momesgin/kickoff-club/commit/eef9fcc3ec51565f5a5b4bbd2efcc31597cd86e2))
+* **web:** icons on buttons, and the WhatsApp logo ([#203](https://github.com/momesgin/kickoff-club/issues/203)) ([3dfe755](https://github.com/momesgin/kickoff-club/commit/3dfe755cc0d8f903be6d8bb0538f5460e42bca91))
+* **web:** icons on the sign-in buttons ([#200](https://github.com/momesgin/kickoff-club/issues/200)) ([a088c04](https://github.com/momesgin/kickoff-club/commit/a088c04d849e49d54d229a407fdbc95c1fc6620f))
+* **web:** landing page with app previews that follows the theme ([#205](https://github.com/momesgin/kickoff-club/issues/205)) ([a1eec33](https://github.com/momesgin/kickoff-club/commit/a1eec33fcf0b1a8d699fc308c925c57c6c8d1bf5))
+* **web:** open the email field inline on the landing page ([#201](https://github.com/momesgin/kickoff-club/issues/201)) ([b2b6c44](https://github.com/momesgin/kickoff-club/commit/b2b6c44c56996c2e347d3542a728581508bec11a))
+* **web:** open the join field on Your pools ([#210](https://github.com/momesgin/kickoff-club/issues/210)) ([69b378f](https://github.com/momesgin/kickoff-club/commit/69b378f691143fd472c923376ffe431d202fb851))
+* **web:** show a loading spinner while the invite QR code loads ([#191](https://github.com/momesgin/kickoff-club/issues/191)) ([67091e6](https://github.com/momesgin/kickoff-club/commit/67091e6ef11b75c892283558ea0b21cc924a966d))
+* **web:** show an example pool name in the Pool name field ([#185](https://github.com/momesgin/kickoff-club/issues/185)) ([75869f5](https://github.com/momesgin/kickoff-club/commit/75869f57f6d0bb07a496fc4b76500413a19926d2))
+* **web:** show the running version under Sign out and at /api/version ([#131](https://github.com/momesgin/kickoff-club/issues/131)) ([1b5503b](https://github.com/momesgin/kickoff-club/commit/1b5503bb842699ed5529b3ee9186f430cbb6b962))
+* **web:** use the logo as the favicon and home screen icon ([#196](https://github.com/momesgin/kickoff-club/issues/196)) ([7781379](https://github.com/momesgin/kickoff-club/commit/77813790f6910c70d5b80eabf5b88c1bc943dc62))
+
+
+### Bug fixes
+
+* **email:** log why an email was refused, and how to fix it ([#193](https://github.com/momesgin/kickoff-club/issues/193)) ([3ffa287](https://github.com/momesgin/kickoff-club/commit/3ffa2873de5d9bc13d4abd485f63d1773091f6fd))
+* **ui:** centre the pool card stats ([#177](https://github.com/momesgin/kickoff-club/issues/177)) ([d35f7ee](https://github.com/momesgin/kickoff-club/commit/d35f7eee2e26e1a978422552c943dfae17fa6f33))
+* **ui:** centre the stepper number and add a row layout ([#175](https://github.com/momesgin/kickoff-club/issues/175)) ([17eee62](https://github.com/momesgin/kickoff-club/commit/17eee621f0a5c2c4b6ac13b0b7cd30895a2d6336))
+* **ui:** edge the header in dark mode and enlarge the header avatar ([#181](https://github.com/momesgin/kickoff-club/issues/181)) ([7024030](https://github.com/momesgin/kickoff-club/commit/70240305b95f2cce0e02f7bbe57379692c717d91))
+* **ui:** follow the dark theme on storybook docs pages ([#176](https://github.com/momesgin/kickoff-club/issues/176)) ([c53a951](https://github.com/momesgin/kickoff-club/commit/c53a9512523b5e2cd5fb04ccb35702eb897e7d7a))
+* **ui:** make the step title bigger so it reads at a glance ([#187](https://github.com/momesgin/kickoff-club/issues/187)) ([9829e67](https://github.com/momesgin/kickoff-club/commit/9829e6758ff3bcacbb32c8e8ea7ba04ee88e1fa5))
+* **ui:** outline the chosen option card in lime in dark mode ([#186](https://github.com/momesgin/kickoff-club/issues/186)) ([57352eb](https://github.com/momesgin/kickoff-club/commit/57352eba1a74ffa8d8ace6873d29b6660d5ba8d6))
+* **ui:** show the bottom nav on its docs page and use a cog for manage ([#179](https://github.com/momesgin/kickoff-club/issues/179)) ([00acd10](https://github.com/momesgin/kickoff-club/commit/00acd10d95c03f7fee6481f1387e621c9b96aea7))
+* **ui:** stop the page showing under the bottom nav on a fast scroll ([#180](https://github.com/momesgin/kickoff-club/issues/180)) ([7ffa46b](https://github.com/momesgin/kickoff-club/commit/7ffa46b4902ef7b47374241abc11ee28c81fa7ee))
+* **ui:** thin border around the switch and its knob ([#198](https://github.com/momesgin/kickoff-club/issues/198)) ([526f0b3](https://github.com/momesgin/kickoff-club/commit/526f0b33ac4ec005468ab6ecad8da6ea598befc5))
+* use 16px text in fields so iOS doesn't zoom the page ([#183](https://github.com/momesgin/kickoff-club/issues/183)) ([3f26dad](https://github.com/momesgin/kickoff-club/commit/3f26dadd90c32c3c87186a018c803854b6abd8c6))
+* **web:** keep shirt colours after a page refresh ([#188](https://github.com/momesgin/kickoff-club/issues/188)) ([930936e](https://github.com/momesgin/kickoff-club/commit/930936e3b6f0135167072bfd9461433964a7998e))
+* **web:** keep the loading spinner under the invite QR code ([#206](https://github.com/momesgin/kickoff-club/issues/206)) ([e3ba6ac](https://github.com/momesgin/kickoff-club/commit/e3ba6acbc978d89e3fa8ecee1bc7132ca23144c4))
+* **web:** keep the top bar while a page loads and centre an animated spinner ([#182](https://github.com/momesgin/kickoff-club/issues/182)) ([7da07b8](https://github.com/momesgin/kickoff-club/commit/7da07b8c440eb42210f18048e6bd857551a75a8a))
+* **web:** keep Update picks off until a pick changes ([#207](https://github.com/momesgin/kickoff-club/issues/207)) ([59503cb](https://github.com/momesgin/kickoff-club/commit/59503cbc421ba460d31c15e6c228c4c49938e18f))
+* **web:** let the browser offer the player's own name and email ([#184](https://github.com/momesgin/kickoff-club/issues/184)) ([8ec8a2a](https://github.com/momesgin/kickoff-club/commit/8ec8a2a0f564aa53936dda82ebb4df79a49f484e))
+* **web:** lime text cursor in dark mode ([#208](https://github.com/momesgin/kickoff-club/issues/208)) ([ccd440d](https://github.com/momesgin/kickoff-club/commit/ccd440de861fdddb70afa099abee3a0acd63302d))
+* **web:** make the landing logo bigger and keep the phone screens inside the page ([#216](https://github.com/momesgin/kickoff-club/issues/216)) ([d710722](https://github.com/momesgin/kickoff-club/commit/d710722e614784d74448ecd29fa3f12568ea1dfb))
+* **web:** show the app header on Create a pool on wide screens ([#192](https://github.com/momesgin/kickoff-club/issues/192)) ([753612e](https://github.com/momesgin/kickoff-club/commit/753612e7bc4870f7123dfe0e3d1fb3d535100cb8))
+* **web:** smaller page titles on phones ([#190](https://github.com/momesgin/kickoff-club/issues/190)) ([6f61432](https://github.com/momesgin/kickoff-club/commit/6f614320653c629971988a56f10cf106ecf6692f))
+
+
+### Documentation
+
+* explain how to choose a region for Vercel and Neon ([#189](https://github.com/momesgin/kickoff-club/issues/189)) ([59e3726](https://github.com/momesgin/kickoff-club/commit/59e37269eca108db229328bf2a93d94e78bb4287))
+
 ## [0.5.0](https://github.com/momesgin/kickoff-club/compare/v0.4.0...v0.5.0) (2026-12-10)
 
 
