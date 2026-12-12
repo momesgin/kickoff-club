@@ -2,20 +2,13 @@
 // To add an icon: draw it in Penpot on the 20 × 20 grid with a 1.75 stroke, export it as SVG,
 // and copy its path here.
 
-export type IconShape =
-  | {
-      /** Outline icons use the stroke; the few solid ones (dots, brand marks) use the fill. */
-      kind: 'stroke' | 'fill';
-      d: string;
-      /** Brand marks keep their own grid. Everything else is drawn on 20 × 20. */
-      viewBox?: string;
-    }
-  | {
-      /** A brand mark that must keep its own colours, drawn part by part. */
-      kind: 'colour';
-      parts: readonly { readonly d: string; readonly fill: string }[];
-      viewBox: string;
-    };
+interface IconShape {
+  /** Outline icons use the stroke; the few solid ones (dots, brand marks) use the fill. */
+  kind: 'stroke' | 'fill';
+  d: string;
+  /** Brand marks keep their own grid. Everything else is drawn on 20 × 20. */
+  viewBox?: string;
+}
 
 export const icons = {
   'arrow-right': { kind: 'stroke', d: 'M4 10L16 10M11 5L16 10L11 15' },
@@ -40,30 +33,12 @@ export const icons = {
     kind: 'stroke',
     d: 'M11.5 2.5L6 2.5C5.17 2.5 4.5 3.17 4.5 4L4.5 16C4.5 16.83 5.17 17.5 6 17.5L14 17.5C14.83 17.5 15.5 16.83 15.5 16L15.5 6.5L11.5 2.5M11.5 2.5L11.5 6.5L15.5 6.5',
   },
-  // Google's own four-colour "G" (#287), as its sign-in branding rules ask (#152). It sits on a
-  // white circle, as Google shows it on dark buttons, so it reads on our black and lime buttons.
+  // Google's "G" in one colour (#152), with the shape of Google's own mark (#287). It takes the
+  // text colour, like the other icons. The padded grid sizes it like the outline icons next to it.
   google: {
-    kind: 'colour',
-    viewBox: '-10 -10 68 68',
-    parts: [
-      { d: 'M24 -10A34 34 0 1 1 24 58A34 34 0 1 1 24 -10Z', fill: '#fff' },
-      {
-        d: 'M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z',
-        fill: '#ea4335',
-      },
-      {
-        d: 'M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z',
-        fill: '#4285f4',
-      },
-      {
-        d: 'M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z',
-        fill: '#fbbc05',
-      },
-      {
-        d: 'M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z',
-        fill: '#34a853',
-      },
-    ],
+    kind: 'fill',
+    viewBox: '-6 -6 60 60',
+    d: 'M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5zM46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65zM10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19zM24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z',
   },
   image: {
     kind: 'stroke',
@@ -113,8 +88,8 @@ export const icons = {
     kind: 'stroke',
     d: 'M6.5 3.5L13.5 3.5L13.5 7.5A3.5 3.5 0 0 1 6.5 7.5ZM6.5 5L4.5 5A2 2 0 0 0 6.9 8.4M13.5 5L15.5 5A2 2 0 0 1 13.1 8.4M10 11L10 14.5M8 14.5L12 14.5M7 16.5L13 16.5',
   },
-  // The WhatsApp glyph in one colour (#173), as WhatsApp's brand rules allow. It takes the text
-  // colour, and the padded grid sizes it like the outline icons.
+  // The WhatsApp glyph in one colour (#173), as WhatsApp's brand rules allow. Like the Google "G",
+  // it takes the text colour and the padded grid sizes it like the outline icons.
   whatsapp: {
     kind: 'fill',
     viewBox: '-3 -3 30 30',
