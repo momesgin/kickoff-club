@@ -85,6 +85,13 @@
       "when": 1796939679958,
       "tag": "0011_import_readings",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797036821451,
+      "tag": "0012_pool_team_logos",
+      "breakpoints": true
     }
   ]
 }
