@@ -67,7 +67,6 @@ describe('results queries', () => {
       {
         id: round.id,
         number: 1,
-        name: null,
         lockedAt: null,
         matches: [
           { kickoffAt: early.kickoffAt, status: 'finished' },
@@ -77,7 +76,6 @@ describe('results queries', () => {
       {
         id: second.id,
         number: 2,
-        name: null,
         lockedAt: at('2026-08-29T14:00:00Z'),
         matches: [{ kickoffAt: at('2026-08-29T14:00:00Z'), status: 'scheduled' }],
       },

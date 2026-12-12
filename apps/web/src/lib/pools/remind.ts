@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { formatKickoff, reminderTimeLeft, roundTitle } from '@kickoff/core';
+import { formatKickoff, reminderTimeLeft } from '@kickoff/core';
 import {
   claimManualReminder,
   findCurrentRound,
@@ -60,7 +60,7 @@ export const remindPlayers = async (
         await deadlineReminderEmail({
           to: player.email,
           poolName: pool.poolName,
-          roundTitle: roundTitle(pool.roundLabel, round),
+          roundTitle: `${pool.roundLabel} ${String(round.number)}`,
           deadline: formatKickoff(round.window.deadline, player.timeZone).replace(', ', ' · '),
           timeLeft: reminderTimeLeft(round.window.deadline, now),
           missing: total - player.picked,

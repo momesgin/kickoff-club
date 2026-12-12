@@ -17,10 +17,6 @@
   background: var(--color-bg-pool-logo-premier-league);
 }
 
-.championsLeague {
-  background: var(--color-bg-pool-logo-champions-league);
-}
-
 /* A picture with see-through parts sits on a quiet surface, not on the dark tile. */
 .picture {
   background: var(--color-bg-sunken);
@@ -32,8 +28,8 @@
   object-fit: cover;
 }
 
-/* The trophy or star takes about 60% of the tile at any size. */
-.mark {
+/* The trophy takes about 60% of the tile at any size. */
+.trophy {
   inline-size: 60%;
   block-size: 60%;
 }

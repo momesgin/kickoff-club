@@ -1,4 +1,3 @@
-import { roundTitle } from '@kickoff/core';
 import {
   listMyRoundPicks,
   listPoolStandings,
@@ -129,7 +128,7 @@ export async function ResultsScreen({
       })
     : undefined;
 
-  const name = (summary: RoundSummary) => roundTitle(pool.roundLabel, summary);
+  const name = (summary: RoundSummary) => `${pool.roundLabel} ${String(summary.number)}`;
   const link = (summary: RoundSummary | undefined) =>
     summary && { href: roundHref(summary.number), label: name(summary) };
   const index = rounds.indexOf(round);

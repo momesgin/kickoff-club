@@ -18,8 +18,6 @@ export const listSeasonRounds = async (
   {
     id: string;
     number: number;
-    /** Set for a round with its own name, e.g. "Final". */
-    name: string | null;
     lockedAt: Date | null;
     matches: { kickoffAt: Date; status: MatchStatus }[];
   }[]
@@ -28,7 +26,6 @@ export const listSeasonRounds = async (
     .select({
       id: rounds.id,
       number: rounds.number,
-      name: rounds.name,
       lockedAt: rounds.lockedAt,
       kickoffAt: matches.kickoffAt,
       status: matches.status,
@@ -43,7 +40,6 @@ export const listSeasonRounds = async (
     {
       id: string;
       number: number;
-      name: string | null;
       lockedAt: Date | null;
       matches: { kickoffAt: Date; status: MatchStatus }[];
     }
@@ -52,7 +48,6 @@ export const listSeasonRounds = async (
     const round = byId.get(row.id) ?? {
       id: row.id,
       number: row.number,
-      name: row.name,
       lockedAt: row.lockedAt,
       matches: [],
     };

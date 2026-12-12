@@ -99,13 +99,6 @@
       "when": 1797046748424,
       "tag": "0013_pool_logos",
       "breakpoints": true
-    },
-    {
-      "idx": 14,
-      "version": "7",
-      "when": 1797050236495,
-      "tag": "0014_round_names",
-      "breakpoints": true
     }
   ]
 }

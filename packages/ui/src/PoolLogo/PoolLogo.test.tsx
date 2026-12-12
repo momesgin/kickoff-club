@@ -10,15 +10,6 @@ describe('PoolLogo', () => {
     expect(container.querySelector('img')).toBeNull();
   });
 
-  it('shows a star on the Champions League colour for a Champions League pool', () => {
-    const { container } = render(<PoolLogo fallback="champions-league" />);
-    const trophy = render(<PoolLogo fallback="premier-league" />).container;
-    const star = container.querySelector('path')?.getAttribute('d');
-    expect(star).toBeTruthy();
-    expect(star).not.toBe(trophy.querySelector('path')?.getAttribute('d'));
-    expect(container.querySelector('path')?.getAttribute('fill')).toBe('currentColor');
-  });
-
   it('shows the uploaded picture in place of the trophy', () => {
     const { container } = render(<PoolLogo src="/pools/p1/logo?v=1" />);
     expect(container.querySelector('img')?.getAttribute('src')).toBe('/pools/p1/logo?v=1');

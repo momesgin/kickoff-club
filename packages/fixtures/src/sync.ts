@@ -8,7 +8,6 @@ import {
 } from '@kickoff/db';
 
 import { matchesOn, pollDays } from './live-window.ts';
-import { numberRounds } from './rounds.ts';
 import { NEUTRAL_KIT } from './teams/team-details.ts';
 
 import type { CompetitionConfig } from './competitions.ts';
@@ -25,8 +24,6 @@ export interface SyncResult extends Omit<SaveFixturesResult, 'changes'> {
   readonly season: string;
   /** Codes of teams with no details of ours, shown in neutral colours until someone adds them. */
   readonly teamsWithoutDetails: readonly string[];
-  /** Stages whose matches have no round number and no round in our config, so they were skipped. */
-  readonly unknownStages: readonly string[];
 }
 
 /** Loads a competition's current season from the provider and saves what changed. */
@@ -40,7 +37,6 @@ export const syncCompetition = async (
     .map((t) => t.code)
     .filter((code) => !(code in competition.teams))
     .sort();
-  const { matches, unknownStages } = numberRounds(season.matches, competition);
 
   const saved = await saveSeasonFixtures(db, {
     competition: {
@@ -66,7 +62,7 @@ export const syncCompetition = async (
         backupColour: details?.backupColour ?? NEUTRAL_KIT.backupColour,
       };
     }),
-    matches,
+    matches: season.matches,
   });
 
   return {
@@ -75,7 +71,6 @@ export const syncCompetition = async (
     competition: competition.name,
     season: seasonName(season),
     teamsWithoutDetails,
-    unknownStages,
   };
 };
 
@@ -118,7 +113,7 @@ export const syncLiveScores = async (
 /** Adds `ARS v CHE` labels to changes, from the provider's matches. */
 const labelled = (
   changes: readonly FixtureChange[],
-  matches: readonly Pick<ProviderMatch, 'externalId' | 'homeTeamCode' | 'awayTeamCode'>[],
+  matches: readonly ProviderMatch[],
 ): SyncChange[] => {
   const labels = new Map(
     matches.map((m) => [m.externalId, `${m.homeTeamCode} v ${m.awayTeamCode}`]),
@@ -148,12 +143,6 @@ export const formatSyncSummary = (result: SyncResult): string => {
     lines.push(
       '',
       `Teams without colours or short names (add them in \`packages/fixtures/src/teams\`): ${result.teamsWithoutDetails.join(', ')}.`,
-    );
-  }
-  if (result.unknownStages.length > 0) {
-    lines.push(
-      '',
-      `Skipped matches in stages with no round (add them to the competition in \`packages/fixtures/src/competitions.ts\`): ${result.unknownStages.join(', ')}.`,
     );
   }
   return `${lines.join('\n')}\n`;

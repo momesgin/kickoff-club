@@ -69,9 +69,7 @@ describe('summariseRounds', () => {
       ],
       now,
     );
-    expect(rounds).toEqual([
-      { id: 'r1', number: 1, name: null, state: 'final', deadline: lockedAt },
-    ]);
+    expect(rounds).toEqual([{ id: 'r1', number: 1, state: 'final', deadline: lockedAt }]);
   });
 });
 
