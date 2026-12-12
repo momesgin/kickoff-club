@@ -55,6 +55,14 @@ export const WithError: Story = {
   },
 };
 
+/** A field the player just asked to type in, like the join field on Your pools (#209). */
+export const FocusOnMount: Story = {
+  args: { focusOnMount: true, defaultValue: 'Sunday League' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('textbox')).toHaveFocus();
+  },
+};
+
 export const Disabled: Story = { args: { disabled: true, defaultValue: 'Sunday League' } };
 
 export const Email: Story = {

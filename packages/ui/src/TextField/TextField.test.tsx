@@ -36,4 +36,17 @@ describe('TextField', () => {
     render(<TextField label="Email" id="email" type="email" />);
     expect(screen.getByLabelText('Email').id).toBe('email');
   });
+
+  // A field the player just asked to type in gets the cursor, after the text already in it (#209).
+  it('puts the cursor at the end of the field when asked', () => {
+    render(<TextField label="Display name" defaultValue="Mo" focusOnMount />);
+    const input = screen.getByRole<HTMLInputElement>('textbox');
+    expect(document.activeElement).toBe(input);
+    expect(input.selectionStart).toBe(2);
+  });
+
+  it('leaves focus alone by default', () => {
+    render(<TextField label="Pool name" />);
+    expect(document.activeElement).toBe(document.body);
+  });
 });

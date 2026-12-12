@@ -254,6 +254,7 @@ function RenameForm({
         autoComplete="off"
         dir="auto"
         error={state !== null && 'error' in state ? state.error : undefined}
+        focusOnMount
       />
       <Button type="submit" kind="secondary" fullWidth loading={pending}>
         Save

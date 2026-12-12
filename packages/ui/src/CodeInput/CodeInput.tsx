@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 
 import field from '../shared/field.module.css';
+import { useFocusOnMount } from '../shared/focus-on-mount.ts';
 import styles from './CodeInput.module.css';
 
 import type { ChangeEvent, ComponentPropsWithRef, ReactNode } from 'react';
@@ -30,6 +31,8 @@ export interface CodeInputProps extends Omit<
   /** Called once all digits are in, e.g. to submit the form. */
   onComplete?: (value: string) => void;
   id?: string;
+  /** Puts the cursor in the boxes when they appear, as on the page that asks for the code. */
+  focusOnMount?: boolean;
 }
 
 /** The one-time sign-in code, shown as six boxes (Penpot `form / code-input`). */
@@ -43,11 +46,13 @@ export function CodeInput({
   onValueChange,
   onComplete,
   id,
+  focusOnMount,
   className,
   ...input
 }: CodeInputProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
+  useFocusOnMount(inputId, focusOnMount);
   const hintId = hint === undefined || hint === null ? undefined : `${inputId}-hint`;
   const errorId = error === undefined || error === null ? undefined : `${inputId}-error`;
 

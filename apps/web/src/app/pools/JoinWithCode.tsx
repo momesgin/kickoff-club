@@ -2,7 +2,7 @@
 
 import { Button, buttonClassName, Icon, TextField } from '@kickoff/ui';
 import Link from 'next/link';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useState } from 'react';
 
 import { openInviteAction } from './actions.ts';
 import styles from './pools.module.css';
@@ -18,14 +18,7 @@ interface JoinWithCodeProps {
  */
 export function JoinWithCode({ open: openAtStart = false }: JoinWithCodeProps) {
   const [open, setOpen] = useState(openAtStart);
-  const [pressed, setPressed] = useState(false);
   const [state, action, pending] = useActionState(openInviteAction, null);
-  const fieldRef = useRef<HTMLInputElement>(null);
-
-  // The player pressed the button to type, so put the cursor in the field. Not on page load.
-  useEffect(() => {
-    if (pressed) fieldRef.current?.focus();
-  }, [pressed]);
 
   if (!open) {
     return (
@@ -36,7 +29,6 @@ export function JoinWithCode({ open: openAtStart = false }: JoinWithCodeProps) {
         onClick={(event) => {
           event.preventDefault();
           setOpen(true);
-          setPressed(true);
         }}
       >
         <Icon name="link" />
@@ -51,7 +43,7 @@ export function JoinWithCode({ open: openAtStart = false }: JoinWithCodeProps) {
         label="Invite link or code"
         name="invite"
         required
-        ref={fieldRef}
+        focusOnMount
         autoComplete="off"
         autoCapitalize="none"
         spellCheck={false}

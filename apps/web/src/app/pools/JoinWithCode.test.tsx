@@ -23,8 +23,8 @@ describe('JoinWithCode', () => {
     expect(screen.queryByRole('link', { name: 'Join with a link or code' })).toBeNull();
   });
 
-  it('starts open when the page is opened with the field open', () => {
+  it('starts open, with the cursor in the field, when the page is opened that way', () => {
     render(<JoinWithCode open />);
-    expect(screen.getByLabelText('Invite link or code')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText('Invite link or code'));
   });
 });
