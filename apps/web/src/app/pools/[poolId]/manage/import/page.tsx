@@ -7,8 +7,9 @@ import { formatCents, POOL_MONTHLY_CENTS } from '../../../../../lib/import/budge
 import { parseReading, readingRow } from '../../../../../lib/import/view.ts';
 import manage from '../manage.module.css';
 import { ManageShell } from '../ManageShell.tsx';
-import { readScreenshotAction } from './actions.ts';
+import { readCsvAction, readScreenshotAction } from './actions.ts';
 import { loadImport } from './admin.ts';
+import { CsvUploader } from './CsvUploader.tsx';
 import styles from './import.module.css';
 import { Uploader } from './Uploader.tsx';
 
@@ -35,7 +36,7 @@ const savedNote = (
 
 /**
  * Import old results (Penpot `phone / import-screenshots`): upload screenshots of the old sheet,
- * see each one read. Admin only, and only with a Claude API key set.
+ * or a CSV export of it (#45), and see each one read. Admin only, and only with a Claude API key set.
  */
 export default async function ImportPage({
   params,
@@ -79,13 +80,14 @@ export default async function ImportPage({
           Import old results
         </h2>
         <Uploader read={readScreenshotAction.bind(null, poolId)} />
+        <CsvUploader read={readCsvAction.bind(null, poolId)} />
       </section>
 
       {rows.length > 0 && (
         <section className={manage.section} aria-labelledby="read">
           <div className={manage.sectionHead}>
             <h2 id="read" className={manage.overline}>
-              {rows.length === 1 ? '1 screenshot' : `${String(rows.length)} screenshots`}
+              {rows.length === 1 ? '1 item' : `${String(rows.length)} items`}
             </h2>
             {toCheck > 0 && <span className={manage.note}>{String(toCheck)} to check</span>}
           </div>
@@ -110,9 +112,9 @@ export default async function ImportPage({
       )}
 
       <p className={manage.note}>
-        Read by Claude, about 0.2¢ an image. We keep what was read, never the images. This pool has
-        used {formatCents(spent.pool)} of its {`$${(POOL_MONTHLY_CENTS / 100).toFixed(2)}`} this
-        month.
+        Screenshots are read by Claude, about 0.2¢ an image. CSV files are free. We keep what was
+        read, never the images. This pool has used {formatCents(spent.pool)} of its{' '}
+        {`$${(POOL_MONTHLY_CENTS / 100).toFixed(2)}`} this month.
       </p>
     </ManageShell>
   );

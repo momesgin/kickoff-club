@@ -6,6 +6,8 @@ export {
   LOGO_SHEET_MODEL,
 } from './adapters/anthropic/logo-reader.ts';
 export { checkReading, imageFingerprint } from './checks.ts';
+export { CSV_LIMITS, csvToGrids, matchHeading, parseCsv } from './csv.ts';
+export type { CsvGrids } from './csv.ts';
 export type { ReadingIssue } from './checks.ts';
 export { formatDollars, readingCost } from './cost.ts';
 export { ScreenshotReadError } from './reader.ts';
