@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.7.0](https://github.com/momesgin/kickoff-club/compare/v0.6.0...v0.7.0) (2026-12-12)
+
+
+### Features
+
+* add the Champions League ([#227](https://github.com/momesgin/kickoff-club/issues/227)) ([a8f9845](https://github.com/momesgin/kickoff-club/commit/a8f9845ff3356eee8183a044d809ae16113f97e0))
+* give each pool a logo, a trophy by default or an uploaded picture ([#223](https://github.com/momesgin/kickoff-club/issues/223)) ([37e7902](https://github.com/momesgin/kickoff-club/commit/37e79026fb4a2f9de1642936b8ed473f34a72122))
+* let admins show team logos in place of shirts ([#213](https://github.com/momesgin/kickoff-club/issues/213)) ([1ac019b](https://github.com/momesgin/kickoff-club/commit/1ac019b0903ee1c0ee4c416252df55a87b46cea2))
+* show the pool logo next to the pool name on every page ([#225](https://github.com/momesgin/kickoff-club/issues/225)) ([7fca204](https://github.com/momesgin/kickoff-club/commit/7fca20450e851baa7d2673e02c2947a174ac0968))
+* **web:** add an Add players button on Members ([#232](https://github.com/momesgin/kickoff-club/issues/232)) ([f8ed3d5](https://github.com/momesgin/kickoff-club/commit/f8ed3d5e975b56371959e8e11d40ddadc2c68bb8))
+* **web:** ask players to install the app after they seal their picks ([#219](https://github.com/momesgin/kickoff-club/issues/219)) ([865c6a8](https://github.com/momesgin/kickoff-club/commit/865c6a835656688bdd597fb3db35bc485e865151))
+* **web:** make the app installable with a manifest and icons ([#217](https://github.com/momesgin/kickoff-club/issues/217)) ([39c0a70](https://github.com/momesgin/kickoff-club/commit/39c0a7053d993f77fa62875ff26fc393d2ebad49))
+* **web:** open each pool setting in place on the Settings tab ([#240](https://github.com/momesgin/kickoff-club/issues/240)) ([e30aaad](https://github.com/momesgin/kickoff-club/commit/e30aaad50fd991b8e69b12022ff4b0a664a4e5d7))
+* **web:** show every pool as a small row on Your pools ([#238](https://github.com/momesgin/kickoff-club/issues/238)) ([e7d8ccd](https://github.com/momesgin/kickoff-club/commit/e7d8ccd905c98593b0ba2a7797ac182bdb24646e))
+* **web:** upload one image of all team logos ([#220](https://github.com/momesgin/kickoff-club/issues/220)) ([3fb3c06](https://github.com/momesgin/kickoff-club/commit/3fb3c062db98f16d25a1efaacb4975b49239a9e6))
+
+
+### Bug fixes
+
+* **ui:** make the step bars lime ([#230](https://github.com/momesgin/kickoff-club/issues/230)) ([c054714](https://github.com/momesgin/kickoff-club/commit/c0547141186d7bc3d4b3f964a012cb13841da2b8))
+* **web:** give the Manage sub-pages a back arrow on phones ([#234](https://github.com/momesgin/kickoff-club/issues/234)) ([bc6e674](https://github.com/momesgin/kickoff-club/commit/bc6e674a106a3f3bf476e07e83bbafafbf7adc3f))
+* **web:** open the WhatsApp app from Invite players on phones ([#221](https://github.com/momesgin/kickoff-club/issues/221)) ([2caec39](https://github.com/momesgin/kickoff-club/commit/2caec39d963f0c159e14fdb5461ea0f67229df13))
+
+
+### Reverts
+
+* take the Champions League out for now ([#228](https://github.com/momesgin/kickoff-club/issues/228)) ([ae1f09b](https://github.com/momesgin/kickoff-club/commit/ae1f09b86f992401114f96bf6d80b7f5526082f1))
+
 ## [0.6.0](https://github.com/momesgin/kickoff-club/compare/v0.5.0...v0.6.0) (2026-12-12)
 
 
