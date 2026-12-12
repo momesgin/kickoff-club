@@ -167,3 +167,17 @@
   display: grid;
   gap: var(--space-8);
 }
+
+/* "Add a CSV file" (#45), under the screenshots. */
+.csv {
+  display: grid;
+  gap: var(--space-12);
+  justify-items: start;
+}
+
+.csvText {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}
