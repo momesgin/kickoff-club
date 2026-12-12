@@ -37,6 +37,11 @@ export const listRoundMatches = (db: Database, roundId: string) =>
         awayScore: results.awayScore,
         outcome: results.outcome,
       },
+      clock: {
+        minute: matches.liveMinute,
+        addedMinutes: matches.liveAddedMinutes,
+        paused: matches.livePaused,
+      },
     })
     .from(matches)
     .innerJoin(homeTeams, eq(matches.homeTeamId, homeTeams.id))

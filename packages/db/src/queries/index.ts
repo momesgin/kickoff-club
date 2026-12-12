@@ -63,6 +63,7 @@ export type { DeleteAccountResult, EmailPreferences, OnboardingInput, Profile } 
 export { saveMatchUpdates, saveSeasonFixtures } from './fixtures.ts';
 export type {
   FixtureChange,
+  MatchClock,
   MatchScore,
   MatchUpdate,
   SaveFixturesResult,

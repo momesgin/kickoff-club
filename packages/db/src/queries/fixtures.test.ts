@@ -5,7 +5,12 @@ import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { matches, results } from '../schema/matches.ts';
 import { teams } from '../schema/teams.ts';
 import { createTestDatabase } from '../testing/index.ts';
-import { saveMatchUpdates, saveSeasonFixtures, type SeasonFixtures } from './fixtures.ts';
+import {
+  saveMatchUpdates,
+  saveSeasonFixtures,
+  type MatchUpdate,
+  type SeasonFixtures,
+} from './fixtures.ts';
 
 import type { DatabaseConnection } from '../database.ts';
 
@@ -250,6 +255,7 @@ describe('saveMatchUpdates', () => {
   });
 
   const kickoff = new Date('2026-08-22T11:30:00Z');
+  const secondKickoff = new Date('2026-08-29T14:00:00Z');
 
   it('follows a match from kickoff to full time', async () => {
     const live = await saveMatchUpdates(connection.db, [
@@ -320,6 +326,62 @@ describe('saveMatchUpdates', () => {
     ]);
 
     expect(result).toEqual({ changes: [], unknown: ['404'] });
+  });
+
+  it('keeps the clock of a live match without reporting it as a change', async () => {
+    const clockOf = async () => {
+      const [row] = await connection.db
+        .select({
+          minute: matches.liveMinute,
+          addedMinutes: matches.liveAddedMinutes,
+          paused: matches.livePaused,
+        })
+        .from(matches)
+        .where(eq(matches.externalId, '9002'));
+      return row;
+    };
+    const live = (clock: MatchUpdate['clock']) =>
+      saveMatchUpdates(connection.db, [
+        {
+          externalId: '9002',
+          kickoffAt: secondKickoff,
+          status: 'live',
+          score: { home: 0, away: 0 },
+          clock,
+        },
+      ]);
+
+    await live({ minute: 12, addedMinutes: null, paused: false });
+    expect(await clockOf()).toEqual({ minute: 12, addedMinutes: null, paused: false });
+
+    expect(await live({ minute: 45, addedMinutes: 2, paused: false })).toEqual({
+      changes: [],
+      unknown: [],
+    });
+    expect(await clockOf()).toEqual({ minute: 45, addedMinutes: 2, paused: false });
+
+    await live({ minute: 45, addedMinutes: null, paused: true });
+    expect(await clockOf()).toEqual({ minute: 45, addedMinutes: null, paused: true });
+
+    // A sync that doesn't track the clock leaves it alone.
+    await live(undefined);
+    expect(await clockOf()).toEqual({ minute: 45, addedMinutes: null, paused: true });
+
+    // Null means the provider doesn't know the minute any more.
+    await live(null);
+    expect(await clockOf()).toEqual({ minute: null, addedMinutes: null, paused: false });
+
+    await live({ minute: 90, addedMinutes: 4, paused: false });
+    await saveMatchUpdates(connection.db, [
+      {
+        externalId: '9002',
+        kickoffAt: secondKickoff,
+        status: 'finished',
+        score: { home: 0, away: 0 },
+        clock: { minute: 90, addedMinutes: 4, paused: false },
+      },
+    ]);
+    expect(await clockOf()).toEqual({ minute: null, addedMinutes: null, paused: false });
   });
 
   it('does nothing with no updates', async () => {

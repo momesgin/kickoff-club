@@ -14,6 +14,14 @@ export interface MatchScore {
   readonly away: number;
 }
 
+/** Where a live match's clock is. "45+2" is minute 45 with 2 added minutes. */
+export interface MatchClock {
+  readonly minute: number | null;
+  readonly addedMinutes: number | null;
+  /** Play is paused, e.g. at half-time. */
+  readonly paused: boolean;
+}
+
 /** What a sync knows about a match right now. */
 export interface MatchUpdate {
   readonly externalId: string;
@@ -21,7 +29,11 @@ export interface MatchUpdate {
   readonly status: MatchStatus;
   /** The latest score: live while it's played, final once finished, null before kickoff. */
   readonly score: MatchScore | null;
+  /** The clock while it's live. Left out by syncs that don't track it; null when unknown. */
+  readonly clock?: MatchClock | null;
 }
+
+const NO_CLOCK: MatchClock = { minute: null, addedMinutes: null, paused: false };
 
 /** A competition's season as the fixtures provider describes it, already in our terms. */
 export interface SeasonFixtures {
@@ -210,15 +222,32 @@ export const saveMatchUpdates = async (
         continue;
       }
       const change = compare(old, update, old.round);
-      if (change === null) continue;
-      changes.push(change);
-      if (change.kickoffAt || change.status) {
+      // The clock moves every minute without being a change worth reporting, so it's saved apart.
+      // Only a live match keeps one.
+      const clock =
+        update.clock === undefined
+          ? null
+          : update.status === 'live'
+            ? (update.clock ?? NO_CLOCK)
+            : NO_CLOCK;
+      const reclocked = clock !== null && !sameClock(old.clock, clock);
+      if (change === null && !reclocked) continue;
+      if (change !== null) changes.push(change);
+      if (change?.kickoffAt || change?.status || reclocked) {
         await tx
           .update(matches)
-          .set({ kickoffAt: update.kickoffAt, status: update.status })
+          .set({
+            kickoffAt: update.kickoffAt,
+            status: update.status,
+            ...(clock !== null && {
+              liveMinute: clock.minute,
+              liveAddedMinutes: clock.addedMinutes,
+              livePaused: clock.paused,
+            }),
+          })
           .where(eq(matches.id, old.id));
       }
-      if (change.score) await saveScore(tx, old.id, update.score);
+      if (change?.score) await saveScore(tx, old.id, update.score);
     }
     return { changes, unknown };
   });
@@ -231,6 +260,7 @@ interface CurrentMatch {
   readonly kickoffAt: Date;
   readonly status: MatchStatus;
   readonly score: MatchScore | null;
+  readonly clock: MatchClock;
 }
 
 /** The matches we already have, with their score, by external id. */
@@ -248,17 +278,29 @@ async function currentMatches(
       status: matches.status,
       homeScore: results.homeScore,
       awayScore: results.awayScore,
+      liveMinute: matches.liveMinute,
+      liveAddedMinutes: matches.liveAddedMinutes,
+      livePaused: matches.livePaused,
     })
     .from(matches)
     .innerJoin(rounds, eq(rounds.id, matches.roundId))
     .leftJoin(results, eq(results.matchId, matches.id))
     .where(inArray(matches.externalId, [...externalIds]));
   const current = new Map<string, CurrentMatch>();
-  for (const { externalId, homeScore, awayScore, ...row } of rows) {
+  for (const {
+    externalId,
+    homeScore,
+    awayScore,
+    liveMinute,
+    liveAddedMinutes,
+    livePaused,
+    ...row
+  } of rows) {
     if (externalId === null) continue;
     const score =
       homeScore === null || awayScore === null ? null : { home: homeScore, away: awayScore };
-    current.set(externalId, { ...row, score });
+    const clock = { minute: liveMinute, addedMinutes: liveAddedMinutes, paused: livePaused };
+    current.set(externalId, { ...row, score, clock });
   }
   return current;
 }
@@ -277,6 +319,9 @@ function compare(old: CurrentMatch, update: MatchUpdate, round: number): Fixture
     score: rescored ? { from: old.score, to: update.score } : null,
   };
 }
+
+const sameClock = (a: MatchClock, b: MatchClock) =>
+  a.minute === b.minute && a.addedMinutes === b.addedMinutes && a.paused === b.paused;
 
 const sameScore = (a: MatchScore | null, b: MatchScore | null) =>
   a === null || b === null ? a === b : a.home === b.home && a.away === b.away;
