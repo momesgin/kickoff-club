@@ -3,6 +3,7 @@
 import {
   answerJoinRequest,
   deletePlaceholder,
+  findMemberName,
   handOverAdmin,
   listPlayerPools,
   mergePlaceholder,
@@ -17,6 +18,7 @@ import { z } from 'zod';
 import { getCurrentUser } from '../../../../../lib/auth/server.ts';
 import { database } from '../../../../../lib/db.ts';
 import { parseName } from '../../../../../lib/onboarding/validate.ts';
+import { logActivity } from '../../../../../lib/pools/log-activity.ts';
 import { rescorePool } from '../../../../../lib/pools/rescore.ts';
 
 /**
@@ -40,8 +42,18 @@ export async function answerRequestAction(
   membershipId: string,
   approve: boolean,
 ): Promise<void> {
-  if (!(await roleIn(poolId))) return;
-  await answerJoinRequest(database().db, { poolId, membershipId, approve, now: new Date() });
+  const viewer = await roleIn(poolId);
+  if (!viewer) return;
+  const { db } = database();
+  const name = await findMemberName(db, poolId, membershipId);
+  const done = await answerJoinRequest(db, { poolId, membershipId, approve, now: new Date() });
+  if (done && name) {
+    await logActivity(poolId, viewer.user.id, {
+      kind: 'request_answered',
+      name,
+      approved: approve,
+    });
+  }
   revalidatePath(membersPath(poolId));
 }
 
@@ -68,6 +80,8 @@ export async function runMemberAction(
   const { db } = database();
   const now = new Date();
   const input = { poolId, membershipId, now };
+  // Read before the action: a deleted imported player has no name afterwards.
+  const name = await findMemberName(db, poolId, membershipId);
 
   let done = false;
   if (parsed.data === 'remove') {
@@ -87,6 +101,20 @@ export async function runMemberAction(
           })
         : await setCoAdmin(db, { ...input, coAdmin: parsed.data === 'make-co-admin' });
   }
+  if (done && name) {
+    const action = parsed.data;
+    await logActivity(
+      poolId,
+      viewer.user.id,
+      action === 'remove'
+        ? { kind: 'member_removed', name }
+        : action === 'delete'
+          ? { kind: 'placeholder_deleted', name }
+          : action === 'make-admin'
+            ? { kind: 'admin_handed_over', name }
+            : { kind: 'co_admin_changed', name, coAdmin: action === 'make-co-admin' },
+    );
+  }
   revalidatePath(membersPath(poolId));
   return done;
 }
@@ -103,8 +131,17 @@ export async function mergePlaceholderAction(
   const viewer = await roleIn(poolId);
   if (viewer?.role !== 'admin') return false;
   const { db } = database();
+  const [from, into] = await Promise.all([
+    findMemberName(db, poolId, placeholderId),
+    findMemberName(db, poolId, intoMembershipId),
+  ]);
   const moved = await mergePlaceholder(db, { poolId, placeholderId, intoMembershipId });
-  if (moved !== null) await rescorePool(db, poolId);
+  if (moved !== null) {
+    await rescorePool(db, poolId);
+    if (from && into) {
+      await logActivity(poolId, viewer.user.id, { kind: 'placeholder_merged', from, into });
+    }
+  }
   revalidatePath(membersPath(poolId));
   return moved !== null;
 }
@@ -122,12 +159,21 @@ export async function renamePlaceholderAction(
   if (viewer?.role !== 'admin') return { error: 'Only the admin can rename imported players.' };
   const name = parseName(form.get('name'));
   if (!name.ok) return { error: name.error };
-  const done = await renamePlaceholder(database().db, {
+  const { db } = database();
+  const before = await findMemberName(db, poolId, membershipId);
+  const done = await renamePlaceholder(db, {
     poolId,
     membershipId,
     name: name.value,
     now: new Date(),
   });
+  if (done && before && before !== name.value) {
+    await logActivity(poolId, viewer.user.id, {
+      kind: 'placeholder_renamed',
+      from: before,
+      to: name.value,
+    });
+  }
   revalidatePath(membersPath(poolId));
   return done ? { done: true } : { error: 'That player has changed in the meantime.' };
 }

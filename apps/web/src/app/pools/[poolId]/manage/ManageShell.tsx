@@ -9,7 +9,7 @@ import type { CurrentUser } from '../../../../lib/auth/session.ts';
 import type { PlayerPools } from '../../../../lib/pools/server.ts';
 import type { ReactNode } from 'react';
 
-export type ManageTab = 'matchweek' | 'members' | 'settings';
+export type ManageTab = 'matchweek' | 'members' | 'settings' | 'activity';
 
 /** Where a page one level under a tab goes back to, e.g. Settings › Pool name back to Settings. */
 export interface ManageBack {
@@ -22,7 +22,7 @@ export interface ManageBack {
 
 /**
  * The Manage tab's frame (Penpot `phone / manage-*`): the pool header, the sub-tabs and the bottom
- * nav. Settings is the admin's alone.
+ * nav. Settings is the admin's alone; Activity shows every admin action (#44).
  *
  * A page one level under a tab passes `back`. Then phones get a back header and no bottom nav,
  * like every other sub-page in the app (Profile, Invite, Create a pool). Wide screens keep the pool
@@ -83,6 +83,7 @@ export function ManageShell({
           ...(pool.role === 'admin'
             ? [{ id: 'settings', label: 'Settings', href: `${base}/settings` }]
             : []),
+          { id: 'activity', label: 'Activity', href: `${base}/activity` },
         ]}
         active={active}
         linkAs={AppLink}

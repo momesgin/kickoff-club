@@ -22,6 +22,7 @@ import {
   resolvePicks,
 } from '../../../../../lib/import/review.ts';
 import { importCaps, screenshotReader } from '../../../../../lib/import/server.ts';
+import { logActivity } from '../../../../../lib/pools/log-activity.ts';
 import { rescorePool } from '../../../../../lib/pools/rescore.ts';
 
 import type { ReadOutcome } from '../../../../../lib/import/read.ts';
@@ -72,7 +73,8 @@ export async function removeReadingAction(poolId: string, readingId: string): Pr
  * plan is made again here from the saved readings: only the name choices come from the form.
  */
 export async function saveImportAction(poolId: string, form: FormData): Promise<void> {
-  if (!(await adminOf(poolId))) redirect(`/pools/${poolId}/manage/import`);
+  const admin = await adminOf(poolId);
+  if (!admin) redirect(`/pools/${poolId}/manage/import`);
   const { db } = database();
   const [context, readings] = await Promise.all([
     loadImportContext(db, poolId),
@@ -83,6 +85,14 @@ export async function saveImportAction(poolId: string, form: FormData): Promise<
   const picks = resolvePicks(plan, (key) => parseChoice(form.get(nameField(key))));
   const result = await saveImport(db, { poolId, picks, now: new Date() });
   await rescorePool(db, poolId);
+  if (result.saved > 0) {
+    await logActivity(poolId, admin.id, {
+      kind: 'import_saved',
+      picks: result.saved,
+      playersAdded: result.playersAdded,
+      rounds: plan.rounds.filter((round) => !round.skipped).map((round) => round.number),
+    });
+  }
   revalidatePath(`/pools/${poolId}`, 'layout');
   redirect(
     `/pools/${poolId}/manage/import?saved=${String(result.saved)}&added=${String(result.playersAdded)}`,

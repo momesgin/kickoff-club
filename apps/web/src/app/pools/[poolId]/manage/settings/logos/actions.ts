@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '../../../../../../lib/auth/server.ts';
 import { database } from '../../../../../../lib/db.ts';
 import { importCaps, logoSheetReader } from '../../../../../../lib/import/server.ts';
+import { logActivity } from '../../../../../../lib/pools/log-activity.ts';
 import { MAX_LOGO_FILES } from '../../../../../../lib/pools/logo-limits.ts';
 import { findLogos } from '../../../../../../lib/pools/logo-sheet.ts';
 import { checkLogoBytes } from '../../../../../../lib/pools/team-logos.ts';
@@ -57,6 +58,7 @@ export async function saveTeamLogos(poolId: string, form: FormData): Promise<Log
     logos,
     now: new Date(),
   });
+  if (saved > 0) await logActivity(poolId, admin.id, { kind: 'team_logos_changed' });
   refresh(poolId);
   return { saved };
 }
@@ -87,14 +89,18 @@ export async function findTeamLogos(poolId: string, form: FormData): Promise<Fin
 
 /** Takes one team's logo off, so it shows its shirt again. Bound to the pool and team. */
 export async function removeTeamLogo(poolId: string, teamId: string): Promise<void> {
-  if (!(await adminOf(poolId))) return;
-  await removePoolTeamLogos(database().db, poolId, [teamId]);
+  const admin = await adminOf(poolId);
+  if (!admin) return;
+  const removed = await removePoolTeamLogos(database().db, poolId, [teamId]);
+  if (removed > 0) await logActivity(poolId, admin.id, { kind: 'team_logos_changed' });
   refresh(poolId);
 }
 
 /** Takes every logo off the pool. Bound to the pool. */
 export async function removeAllTeamLogos(poolId: string): Promise<void> {
-  if (!(await adminOf(poolId))) return;
-  await removePoolTeamLogos(database().db, poolId);
+  const admin = await adminOf(poolId);
+  if (!admin) return;
+  const removed = await removePoolTeamLogos(database().db, poolId);
+  if (removed > 0) await logActivity(poolId, admin.id, { kind: 'team_logos_changed' });
   refresh(poolId);
 }

@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { getCurrentUser } from '../../../../../lib/auth/server.ts';
 import { database } from '../../../../../lib/db.ts';
+import { logActivity } from '../../../../../lib/pools/log-activity.ts';
 import { remindPlayers } from '../../../../../lib/pools/remind.ts';
 
 import type { RemindResult } from '../../../../../lib/pools/remind.ts';
@@ -37,6 +38,9 @@ export async function remindAction(
     return 'rate-limited';
   }
   const result = await remindPlayers(user, pool, parsed.data, now);
+  if (result.sent > 0) {
+    await logActivity(poolId, user.id, { kind: 'reminder_sent', players: result.sent });
+  }
   revalidatePath(`/pools/${poolId}/manage/matchweek`);
   return result;
 }
