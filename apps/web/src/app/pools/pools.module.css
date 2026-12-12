@@ -81,3 +81,10 @@
     padding-block-start: var(--space-24);
   }
 }
+
+/* The join field, opened in place of its button (#209). */
+.joinForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
