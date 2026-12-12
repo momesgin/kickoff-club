@@ -76,12 +76,8 @@
           "name": "pool_activity_pool_id_pools_id_fk",
           "tableFrom": "pool_activity",
           "tableTo": "pools",
-          "columnsFrom": [
-            "pool_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -89,12 +85,8 @@
           "name": "pool_activity_actor_id_users_id_fk",
           "tableFrom": "pool_activity",
           "tableTo": "users",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -213,12 +205,8 @@
           "name": "accounts_user_id_users_id_fk",
           "tableFrom": "accounts",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -228,10 +216,7 @@
         "accounts_provider_account_unique": {
           "name": "accounts_provider_account_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "provider_id",
-            "account_id"
-          ]
+          "columns": ["provider_id", "account_id"]
         }
       },
       "policies": {},
@@ -275,9 +260,7 @@
         "rate_limits_key_unique": {
           "name": "rate_limits_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "key"
-          ]
+          "columns": ["key"]
         }
       },
       "policies": {},
@@ -362,12 +345,8 @@
           "name": "sessions_user_id_users_id_fk",
           "tableFrom": "sessions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -377,9 +356,7 @@
         "sessions_token_unique": {
           "name": "sessions_token_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token"
-          ]
+          "columns": ["token"]
         }
       },
       "policies": {},
@@ -512,16 +489,12 @@
         "competitions_slug_unique": {
           "name": "competitions_slug_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "slug"
-          ]
+          "columns": ["slug"]
         },
         "competitions_external_id_unique": {
           "name": "competitions_external_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "external_id"
-          ]
+          "columns": ["external_id"]
         }
       },
       "policies": {},
@@ -578,12 +551,8 @@
           "name": "rounds_season_id_seasons_id_fk",
           "tableFrom": "rounds",
           "tableTo": "seasons",
-          "columnsFrom": [
-            "season_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["season_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -593,10 +562,7 @@
         "rounds_season_number_unique": {
           "name": "rounds_season_number_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "season_id",
-            "number"
-          ]
+          "columns": ["season_id", "number"]
         }
       },
       "policies": {},
@@ -670,12 +636,8 @@
           "name": "seasons_competition_id_competitions_id_fk",
           "tableFrom": "seasons",
           "tableTo": "competitions",
-          "columnsFrom": [
-            "competition_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["competition_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -685,17 +647,12 @@
         "seasons_external_id_unique": {
           "name": "seasons_external_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "external_id"
-          ]
+          "columns": ["external_id"]
         },
         "seasons_competition_name_unique": {
           "name": "seasons_competition_name_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "competition_id",
-            "name"
-          ]
+          "columns": ["competition_id", "name"]
         }
       },
       "policies": {},
@@ -774,12 +731,8 @@
           "name": "result_corrections_pool_id_pools_id_fk",
           "tableFrom": "result_corrections",
           "tableTo": "pools",
-          "columnsFrom": [
-            "pool_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -787,12 +740,8 @@
           "name": "result_corrections_match_id_matches_id_fk",
           "tableFrom": "result_corrections",
           "tableTo": "matches",
-          "columnsFrom": [
-            "match_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["match_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -800,12 +749,8 @@
           "name": "result_corrections_corrected_by_users_id_fk",
           "tableFrom": "result_corrections",
           "tableTo": "users",
-          "columnsFrom": [
-            "corrected_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["corrected_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -813,10 +758,7 @@
       "compositePrimaryKeys": {
         "result_corrections_pool_id_match_id_pk": {
           "name": "result_corrections_pool_id_match_id_pk",
-          "columns": [
-            "pool_id",
-            "match_id"
-          ]
+          "columns": ["pool_id", "match_id"]
         }
       },
       "uniqueConstraints": {},
@@ -891,12 +833,8 @@
           "name": "ai_spend_pool_id_pools_id_fk",
           "tableFrom": "ai_spend",
           "tableTo": "pools",
-          "columnsFrom": [
-            "pool_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -967,12 +905,8 @@
           "name": "import_readings_pool_id_pools_id_fk",
           "tableFrom": "import_readings",
           "tableTo": "pools",
-          "columnsFrom": [
-            "pool_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -980,12 +914,8 @@
           "name": "import_readings_uploaded_by_users_id_fk",
           "tableFrom": "import_readings",
           "tableTo": "users",
-          "columnsFrom": [
-            "uploaded_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["uploaded_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -995,10 +925,7 @@
         "import_readings_pool_fingerprint": {
           "name": "import_readings_pool_fingerprint",
           "nullsNotDistinct": false,
-          "columns": [
-            "pool_id",
-            "fingerprint"
-          ]
+          "columns": ["pool_id", "fingerprint"]
         }
       },
       "policies": {},
@@ -1142,12 +1069,8 @@
           "name": "matches_round_id_rounds_id_fk",
           "tableFrom": "matches",
           "tableTo": "rounds",
-          "columnsFrom": [
-            "round_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["round_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1155,12 +1078,8 @@
           "name": "matches_home_team_id_teams_id_fk",
           "tableFrom": "matches",
           "tableTo": "teams",
-          "columnsFrom": [
-            "home_team_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["home_team_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1168,12 +1087,8 @@
           "name": "matches_away_team_id_teams_id_fk",
           "tableFrom": "matches",
           "tableTo": "teams",
-          "columnsFrom": [
-            "away_team_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["away_team_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1183,9 +1098,7 @@
         "matches_external_id_unique": {
           "name": "matches_external_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "external_id"
-          ]
+          "columns": ["external_id"]
         }
       },
       "policies": {},
@@ -1251,12 +1164,8 @@
           "name": "results_match_id_matches_id_fk",
           "tableFrom": "results",
           "tableTo": "matches",
-          "columnsFrom": [
-            "match_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["match_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1365,12 +1274,8 @@
           "name": "picks_membership_id_memberships_id_fk",
           "tableFrom": "picks",
           "tableTo": "memberships",
-          "columnsFrom": [
-            "membership_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["membership_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1378,12 +1283,8 @@
           "name": "picks_match_id_matches_id_fk",
           "tableFrom": "picks",
           "tableTo": "matches",
-          "columnsFrom": [
-            "match_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["match_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1393,10 +1294,7 @@
         "picks_membership_match_unique": {
           "name": "picks_membership_match_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "membership_id",
-            "match_id"
-          ]
+          "columns": ["membership_id", "match_id"]
         }
       },
       "policies": {},
@@ -1461,12 +1359,8 @@
           "name": "pool_logos_pool_id_pools_id_fk",
           "tableFrom": "pool_logos",
           "tableTo": "pools",
-          "columnsFrom": [
-            "pool_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1474,12 +1368,8 @@
           "name": "pool_logos_uploaded_by_users_id_fk",
           "tableFrom": "pool_logos",
           "tableTo": "users",
-          "columnsFrom": [
-            "uploaded_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["uploaded_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1630,12 +1520,8 @@
           "name": "memberships_pool_id_pools_id_fk",
           "tableFrom": "memberships",
           "tableTo": "pools",
-          "columnsFrom": [
-            "pool_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1643,12 +1529,8 @@
           "name": "memberships_user_id_users_id_fk",
           "tableFrom": "memberships",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1751,12 +1633,8 @@
           "name": "pool_email_invites_pool_id_pools_id_fk",
           "tableFrom": "pool_email_invites",
           "tableTo": "pools",
-          "columnsFrom": [
-            "pool_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1764,12 +1642,8 @@
           "name": "pool_email_invites_invited_by_users_id_fk",
           "tableFrom": "pool_email_invites",
           "tableTo": "users",
-          "columnsFrom": [
-            "invited_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["invited_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1850,12 +1724,8 @@
           "name": "pool_rules_pool_id_pools_id_fk",
           "tableFrom": "pool_rules",
           "tableTo": "pools",
-          "columnsFrom": [
-            "pool_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1863,12 +1733,8 @@
           "name": "pool_rules_starts_from_round_id_rounds_id_fk",
           "tableFrom": "pool_rules",
           "tableTo": "rounds",
-          "columnsFrom": [
-            "starts_from_round_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["starts_from_round_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1972,12 +1838,8 @@
           "name": "pools_season_id_seasons_id_fk",
           "tableFrom": "pools",
           "tableTo": "seasons",
-          "columnsFrom": [
-            "season_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["season_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1985,12 +1847,8 @@
           "name": "pools_created_by_users_id_fk",
           "tableFrom": "pools",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2000,9 +1858,7 @@
         "pools_invite_code_unique": {
           "name": "pools_invite_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "invite_code"
-          ]
+          "columns": ["invite_code"]
         }
       },
       "policies": {},
@@ -2043,12 +1899,8 @@
           "name": "manual_reminders_sent_membership_id_memberships_id_fk",
           "tableFrom": "manual_reminders_sent",
           "tableTo": "memberships",
-          "columnsFrom": [
-            "membership_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["membership_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2056,12 +1908,8 @@
           "name": "manual_reminders_sent_round_id_rounds_id_fk",
           "tableFrom": "manual_reminders_sent",
           "tableTo": "rounds",
-          "columnsFrom": [
-            "round_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["round_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2069,10 +1917,7 @@
       "compositePrimaryKeys": {
         "manual_reminders_sent_membership_id_round_id_pk": {
           "name": "manual_reminders_sent_membership_id_round_id_pk",
-          "columns": [
-            "membership_id",
-            "round_id"
-          ]
+          "columns": ["membership_id", "round_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2109,12 +1954,8 @@
           "name": "reminders_sent_membership_id_memberships_id_fk",
           "tableFrom": "reminders_sent",
           "tableTo": "memberships",
-          "columnsFrom": [
-            "membership_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["membership_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2122,12 +1963,8 @@
           "name": "reminders_sent_round_id_rounds_id_fk",
           "tableFrom": "reminders_sent",
           "tableTo": "rounds",
-          "columnsFrom": [
-            "round_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["round_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2135,10 +1972,7 @@
       "compositePrimaryKeys": {
         "reminders_sent_membership_id_round_id_pk": {
           "name": "reminders_sent_membership_id_round_id_pk",
-          "columns": [
-            "membership_id",
-            "round_id"
-          ]
+          "columns": ["membership_id", "round_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2175,12 +2009,8 @@
           "name": "reveal_emails_sent_membership_id_memberships_id_fk",
           "tableFrom": "reveal_emails_sent",
           "tableTo": "memberships",
-          "columnsFrom": [
-            "membership_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["membership_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2188,12 +2018,8 @@
           "name": "reveal_emails_sent_round_id_rounds_id_fk",
           "tableFrom": "reveal_emails_sent",
           "tableTo": "rounds",
-          "columnsFrom": [
-            "round_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["round_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2201,10 +2027,7 @@
       "compositePrimaryKeys": {
         "reveal_emails_sent_membership_id_round_id_pk": {
           "name": "reveal_emails_sent_membership_id_round_id_pk",
-          "columns": [
-            "membership_id",
-            "round_id"
-          ]
+          "columns": ["membership_id", "round_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2364,12 +2187,8 @@
           "name": "round_standings_pool_id_pools_id_fk",
           "tableFrom": "round_standings",
           "tableTo": "pools",
-          "columnsFrom": [
-            "pool_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2377,12 +2196,8 @@
           "name": "round_standings_round_id_rounds_id_fk",
           "tableFrom": "round_standings",
           "tableTo": "rounds",
-          "columnsFrom": [
-            "round_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["round_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2390,12 +2205,8 @@
           "name": "round_standings_membership_id_memberships_id_fk",
           "tableFrom": "round_standings",
           "tableTo": "memberships",
-          "columnsFrom": [
-            "membership_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["membership_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2403,10 +2214,7 @@
       "compositePrimaryKeys": {
         "round_standings_round_id_membership_id_pk": {
           "name": "round_standings_round_id_membership_id_pk",
-          "columns": [
-            "round_id",
-            "membership_id"
-          ]
+          "columns": ["round_id", "membership_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2474,12 +2282,8 @@
           "name": "pool_team_logos_pool_id_pools_id_fk",
           "tableFrom": "pool_team_logos",
           "tableTo": "pools",
-          "columnsFrom": [
-            "pool_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2487,12 +2291,8 @@
           "name": "pool_team_logos_team_id_teams_id_fk",
           "tableFrom": "pool_team_logos",
           "tableTo": "teams",
-          "columnsFrom": [
-            "team_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["team_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2500,12 +2300,8 @@
           "name": "pool_team_logos_uploaded_by_users_id_fk",
           "tableFrom": "pool_team_logos",
           "tableTo": "users",
-          "columnsFrom": [
-            "uploaded_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["uploaded_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2513,10 +2309,7 @@
       "compositePrimaryKeys": {
         "pool_team_logos_pool_id_team_id_pk": {
           "name": "pool_team_logos_pool_id_team_id_pk",
-          "columns": [
-            "pool_id",
-            "team_id"
-          ]
+          "columns": ["pool_id", "team_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2602,9 +2395,7 @@
         "teams_external_id_unique": {
           "name": "teams_external_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "external_id"
-          ]
+          "columns": ["external_id"]
         }
       },
       "policies": {},
@@ -2720,9 +2511,7 @@
         "users_email_unique": {
           "name": "users_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},
@@ -2764,74 +2553,42 @@
     "public.correction_kind": {
       "name": "correction_kind",
       "schema": "public",
-      "values": [
-        "score",
-        "postponed",
-        "void"
-      ]
+      "values": ["score", "postponed", "void"]
     },
     "public.match_side": {
       "name": "match_side",
       "schema": "public",
-      "values": [
-        "home",
-        "draw",
-        "away"
-      ]
+      "values": ["home", "draw", "away"]
     },
     "public.match_status": {
       "name": "match_status",
       "schema": "public",
-      "values": [
-        "scheduled",
-        "live",
-        "finished",
-        "postponed",
-        "cancelled"
-      ]
+      "values": ["scheduled", "live", "finished", "postponed", "cancelled"]
     },
     "public.pick_source": {
       "name": "pick_source",
       "schema": "public",
-      "values": [
-        "app",
-        "import"
-      ]
+      "values": ["app", "import"]
     },
     "public.membership_role": {
       "name": "membership_role",
       "schema": "public",
-      "values": [
-        "admin",
-        "co_admin",
-        "player"
-      ]
+      "values": ["admin", "co_admin", "player"]
     },
     "public.membership_status": {
       "name": "membership_status",
       "schema": "public",
-      "values": [
-        "pending",
-        "active",
-        "left"
-      ]
+      "values": ["pending", "active", "left"]
     },
     "public.pick_style": {
       "name": "pick_style",
       "schema": "public",
-      "values": [
-        "home_away",
-        "home_draw_away"
-      ]
+      "values": ["home_away", "home_draw_away"]
     },
     "public.reminder_timing": {
       "name": "reminder_timing",
       "schema": "public",
-      "values": [
-        "off",
-        "day_before",
-        "two_hours"
-      ]
+      "values": ["off", "day_before", "two_hours"]
     }
   },
   "schemas": {},
