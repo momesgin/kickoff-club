@@ -104,7 +104,10 @@
   grid-area: 1 / 1;
 }
 
+/* Positioned so it paints over the spinner. The spinning ring is its own layer (a transform),
+   and without this it would draw on top of the loaded code. */
 .qrImage {
+  position: relative;
   inline-size: 100%;
   block-size: 100%;
   border-radius: var(--radius-sm);

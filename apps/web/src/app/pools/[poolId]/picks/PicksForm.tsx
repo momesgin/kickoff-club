@@ -49,6 +49,9 @@ const RESULT_MESSAGES: Record<Exclude<SubmitPicksState['status'], 'saved'>, stri
 export function PicksForm(props: PicksFormProps) {
   const { membershipId, roundId, groups, locked, revealed } = props;
   const [picks, setPicks] = useLocalPicks(membershipId, roundId);
+  // What this device last saved. Picks saved before this copy existed count as changed, so the
+  // button stays on until they're saved once more.
+  const [sent, setSent] = useLocalPicks(membershipId, roundId, 'sent');
   const [sealedIds, setSealedIds] = useState(() => new Set(props.sealedMatchIds));
   const [feedback, setFeedback] = useState<{ kind: 'info' | 'danger'; text: string } | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(props.showSealedNotice);
@@ -56,6 +59,8 @@ export function PicksForm(props: PicksFormProps) {
 
   const pickable = groups.flatMap((g) => g.matches).filter((m) => m.pickable);
   const picked = pickable.filter((m) => picks[m.id] !== undefined || sealedIds.has(m.id)).length;
+  // A pick on this device that differs from the one it last saved.
+  const changed = pickable.some((m) => picks[m.id] !== undefined && picks[m.id] !== sent[m.id]);
 
   const choose = (matchId: string, side: Side) => {
     setPicks({ ...picks, [matchId]: side });
@@ -83,6 +88,7 @@ export function PicksForm(props: PicksFormProps) {
         const result = await submitSealedPicks({ membershipId, roundId, picks: sealed });
         if (result.status === 'saved') {
           setSealedIds((current) => new Set([...current, ...toSend.map((p) => p.matchId)]));
+          setSent({ ...sent, ...Object.fromEntries(toSend.map((p) => [p.matchId, p.side])) });
           setFeedback({
             kind: 'info',
             text: 'Saved and sealed. You can change your picks until the deadline.',
@@ -173,6 +179,8 @@ export function PicksForm(props: PicksFormProps) {
           locked={locked}
           submitting={submitting}
           submitLabel={sealedIds.size > 0 ? 'Update picks' : 'Submit picks'}
+          // Nothing to update until a pick changes.
+          submitDisabled={sealedIds.size > 0 && !changed}
         />
         {props.nav}
       </div>

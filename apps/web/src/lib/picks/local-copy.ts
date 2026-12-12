@@ -6,8 +6,17 @@ import type { Side } from '@kickoff/core';
  * sealed instead.
  */
 
-export const localPicksKey = (membershipId: string, roundId: string) =>
-  `kickoff:picks:${membershipId}:${roundId}`;
+/**
+ * `picks` is what the player has chosen on this device. `sent` is what this device last sealed
+ * and saved, so the page can tell whether anything changed since.
+ */
+export type LocalPicksKind = 'picks' | 'sent';
+
+export const localPicksKey = (
+  membershipId: string,
+  roundId: string,
+  kind: LocalPicksKind = 'picks',
+) => `kickoff:${kind}:${membershipId}:${roundId}`;
 
 const SIDES: ReadonlySet<unknown> = new Set(['home', 'draw', 'away']);
 
