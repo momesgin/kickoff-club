@@ -29,7 +29,14 @@ export const sendDeadlineReminders = async ({
   readonly now: Date;
 }): Promise<ReminderRun> => {
   const due = (await listReminderCandidates(db, now)).filter((candidate) =>
-    reminderDue(candidate.reminder, candidate.deadline, now),
+    reminderDue(
+      candidate.reminder,
+      candidate.deadline,
+      now,
+      candidate.reminderTime === null
+        ? undefined
+        : { time: candidate.reminderTime, timeZone: candidate.timeZone },
+    ),
   );
 
   let sent = 0;

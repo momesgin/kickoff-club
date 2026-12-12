@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { reminderDue, reminderTimeLeft } from './reminders.ts';
+import { customReminderAt, reminderDue, reminderTimeLeft } from './reminders.ts';
 
 const deadline = new Date('2026-12-13T12:30:00Z');
 const before = (minutes: number) => new Date(deadline.getTime() - minutes * 60_000);
@@ -22,6 +22,61 @@ describe('reminderDue', () => {
     expect(reminderDue('day_before', deadline, before(24 * 60 + 1))).toBe(false);
     expect(reminderDue('day_before', deadline, before(24 * 60))).toBe(true);
     expect(reminderDue('day_before', deadline, before(90))).toBe(true);
+  });
+});
+
+describe('custom reminder time (#146)', () => {
+  // Sunday 13 Dec 2026, 12:30 in London (GMT, so the same as UTC).
+  const london = (time: string) => ({ time, timeZone: 'Europe/London' });
+
+  it('picks the last time the clock shows before the deadline', () => {
+    expect(customReminderAt(deadline, london('18:00'))?.toISOString()).toBe(
+      '2026-12-12T18:00:00.000Z',
+    );
+    expect(customReminderAt(deadline, london('09:00'))?.toISOString()).toBe(
+      '2026-12-13T09:00:00.000Z',
+    );
+    // Exactly at the deadline is too late, so it is the day before.
+    expect(customReminderAt(deadline, london('12:30'))?.toISOString()).toBe(
+      '2026-12-12T12:30:00.000Z',
+    );
+  });
+
+  it('reads the time in the player’s own zone', () => {
+    // 12:30 UTC is 04:30 in Los Angeles, so 18:00 there is Saturday 18:00 PST = Sunday 02:00 UTC.
+    expect(
+      customReminderAt(deadline, { time: '18:00', timeZone: 'America/Los_Angeles' })?.toISOString(),
+    ).toBe('2026-12-13T02:00:00.000Z');
+    // 12:30 UTC is 23:30 in Sydney (summer, +11), so 20:00 there is the same evening.
+    expect(
+      customReminderAt(deadline, { time: '20:00', timeZone: 'Australia/Sydney' })?.toISOString(),
+    ).toBe('2026-12-13T09:00:00.000Z');
+  });
+
+  it('follows a daylight saving change', () => {
+    // Sunday 29 Mar 2026, London moves to BST at 01:00. A 15:00 deadline that day, 18:00 the
+    // evening before is still GMT; 09:00 the same morning is BST (08:00 UTC).
+    const spring = new Date('2026-03-29T14:00:00Z');
+    expect(customReminderAt(spring, london('18:00'))?.toISOString()).toBe(
+      '2026-03-28T18:00:00.000Z',
+    );
+    expect(customReminderAt(spring, london('09:00'))?.toISOString()).toBe(
+      '2026-03-29T08:00:00.000Z',
+    );
+  });
+
+  it('is due from that time until the deadline', () => {
+    const custom = london('18:00');
+    expect(reminderDue('custom', deadline, new Date('2026-12-12T17:59:00Z'), custom)).toBe(false);
+    expect(reminderDue('custom', deadline, new Date('2026-12-12T18:00:00Z'), custom)).toBe(true);
+    expect(reminderDue('custom', deadline, before(1), custom)).toBe(true);
+    expect(reminderDue('custom', deadline, deadline, custom)).toBe(false);
+  });
+
+  it('is never due without a valid time', () => {
+    expect(reminderDue('custom', deadline, before(1))).toBe(false);
+    expect(reminderDue('custom', deadline, before(1), london('25:00'))).toBe(false);
+    expect(customReminderAt(deadline, london('6pm'))).toBeNull();
   });
 });
 

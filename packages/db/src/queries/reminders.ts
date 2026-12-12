@@ -10,7 +10,10 @@ import { users } from '../schema/users.ts';
 
 import type { Database } from '../database.ts';
 
-/** The longest reminder lead (a day before). Rounds further out have nothing due yet. */
+/**
+ * The longest reminder lead (a day before; a custom time is always less than a day before).
+ * Rounds further out have nothing due yet.
+ */
 const LOOKAHEAD_MS = 24 * 60 * 60 * 1000;
 
 export interface ReminderCandidate {
@@ -18,7 +21,9 @@ export interface ReminderCandidate {
   readonly roundId: string;
   readonly email: string;
   readonly timeZone: string;
-  readonly reminder: 'off' | 'day_before' | 'two_hours';
+  readonly reminder: 'off' | 'day_before' | 'two_hours' | 'custom';
+  /** With `custom`: "HH:MM" in the player's time zone. */
+  readonly reminderTime: string | null;
   readonly poolId: string;
   readonly poolName: string;
   /** "Matchweek 15". */
@@ -101,6 +106,7 @@ export const listReminderCandidates = async (
         email: users.email,
         timeZone: users.timeZone,
         reminder: users.reminder,
+        reminderTime: users.reminderTime,
         poolId: pools.id,
         poolName: pools.name,
         picked,
@@ -126,6 +132,7 @@ export const listReminderCandidates = async (
         email: player.email,
         timeZone: player.timeZone,
         reminder: player.reminder,
+        reminderTime: player.reminderTime,
         poolId: player.poolId,
         poolName: player.poolName,
         roundTitle: `${first.roundLabel} ${String(first.number)}`,

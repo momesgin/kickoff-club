@@ -72,6 +72,7 @@ describe('deadline reminders', () => {
       poolName: 'Friday Five-a-side',
       roundTitle: 'Matchweek 1',
       reminder: 'two_hours',
+      reminderTime: null,
       deadline: hoursFromNow(3),
     });
     expect(second).toBeDefined();
