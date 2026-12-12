@@ -188,8 +188,7 @@ describe('resultCards', () => {
             clock: { minute: 58, addedMinutes: null, paused: false },
           },
           match('kicking', '2026-12-13T15:00:00Z', 'live'),
-          // The feed still says not started after kickoff: it stays upcoming until the feed
-          // says it's live (#265).
+          // The feed still says not started after kickoff.
           match('late feed', '2026-12-13T15:30:00Z', 'scheduled'),
           match('early', '2026-12-13T11:45:00Z', 'scheduled'),
           match('later', '2026-12-14T16:30:00Z', 'scheduled'),
@@ -205,7 +204,6 @@ describe('resultCards', () => {
         minute: "58'",
         split: { home: 0, away: 0, draw: 2 },
       },
-      // No minute from the feed, so none on the card (#265).
       { status: 'live', score: undefined },
     ]);
     expect(first?.cards[0]).not.toHaveProperty('outcome');

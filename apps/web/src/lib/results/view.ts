@@ -177,7 +177,7 @@ const cardState = (
 
 /**
  * The minute of a live match for its badge, as the fixtures feed sends it: "67'", "45+2'", or "HT"
- * while play is stopped. None when the feed sends no minute: we don't work one out (#265).
+ * while play is stopped. None when the feed sends no minute.
  */
 export const liveMinute = (match: Pick<ResultMatch, 'clock'>): string | undefined => {
   const clock = match.clock;
