@@ -162,9 +162,10 @@ const cardState = (
   if (note !== undefined) {
     return { status: 'upcoming', kickoff: { time: '–', date: note }, ...picks };
   }
-  if (match.status === 'scheduled') return { status: 'upcoming', kickoff, ...picks };
-  if (match.status === 'live' || score === undefined) {
-    const minute = match.status === 'live' ? liveMinute(match, input.now) : undefined;
+  const started = match.status === 'live' || kickedOff(match, input.now);
+  if (match.status === 'scheduled' && !started) return { status: 'upcoming', kickoff, ...picks };
+  if (started || score === undefined) {
+    const minute = started ? liveMinute(match, input.now) : undefined;
     return { status: 'live', score, ...(minute !== undefined && { minute }), ...picks };
   }
 
@@ -178,6 +179,22 @@ const cardState = (
 };
 
 const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+/** How long after its kickoff time a match still "not started" by the feed shows as live. */
+const STARTED_FOR = 3 * HOUR;
+
+/**
+ * Whether a match the feed still calls scheduled is past its kickoff time. The feed can be a few
+ * minutes late to say a match started (#254), so the card goes live on time and the score follows.
+ * After a few hours a match the feed never started is more likely late or moved, so it goes back
+ * to its kickoff time.
+ */
+const kickedOff = (match: Pick<ResultMatch, 'kickoffAt' | 'status'>, now: Date): boolean => {
+  if (match.status !== 'scheduled') return false;
+  const since = now.getTime() - match.kickoffAt.getTime();
+  return since >= 0 && since < STARTED_FOR;
+};
+
 /** Half-time is about 15 minutes. */
 const HALF_TIME = 15;
 
