@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useState } from 'react';
 
 import { failureMessages, verifyEmailCode } from '../../../lib/auth/client.ts';
+import { isInstalled } from '../../../lib/pwa/installed.ts';
 import styles from '../auth.module.css';
 import { forgetEmail, readLinkFragment, recallEmail, rememberEmail } from '../pending-email.ts';
 
@@ -22,6 +23,8 @@ const readStart = () => {
 export function CodeForm() {
   const router = useRouter();
   const [start] = useState(readStart);
+  // In the installed app, the email's link opens the browser and signs in there, not here (#53).
+  const [installed] = useState(() => isInstalled());
   const [code, setCode] = useState(start.code ?? '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -74,7 +77,9 @@ export function CodeForm() {
       <p className={styles.text}>
         {start.code
           ? `Signing in as ${email}. The code from your email is filled in.`
-          : `We sent a 6-digit code to ${email}. It works for 5 minutes. You can also tap the link in that email.`}
+          : installed
+            ? `We sent a 6-digit code to ${email}. It works for 5 minutes. Type it here to sign in to the app.`
+            : `We sent a 6-digit code to ${email}. It works for 5 minutes. You can also tap the link in that email.`}
       </p>
       <form className={styles.form} onSubmit={onSubmit}>
         <CodeInput

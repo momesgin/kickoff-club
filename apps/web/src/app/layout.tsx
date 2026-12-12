@@ -13,6 +13,9 @@ export const metadata: Metadata = {
   description: 'Weekly sports picks with friends, sealed until kickoff.',
   // Private pools: keep the app out of search results until there is a public landing page.
   robots: { index: false, follow: false },
+  // Added to an iPhone's home screen, it opens in its own window with a dark status bar over the
+  // dark header (#53). The manifest covers other browsers.
+  appleWebApp: { capable: true, title: 'Kickoff Club', statusBarStyle: 'black' },
 };
 
 export const viewport: Viewport = {
