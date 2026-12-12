@@ -6,9 +6,12 @@ import { redirect } from 'next/navigation';
 
 import { getCurrentUser } from '../../../../../../lib/auth/server.ts';
 import { database } from '../../../../../../lib/db.ts';
+import { importCaps, logoSheetReader } from '../../../../../../lib/import/server.ts';
 import { MAX_LOGO_FILES } from '../../../../../../lib/pools/logo-limits.ts';
+import { findLogos } from '../../../../../../lib/pools/logo-sheet.ts';
 import { checkLogoBytes } from '../../../../../../lib/pools/team-logos.ts';
 
+import type { FindLogosOutcome } from '../../../../../../lib/pools/logo-sheet.ts';
 import type { TeamLogoUpload } from '@kickoff/db';
 
 export type LogoResult = { readonly saved: number } | { readonly error: string };
@@ -56,6 +59,30 @@ export async function saveTeamLogos(poolId: string, form: FormData): Promise<Log
   });
   refresh(poolId);
   return { saved };
+}
+
+/**
+ * Finds the team logos in one image of them all (#212). Bound to the pool; reads `agree` and the
+ * `image` the browser made small. Says where each logo is; the browser cuts them out of its own
+ * copy, and the admin checks them on the usual screen before anything is saved.
+ */
+export async function findTeamLogos(poolId: string, form: FormData): Promise<FindLogosOutcome> {
+  if (!(await adminOf(poolId))) {
+    return { status: 'error', message: 'Only the admin can change the team logos.' };
+  }
+  if (form.get('agree') !== 'yes') {
+    return { status: 'error', message: 'Tick the box to say you’re allowed to use these logos.' };
+  }
+  const reader = logoSheetReader();
+  if (!reader) return { status: 'error', message: 'Reading images isn’t turned on here.' };
+  const image = form.get('image');
+  if (!image || typeof image === 'string') {
+    return { status: 'error', message: 'Pick an image first.' };
+  }
+  return findLogos(
+    { db: database().db, reader, caps: importCaps(), now: new Date() },
+    { poolId, data: new Uint8Array(await image.arrayBuffer()) },
+  );
 }
 
 /** Takes one team's logo off, so it shows its shirt again. Bound to the pool and team. */

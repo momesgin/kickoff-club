@@ -1,3 +1,4 @@
+import type { LogoSheet } from './logo-sheet.ts';
 import type { Screenshot } from './screenshot.ts';
 
 /** An uploaded screenshot. Only JPEG and PNG: what phones and group chats save. */
@@ -35,4 +36,18 @@ export class ScreenshotReadError extends Error {
  */
 export interface ScreenshotReader {
   read(image: ScreenshotImage): Promise<ScreenshotReading>;
+}
+
+export interface LogoSheetReading {
+  readonly sheet: LogoSheet;
+  readonly model: string;
+  readonly usage: TokenUsage;
+}
+
+/**
+ * Finds the team logos in one image (a league poster, a grid of badges) and names them (#212).
+ * Errors are the same `ScreenshotReadError` as the screenshot reader's.
+ */
+export interface LogoSheetReader {
+  read(image: ScreenshotImage): Promise<LogoSheetReading>;
 }
