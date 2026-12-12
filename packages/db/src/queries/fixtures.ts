@@ -203,12 +203,11 @@ export interface SaveMatchUpdatesResult {
 /**
  * Saves the latest kickoff time, status and score of matches we already have, in one
  * transaction. Only what changed is written, so polling it every few minutes is cheap and running
- * it twice is harmless. `now` is when the second half is saved as started (#263).
+ * it twice is harmless.
  */
 export const saveMatchUpdates = async (
   db: Database,
   updates: readonly MatchUpdate[],
-  now: Date = new Date(),
 ): Promise<SaveMatchUpdatesResult> =>
   db.transaction(async (tx) => {
     const before = await currentMatches(
@@ -234,11 +233,6 @@ export const saveMatchUpdates = async (
             ? (update.clock ?? NO_CLOCK)
             : NO_CLOCK;
       const reclocked = clock !== null && !sameClock(old.clock, clock);
-      // Play back on after half-time: the second half starts now (#263). Not when the provider
-      // only stopped sending the clock (null), which says nothing about the match.
-      const restarted =
-        update.status === 'live' && old.clock.paused && update.clock?.paused === false;
-      const secondHalfAt = update.status !== 'live' ? null : restarted ? now : undefined;
       if (change === null && !reclocked) continue;
       if (change !== null) changes.push(change);
       if (change?.kickoffAt || change?.status || reclocked) {
@@ -252,7 +246,6 @@ export const saveMatchUpdates = async (
               liveAddedMinutes: clock.addedMinutes,
               livePaused: clock.paused,
             }),
-            ...(secondHalfAt !== undefined && { liveSecondHalfAt: secondHalfAt }),
           })
           .where(eq(matches.id, old.id));
       }

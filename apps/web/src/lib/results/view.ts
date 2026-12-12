@@ -81,8 +81,6 @@ export interface ResultMatch {
     readonly minute: number | null;
     readonly addedMinutes: number | null;
     readonly paused: boolean;
-    /** When we saw the second half start, if we did (#263). */
-    readonly secondHalfAt?: Date | null;
   };
 }
 
@@ -113,8 +111,6 @@ export interface ResultCardsInput {
   /** The viewer's revealed picks by match id. */
   readonly mine: ReadonlyMap<string, Side>;
   readonly timeZone: string;
-  /** For the minute of a live match when the feed doesn't send one. */
-  readonly now: Date;
 }
 
 const notPlayed: Partial<Record<MatchStatus, string>> = {
@@ -164,10 +160,9 @@ const cardState = (
   if (note !== undefined) {
     return { status: 'upcoming', kickoff: { time: '–', date: note }, ...picks };
   }
-  const started = match.status === 'live' || kickedOff(match, input.now);
-  if (match.status === 'scheduled' && !started) return { status: 'upcoming', kickoff, ...picks };
-  if (started || score === undefined) {
-    const minute = started ? liveMinute(match, input.now) : undefined;
+  if (match.status === 'scheduled') return { status: 'upcoming', kickoff, ...picks };
+  if (match.status === 'live' || score === undefined) {
+    const minute = match.status === 'live' ? liveMinute(match) : undefined;
     return { status: 'live', score, ...(minute !== undefined && { minute }), ...picks };
   }
 
@@ -180,59 +175,16 @@ const cardState = (
   return { status: 'final', score, ...picks, ...(outcome && { outcome }) };
 };
 
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-/** How long after its kickoff time a match still "not started" by the feed shows as live. */
-const STARTED_FOR = 3 * HOUR;
-
 /**
- * Whether a match the feed still calls scheduled is past its kickoff time. The feed can be a few
- * minutes late to say a match started (#254), so the card goes live on time and the score follows.
- * After a few hours a match the feed never started is more likely late or moved, so it goes back
- * to its kickoff time.
+ * The minute of a live match for its badge, as the fixtures feed sends it: "67'", "45+2'", or "HT"
+ * while play is stopped. None when the feed sends no minute: we don't work one out (#265).
  */
-const kickedOff = (match: Pick<ResultMatch, 'kickoffAt' | 'status'>, now: Date): boolean => {
-  if (match.status !== 'scheduled') return false;
-  const since = now.getTime() - match.kickoffAt.getTime();
-  return since >= 0 && since < STARTED_FOR;
-};
-
-/**
- * How far the second half's minute is behind the time since kickoff, when we never saw the second
- * half start: a 15-minute break plus some first-half added time (#263). Guessing long keeps the
- * minute from running ahead of the game.
- */
-const BREAK_GUESS = 20;
-
-/**
- * The minute of a live match for its badge: "67'", "45+2'", or "HT" while play is stopped. From
- * the fixtures feed when it sends the minute. Otherwise worked out: in the second half from when we
- * saw it start (#263), else from the kickoff time, so it can be a few minutes off. None before the
- * planned kickoff, when the start is late.
- */
-export const liveMinute = (
-  match: Pick<ResultMatch, 'kickoffAt' | 'clock'>,
-  now: Date,
-): string | undefined => {
+export const liveMinute = (match: Pick<ResultMatch, 'clock'>): string | undefined => {
   const clock = match.clock;
   if (clock?.paused) return 'HT';
-  const minute = clock?.minute ?? null;
-  if (minute !== null) {
-    const added = clock?.addedMinutes ? `+${String(clock.addedMinutes)}` : '';
-    return `${String(minute)}${added}'`;
-  }
-  const since = (from: Date) => Math.floor((now.getTime() - from.getTime()) / MINUTE) + 1;
-  const secondHalfAt = clock?.secondHalfAt ?? null;
-  if (secondHalfAt !== null) {
-    const second = 45 + Math.max(since(secondHalfAt), 1);
-    return second <= 90 ? `${String(second)}'` : "90+'";
-  }
-  const played = since(match.kickoffAt);
-  if (played < 1) return undefined;
-  if (played <= 45) return `${String(played)}'`;
-  if (played <= 45 + BREAK_GUESS) return "45+'";
-  if (played <= 90 + BREAK_GUESS) return `${String(played - BREAK_GUESS)}'`;
-  return "90+'";
+  if (clock === undefined || clock.minute === null) return undefined;
+  const added = clock.addedMinutes ? `+${String(clock.addedMinutes)}` : '';
+  return `${String(clock.minute)}${added}'`;
 };
 
 const splitOf = (

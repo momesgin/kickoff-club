@@ -1,0 +1,1 @@
+ALTER TABLE "matches" DROP COLUMN "live_second_half_at";

@@ -121,7 +121,6 @@ describe('resultCards', () => {
     splits: [],
     mine: new Map(),
     timeZone: 'Europe/London',
-    now,
     ...overrides,
   });
 
@@ -189,10 +188,10 @@ describe('resultCards', () => {
             clock: { minute: 58, addedMinutes: null, paused: false },
           },
           match('kicking', '2026-12-13T15:00:00Z', 'live'),
-          // The feed still says not started, half an hour after kickoff.
+          // The feed still says not started after kickoff: it stays upcoming until the feed
+          // says it's live (#265).
           match('late feed', '2026-12-13T15:30:00Z', 'scheduled'),
-          // Still not started over 4 hours on: more likely late or moved than being played.
-          match('stuck', '2026-12-13T11:45:00Z', 'scheduled'),
+          match('early', '2026-12-13T11:45:00Z', 'scheduled'),
           match('later', '2026-12-14T16:30:00Z', 'scheduled'),
           match('off', '2026-12-14T16:30:00Z', 'postponed'),
         ],
@@ -206,11 +205,14 @@ describe('resultCards', () => {
         minute: "58'",
         split: { home: 0, away: 0, draw: 2 },
       },
-      // No minute from the feed: worked out from the 15:00 kickoff.
-      { status: 'live', score: undefined, minute: "45+'" },
+      // No minute from the feed, so none on the card (#265).
+      { status: 'live', score: undefined },
     ]);
     expect(first?.cards[0]).not.toHaveProperty('outcome');
-    expect(lateFeed?.cards).toMatchObject([{ status: 'live', score: undefined, minute: "31'" }]);
+    expect(first?.cards[1]).not.toHaveProperty('minute');
+    expect(lateFeed?.cards).toMatchObject([
+      { status: 'upcoming', kickoff: { date: 'Sun 13 Dec', time: '15:30' } },
+    ]);
     expect(early?.cards).toMatchObject([
       { status: 'upcoming', kickoff: { date: 'Sun 13 Dec', time: '11:45' } },
     ]);
@@ -235,39 +237,22 @@ describe('resultCards', () => {
 });
 
 describe('liveMinute', () => {
-  const kickoffAt = at('2026-12-13T15:00:00Z');
-  const after = (minutes: number) => new Date(kickoffAt.getTime() + minutes * 60_000);
-
   it('uses the minute from the feed, with added time', () => {
     const clock = { minute: 45, addedMinutes: 2, paused: false };
-    expect(liveMinute({ kickoffAt, clock }, now)).toBe("45+2'");
-    expect(liveMinute({ kickoffAt, clock: { ...clock, addedMinutes: null } }, now)).toBe("45'");
+    expect(liveMinute({ clock })).toBe("45+2'");
+    expect(liveMinute({ clock: { ...clock, addedMinutes: null } })).toBe("45'");
   });
 
   it('shows half-time while play is stopped', () => {
-    const clock = { minute: 45, addedMinutes: null, paused: true };
-    expect(liveMinute({ kickoffAt, clock }, now)).toBe('HT');
+    expect(liveMinute({ clock: { minute: 45, addedMinutes: null, paused: true } })).toBe('HT');
+    expect(liveMinute({ clock: { minute: null, addedMinutes: null, paused: true } })).toBe('HT');
   });
 
-  it('works the minute out from kickoff when the feed has none', () => {
-    const clock = { minute: null, addedMinutes: null, paused: false };
-    expect(liveMinute({ kickoffAt }, after(-2))).toBeUndefined();
-    expect(liveMinute({ kickoffAt }, after(0))).toBe("1'");
-    expect(liveMinute({ kickoffAt, clock }, after(30.5))).toBe("31'");
-    expect(liveMinute({ kickoffAt }, after(50))).toBe("45+'");
-    expect(liveMinute({ kickoffAt }, after(64))).toBe("45+'");
-    expect(liveMinute({ kickoffAt }, after(80))).toBe("61'");
-    expect(liveMinute({ kickoffAt }, after(115))).toBe("90+'");
-  });
-
-  it('counts the second half from when it started (#263)', () => {
-    // Late kickoff, 5 added minutes and a long break: the second half started 70 minutes in.
-    const clock = { minute: null, addedMinutes: null, paused: false, secondHalfAt: after(70) };
-    expect(liveMinute({ kickoffAt, clock }, after(70))).toBe("46'");
-    // 74 minutes after kickoff the game is at 50', not 60'.
-    expect(liveMinute({ kickoffAt, clock }, after(74))).toBe("50'");
-    expect(liveMinute({ kickoffAt, clock }, after(114.5))).toBe("90'");
-    expect(liveMinute({ kickoffAt, clock }, after(120))).toBe("90+'");
+  it('shows no minute when the feed sends none (#265)', () => {
+    expect(liveMinute({})).toBeUndefined();
+    expect(
+      liveMinute({ clock: { minute: null, addedMinutes: null, paused: false } }),
+    ).toBeUndefined();
   });
 });
 
