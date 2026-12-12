@@ -50,7 +50,8 @@ export const config = {
     {
       // Pages only: static files and images don't run scripts, and prefetches reuse the page's
       // policy.
-      source: '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png).*)',
+      source:
+        '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|icons/|manifest.webmanifest).*)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' },

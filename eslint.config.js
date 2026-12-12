@@ -157,6 +157,7 @@ export default defineConfig(
     // Next.js finds pages, layouts and special files by their default export.
     files: [
       'apps/web/src/app/**/{page,layout,loading,error,global-error,not-found,template,default}.tsx',
+      'apps/web/src/app/manifest.ts',
     ],
     rules: { 'import-x/no-default-export': 'off' },
   },
