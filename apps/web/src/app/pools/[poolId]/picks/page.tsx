@@ -1,4 +1,4 @@
-import { deadlineLabel } from '@kickoff/core';
+import { deadlineLabel, roundTitle } from '@kickoff/core';
 import {
   findCurrentRound,
   listMyRoundPicks,
@@ -72,7 +72,7 @@ export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]
       <PicksForm
         membershipId={pool.membershipId}
         roundId={round.id}
-        title={`${pool.roundLabel} ${String(round.number)}`}
+        title={roundTitle(pool.roundLabel, round)}
         deadline={round.window.deadline.toISOString()}
         deadlineLabel={deadlineLabel(round.window, now, user.timeZone) ?? ''}
         locked={round.window.state === 'locked'}

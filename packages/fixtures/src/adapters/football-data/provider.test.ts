@@ -32,6 +32,7 @@ describe('createFootballDataProvider', () => {
     expect(season.matches[0]).toEqual({
       externalId: '600101',
       round: 1,
+      stage: 'REGULAR_SEASON',
       kickoffAt: new Date('2026-08-22T11:30:00Z'),
       status: 'finished',
       homeTeamExternalId: '57',
@@ -96,6 +97,43 @@ describe('createFootballDataProvider', () => {
     const [match] = await provider({ matches }).matchesBetween('PL', '2026-12-12', '2026-12-12');
 
     expect(match).toMatchObject({ status: 'live', score: null });
+  });
+
+  it('reads a knockout match with no matchday, and scores it on the 90-minute result', async () => {
+    const [template] = recording('matches')['matches'] as Record<string, unknown>[];
+    const matches = {
+      matches: [
+        {
+          ...template,
+          matchday: null,
+          stage: 'LAST_16',
+          score: {
+            duration: 'EXTRA_TIME',
+            fullTime: { home: 2, away: 1 },
+            regularTime: { home: 1, away: 1 },
+          },
+        },
+      ],
+    };
+
+    const [match] = await provider({ matches }).matchesBetween('CL', '2027-03-10', '2027-03-10');
+
+    expect(match).toMatchObject({ round: null, stage: 'LAST_16', score: { home: 1, away: 1 } });
+  });
+
+  it('leaves out a knockout match whose teams the draw hasn’t named yet', async () => {
+    const [template] = recording('matches')['matches'] as Record<string, unknown>[];
+    const unknownTeam = { id: null, name: null, shortName: null, tla: null, crest: null };
+    const matches = {
+      matches: [
+        template,
+        { ...template, id: 7001, stage: 'FINAL', homeTeam: unknownTeam, awayTeam: unknownTeam },
+      ],
+    };
+
+    const season = await provider({ matches }).currentSeason('CL');
+
+    expect(season.matches.map((m) => m.externalId)).toEqual(['600101']);
   });
 
   it('fails loudly on a status it has never seen', async () => {

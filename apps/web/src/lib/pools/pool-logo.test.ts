@@ -3,14 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { defaultLogoLabel, poolLogo, poolLogoDefault } from './pool-logo.ts';
 
 describe('pool logos', () => {
-  it('gives Premier League pools the trophy on dark purple, and others the plain trophy', () => {
+  it('gives Premier League and Champions League pools their own default, others the plain trophy', () => {
     expect(poolLogoDefault('premier-league')).toBe('premier-league');
+    expect(poolLogoDefault('champions-league')).toBe('champions-league');
     expect(poolLogoDefault('la-liga')).toBe('plain');
   });
 
-  it('names the default after the competition only for the Premier League', () => {
+  it('names the default after the competition when it has its own', () => {
     expect(defaultLogoLabel('premier-league', 'Premier League')).toBe(
       'Premier League trophy (default)',
+    );
+    expect(defaultLogoLabel('champions-league', 'Champions League')).toBe(
+      'Champions League star (default)',
     );
     expect(defaultLogoLabel('la-liga', 'La Liga')).toBe('Trophy (default)');
   });

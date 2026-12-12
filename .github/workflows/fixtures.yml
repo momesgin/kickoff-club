@@ -28,7 +28,7 @@ jobs:
       # The free API plan allows 10 requests a minute across all jobs; each sync makes 3.
       max-parallel: 1
       matrix:
-        competition: [PL]
+        competition: [PL, CL]
     # Never run two syncs of the same competition at once.
     concurrency:
       group: fixtures-${{ matrix.competition }}

@@ -1,3 +1,4 @@
+import { roundTitle } from '@kickoff/core';
 import { and, eq, gt, isNotNull, or, sql } from 'drizzle-orm';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
@@ -59,6 +60,7 @@ export const listRevealEmailCandidates = async (
       poolName: pools.name,
       roundLabel: competitions.roundLabel,
       roundNumber: rounds.number,
+      roundName: rounds.name,
       lockedAt: rounds.lockedAt,
     })
     .from(roundStandings)
@@ -78,10 +80,16 @@ export const listRevealEmailCandidates = async (
       ),
     );
 
-  return rows.flatMap(({ roundLabel, lockedAt, ...row }) =>
+  return rows.flatMap(({ roundLabel, roundName, lockedAt, ...row }) =>
     lockedAt === null
       ? []
-      : [{ ...row, lockedAt, roundTitle: `${roundLabel} ${String(row.roundNumber)}` }],
+      : [
+          {
+            ...row,
+            lockedAt,
+            roundTitle: roundTitle(roundLabel, { number: row.roundNumber, name: roundName }),
+          },
+        ],
   );
 };
 

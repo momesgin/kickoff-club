@@ -1,4 +1,4 @@
-import { formatKickoff, formatTimeLeft } from '@kickoff/core';
+import { formatKickoff, formatTimeLeft, roundTitle } from '@kickoff/core';
 import { findCurrentRound, listRoundProgress } from '@kickoff/db';
 import { buttonClassName, EmptyState, Icon, Notice } from '@kickoff/ui';
 import { notFound } from 'next/navigation';
@@ -47,7 +47,7 @@ export default async function MatchweekPage({
 
   const { total, players } = await listRoundProgress(db, { poolId, roundId: round.id });
   const view = matchweekView(players, total, user.id);
-  const title = `${pool.roundLabel} ${String(round.number)}`;
+  const title = roundTitle(pool.roundLabel, round);
   const deadline = formatKickoff(round.window.deadline, user.timeZone);
   const whatsApp = groupNudgeUrl({
     roundTitle: title,

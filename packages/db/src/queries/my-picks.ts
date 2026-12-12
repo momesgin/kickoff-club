@@ -63,6 +63,7 @@ export const findReceiptContext = async (
       poolName: pools.name,
       roundLabel: competitions.roundLabel,
       roundNumber: rounds.number,
+      roundName: rounds.name,
     })
     .from(memberships)
     .innerJoin(users, eq(users.id, memberships.userId))
@@ -89,11 +90,12 @@ export const findCurrentRound = async (
   db: Database,
   seasonId: string,
   now: Date,
-): Promise<{ id: string; number: number; window: RoundWindow } | null> => {
+): Promise<{ id: string; number: number; name: string | null; window: RoundWindow } | null> => {
   const rows = await db
     .select({
       roundId: rounds.id,
       number: rounds.number,
+      name: rounds.name,
       lockedAt: rounds.lockedAt,
       kickoffAt: matches.kickoffAt,
       status: matches.status,
@@ -104,11 +106,17 @@ export const findCurrentRound = async (
 
   const byRound = new Map<
     string,
-    { number: number; lockedAt: Date | null; matches: { kickoffAt: Date; status: MatchStatus }[] }
+    {
+      number: number;
+      name: string | null;
+      lockedAt: Date | null;
+      matches: { kickoffAt: Date; status: MatchStatus }[];
+    }
   >();
   for (const row of rows) {
     const round = byRound.get(row.roundId) ?? {
       number: row.number,
+      name: row.name,
       lockedAt: row.lockedAt,
       matches: [],
     };
@@ -119,6 +127,7 @@ export const findCurrentRound = async (
   interface Candidate {
     id: string;
     number: number;
+    name: string | null;
     window: RoundWindow;
     deadline: number;
   }
@@ -130,6 +139,7 @@ export const findCurrentRound = async (
     const candidate: Candidate = {
       id,
       number: round.number,
+      name: round.name,
       window,
       deadline: window.deadline.getTime(),
     };
@@ -140,7 +150,9 @@ export const findCurrentRound = async (
     }
   }
   const chosen = open ?? locked;
-  return chosen === null ? null : { id: chosen.id, number: chosen.number, window: chosen.window };
+  return chosen === null
+    ? null
+    : { id: chosen.id, number: chosen.number, name: chosen.name, window: chosen.window };
 };
 
 /**
