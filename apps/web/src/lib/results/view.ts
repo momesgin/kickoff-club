@@ -76,11 +76,17 @@ export interface ResultMatch {
   readonly home: TeamRow;
   readonly away: TeamRow;
   readonly result: { readonly homeScore: number; readonly awayScore: number } | null;
+  /** The match clock from the fixtures feed while it's live (#247). */
+  readonly clock?: {
+    readonly minute: number | null;
+    readonly addedMinutes: number | null;
+    readonly paused: boolean;
+  };
 }
 
 export interface ResultCardView extends Pick<
   ResultsCardProps,
-  'home' | 'away' | 'status' | 'score' | 'kickoff' | 'split' | 'yourPick' | 'outcome'
+  'home' | 'away' | 'status' | 'score' | 'minute' | 'kickoff' | 'split' | 'yourPick' | 'outcome'
 > {
   readonly id: string;
 }
@@ -105,6 +111,8 @@ export interface ResultCardsInput {
   /** The viewer's revealed picks by match id. */
   readonly mine: ReadonlyMap<string, Side>;
   readonly timeZone: string;
+  /** For the minute of a live match when the feed doesn't send one. */
+  readonly now: Date;
 }
 
 const notPlayed: Partial<Record<MatchStatus, string>> = {
@@ -155,7 +163,10 @@ const cardState = (
     return { status: 'upcoming', kickoff: { time: '–', date: note }, ...picks };
   }
   if (match.status === 'scheduled') return { status: 'upcoming', kickoff, ...picks };
-  if (match.status === 'live' || score === undefined) return { status: 'live', score, ...picks };
+  if (match.status === 'live' || score === undefined) {
+    const minute = match.status === 'live' ? liveMinute(match, input.now) : undefined;
+    return { status: 'live', score, ...(minute !== undefined && { minute }), ...picks };
+  }
 
   const outcome =
     picks.yourPick === undefined
@@ -164,6 +175,34 @@ const cardState = (
         ? 'right'
         : 'wrong';
   return { status: 'final', score, ...picks, ...(outcome && { outcome }) };
+};
+
+const MINUTE = 60_000;
+/** Half-time is about 15 minutes. */
+const HALF_TIME = 15;
+
+/**
+ * The minute of a live match for its badge: "67'", "45+2'", or "HT" while play is stopped. From
+ * the fixtures feed when it sends the minute; otherwise worked out from the kickoff time, so it
+ * can be a minute or two off. None before the planned kickoff, when the start is late.
+ */
+export const liveMinute = (
+  match: Pick<ResultMatch, 'kickoffAt' | 'clock'>,
+  now: Date,
+): string | undefined => {
+  const clock = match.clock;
+  if (clock?.paused) return 'HT';
+  const minute = clock?.minute ?? null;
+  if (minute !== null) {
+    const added = clock?.addedMinutes ? `+${String(clock.addedMinutes)}` : '';
+    return `${String(minute)}${added}'`;
+  }
+  const played = Math.floor((now.getTime() - match.kickoffAt.getTime()) / MINUTE) + 1;
+  if (played < 1) return undefined;
+  if (played <= 45) return `${String(played)}'`;
+  if (played <= 45 + HALF_TIME) return "45+'";
+  if (played <= 90 + HALF_TIME) return `${String(played - HALF_TIME)}'`;
+  return "90+'";
 };
 
 const splitOf = (

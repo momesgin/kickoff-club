@@ -44,8 +44,8 @@ export {
   setCoAdmin,
 } from './manage-members.ts';
 export type { PoolMember } from './manage-members.ts';
-export { listRoundMatches } from './matches.ts';
-export type { RoundMatch } from './matches.ts';
+export { hasMatchOn, listRoundMatches } from './matches.ts';
+export type { LiveWindow, RoundMatch } from './matches.ts';
 export { listActiveMembers } from './members.ts';
 export type { ActiveMember } from './members.ts';
 export {
@@ -78,6 +78,7 @@ export type { DeleteAccountResult, EmailPreferences, OnboardingInput, Profile } 
 export { saveMatchUpdates, saveSeasonFixtures } from './fixtures.ts';
 export type {
   FixtureChange,
+  MatchClock,
   MatchScore,
   MatchUpdate,
   SaveFixturesResult,

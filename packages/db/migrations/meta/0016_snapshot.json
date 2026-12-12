@@ -1,6 +1,6 @@
 {
-  "id": "28235b58-725c-48fa-b560-89f479ac0b12",
-  "prevId": "2076cdcb-95a1-42f4-9771-9bd4d78a2543",
+  "id": "a4acdd38-4d1d-4b97-ad5d-c7edbcff20ec",
+  "prevId": "9230c661-d2fb-41c9-86e8-59ca35b5e04d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -664,117 +664,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.result_corrections": {
-      "name": "result_corrections",
-      "schema": "",
-      "columns": {
-        "pool_id": {
-          "name": "pool_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "match_id": {
-          "name": "match_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "correction_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "home_score": {
-          "name": "home_score",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "away_score": {
-          "name": "away_score",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "feed_score": {
-          "name": "feed_score",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "corrected_by": {
-          "name": "corrected_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "result_corrections_pool_id_pools_id_fk": {
-          "name": "result_corrections_pool_id_pools_id_fk",
-          "tableFrom": "result_corrections",
-          "tableTo": "pools",
-          "columnsFrom": ["pool_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "result_corrections_match_id_matches_id_fk": {
-          "name": "result_corrections_match_id_matches_id_fk",
-          "tableFrom": "result_corrections",
-          "tableTo": "matches",
-          "columnsFrom": ["match_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "result_corrections_corrected_by_users_id_fk": {
-          "name": "result_corrections_corrected_by_users_id_fk",
-          "tableFrom": "result_corrections",
-          "tableTo": "users",
-          "columnsFrom": ["corrected_by"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "result_corrections_pool_id_match_id_pk": {
-          "name": "result_corrections_pool_id_match_id_pk",
-          "columns": ["pool_id", "match_id"]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "result_corrections_score_fits_kind": {
-          "name": "result_corrections_score_fits_kind",
-          "value": "(\"result_corrections\".\"kind\" = 'score' and \"result_corrections\".\"home_score\" is not null and \"result_corrections\".\"away_score\" is not null and \"result_corrections\".\"home_score\" >= 0 and \"result_corrections\".\"away_score\" >= 0) or (\"result_corrections\".\"kind\" <> 'score' and \"result_corrections\".\"home_score\" is null and \"result_corrections\".\"away_score\" is null)"
-        },
-        "result_corrections_reason_length": {
-          "name": "result_corrections_reason_length",
-          "value": "char_length(\"result_corrections\".\"reason\") between 1 and 200"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.ai_spend": {
       "name": "ai_spend",
       "schema": "",
@@ -980,6 +869,25 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "live_minute": {
+          "name": "live_minute",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "live_added_minutes": {
+          "name": "live_added_minutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "live_paused": {
+          "name": "live_paused",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -2555,15 +2463,8 @@
         "prize_note_changed",
         "pool_logo_changed",
         "team_logos_changed",
-        "import_saved",
-        "result_corrected",
-        "result_reverted"
+        "import_saved"
       ]
-    },
-    "public.correction_kind": {
-      "name": "correction_kind",
-      "schema": "public",
-      "values": ["score", "postponed", "void"]
     },
     "public.match_side": {
       "name": "match_side",

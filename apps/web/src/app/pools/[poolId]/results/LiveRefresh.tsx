@@ -3,7 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-/** How often a live round reloads. Scores reach the database every five minutes. */
+/**
+ * How often a live round reloads. Each load can also bring the scores up to date, at most once a
+ * minute for everyone (`lib/live`), so this shows the update from the minute before.
+ */
 const EVERY_MS = 60_000;
 
 /**

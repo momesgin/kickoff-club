@@ -3,6 +3,7 @@ import { Badge, BottomNav, EmptyState, SeasonTable } from '@kickoff/ui';
 
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
+import { scheduleLiveRefresh } from '../../../../lib/live/index.ts';
 import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
 import { switcherOf } from '../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
@@ -19,6 +20,8 @@ export const metadata: Metadata = { title: 'Season table' };
 /** The season table (Penpot `phone / table`, `desktop / table`). */
 export default async function TablePage({ params }: PageProps<'/pools/[poolId]/table'>) {
   const user = await requireUser();
+  // While a match is on, brings scores up to date after this page is sent (once a minute at most).
+  scheduleLiveRefresh();
   const { db } = database();
   const now = new Date();
   const { pools, pool } = await loadPool(user.id, (await params).poolId);

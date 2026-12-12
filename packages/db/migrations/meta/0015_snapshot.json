@@ -1,102 +1,9 @@
 {
-  "id": "2076cdcb-95a1-42f4-9771-9bd4d78a2543",
+  "id": "9230c661-d2fb-41c9-86e8-59ca35b5e04d",
   "prevId": "e761b604-fc92-48e0-9390-d4e2b25f17b5",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.pool_activity": {
-      "name": "pool_activity",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "pool_id": {
-          "name": "pool_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "actor_id": {
-          "name": "actor_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "kind": {
-          "name": "kind",
-          "type": "activity_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "details": {
-          "name": "details",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "pool_activity_pool_created_idx": {
-          "name": "pool_activity_pool_created_idx",
-          "columns": [
-            {
-              "expression": "pool_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "pool_activity_pool_id_pools_id_fk": {
-          "name": "pool_activity_pool_id_pools_id_fk",
-          "tableFrom": "pool_activity",
-          "tableTo": "pools",
-          "columnsFrom": ["pool_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "pool_activity_actor_id_users_id_fk": {
-          "name": "pool_activity_actor_id_users_id_fk",
-          "tableFrom": "pool_activity",
-          "tableTo": "users",
-          "columnsFrom": ["actor_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.accounts": {
       "name": "accounts",
       "schema": "",
@@ -869,6 +776,25 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "live_minute": {
+          "name": "live_minute",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "live_added_minutes": {
+          "name": "live_added_minutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "live_paused": {
+          "name": "live_paused",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -2428,25 +2354,6 @@
     }
   },
   "enums": {
-    "public.activity_kind": {
-      "name": "activity_kind",
-      "schema": "public",
-      "values": [
-        "reminder_sent",
-        "request_answered",
-        "member_removed",
-        "placeholder_deleted",
-        "co_admin_changed",
-        "admin_handed_over",
-        "placeholder_merged",
-        "placeholder_renamed",
-        "pool_renamed",
-        "prize_note_changed",
-        "pool_logo_changed",
-        "team_logos_changed",
-        "import_saved"
-      ]
-    },
     "public.match_side": {
       "name": "match_side",
       "schema": "public",

@@ -1,8 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { results } from '../schema/matches.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
-import { listRoundMatches } from './matches.ts';
+import { hasMatchOn, listRoundMatches } from './matches.ts';
 
 import type { DatabaseConnection } from '../database.ts';
 
@@ -61,5 +61,54 @@ describe('listRoundMatches', () => {
     await make.match({ roundId: other.id, kickoffAt: new Date() });
 
     await expect(listRoundMatches(connection.db, round.id)).resolves.toEqual([]);
+  });
+});
+
+describe('hasMatchOn', () => {
+  const window = { settleHours: 3, stuckHours: 12 };
+  const now = new Date('2026-12-12T16:00:00Z');
+  const hoursAgo = (hours: number) => new Date(now.getTime() - hours * 3_600_000);
+  let connection: DatabaseConnection;
+  let make: ReturnType<typeof fixtures>;
+
+  // Each test gets its own database, because the query looks at every match.
+  beforeEach(async () => {
+    connection = await createTestDatabase();
+    make = fixtures(connection.db);
+  });
+
+  afterEach(async () => {
+    await connection.close();
+  });
+
+  it('is false with no matches', async () => {
+    expect(await hasMatchOn(connection.db, now, window)).toBe(false);
+  });
+
+  it('is true for a match that kicked off within the settle time, even if finished', async () => {
+    const round = await make.round();
+    await make.match({ roundId: round.id, kickoffAt: hoursAgo(2), status: 'finished' });
+    expect(await hasMatchOn(connection.db, now, window)).toBe(true);
+  });
+
+  it('is true for a match still not finished after the settle time', async () => {
+    const round = await make.round();
+    await make.match({ roundId: round.id, kickoffAt: hoursAgo(5), status: 'live' });
+    expect(await hasMatchOn(connection.db, now, window)).toBe(true);
+  });
+
+  it('is false for a finished match past the settle time', async () => {
+    const round = await make.round();
+    await make.match({ roundId: round.id, kickoffAt: hoursAgo(5), status: 'finished' });
+    expect(await hasMatchOn(connection.db, now, window)).toBe(false);
+  });
+
+  it('is false for matches not yet started, too old, postponed or cancelled', async () => {
+    const round = await make.round();
+    await make.match({ roundId: round.id, kickoffAt: hoursAgo(-1) });
+    await make.match({ roundId: round.id, kickoffAt: hoursAgo(13), status: 'live' });
+    await make.match({ roundId: round.id, kickoffAt: hoursAgo(1), status: 'postponed' });
+    await make.match({ roundId: round.id, kickoffAt: hoursAgo(1), status: 'cancelled' });
+    expect(await hasMatchOn(connection.db, now, window)).toBe(false);
   });
 });
