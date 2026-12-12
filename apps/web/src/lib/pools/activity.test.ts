@@ -45,8 +45,8 @@ describe('activitySentence (#44)', () => {
     [{ kind: 'pool_logo_changed', reset: true }, 'Mo set the pool logo back to the trophy.'],
     [{ kind: 'team_logos_changed' }, 'Mo changed the team logos.'],
     [
-      { kind: 'import_saved', picks: 140, playersAdded: 2, rounds: [3, 1, 2] },
-      'Mo imported Matchweeks 1 to 3 (140 picks) and added 2 players.',
+      { kind: 'import_saved', picks: 1260, playersAdded: 2, rounds: [3, 1, 2] },
+      'Mo imported Matchweeks 1 to 3 (1,260 picks) and added 2 players.',
     ],
     [{ kind: 'import_saved', picks: 1, playersAdded: 0, rounds: [] }, 'Mo imported 1 pick.'],
   ])('reads %j', (details, sentence) => {

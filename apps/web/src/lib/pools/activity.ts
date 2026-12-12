@@ -1,6 +1,7 @@
 import type { ActivityDetails, ActivityEntry } from '@kickoff/db';
 
-const count = (n: number, one: string, many = `${one}s`) => `${String(n)} ${n === 1 ? one : many}`;
+const count = (n: number, one: string, many = `${one}s`) =>
+  `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
 
 const roundRange = (label: string, numbers: readonly number[]) => {
   const sorted = [...numbers].sort((a, b) => a - b);
