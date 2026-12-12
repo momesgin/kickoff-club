@@ -55,6 +55,18 @@ const what = (details: ActivityDetails, roundLabel: string): string => {
         ? `imported ${count(details.picks, 'pick')}${added}.`
         : `imported ${rounds} (${count(details.picks, 'pick')})${added}.`;
     }
+    case 'result_corrected': {
+      const feed = details.feed === null ? '' : ` The feed showed ${details.feed}.`;
+      const change =
+        details.change === 'score' && details.score !== null
+          ? `corrected ${details.match} to ${details.score}.`
+          : details.change === 'postponed'
+            ? `marked ${details.match} as postponed.`
+            : `marked ${details.match} as void.`;
+      return `${change}${feed} Reason: ${details.reason}`;
+    }
+    case 'result_reverted':
+      return `used the data feed again for ${details.match}.`;
   }
 };
 

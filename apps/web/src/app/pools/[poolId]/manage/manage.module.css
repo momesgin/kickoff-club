@@ -208,3 +208,42 @@
     color: var(--color-action-primary-text);
   }
 }
+
+/* Results on Manage › Matchweek (#44): the match, its state and a Correct link. */
+.resultRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+}
+
+.resultText {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+
+.resultLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  color: var(--color-text-primary);
+  font: var(--text-body);
+  letter-spacing: var(--text-body-letter-spacing);
+}
+
+.resultStatus {
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}
+
+/* The correct-result page (#44). */
+.scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-12);
+}

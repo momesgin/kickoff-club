@@ -1,13 +1,18 @@
 import { and, eq, inArray, isNotNull, lte } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
 import { rounds } from '../schema/competitions.ts';
 import { resultCorrections } from '../schema/corrections.ts';
 import { matches, results } from '../schema/matches.ts';
 import { pools } from '../schema/pools.ts';
+import { teams } from '../schema/teams.ts';
 import { users } from '../schema/users.ts';
 
 import type { Database } from '../database.ts';
 import type { MatchStatus } from '@kickoff/core';
+
+const homeTeams = alias(teams, 'correction_home_team');
+const awayTeams = alias(teams, 'correction_away_team');
 
 export type CorrectionKind = 'score' | 'postponed' | 'void';
 
@@ -84,7 +89,7 @@ export interface SaveCorrectionInput {
 }
 
 /**
- * The match as the feed has it, if the pool may correct it: a match of the pool's season, in a
+ * The match as the feed has it, with its teams' short names, if the pool may correct it: a match of the pool's season, in a
  * round past its deadline, that has kicked off. Null otherwise.
  */
 export const findCorrectableMatch = async (
@@ -99,9 +104,13 @@ export const findCorrectableMatch = async (
       status: matches.status,
       homeScore: results.homeScore,
       awayScore: results.awayScore,
+      home: homeTeams.shortName,
+      away: awayTeams.shortName,
     })
     .from(matches)
     .innerJoin(rounds, eq(rounds.id, matches.roundId))
+    .innerJoin(homeTeams, eq(homeTeams.id, matches.homeTeamId))
+    .innerJoin(awayTeams, eq(awayTeams.id, matches.awayTeamId))
     .innerJoin(pools, eq(pools.seasonId, rounds.seasonId))
     .leftJoin(results, eq(results.matchId, matches.id))
     .where(
