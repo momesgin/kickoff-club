@@ -39,6 +39,7 @@ describe('createFootballDataProvider', () => {
       homeTeamCode: 'ARS',
       awayTeamCode: 'CHE',
       score: { home: 2, away: 1 },
+      clock: null,
     });
     expect(season.matches[3]?.score).toBeNull();
   });
@@ -96,6 +97,38 @@ describe('createFootballDataProvider', () => {
     const [match] = await provider({ matches }).matchesBetween('PL', '2026-12-12', '2026-12-12');
 
     expect(match).toMatchObject({ status: 'live', score: null });
+  });
+
+  it('reads the clock of a live match', async () => {
+    const [template] = recording('matches')['matches'] as Record<string, unknown>[];
+    const live = (fields: Record<string, unknown>) => ({
+      ...template,
+      status: 'IN_PLAY',
+      ...fields,
+    });
+    const matches = {
+      matches: [
+        live({ id: 1, minute: 67, injuryTime: null }),
+        live({ id: 2, minute: 45, injuryTime: 3 }),
+        live({ id: 3, status: 'PAUSED', minute: 45, injuryTime: 0 }),
+        live({ id: 4, minute: '23' }),
+        live({ id: 5 }),
+        live({ id: 6, minute: 'HT', injuryTime: { added: 2 } }),
+        { ...template, id: 7, status: 'FINISHED', minute: 90, injuryTime: 5 },
+      ],
+    };
+
+    const found = await provider({ matches }).matchesBetween('PL', '2026-12-12', '2026-12-12');
+
+    expect(found.map((m) => m.clock)).toEqual([
+      { minute: 67, addedMinutes: null, paused: false },
+      { minute: 45, addedMinutes: 3, paused: false },
+      { minute: 45, addedMinutes: null, paused: true },
+      { minute: 23, addedMinutes: null, paused: false },
+      { minute: null, addedMinutes: null, paused: false },
+      { minute: null, addedMinutes: null, paused: false },
+      null,
+    ]);
   });
 
   it('fails loudly on a status it has never seen', async () => {

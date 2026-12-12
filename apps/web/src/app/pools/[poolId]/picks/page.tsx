@@ -10,6 +10,7 @@ import { cookies } from 'next/headers';
 
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
+import { scheduleLiveRefresh } from '../../../../lib/live/index.ts';
 import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
 import { sealedNoticeCookie } from '../../../../lib/picks/notice.ts';
 import { groupByKickoff } from '../../../../lib/picks/view.ts';
@@ -27,6 +28,8 @@ export const metadata: Metadata = { title: 'My picks' };
 
 export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]/picks'>) {
   const user = await requireUser();
+  // While a match is on, brings scores up to date after this page is sent (once a minute at most).
+  scheduleLiveRefresh();
   const { db } = database();
   const now = new Date();
   const { pools, pool } = await loadPool(user.id, (await params).poolId);

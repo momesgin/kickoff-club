@@ -129,6 +129,13 @@ plan sleeps after 5 idle minutes and allows 100 compute hours a month, so a job 
 every 5 minutes would keep it awake and use the month up in about 17 days. Nothing to set up
 beyond the secrets above. On the free plan the API's live scores can lag a few minutes behind.
 
+GitHub doesn't promise to run scheduled workflows on time, and often skips them. So the app also
+updates scores itself: add `FOOTBALL_DATA_API_KEY` in **Vercel › Settings › Environment
+Variables** (Production). Then, while a match is on, opening the Results, My picks or Table page
+brings the scores up to date, at most once a minute for everyone together, after the page is
+sent. The same update also locks rounds at their deadline and opens their picks, but never sends
+emails: those stay with the workflow. Without the key, only the workflow updates scores.
+
 GitHub pauses scheduled workflows in a repository with no activity for 60 days; re-enable it
 from the Actions tab if that happens.
 
