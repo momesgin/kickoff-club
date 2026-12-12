@@ -57,7 +57,8 @@ export const NameOpen: Story = { args: { open: 'name' } };
 
 export const OpensOnPress: Story = {
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByText('Prize note'));
+    // The field's own label is also "Prize note", so press the row's label, in the summary.
+    await userEvent.click(canvas.getByText('Prize note', { selector: 'summary span' }));
     await expect(canvas.getByLabelText('Prize note')).toBeVisible();
   },
 };
