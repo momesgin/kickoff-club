@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@kickoff/ui';
+import { Button, Icon } from '@kickoff/ui';
 import { useActionState } from 'react';
 
 import { saveTimeZone } from './actions.ts';
@@ -25,21 +25,24 @@ export function TimeZoneForm({ current, timeZones }: TimeZoneFormProps) {
   return (
     <form ref={formRef} action={action} className={styles.rowForm}>
       <div className={styles.field}>
-        <select
-          // A new key once saved, so Cancel puts back the saved zone and not the first one.
-          key={current}
-          name="timeZone"
-          defaultValue={current}
-          aria-label="Time zone"
-          aria-invalid={error ? true : undefined}
-          className={styles.select}
-        >
-          {timeZones.map((zone) => (
-            <option key={zone.value} value={zone.value}>
-              {zone.label}
-            </option>
-          ))}
-        </select>
+        <div className={styles.selectWrap}>
+          <select
+            // A new key once saved, so Cancel puts back the saved zone and not the first one.
+            key={current}
+            name="timeZone"
+            defaultValue={current}
+            aria-label="Time zone"
+            aria-invalid={error ? true : undefined}
+            className={styles.select}
+          >
+            {timeZones.map((zone) => (
+              <option key={zone.value} value={zone.value}>
+                {zone.label}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevron-down" className={styles.selectIcon} />
+        </div>
         {error && (
           <p className={styles.error} role="alert">
             {error}
