@@ -30,15 +30,12 @@ const refresh = (poolId: string) => {
 };
 
 /**
- * Saves team logos (#211). Bound to the pool; reads `agree` and one `logo:<teamId>` file per
- * team, each a small PNG or WebP the browser drew. The page sends a few at a time.
+ * Saves team logos (#211). Bound to the pool; reads one `logo:<teamId>` file per team, each a
+ * small PNG or WebP the browser drew. The page sends a few at a time.
  */
 export async function saveTeamLogos(poolId: string, form: FormData): Promise<LogoResult> {
   const admin = await adminOf(poolId);
   if (!admin) return { error: 'Only the admin can change the team logos.' };
-  if (form.get('agree') !== 'yes') {
-    return { error: 'Tick the box to say you’re allowed to use these logos.' };
-  }
 
   const logos: TeamLogoUpload[] = [];
   for (const [key, value] of form.entries()) {
@@ -62,16 +59,13 @@ export async function saveTeamLogos(poolId: string, form: FormData): Promise<Log
 }
 
 /**
- * Finds the team logos in one image of them all (#212). Bound to the pool; reads `agree` and the
- * `image` the browser made small. Says where each logo is; the browser cuts them out of its own
- * copy, and the admin checks them on the usual screen before anything is saved.
+ * Finds the team logos in one image of them all (#212). Bound to the pool; reads the `image` the
+ * browser made small. Says where each logo is; the browser cuts them out of its own copy, and the
+ * admin checks them on the usual screen before anything is saved.
  */
 export async function findTeamLogos(poolId: string, form: FormData): Promise<FindLogosOutcome> {
   if (!(await adminOf(poolId))) {
     return { status: 'error', message: 'Only the admin can change the team logos.' };
-  }
-  if (form.get('agree') !== 'yes') {
-    return { status: 'error', message: 'Tick the box to say you’re allowed to use these logos.' };
   }
   const reader = logoSheetReader();
   if (!reader) return { status: 'error', message: 'Reading images isn’t turned on here.' };
