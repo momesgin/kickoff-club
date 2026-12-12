@@ -19,7 +19,8 @@
 
 /* The picked box: it slides to the chosen segment like the team pick (PickToggle). Its size and
    place come from :has(), so it is right before any JavaScript runs and needs no style
-   attribute. Up to six segments. */
+   attribute. Up to six segments. SubTabs uses these styles too, with links: there the current
+   page's link is the picked segment (#285). */
 .thumb {
   position: absolute;
   inset-block: 0;
@@ -38,7 +39,7 @@
   translate: calc(var(--index) * -100%) 0;
 }
 
-.track:has(:checked) .thumb {
+.track:has(:checked, [aria-current='page']) .thumb {
   opacity: 1;
 }
 
@@ -62,23 +63,23 @@
   --count: 6;
 }
 
-.track:has(> .segment:nth-of-type(2) :checked) {
+.track:has(> .segment:nth-of-type(2) :checked, > .segment:nth-of-type(2)[aria-current='page']) {
   --index: 1;
 }
 
-.track:has(> .segment:nth-of-type(3) :checked) {
+.track:has(> .segment:nth-of-type(3) :checked, > .segment:nth-of-type(3)[aria-current='page']) {
   --index: 2;
 }
 
-.track:has(> .segment:nth-of-type(4) :checked) {
+.track:has(> .segment:nth-of-type(4) :checked, > .segment:nth-of-type(4)[aria-current='page']) {
   --index: 3;
 }
 
-.track:has(> .segment:nth-of-type(5) :checked) {
+.track:has(> .segment:nth-of-type(5) :checked, > .segment:nth-of-type(5)[aria-current='page']) {
   --index: 4;
 }
 
-.track:has(> .segment:nth-of-type(6) :checked) {
+.track:has(> .segment:nth-of-type(6) :checked, > .segment:nth-of-type(6)[aria-current='page']) {
   --index: 5;
 }
 
@@ -95,6 +96,7 @@
   color: var(--color-text-secondary);
   font: var(--font-weight-semibold) var(--font-size-13) / 1.2 var(--font-family-body);
   text-align: center;
+  text-decoration: none;
   cursor: pointer;
   transition: color 150ms ease-out;
 }
@@ -107,11 +109,13 @@
   text-box: trim-both cap alphabetic;
 }
 
-.segment:has(:checked) {
+.segment:has(:checked),
+.segment[aria-current='page'] {
   color: var(--color-text-on-picked);
 }
 
-.segment:has(:focus-visible) {
+.segment:has(:focus-visible),
+.segment:focus-visible {
   outline: var(--border-width-ring) solid var(--color-focus-ring);
   outline-offset: var(--space-2);
 }
@@ -126,7 +130,8 @@
   display: none;
 }
 
-.track:has(> .segment:nth-of-type(7)) .segment:has(:checked) {
+.track:has(> .segment:nth-of-type(7)) .segment:has(:checked),
+.track:has(> .segment:nth-of-type(7)) .segment[aria-current='page'] {
   background: var(--color-accent-picked);
 }
 
