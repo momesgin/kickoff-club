@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 
 import { getCurrentUser } from '../../../../../../lib/auth/server.ts';
 import { database } from '../../../../../../lib/db.ts';
+import { logActivity } from '../../../../../../lib/pools/log-activity.ts';
 import { checkLogoBytes } from '../../../../../../lib/pools/team-logos.ts';
 
 export type PoolLogoResult = { readonly error: string } | null;
@@ -40,14 +41,17 @@ export async function saveLogo(poolId: string, form: FormData): Promise<PoolLogo
     contentType,
     now: new Date(),
   });
+  await logActivity(poolId, admin.id, { kind: 'pool_logo_changed', reset: false });
   refresh(poolId);
   return null;
 }
 
 /** Takes the pool's picture off, so it shows its competition's trophy again. Bound to the pool. */
 export async function resetLogo(poolId: string): Promise<PoolLogoResult> {
-  if (!(await adminOf(poolId))) return { error: 'Only the admin can change the pool logo.' };
+  const admin = await adminOf(poolId);
+  if (!admin) return { error: 'Only the admin can change the pool logo.' };
   await removePoolLogo(database().db, poolId);
+  await logActivity(poolId, admin.id, { kind: 'pool_logo_changed', reset: true });
   refresh(poolId);
   return null;
 }

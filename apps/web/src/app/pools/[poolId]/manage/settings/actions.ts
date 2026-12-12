@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 
 import { getCurrentUser } from '../../../../../lib/auth/server.ts';
 import { database } from '../../../../../lib/db.ts';
+import { logActivity } from '../../../../../lib/pools/log-activity.ts';
 import { poolNameSchema, prizeNoteSchema } from '../../../../../lib/pools/settings.ts';
 
 /** An error to show, `saved` once the change is stored (the row then closes), or nothing yet. */
@@ -32,10 +33,12 @@ export async function savePoolName(
   _previous: DetailState,
   form: FormData,
 ): Promise<DetailState> {
-  if (!(await adminOf(poolId))) return { error: 'Only the admin can rename the pool.' };
+  const admin = await adminOf(poolId);
+  if (!admin) return { error: 'Only the admin can rename the pool.' };
   const name = poolNameSchema.safeParse(form.get('name') ?? '');
   if (!name.success) return { error: name.error.issues[0]?.message ?? 'Check the name.' };
   await updatePoolDetails(database().db, { poolId, name: name.data, now: new Date() });
+  await logActivity(poolId, admin.id, { kind: 'pool_renamed', name: name.data });
   return saved(poolId);
 }
 
@@ -45,7 +48,8 @@ export async function savePrizeNote(
   _previous: DetailState,
   form: FormData,
 ): Promise<DetailState> {
-  if (!(await adminOf(poolId))) return { error: 'Only the admin can change the prize note.' };
+  const admin = await adminOf(poolId);
+  if (!admin) return { error: 'Only the admin can change the prize note.' };
   const note = prizeNoteSchema.safeParse(form.get('prizeNote') ?? '');
   if (!note.success) return { error: 'Keep the prize note to 120 characters.' };
   await updatePoolDetails(database().db, {
@@ -53,5 +57,6 @@ export async function savePrizeNote(
     prizeNote: note.data ?? null,
     now: new Date(),
   });
+  await logActivity(poolId, admin.id, { kind: 'prize_note_changed', note: note.data ?? null });
   return saved(poolId);
 }
