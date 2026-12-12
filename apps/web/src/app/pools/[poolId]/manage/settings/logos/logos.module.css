@@ -13,31 +13,6 @@
   font: var(--text-body);
 }
 
-.agree {
-  display: flex;
-  gap: var(--space-12);
-  align-items: flex-start;
-  padding: var(--space-16);
-  font: var(--text-body);
-  background: var(--color-bg-surface);
-  border: var(--border-width-thin) solid var(--color-border-default);
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-}
-
-.checkbox {
-  flex: none;
-  width: var(--size-icon);
-  height: var(--size-icon);
-  margin: 0;
-  accent-color: var(--color-text-primary);
-}
-
-.checkbox:focus-visible {
-  outline: var(--border-width-thick) solid var(--color-focus-ring);
-  outline-offset: var(--border-width-thin);
-}
-
 .upload,
 .actions {
   display: grid;

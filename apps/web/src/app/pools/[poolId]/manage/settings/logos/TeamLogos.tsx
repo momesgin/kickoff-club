@@ -1,7 +1,7 @@
 'use client';
 
 import { Badge, Button, Notice, Shirt } from '@kickoff/ui';
-import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 
 import { cutLogos, imageToSend } from '../../../../../../lib/pools/cut-logos.ts';
 import { drawLogo } from '../../../../../../lib/pools/draw-logo.ts';
@@ -65,13 +65,11 @@ export function TeamLogos({
   readonly remove: (teamId: string) => Promise<void>;
   readonly removeAll: () => Promise<void>;
 }) {
-  const agreeId = useId();
   const manyRef = useRef<HTMLInputElement>(null);
   const oneRef = useRef<HTMLInputElement>(null);
   const sheetRef = useRef<HTMLInputElement>(null);
   const targetRef = useRef<string | null>(null);
   const urlsRef = useRef(new Set<string>());
-  const [agreed, setAgreed] = useState(false);
   const [rows, setRows] = useState<CheckRow[] | null>(null);
   const [drawn, setDrawn] = useState<ReadonlyMap<string, Drawn>>(() => new Map());
   const [unreadable, setUnreadable] = useState<readonly string[]>([]);
@@ -122,7 +120,6 @@ export function TeamLogos({
       let saved = 0;
       for (let start = 0; start < logos.length; start += BATCH) {
         const form = new FormData();
-        form.set('agree', agreed ? 'yes' : '');
         for (const { teamId, blob } of logos.slice(start, start + BATCH)) {
           form.set(`logo:${teamId}`, blob);
         }
@@ -175,7 +172,6 @@ export function TeamLogos({
     setFinding(true);
     try {
       const form = new FormData();
-      form.set('agree', agreed ? 'yes' : '');
       form.set('image', await imageToSend(file));
       let found: FindLogosOutcome;
       try {
@@ -408,38 +404,22 @@ export function TeamLogos({
         and teams without a logo keep their shirt.
       </p>
 
-      <label htmlFor={agreeId} className={styles.agree}>
-        <input
-          id={agreeId}
-          type="checkbox"
-          className={styles.checkbox}
-          checked={agreed}
-          onChange={(event) => {
-            setAgreed(event.target.checked);
-          }}
-        />
-        <span>
-          I’m allowed to use these logos, and they’re fine for everyone in this pool to see.
-        </span>
-      </label>
-
       <div className={styles.upload}>
         <Button
           kind="primary"
           iconStart="image"
           fullWidth
-          disabled={!agreed || finding}
+          disabled={finding}
           loading={reading}
           onClick={() => manyRef.current?.click()}
         >
           Upload logos
         </Button>
         <p className={manage.note}>
-          {agreed
-            ? 'Pick one file per team, or all of them at once. Name each file after its team, like arsenal.png, and they’re matched for you to check.'
-            : 'Tick the box above first.'}
+          Pick one file per team, or all of them at once. Name each file after its team, like
+          arsenal.png, and they’re matched for you to check.
         </p>
-        {find && agreed && (
+        {find && (
           <>
             <Button
               kind="secondary"
@@ -500,7 +480,7 @@ export function TeamLogos({
                 <button
                   type="button"
                   className={manage.textButton}
-                  disabled={!agreed || pending || reading}
+                  disabled={pending || reading}
                   aria-label={`${team.logo === undefined ? 'Add' : 'Change'} ${team.name}’s logo`}
                   onClick={() => {
                     targetRef.current = team.id;
