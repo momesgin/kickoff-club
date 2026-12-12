@@ -15,6 +15,14 @@ describe('PoolRow', () => {
     expect(container.querySelector('[aria-hidden="true"]')?.textContent).toBe('𝔸');
   });
 
+  it("shows the pool's logo in place of the letter when it has one", () => {
+    const { container } = render(
+      <PoolRow name="Sunday" meta="" href="#" logo={{ src: '/pools/p1/logo?v=1' }} />,
+    );
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('/pools/p1/logo?v=1');
+    expect(container.querySelector('img')?.parentElement?.parentElement?.textContent).toBe('');
+  });
+
   it('shows the Admin badge for admins', () => {
     render(<PoolRow name="Sunday" meta="" href="#" admin />);
     expect(screen.getByText('Admin')).toBeTruthy();

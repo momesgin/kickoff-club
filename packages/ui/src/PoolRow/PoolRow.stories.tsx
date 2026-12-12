@@ -24,6 +24,15 @@ export const Admin: Story = {
   args: { name: 'Sunday Picks', meta: 'Premier League · 1st of 12 · 6 of 10 picked', admin: true },
 };
 
+/** A Premier League pool with the default logo in place of the letter. */
+export const WithPoolLogo: Story = {
+  args: {
+    name: 'Sunday Picks',
+    meta: 'Premier League · 1st of 12',
+    logo: { fallback: 'premier-league' },
+  },
+};
+
 export const Stress: Story = {
   args: {
     name: 'The Thursday Night Five-a-Side Prophets',

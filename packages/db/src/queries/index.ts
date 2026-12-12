@@ -33,6 +33,14 @@ export { listRoundMatches } from './matches.ts';
 export type { RoundMatch } from './matches.ts';
 export { listActiveMembers } from './members.ts';
 export type { ActiveMember } from './members.ts';
+export {
+  findPoolLogo,
+  findPoolLogoVersion,
+  MAX_POOL_LOGO_BYTES,
+  removePoolLogo,
+  savePoolLogo,
+} from './pool-logos.ts';
+export type { PoolLogoType } from './pool-logos.ts';
 export { listMyPlaces, listPoolSummaries } from './pools.ts';
 export type { MyPlace, PoolSummary } from './pools.ts';
 export { claimReminder, listReminderCandidates, releaseReminder } from './reminders.ts';

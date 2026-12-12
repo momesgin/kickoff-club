@@ -67,6 +67,7 @@ describe('create pool queries', () => {
       seasonId,
       seasonName: '2026/27',
       competitionName: 'Test League',
+      competitionSlug: expect.any(String) as string,
       roundLabel: 'Matchweek',
       matchCount: 3,
       teamCount: 2,

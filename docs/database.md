@@ -35,6 +35,7 @@ erDiagram
     memberships ||--o{ round_standings : "places"
     pools ||--o{ pool_team_logos : "shows"
     teams ||--o{ pool_team_logos : "has a logo in"
+    pools ||--o| pool_logos : "has a logo"
 
     competitions {
         uuid id PK
@@ -179,6 +180,9 @@ uses them.
 - **Team logos.** `pool_team_logos` holds a logo a pool's admin uploaded for a team, shown only in
   that pool in place of the shirt. Each is a small PNG or WebP the browser drew (64 KB at most,
   checked in the database too), kept in Postgres (ADR 0013).
+- **Pool logos.** `pool_logos` holds a picture a pool's admin uploaded as the pool's logo, one per
+  pool, kept the same way as team logos. A pool with no row shows its competition's default: a
+  trophy (on dark purple for the Premier League).
 - **Postponed matches** keep their round and their picks; the picks count when the match is played.
 - **Deleting an account** deletes that person's memberships and picks. Pools they created stay,
   with `created_by` cleared.

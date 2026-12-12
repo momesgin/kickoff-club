@@ -36,12 +36,14 @@ describe('listPoolSummaries', () => {
         poolId: pool.id,
         poolName: 'Friday Five-a-side',
         competitionName: 'Test League',
+        competitionSlug: expect.any(String) as string,
         seasonName: '2026/27',
         role: 'admin',
         playerCount: 3,
         pickStyle: 'home_away',
         pointsPerCorrectPick: 1,
         missedPickPoints: 0,
+        logoVersion: null,
       },
     ]);
   });

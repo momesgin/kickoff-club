@@ -16,6 +16,7 @@ export const findPoolSettings = async (db: Database, poolId: string) => {
       prizeNote: pools.prizeNote,
       seasonId: pools.seasonId,
       competitionName: competitions.name,
+      competitionSlug: competitions.slug,
       seasonName: seasons.name,
       roundLabel: competitions.roundLabel,
       pickStyle: poolRules.pickStyle,

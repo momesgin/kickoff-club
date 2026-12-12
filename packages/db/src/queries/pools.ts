@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
+import { poolLogos } from '../schema/pool-logos.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
 
@@ -8,33 +9,42 @@ import type { Database } from '../database.ts';
 
 /**
  * The pools a person plays in, with what the profile's League section says about each: the
- * season, how many active players, the person's role and the scoring rules.
+ * season, how many active players, the person's role and the scoring rules. Also the competition's
+ * slug and the version of the pool's uploaded logo (null for the competition's default), for the
+ * pool's logo.
  */
-export const listPoolSummaries = (db: Database, userId: string) => {
+export const listPoolSummaries = async (db: Database, userId: string) => {
   const playerCount = sql<number>`(
     select count(*)::int from ${memberships} as others
     where others.pool_id = ${pools.id} and others.status = 'active'
   )`;
 
-  return db
+  const rows = await db
     .select({
       poolId: pools.id,
       poolName: pools.name,
       competitionName: competitions.name,
+      competitionSlug: competitions.slug,
       seasonName: seasons.name,
       role: memberships.role,
       playerCount,
       pickStyle: poolRules.pickStyle,
       pointsPerCorrectPick: poolRules.pointsPerCorrectPick,
       missedPickPoints: poolRules.missedPickPoints,
+      logoUpdatedAt: poolLogos.updatedAt,
     })
     .from(memberships)
     .innerJoin(pools, eq(pools.id, memberships.poolId))
     .innerJoin(poolRules, eq(poolRules.poolId, pools.id))
     .innerJoin(seasons, eq(seasons.id, pools.seasonId))
     .innerJoin(competitions, eq(competitions.id, seasons.competitionId))
+    .leftJoin(poolLogos, eq(poolLogos.poolId, pools.id))
     .where(and(eq(memberships.userId, userId), eq(memberships.status, 'active')))
     .orderBy(asc(sql`lower(${pools.name})`), asc(pools.id));
+  return rows.map(({ logoUpdatedAt, ...row }) => ({
+    ...row,
+    logoVersion: logoUpdatedAt === null ? null : String(logoUpdatedAt.getTime()),
+  }));
 };
 
 export type PoolSummary = Awaited<ReturnType<typeof listPoolSummaries>>[number];

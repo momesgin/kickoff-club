@@ -61,6 +61,22 @@ describe('yourPools', () => {
     ]);
   });
 
+  it("puts each pool's logo on its card and row", () => {
+    const view = yourPools(
+      [
+        { ...sunday, logo: { fallback: 'premier-league' } },
+        { ...work, logo: { fallback: 'premier-league', src: '/pools/work/logo?v=1' } },
+      ],
+      'sunday',
+      now,
+    );
+    expect(view.current?.logo).toEqual({ fallback: 'premier-league' });
+    expect(view.others[0]?.logo).toEqual({
+      fallback: 'premier-league',
+      src: '/pools/work/logo?v=1',
+    });
+  });
+
   it('makes the first pool current when the remembered one is gone', () => {
     const view = yourPools([sunday, work], 'left-long-ago', now);
     expect(view.current?.name).toBe('Sunday Picks');
