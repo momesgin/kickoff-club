@@ -1,10 +1,10 @@
 /* Penpot header / matchweek-title: title 24 bold, chevron, state badge under the title (#253).
    On phones the arrows sit at both ends with the title and badge between; on wide screens both
-   arrows hug them. */
+   arrows hug them. Either way they line up with the title. */
 .roundTitle {
   display: flex;
   gap: var(--space-8);
-  align-items: center;
+  align-items: flex-start;
   min-inline-size: 0;
   color: inherit;
 }
@@ -16,6 +16,12 @@
   align-items: center;
   order: 1;
   min-inline-size: 0;
+}
+
+.stateRow {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
 }
 
 .state {
@@ -33,6 +39,7 @@
   gap: var(--space-8);
   align-items: center;
   max-inline-size: 100%;
+  min-block-size: var(--size-tap);
   color: inherit;
   font: var(--text-title);
   letter-spacing: var(--text-title-letter-spacing);
@@ -40,7 +47,6 @@
 }
 
 .button {
-  min-block-size: var(--size-tap);
   padding: 0;
   cursor: pointer;
   background: none;
@@ -53,6 +59,7 @@
 }
 
 .arrow {
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -60,7 +67,16 @@
   inline-size: var(--size-tap);
   block-size: var(--size-tap);
   color: inherit;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
+}
+
+/* A subtle 32px circle inside the 44px tap area, in the colour around it. */
+.arrow::before {
+  position: absolute;
+  inset: var(--space-6);
+  content: '';
+  border: var(--border-width-thin) solid color-mix(in srgb, currentcolor 30%, transparent);
+  border-radius: var(--radius-full);
 }
 
 .placeholder {

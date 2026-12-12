@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
+import { Icon } from '../Icon/Icon.tsx';
 import { RoundTitle } from './RoundTitle.tsx';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -29,6 +30,18 @@ export const Finished: Story = {
 };
 
 export const Live: Story = { args: { state: 'live' } };
+
+/** Live, with an info button next to the badge, as on Results. */
+export const LiveWithInfo: Story = {
+  args: {
+    state: 'live',
+    stateInfo: (
+      <button type="button" aria-label="About live scores">
+        <Icon name="info" />
+      </button>
+    ),
+  },
+};
 
 /** The round still being picked: the latest one, so there is no next arrow. */
 export const Sealed: Story = { args: { state: 'sealed', next: undefined } };

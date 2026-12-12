@@ -31,6 +31,18 @@ describe('RoundTitle', () => {
     expect(screen.getByText('Live')).toBeTruthy();
   });
 
+  it('shows what it is given next to the state badge', () => {
+    render(
+      <RoundTitle
+        title="Matchweek 14"
+        state="live"
+        stateInfo={<button type="button">About live scores</button>}
+      />,
+    );
+
+    expect(screen.getByText('Live').nextElementSibling?.textContent).toBe('About live scores');
+  });
+
   it('leaves out an arrow at the first or last round', () => {
     render(
       <RoundTitle title="Matchweek 1" state="sealed" next={{ href: '/r/2', label: 'MW 2' }} />,
