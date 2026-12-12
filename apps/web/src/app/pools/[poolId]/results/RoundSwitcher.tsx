@@ -7,7 +7,7 @@ import { AppLink } from '../../../../lib/nav.tsx';
 
 import type { RoundLink, RoundState } from '@kickoff/ui';
 
-/** A round in the list: its name, link and a quiet second line ("Sat 6 Dec · Full time"). */
+/** A round in the list: its name, link and a quiet second line ("Sat 6 Dec · Finished"). */
 export interface RoundOption {
   readonly id: string;
   readonly label: string;

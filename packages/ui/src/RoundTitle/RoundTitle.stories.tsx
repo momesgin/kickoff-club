@@ -20,7 +20,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const FullTime: Story = {
+export const Finished: Story = {
   play: async ({ canvas, args }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Matchweek 14' }));
     await expect(args.onOpen).toHaveBeenCalledOnce();
@@ -59,6 +59,6 @@ export const OnHeader: Story = {
 };
 
 export const Stress: Story = {
-  args: { title: 'Quarter-final second legs', stateLabel: 'Full time after extra time' },
+  args: { title: 'Quarter-final second legs', stateLabel: 'Finished after extra time' },
   globals: { viewport: { value: 'narrow' } },
 };

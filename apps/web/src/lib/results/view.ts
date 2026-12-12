@@ -296,7 +296,7 @@ export const roundStats = ({
   return stats;
 };
 
-const stateWords = { sealed: 'Sealed', live: 'Live', final: 'Full time' } as const;
+const stateWords = { sealed: 'Sealed', live: 'Live', final: 'Finished' } as const;
 
 /**
  * The second line of a round in the round list: who won it and how the viewer did once it has
