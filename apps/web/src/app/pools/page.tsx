@@ -14,6 +14,7 @@ import { database } from '../../lib/db.ts';
 import { AppLink } from '../../lib/nav.tsx';
 import { loadLastPool } from '../../lib/pools/server.ts';
 import { yourPools } from '../../lib/pools/view.ts';
+import { HowItWorks } from './HowItWorks.tsx';
 import { JoinWithCode } from './JoinWithCode.tsx';
 import styles from './pools.module.css';
 
@@ -85,58 +86,69 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
     now,
   );
 
+  const main = (
+    <main className={styles.main}>
+      {view.current ? (
+        <ul className={styles.list} aria-label="Your pools">
+          <li>
+            <PoolCard {...view.current} />
+          </li>
+          {view.others.map((row) => (
+            <li key={row.href}>
+              <PoolRow {...row} linkAs={AppLink} />
+            </li>
+          ))}
+        </ul>
+      ) : pending.length === 0 ? (
+        <EmptyState
+          heading="You’re not in a pool yet"
+          body="Ask a friend for their pool’s invite link, or start your own and invite them."
+        />
+      ) : null}
+      {pending.length > 0 && (
+        <ul className={styles.list} aria-label="Waiting to join">
+          {pending.map((row) => (
+            <li key={row.poolId}>
+              <PoolRow
+                name={row.poolName}
+                meta="Pending · waiting for the admin to approve"
+                href={`/join/${row.inviteCode}`}
+                linkAs={AppLink}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link href="/pools/new" className={buttonClassName({ fullWidth: true })}>
+        <Icon name="plus" />
+        Create a pool
+      </Link>
+      <JoinWithCode open={join !== undefined} />
+      <p className={styles.note}>
+        Anyone can create a pool. You’ll be its admin, and you play like everyone else.
+      </p>
+    </main>
+  );
+
   return (
     <div className={styles.screen}>
       <AppHeader variant="home" user={{ name: user.name, href: '/profile' }} linkAs={AppLink} />
       <div className={styles.band}>
-        <div className={styles.bandInner}>
+        <div className={view.current ? styles.bandInner : `${styles.bandInner} ${styles.wide}`}>
           <h1 className={styles.title}>Your pools</h1>
           <p className={styles.lede} dir="auto">
             {view.current ? 'Pick a pool, or start a new one.' : `Welcome, ${user.name}.`}
           </p>
         </div>
       </div>
-      <main className={styles.main}>
-        {view.current ? (
-          <ul className={styles.list} aria-label="Your pools">
-            <li>
-              <PoolCard {...view.current} />
-            </li>
-            {view.others.map((row) => (
-              <li key={row.href}>
-                <PoolRow {...row} linkAs={AppLink} />
-              </li>
-            ))}
-          </ul>
-        ) : pending.length === 0 ? (
-          <EmptyState
-            heading="You’re not in a pool yet"
-            body="Ask a friend for their pool’s invite link, or start your own and invite them."
-          />
-        ) : null}
-        {pending.length > 0 && (
-          <ul className={styles.list} aria-label="Waiting to join">
-            {pending.map((row) => (
-              <li key={row.poolId}>
-                <PoolRow
-                  name={row.poolName}
-                  meta="Pending · waiting for the admin to approve"
-                  href={`/join/${row.inviteCode}`}
-                  linkAs={AppLink}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-        <Link href="/pools/new" className={buttonClassName({ fullWidth: true })}>
-          <Icon name="plus" />
-          Create a pool
-        </Link>
-        <JoinWithCode open={join !== undefined} />
-        <p className={styles.note}>
-          Anyone can create a pool. You’ll be its admin, and you play like everyone else.
-        </p>
-      </main>
+      {view.current ? (
+        main
+      ) : (
+        <div className={styles.columns}>
+          {main}
+          <HowItWorks />
+        </div>
+      )}
     </div>
   );
 }
