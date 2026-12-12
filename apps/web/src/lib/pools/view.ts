@@ -4,7 +4,7 @@ import { poolHref } from './current.ts';
 
 import type { PoolLogoView } from './pool-logo.ts';
 import type { RoundWindow } from '@kickoff/core';
-import type { PoolCardProps, PoolRowProps } from '@kickoff/ui';
+import type { PoolRowProps } from '@kickoff/ui';
 
 /** What the Your pools page knows about one of the player's pools. */
 export interface PoolOverview {
@@ -31,51 +31,15 @@ export interface PoolOverview {
 }
 
 export interface YourPoolsView {
-  /** The pool the player last opened, as a full card. */
-  readonly current?: Omit<PoolCardProps, 'headingLevel' | 'className'>;
-  /** The rest, as one-line rows. */
-  readonly others: readonly Omit<PoolRowProps, 'linkAs' | 'className'>[];
+  /** Every pool as a one-line row, the one the player last opened first. */
+  readonly rows: readonly Omit<PoolRowProps, 'linkAs' | 'className'>[];
 }
 
 const players = (count: number) => `${String(count)} ${count === 1 ? 'player' : 'players'}`;
 
 const isAdmin = (pool: PoolOverview) => pool.role !== 'player';
 
-const cardFor = (pool: PoolOverview, now: Date): NonNullable<YourPoolsView['current']> => {
-  const { place, round } = pool;
-  const stats = [
-    ...(place
-      ? [
-          { value: placeLabel(place.rank, place.shared), label: 'Your rank' },
-          { value: String(place.totalPoints), label: 'Points' },
-        ]
-      : []),
-    ...(round && round.window.state !== 'empty'
-      ? [
-          // Just "Picked": with the round's name the label wraps and the stats stop lining up.
-          { value: `${String(round.picked)} of ${String(round.total)}`, label: 'Picked' },
-        ]
-      : []),
-  ];
-
-  // The button always opens the pool; when picks are owed it says so, with the time left.
-  let label = 'Open pool';
-  if (round?.window.state === 'open' && round.picked < round.total) {
-    const verb = round.picked === 0 ? 'Make' : 'Finish';
-    label = `${verb} your picks · ${formatTimeLeft(round.window.deadline, now)} left`;
-  }
-
-  return {
-    name: pool.poolName,
-    meta: `${pool.competitionName} ${pool.seasonName} · ${players(pool.playerCount)}`,
-    admin: isAdmin(pool),
-    ...(stats.length > 0 && { stats }),
-    action: { label, href: poolHref(pool.poolId) },
-    ...(pool.logo && { logo: pool.logo }),
-  };
-};
-
-const rowFor = (pool: PoolOverview): YourPoolsView['others'][number] => {
+const rowFor = (pool: PoolOverview, now: Date): YourPoolsView['rows'][number] => {
   const { place, round } = pool;
   const parts = [
     pool.competitionName,
@@ -84,11 +48,15 @@ const rowFor = (pool: PoolOverview): YourPoolsView['others'][number] => {
       : players(pool.playerCount),
   ];
   if (round?.window.state === 'open') {
-    parts.push(
-      round.picked === round.total
-        ? `all ${String(round.total)} picked`
-        : `${String(round.picked)} of ${String(round.total)} picked`,
-    );
+    if (round.picked === round.total) {
+      parts.push(`all ${String(round.total)} picked`);
+    } else {
+      // Picks are owed, so the row also says how long is left to make them.
+      parts.push(
+        `${String(round.picked)} of ${String(round.total)} picked`,
+        `${formatTimeLeft(round.window.deadline, now)} left`,
+      );
+    }
   }
   return {
     name: pool.poolName,
@@ -100,8 +68,8 @@ const rowFor = (pool: PoolOverview): YourPoolsView['others'][number] => {
 };
 
 /**
- * The Your pools page (Penpot `phone / your-pools`): the pool the player last opened as a card
- * with where they stand and what to do next, then their other pools as rows.
+ * The Your pools page: every pool as a small row of the same size, so no pool looks more
+ * important than the others. The pool the player last opened comes first.
  */
 export const yourPools = (
   pools: readonly PoolOverview[],
@@ -109,8 +77,6 @@ export const yourPools = (
   now: Date,
 ): YourPoolsView => {
   const current = pools.find((pool) => pool.poolId === currentId) ?? pools[0];
-  return {
-    ...(current && { current: cardFor(current, now) }),
-    others: pools.filter((pool) => pool !== current).map(rowFor),
-  };
+  const ordered = current ? [current, ...pools.filter((pool) => pool !== current)] : [];
+  return { rows: ordered.map((pool) => rowFor(pool, now)) };
 };
