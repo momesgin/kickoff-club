@@ -30,7 +30,9 @@ export const completeOnboarding = async (
 /** The emails a person can turn on or off in Settings. */
 export interface EmailPreferences {
   readonly receiptEmails: boolean;
-  readonly reminder: 'off' | 'day_before' | 'two_hours';
+  readonly reminder: 'off' | 'day_before' | 'two_hours' | 'custom';
+  /** With `custom`: "HH:MM" in the person's time zone. */
+  readonly reminderTime: string | null;
   readonly revealAlerts: boolean;
   readonly weeklyRecap: boolean;
 }
@@ -80,6 +82,7 @@ export const findProfile = async (db: Database, userId: string) => {
       timeZone: users.timeZone,
       receiptEmails: users.receiptEmails,
       reminder: users.reminder,
+      reminderTime: users.reminderTime,
       revealAlerts: users.revealAlerts,
       weeklyRecap: users.weeklyRecap,
     })

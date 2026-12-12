@@ -37,7 +37,10 @@ describe('sendDeadlineReminders', () => {
   });
 
   /** A round of one match, and one player with the given reminder timing, in their own league. */
-  const setUp = async (reminder: 'off' | 'day_before' | 'two_hours') => {
+  const setUp = async (
+    reminder: 'off' | 'day_before' | 'two_hours' | 'custom',
+    reminderTime?: string,
+  ) => {
     const round = await make.round(15);
     await make.match({ roundId: round.id, kickoffAt: kickoff });
     const user = await make.user('Sam');
@@ -49,7 +52,7 @@ describe('sendDeadlineReminders', () => {
     });
     await updateEmailPreferences(connection.db, {
       userId: user.id,
-      changes: { reminder },
+      changes: { reminder, ...(reminderTime !== undefined && { reminderTime }) },
       now: hoursBefore(48),
     });
     const pool = await make.pool(round.seasonId, user.id);
@@ -73,6 +76,21 @@ describe('sendDeadlineReminders', () => {
     expect(mine()).toHaveLength(1);
     expect(mine()[0]?.subject).toBe('Matchweek 15 locks in 2 hours: 1 pick to make');
     expect(mine()[0]?.text).toContain('Picks lock at Sun 13 Dec · 12:30.');
+  });
+
+  it('sends a custom reminder at the player’s own time (#146)', async () => {
+    // 20:00 in London the evening before a Sunday 12:30 kickoff.
+    const { user } = await setUp('custom', '20:00');
+    const mail = inbox();
+    const mine = () => mail.sent.filter((message) => message.to === user.email);
+
+    await run(mail.sender, new Date('2026-12-12T19:55:00Z'));
+    expect(mine()).toHaveLength(0);
+
+    await run(mail.sender, new Date('2026-12-12T20:05:00Z'));
+    await run(mail.sender, hoursBefore(1));
+    expect(mine()).toHaveLength(1);
+    expect(mine()[0]?.subject).toBe('Matchweek 15 locks in 16 hours: 1 pick to make');
   });
 
   it('sends nothing to players who turned reminders off', async () => {

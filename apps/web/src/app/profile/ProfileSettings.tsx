@@ -1,6 +1,6 @@
 'use client';
 
-import { Divider, Notice, SettingsRow } from '@kickoff/ui';
+import { Divider, Notice, SettingsRow, TextField } from '@kickoff/ui';
 import { useState, useTransition } from 'react';
 
 import { setTheme } from '../../lib/theme/actions.ts';
@@ -25,7 +25,11 @@ const reminderOptions = [
   { value: 'off', label: 'Off' },
   { value: 'day_before', label: '1 day' },
   { value: 'two_hours', label: '2 hours' },
+  { value: 'custom', label: 'Custom' },
 ] as const;
+
+/** The time a custom reminder starts at: the evening before a typical weekend deadline. */
+const DEFAULT_REMINDER_TIME = '18:00';
 
 /**
  * The settings that apply at once (Penpot: Appearance, Emails and reminders). Each change shows
@@ -103,9 +107,31 @@ export function ProfileSettings({
             options={reminderOptions}
             value={emails.reminder}
             onChange={(reminder) => {
-              changeEmails({ reminder });
+              // Custom starts at a sensible time, so the reminder works before the player sets one.
+              changeEmails(
+                reminder === 'custom' && emails.reminderTime === null
+                  ? { reminder, reminderTime: DEFAULT_REMINDER_TIME }
+                  : { reminder },
+              );
             }}
           />
+          {emails.reminder === 'custom' && (
+            <div className={styles.customTime}>
+              <TextField
+                type="time"
+                label="Reminder time"
+                hint="Sent at this time on the deadline day, or the day before if the deadline is earlier. In your time zone."
+                defaultValue={emails.reminderTime ?? DEFAULT_REMINDER_TIME}
+                step={60}
+                required
+                onBlur={(event) => {
+                  const reminderTime = event.currentTarget.value;
+                  if (/^\d{2}:\d{2}$/u.test(reminderTime) && reminderTime !== emails.reminderTime)
+                    changeEmails({ reminderTime });
+                }}
+              />
+            </div>
+          )}
           <Divider />
           <SettingsRow
             control="switch"

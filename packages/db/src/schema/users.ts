@@ -3,8 +3,16 @@ import { boolean, check, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg
 
 import { id, timestamps } from './columns.ts';
 
-/** When to send the deadline reminder: never, a day before, or two hours before. */
-export const reminderTiming = pgEnum('reminder_timing', ['off', 'day_before', 'two_hours']);
+/**
+ * When to send the deadline reminder: never, a day before, two hours before, or at the player's
+ * own time of day (`reminder_time`, #146).
+ */
+export const reminderTiming = pgEnum('reminder_timing', [
+  'off',
+  'day_before',
+  'two_hours',
+  'custom',
+]);
 
 /**
  * People who signed in. Kept to what the app needs: no phone, address or birthday. The column
@@ -27,6 +35,11 @@ export const users = pgTable(
     receiptEmails: boolean('receipt_emails').notNull().default(true),
     /** Remind before the deadline, only if the person hasn't picked yet (#33). */
     reminder: reminderTiming('reminder').notNull().default('two_hours'),
+    /**
+     * With `custom`: the time of day, "HH:MM" in the player's time zone. The reminder goes at the
+     * last such time before the deadline. Kept when the player switches back, so it comes back.
+     */
+    reminderTime: text('reminder_time'),
     /** Email when everyone's picks open at the deadline (#39). */
     revealAlerts: boolean('reveal_alerts').notNull().default(true),
     /** The weekly recap Claude writes after the round's last game (#49). */
@@ -36,5 +49,9 @@ export const users = pgTable(
   (t) => [
     check('users_name_length', sql`char_length(${t.name}) between 1 and 30`),
     check('users_email_lowercase', sql`${t.email} = lower(${t.email})`),
+    check(
+      'users_reminder_time_format',
+      sql`${t.reminderTime} is null or ${t.reminderTime} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`,
+    ),
   ],
 );

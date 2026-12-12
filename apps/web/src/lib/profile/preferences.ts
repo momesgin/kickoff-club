@@ -1,6 +1,8 @@
+import { REMINDER_TIME_PATTERN } from '@kickoff/core';
+
 import type { EmailPreferences, PoolSummary } from '@kickoff/db';
 
-const reminderTimings = ['off', 'day_before', 'two_hours'] as const;
+const reminderTimings = ['off', 'day_before', 'two_hours', 'custom'] as const;
 const switches = ['receiptEmails', 'revealAlerts', 'weeklyRecap'] as const;
 
 /**
@@ -17,6 +19,9 @@ export const parseEmailChanges = (input: unknown): Partial<EmailPreferences> => 
   }
   const reminder = reminderTimings.find((timing) => timing === raw.reminder);
   if (reminder) changes.reminder = reminder;
+  // The custom reminder's time of day (#146): "HH:MM", 24-hour, nothing else.
+  if (typeof raw.reminderTime === 'string' && REMINDER_TIME_PATTERN.test(raw.reminderTime))
+    changes.reminderTime = raw.reminderTime;
   return changes;
 };
 

@@ -152,6 +152,7 @@ export default async function ProfilePage() {
             emails={{
               receiptEmails: profile.receiptEmails,
               reminder: profile.reminder,
+              reminderTime: profile.reminderTime,
               revealAlerts: profile.revealAlerts,
               weeklyRecap: profile.weeklyRecap,
             }}
