@@ -10,7 +10,7 @@ import {
   pickTeam,
   saveLabel,
 } from '../../../../../../lib/pools/logo-check.ts';
-import { MAX_LOGO_FILES } from '../../../../../../lib/pools/team-logos.ts';
+import { MAX_LOGO_FILES } from '../../../../../../lib/pools/logo-limits.ts';
 import manage from '../../manage.module.css';
 import styles from './logos.module.css';
 
@@ -67,9 +67,7 @@ export function TeamLogos({
   const [rows, setRows] = useState<CheckRow[] | null>(null);
   const [drawn, setDrawn] = useState<ReadonlyMap<string, Drawn>>(() => new Map());
   const [unreadable, setUnreadable] = useState<readonly string[]>([]);
-  const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(
-    null,
-  );
+  const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [confirmingRemoveAll, setConfirmingRemoveAll] = useState(false);
   const [reading, setReading] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -283,8 +281,7 @@ export function TeamLogos({
           })}
         </ul>
         <p className={manage.note}>
-          A team that already has a logo gets the new one. Teams you don’t pick keep what they
-          have.
+          A team that already has a logo gets the new one. Teams you don’t pick keep what they have.
         </p>
         {message?.kind === 'error' && (
           <Notice kind="danger" live>
@@ -315,8 +312,8 @@ export function TeamLogos({
     <div className={styles.flow}>
       {inputs}
       <p className={styles.intro}>
-        Show each team’s logo in this pool instead of its shirt. Only players in this pool see
-        them, and teams without a logo keep their shirt.
+        Show each team’s logo in this pool instead of its shirt. Only players in this pool see them,
+        and teams without a logo keep their shirt.
       </p>
 
       <label htmlFor={agreeId} className={styles.agree}>
@@ -329,7 +326,9 @@ export function TeamLogos({
             setAgreed(event.target.checked);
           }}
         />
-        <span>I’m allowed to use these logos, and they’re fine for everyone in this pool to see.</span>
+        <span>
+          I’m allowed to use these logos, and they’re fine for everyone in this pool to see.
+        </span>
       </label>
 
       <div className={styles.upload}>

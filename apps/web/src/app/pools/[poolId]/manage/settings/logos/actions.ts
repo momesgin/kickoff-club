@@ -6,7 +6,8 @@ import { redirect } from 'next/navigation';
 
 import { getCurrentUser } from '../../../../../../lib/auth/server.ts';
 import { database } from '../../../../../../lib/db.ts';
-import { checkLogoBytes, MAX_LOGO_FILES } from '../../../../../../lib/pools/team-logos.ts';
+import { MAX_LOGO_FILES } from '../../../../../../lib/pools/logo-limits.ts';
+import { checkLogoBytes } from '../../../../../../lib/pools/team-logos.ts';
 
 import type { TeamLogoUpload } from '@kickoff/db';
 

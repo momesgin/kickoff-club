@@ -59,7 +59,7 @@ describe('Shirt', () => {
     expect(cls(<Shirt colour="#ffffff" outline={false} />)).not.toMatch(/outlineOn/);
   });
 
-  it('shows the pool\'s logo in place of the shirt when there is one', () => {
+  it("shows the pool's logo in place of the shirt when there is one", () => {
     const { container } = render(<Shirt colour="#ef0107" logo="/logo.webp" label="Arsenal" />);
     const logo = screen.getByRole('img', { name: 'Arsenal' });
     expect(logo.tagName).toBe('IMG');

@@ -43,9 +43,3 @@ export const sniffLogoType = (bytes: Uint8Array): TeamLogoType | null => {
 /** Whether the bytes are a logo we keep: a PNG or WebP, and small. */
 export const checkLogoBytes = (bytes: Uint8Array): TeamLogoType | null =>
   bytes.length > 0 && bytes.length <= MAX_TEAM_LOGO_BYTES ? sniffLogoType(bytes) : null;
-
-/** The longest side, in pixels, of the square the browser draws each logo into. */
-export const LOGO_PIXELS = 128;
-
-/** Most files one upload takes: a big league's teams, with room for a few spares. */
-export const MAX_LOGO_FILES = 40;

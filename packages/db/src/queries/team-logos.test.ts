@@ -102,9 +102,7 @@ describe('team logo queries', () => {
       ]),
     );
     const teams = await listPoolTeams(connection.db, pool.id);
-    expect(teams.find((team) => team.id === arsenal.id)?.logoVersion).toBe(
-      String(later.getTime()),
-    );
+    expect(teams.find((team) => team.id === arsenal.id)?.logoVersion).toBe(String(later.getTime()));
   });
 
   it("keeps each pool's logos to itself", async () => {

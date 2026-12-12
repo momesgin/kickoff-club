@@ -1,4 +1,4 @@
-import { LOGO_PIXELS } from './team-logos.ts';
+import { LOGO_PIXELS } from './logo-limits.ts';
 
 /**
  * Draws an uploaded image into a small transparent square, as WebP (PNG where the browser can't

@@ -106,11 +106,7 @@ const tokens = (text: string): string[] =>
 const score = (file: string, team: MatchableTeam): number => {
   if (file === '') return 0;
   const name = tokens(team.name).join(' ');
-  const keys = new Set([
-    name,
-    tokens(team.shortName).join(' '),
-    ...(ALIASES[name] ?? []),
-  ]);
+  const keys = new Set([name, tokens(team.shortName).join(' '), ...(ALIASES[name] ?? [])]);
   keys.delete('');
   const code = team.code.toLowerCase();
 
