@@ -21,8 +21,8 @@ export interface ManageBack {
 }
 
 /**
- * The Manage tab's frame (Penpot `phone / manage-*`): the pool header, "Manage pool" with the
- * viewer's role, the sub-tabs and the bottom nav. Settings is the admin's alone.
+ * The Manage tab's frame (Penpot `phone / manage-*`): the pool header, the sub-tabs and the bottom
+ * nav. Settings is the admin's alone.
  *
  * A page one level under a tab passes `back`. Then phones get a back header and no bottom nav,
  * like every other sub-page in the app (Profile, Invite, Create a pool). Wide screens keep the pool
@@ -72,14 +72,8 @@ export function ManageShell({
   return (
     <div className={styles.screen}>
       {header}
-      <div className={styles.band}>
-        <div className={styles.bandInner}>
-          <h1 className={styles.title}>Manage pool</h1>
-          <p className={styles.lede}>
-            {pool.role === 'admin' ? 'You’re the admin' : 'You’re a co-admin'}
-          </p>
-        </div>
-      </div>
+      {/* No visible title: the Manage tab, in the bottom bar or the top bar, already says where you are. */}
+      <h1 className={styles.visuallyHidden}>Manage pool</h1>
       <SubTabs
         className={styles.subTabs}
         label="Manage"
