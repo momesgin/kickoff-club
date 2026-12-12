@@ -25,10 +25,10 @@ export const viewport: Viewport = {
   // the bar and sometimes sizes it as if the bar wasn't there after a relaunch, which pushed the
   // bottom nav off the screen (#249).
   viewportFit: 'cover',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f4f4f5' },
-    { media: '(prefers-color-scheme: dark)', color: '#141418' },
-  ],
+  // The header colour in both themes, like the manifest: every page starts with the dark header,
+  // and iOS draws its soft blur behind the status bar in this colour. The light page grey left a
+  // pale fade over the top of the header in the light theme (#259).
+  themeColor: '#17171c',
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
