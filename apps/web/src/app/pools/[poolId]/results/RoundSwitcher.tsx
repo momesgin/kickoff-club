@@ -4,6 +4,7 @@ import { RoundTitle, Sheet, SheetItem } from '@kickoff/ui';
 import { useRef, useState } from 'react';
 
 import { AppLink } from '../../../../lib/nav.tsx';
+import { LiveInfoButton } from './LiveInfoButton.tsx';
 
 import type { RoundLink, RoundState } from '@kickoff/ui';
 
@@ -47,6 +48,7 @@ export function RoundSwitcher({
         className={className}
         title={title}
         state={state}
+        stateInfo={state === 'live' && <LiveInfoButton />}
         previous={previous}
         next={next}
         onOpen={() => {
