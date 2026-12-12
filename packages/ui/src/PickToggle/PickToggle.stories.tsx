@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
+import { sampleLogo } from '../shared/sample-logos.ts';
 import { PickToggle } from './PickToggle.tsx';
 
 import type { Pick } from './PickToggle.tsx';
@@ -54,6 +55,18 @@ export const Keyboard: Story = {
     await userEvent.keyboard('{ArrowLeft}');
     await expect(canvas.getByRole('radio', { name: 'Arsenal' })).toBeChecked();
     await expect(args.onChange).toHaveBeenLastCalledWith('home');
+  },
+};
+
+/** One team has a logo the pool's admin uploaded (#211); the other keeps its shirt. */
+export const WithLogo: Story = {
+  args: {
+    home: { name: 'Arsenal', colour: '#db0007', logo: sampleLogo('#db0007', 'A') },
+    defaultValue: 'home',
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole('radio', { name: 'Arsenal' })).toBeChecked();
+    await expect(canvasElement.querySelectorAll('img')).toHaveLength(1);
   },
 };
 

@@ -1,6 +1,7 @@
 import {
   listMyRoundPicks,
   listPoolStandings,
+  listPoolLogoVersions,
   listRoundMatches,
   listRoundPickSplits,
   listRoundPicks,
@@ -14,6 +15,7 @@ import { database } from '../../../../lib/db.ts';
 import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
 import { poolHref, switcherOf } from '../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
+import { withTeamLogos } from '../../../../lib/pools/team-logos.ts';
 import {
   defaultRound,
   everyonesPicks,
@@ -80,13 +82,15 @@ export async function ResultsScreen({
   }
 
   const sealed = round.state === 'sealed';
-  const [matches, splits, poolStandings, mine, roundPicks] = await Promise.all([
+  const [roundMatches, logos, splits, poolStandings, mine, roundPicks] = await Promise.all([
     listRoundMatches(db, round.id),
+    listPoolLogoVersions(db, pool.poolId),
     sealed ? [] : listRoundPickSplits(db, pool.poolId, round.id),
     listPoolStandings(db, pool.poolId),
     sealed ? [] : listMyRoundPicks(db, pool.membershipId, round.id),
     sealed ? [] : listRoundPicks(db, pool.poolId, round.id),
   ]);
+  const matches = withTeamLogos(roundMatches, pool.poolId, logos);
   const statsFor = (summary: RoundSummary) =>
     roundStats({
       state: summary.state,

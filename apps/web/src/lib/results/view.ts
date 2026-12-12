@@ -1,6 +1,6 @@
 import { formatKickoff, placeLabel, rankByPoints, roundWindow, winningSide } from '@kickoff/core';
 
-import { shirtColours } from '../picks/view.ts';
+import { logoOf, shirtColours } from '../picks/view.ts';
 
 import type { MatchStatus, PickStyle, Side } from '@kickoff/core';
 import type {
@@ -65,6 +65,8 @@ interface TeamRow {
   readonly shortName: string;
   readonly mainColour: string;
   readonly backupColour: string;
+  /** The pool's logo for the team, when its admin uploaded one (#211). */
+  readonly logo?: string;
 }
 
 export interface ResultMatch {
@@ -125,8 +127,8 @@ export const resultCards = (input: ResultCardsInput): ResultGroup[] => {
         : { home: match.result.homeScore, away: match.result.awayScore };
     const card: ResultCardView = {
       id: match.id,
-      home: { name: match.home.shortName, colour: colours.home },
-      away: { name: match.away.shortName, colour: colours.away },
+      home: { name: match.home.shortName, colour: colours.home, ...logoOf(match.home) },
+      away: { name: match.away.shortName, colour: colours.away, ...logoOf(match.away) },
       ...cardState(input, match, score, { date, time }),
     };
     groups.set(label, [...(groups.get(label) ?? []), card]);
@@ -295,8 +297,18 @@ export const everyonesPicks = (
     const colours = shirtColours(match.home, match.away);
     return {
       id: match.id,
-      home: { code: match.home.code, name: match.home.shortName, colour: colours.home },
-      away: { code: match.away.code, name: match.away.shortName, colour: colours.away },
+      home: {
+        code: match.home.code,
+        name: match.home.shortName,
+        colour: colours.home,
+        ...logoOf(match.home),
+      },
+      away: {
+        code: match.away.code,
+        name: match.away.shortName,
+        colour: colours.away,
+        ...logoOf(match.away),
+      },
     };
   });
   const winners = new Map(

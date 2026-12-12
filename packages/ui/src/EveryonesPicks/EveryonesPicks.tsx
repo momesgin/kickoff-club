@@ -17,6 +17,8 @@ interface PicksTeam {
   name: string;
   /** Kit colour as `#rrggbb`, already switched to the away kit when the two clash. */
   colour: string;
+  /** The pool's logo for this team, shown in place of the shirt (#211). */
+  logo?: string;
 }
 
 export interface PicksMatch {
@@ -110,6 +112,7 @@ function PickMark({ match, pick }: { match: PicksMatch; pick: PlayerPick | undef
   return (
     <Shirt
       colour={pick.side === 'home' ? match.home.colour : match.away.colour}
+      logo={pick.side === 'home' ? match.home.logo : match.away.logo}
       label={label}
       className={pick.outcome === 'wrong' ? styles.wrong : undefined}
     />
