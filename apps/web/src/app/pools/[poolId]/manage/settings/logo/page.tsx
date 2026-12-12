@@ -1,9 +1,7 @@
 import { findPoolLogoVersion } from '@kickoff/db';
-import Link from 'next/link';
 
 import { database } from '../../../../../../lib/db.ts';
 import { defaultLogoLabel, poolLogo } from '../../../../../../lib/pools/pool-logo.ts';
-import styles from '../../manage.module.css';
 import { ManageShell } from '../../ManageShell.tsx';
 import { loadSettings } from '../admin.ts';
 import { resetLogo, saveLogo } from './actions.ts';
@@ -23,10 +21,12 @@ export default async function PoolLogoPage({
   const logo = poolLogo({ poolId, competitionSlug: settings.competitionSlug, logoVersion });
 
   return (
-    <ManageShell user={user} {...loaded} active="settings">
-      <Link href={`/pools/${poolId}/manage/settings`} className={styles.textLink}>
-        Back to Settings
-      </Link>
+    <ManageShell
+      user={user}
+      {...loaded}
+      active="settings"
+      back={{ title: 'Pool logo', href: `/pools/${poolId}/manage/settings`, to: 'Settings' }}
+    >
       <PoolLogoSettings
         fallback={logo.fallback}
         defaultLabel={defaultLogoLabel(settings.competitionSlug, settings.competitionName)}

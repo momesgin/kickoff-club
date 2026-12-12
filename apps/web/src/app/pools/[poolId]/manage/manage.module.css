@@ -7,19 +7,17 @@
   background: var(--color-bg-page);
 }
 
-/* Phones: the title sits in the dark header, under the pool row. */
-.band {
-  padding: var(--space-16) var(--space-16) var(--space-20);
-  color: var(--color-text-on-header);
-  background: var(--color-bg-header-start);
-}
-
-.bandInner {
-  display: grid;
-  gap: var(--space-12);
-  width: 100%;
-  max-width: 40rem;
-  margin-inline: auto;
+/* The page's title for screen readers only. */
+.visuallyHidden {
+  position: absolute;
+  width: var(--border-width-thin);
+  height: var(--border-width-thin);
+  padding: 0;
+  margin: calc(var(--border-width-thin) * -1);
+  overflow: hidden;
+  white-space: nowrap;
+  border: 0;
+  clip-path: inset(50%);
 }
 
 .title {
@@ -29,12 +27,6 @@
   font: var(--text-title);
   letter-spacing: var(--text-title-letter-spacing);
   text-box: trim-both cap alphabetic;
-}
-
-.lede {
-  margin: 0;
-  color: var(--color-text-on-header-muted);
-  font: var(--text-caption);
 }
 
 .subTabs {
@@ -124,6 +116,27 @@
 
   .lede {
     color: var(--color-text-secondary);
+  }
+}
+
+/* Pages one level under a tab: the back header on phones, the pool header on wide screens. */
+.pageTitle {
+  margin: 0;
+  font: var(--text-title);
+  letter-spacing: var(--text-title-letter-spacing);
+}
+
+.wideOnly {
+  display: none;
+}
+
+@media (width >= 48rem) {
+  .phoneOnly {
+    display: none;
+  }
+
+  .wideOnly {
+    display: revert;
   }
 }
 
