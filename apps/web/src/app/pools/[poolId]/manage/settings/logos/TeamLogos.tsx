@@ -245,9 +245,14 @@ export function TeamLogos({
                   height={40}
                 />
                 <div className={styles.checkText}>
-                  <label htmlFor={selectId} className={styles.fileName} dir="auto">
-                    {row.name}
-                  </label>
+                  <span className={styles.checkLine}>
+                    <label htmlFor={selectId} className={styles.fileName} dir="auto">
+                      {row.name}
+                    </label>
+                    <Badge kind={badge.kind} className={styles.badge}>
+                      {badge.label}
+                    </Badge>
+                  </span>
                   <select
                     id={selectId}
                     className={styles.select}
@@ -275,7 +280,6 @@ export function TeamLogos({
                     </optgroup>
                   </select>
                 </div>
-                <Badge kind={badge.kind}>{badge.label}</Badge>
               </li>
             );
           })}
