@@ -4,6 +4,7 @@ import { createTlockTimelock, QUICKNET, sealPick } from '@kickoff/core';
 import { Divider, MatchRow, Notice, SubmitBar } from '@kickoff/ui';
 import { Fragment, useState, useTransition } from 'react';
 
+import { InstallBanner } from '../../../_install/InstallBanner.tsx';
 import { dismissSealedNotice, submitSealedPicks } from './actions.ts';
 import styles from './picks.module.css';
 import { useLocalPicks } from './use-local-picks.ts';
@@ -170,6 +171,9 @@ export function PicksForm(props: PicksFormProps) {
         ))}
       </div>
       <div className={styles.footer}>
+        {/* Once the player has sealed picks, they have used the app and may want it again next
+            round (#145). */}
+        {sealedIds.size > 0 && <InstallBanner className={styles.install} />}
         <SubmitBar
           className={styles.submitBar}
           title={props.title}
