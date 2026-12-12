@@ -102,7 +102,10 @@ export default async function MembersPage({ params }: PageProps<'/pools/[poolId]
         {/* The way to add people, easy to find: the invite page has the link, QR code and email. */}
         <Link
           href={`/pools/${pool.poolId}/invite`}
-          className={buttonClassName({ kind: 'secondary', fullWidth: true })}
+          className={[
+            buttonClassName({ kind: 'secondary', fullWidth: true }),
+            styles.addPlayers,
+          ].join(' ')}
         >
           <Icon name="plus" />
           Add players
