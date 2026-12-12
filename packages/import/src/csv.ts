@@ -66,12 +66,22 @@ export const parseCsv = (input: string): string[][] => {
  * A Google Forms grid exports as "Question [Arsenal v Everton]"; a prefix like "Week 3:" is
  * dropped.
  */
+const separators = new Set(['v', 'vs', 'vs.', 'versus', '-', '–', '—']);
+
+// No regular expressions here: a heading comes from an uploaded file, and these steps take time
+// in line with its length whatever it holds.
 export const matchHeading = (heading: string): { home: string; away: string } | null => {
-  const inBrackets = /\[([^\]]+)\]\s*$/.exec(heading)?.[1];
-  const text = (inBrackets ?? heading).split(':').at(-1)?.trim() ?? '';
-  const parts = text.split(/\s+(?:v|vs\.?|versus|-|–|—)\s+/i);
-  if (parts.length !== 2) return null;
-  const [home, away] = parts.map((part) => part.trim());
+  const trimmed = heading.trim();
+  const open = trimmed.endsWith(']') ? trimmed.lastIndexOf('[') : -1;
+  const inner = open === -1 ? trimmed : trimmed.slice(open + 1, -1);
+  const text = inner.split(':').at(-1) ?? '';
+  const words = text.split(' ').filter((word) => word !== '');
+  const at = words.flatMap((word, index) =>
+    separators.has(word.toLocaleLowerCase('en-GB')) ? [index] : [],
+  );
+  if (at.length !== 1 || at[0] === undefined) return null;
+  const home = words.slice(0, at[0]).join(' ');
+  const away = words.slice(at[0] + 1).join(' ');
   return home && away ? { home, away } : null;
 };
 
