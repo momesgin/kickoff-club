@@ -43,3 +43,18 @@ export const Stress: Story = {
     </div>
   ),
 };
+
+/** Two players share the lead: the names wrap onto a second line instead of being cut (#309). */
+export const SharedLead: Story = {
+  args: { value: 'You and Emma Thompson', label: 'Leading · 0 of 7' },
+  globals: { viewport: { value: 'phone' } },
+  render: (args) => (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem' }}>
+      <StatCard {...args} />
+      <StatCard value="0 of 7" label="Your correct picks" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('You and Emma Thompson')).toBeVisible();
+  },
+};
