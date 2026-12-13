@@ -180,7 +180,7 @@ export function CreatePoolForm({
                 onPick={(blob) => {
                   setLogo({ blob, url: URL.createObjectURL(blob) });
                 }}
-                onReset={() => {
+                onRemove={() => {
                   setLogo(undefined);
                 }}
               />
