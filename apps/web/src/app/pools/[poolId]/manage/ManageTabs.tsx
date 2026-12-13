@@ -5,10 +5,10 @@ import { useSelectedLayoutSegment } from 'next/navigation';
 
 import { AppLink } from '../../../../lib/nav.tsx';
 
-export type ManageTab = 'matchweek' | 'members' | 'settings';
+export type ManageTab = 'matchweek' | 'members' | 'settings' | 'activity';
 
 /**
- * Matchweek, Members and Settings. The shared layout keeps these on screen between the three
+ * Matchweek, Members, Settings and Activity. The shared layout keeps these on screen between the
  * pages, so the picked box slides to the new tab (#295). The current tab comes from the URL.
  */
 export function ManageTabs({
@@ -29,6 +29,7 @@ export function ManageTabs({
         ...(admin
           ? [{ id: 'settings' as const, label: 'Settings', href: `${base}/settings` }]
           : []),
+        { id: 'activity', label: 'Activity', href: `${base}/activity` },
       ]}
       active={active}
       linkAs={AppLink}

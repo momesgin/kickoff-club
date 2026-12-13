@@ -1,4 +1,5 @@
 // Every table is re-exported from here so Drizzle and drizzle-kit see one schema.
+export * from './activity.ts';
 export * from './auth.ts';
 export * from './competitions.ts';
 export * from './imports.ts';

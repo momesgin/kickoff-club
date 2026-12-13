@@ -1,3 +1,10 @@
+export {
+  activityDetailsSchema,
+  findMemberName,
+  listPoolActivity,
+  recordActivity,
+} from './activity.ts';
+export type { ActivityDetails, ActivityEntry, RecordActivityInput } from './activity.ts';
 export { createPool, listOpenSeasons } from './create-pool.ts';
 export type { CreatePoolInput, CreatePoolResult, OpenSeason } from './create-pool.ts';
 export { findPoolInvite, isPoolInviteCode } from './invites.ts';

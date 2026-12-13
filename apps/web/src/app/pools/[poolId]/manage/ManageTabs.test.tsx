@@ -30,4 +30,13 @@ describe('ManageTabs', () => {
       'page',
     );
   });
+
+  it('shows Activity to co-admins too', () => {
+    segment.current = 'activity';
+    render(<ManageTabs poolId="p1" admin={false} />);
+
+    expect(screen.getByRole('link', { name: 'Activity' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+  });
 });
