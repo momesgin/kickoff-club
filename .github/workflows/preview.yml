@@ -1,0 +1,54 @@
+name: Preview
+
+# Vercel deploys main by itself and no other branch (apps/web/vercel.json). A pull request gets a
+# preview only when it has the `preview` label, so pushes to PR branches don't use up Vercel's
+# daily deployment limit (#275). Vercel builds it with the project's Preview settings, as before.
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# A new push to the same PR cancels the deploy that is still going for the old commit.
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Deploy preview
+    # Runs when the PR has the label, but not when some other label is added to it. Only for
+    # branches in this repository: a fork's PR gets no secrets, and its branch isn't here.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.event.pull_request.labels.*.name, 'preview') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'preview')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TELEMETRY_DISABLED: 1
+    steps:
+      # The PR's branch, not GitHub's merge commit, so Vercel and the Neon preview database are
+      # named after the branch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.head_ref }}
+      - name: Deploy
+        id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          url="$(npx --yes vercel@69.1.0 deploy --token "$VERCEL_TOKEN" --yes --archive=tgz)"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Post the address on the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          URL: ${{ steps.deploy.outputs.url }}
+        run: >-
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none
+          --body "Preview: $URL"
