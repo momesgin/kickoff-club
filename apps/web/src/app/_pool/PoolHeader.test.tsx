@@ -41,6 +41,15 @@ describe('PoolHeader', () => {
     expect(sheet.getByRole('link', { name: 'All pools' }).getAttribute('href')).toBe('/pools');
   });
 
+  it('offers to create a pool, before All pools (#305)', () => {
+    const sheet = open('results');
+    const links = sheet.getAllByRole('link').map((link) => link.textContent);
+    expect(links.slice(-2)).toEqual(['Create a pool', 'All pools']);
+    expect(sheet.getByRole('link', { name: 'Create a pool' }).getAttribute('href')).toBe(
+      '/pools/new',
+    );
+  });
+
   it('goes to My picks when switching from the profile', () => {
     const sheet = open('profile');
     expect(sheet.getByRole('link', { name: 'Work pool' }).getAttribute('href')).toBe(

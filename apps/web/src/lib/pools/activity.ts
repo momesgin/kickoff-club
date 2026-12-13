@@ -55,6 +55,13 @@ const what = (details: ActivityDetails, roundLabel: string): string => {
         ? `imported ${count(details.picks, 'pick')}${added}.`
         : `imported ${rounds} (${count(details.picks, 'pick')})${added}.`;
     }
+    case 'imported_picks_removed': {
+      const rounds = roundRange(roundLabel, details.rounds);
+      const picks = count(details.picks, 'imported pick');
+      return rounds === null
+        ? `removed ${details.name}’s ${picks}.`
+        : `removed ${details.name}’s ${picks} (${rounds}).`;
+    }
   }
 };
 
@@ -121,4 +128,39 @@ export const activityDays = (
     days.set(key, day);
   }
   return [...days.values()];
+};
+
+/**
+ * Admin actions that change players' points. Everyone sees these on the Table (#301); the rest
+ * stay in Manage › Activity.
+ */
+export const pointChangeKinds = [
+  'import_saved',
+  'imported_picks_removed',
+  'placeholder_deleted',
+  'placeholder_merged',
+] as const satisfies readonly ActivityDetails['kind'][];
+
+export interface PointChange {
+  readonly id: string;
+  readonly sentence: string;
+  /** "12 Dec", in the viewer's time zone. */
+  readonly date: string;
+  /** For the `<time>` element. */
+  readonly dateTime: string;
+}
+
+/** The Table's "Changes to points" list, newest first, each line with its day. */
+export const pointChanges = (
+  entries: readonly ActivityEntry[],
+  roundLabel: string,
+  timeZone: string,
+): PointChange[] => {
+  const date = new Intl.DateTimeFormat('en-GB', { timeZone, day: 'numeric', month: 'short' });
+  return entries.map((entry) => ({
+    id: entry.id,
+    sentence: activitySentence(entry, roundLabel),
+    date: date.format(entry.at),
+    dateTime: entry.at.toISOString(),
+  }));
 };

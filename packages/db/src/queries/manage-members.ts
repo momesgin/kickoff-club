@@ -1,6 +1,7 @@
-import { and, asc, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 
 import { rounds } from '../schema/competitions.ts';
+import { matches } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
 import { memberships } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
@@ -24,6 +25,12 @@ export const listPoolMembers = async (db: Database, poolId: string) => {
     .where(eq(roundStandings.poolId, poolId))
     .orderBy(roundStandings.membershipId, desc(rounds.number))
     .as('latest_points');
+  const imported = db
+    .select({ membershipId: picks.membershipId, count: sql<number>`count(*)`.as('count') })
+    .from(picks)
+    .where(eq(picks.source, 'import'))
+    .groupBy(picks.membershipId)
+    .as('imported');
 
   return db
     .select({
@@ -35,10 +42,12 @@ export const listPoolMembers = async (db: Database, poolId: string) => {
       joinedAt: memberships.joinedAt,
       leftAt: memberships.leftAt,
       totalPoints: sql<number>`coalesce(${latestPoints.totalPoints}, 0)`.mapWith(Number),
+      importedPicks: sql<number>`coalesce(${imported.count}, 0)`.mapWith(Number),
     })
     .from(memberships)
     .leftJoin(users, eq(users.id, memberships.userId))
     .leftJoin(latestPoints, eq(latestPoints.membershipId, memberships.id))
+    .leftJoin(imported, eq(imported.membershipId, memberships.id))
     .where(and(eq(memberships.poolId, poolId), ne(memberships.status, 'pending')))
     .orderBy(
       asc(sql`${memberships.status} = 'left'`),
@@ -229,4 +238,41 @@ export const mergePlaceholder = (
     // Its standings rows and any picks left behind go with it.
     await tx.delete(memberships).where(eq(memberships.id, placeholder.id));
     return moved.length;
+  });
+
+/**
+ * Removes a member's imported picks, so the admin can import the right ones again (#301). Picks
+ * the player made in the app stay. Returns how many went and their round numbers, or null when
+ * the row isn't in this pool or has no imported picks. The caller rescores the pool.
+ */
+export const removeImportedPicks = (
+  db: Database,
+  { poolId, membershipId }: { poolId: string; membershipId: string },
+): Promise<{ picks: number; rounds: number[] } | null> =>
+  db.transaction(async (tx) => {
+    const [member] = await tx
+      .select({ id: memberships.id })
+      .from(memberships)
+      .where(and(eq(memberships.id, membershipId), eq(memberships.poolId, poolId)))
+      .for('update');
+    if (!member) return null;
+    const removed = await tx
+      .delete(picks)
+      .where(and(eq(picks.membershipId, member.id), eq(picks.source, 'import')))
+      .returning({ matchId: picks.matchId });
+    if (removed.length === 0) return null;
+    const numbers = await tx
+      .selectDistinct({ number: rounds.number })
+      .from(matches)
+      .innerJoin(rounds, eq(rounds.id, matches.roundId))
+      .where(
+        inArray(
+          matches.id,
+          removed.map((pick) => pick.matchId),
+        ),
+      );
+    return {
+      picks: removed.length,
+      rounds: numbers.map((row) => row.number).sort((a, b) => a - b),
+    };
   });

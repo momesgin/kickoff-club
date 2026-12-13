@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import motion from '../shared/motion.module.css';
 import { SubTabs } from './SubTabs.tsx';
 
 const items = [
@@ -22,5 +23,10 @@ describe('SubTabs', () => {
     render(<SubTabs label="Manage" items={items} active="members" />);
     expect(screen.getByRole('link', { name: 'Members' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('link', { name: 'Matchweek' }).getAttribute('aria-current')).toBeNull();
+  });
+
+  it('gets the shared motion timing, so the picked box slides (#303)', () => {
+    render(<SubTabs label="Manage" items={items} active="members" />);
+    expect(screen.getByRole('navigation').classList.contains(motion.settle ?? '')).toBe(true);
   });
 });
