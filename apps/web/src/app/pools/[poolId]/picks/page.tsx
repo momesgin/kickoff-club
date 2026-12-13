@@ -39,7 +39,12 @@ export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]
   const round = await findCurrentRound(db, pool.seasonId, now);
 
   const header = (
-    <PoolHeader user={{ name: user.name }} {...switcherOf(pools, pool)} active="picks" />
+    <PoolHeader
+      user={{ name: user.name }}
+      {...switcherOf(pools, pool)}
+      active="picks"
+      bandBelow="phone"
+    />
   );
 
   // The tab bar sits under the submit bar when there is one (see PicksForm), else on its own.

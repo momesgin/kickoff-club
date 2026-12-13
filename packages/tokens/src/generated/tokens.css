@@ -102,6 +102,7 @@
   --opacity-disabled: 0.4;
   --border-width-thin: 1px;
   --border-width-ring: 2px;
+  --border-width-edge: 3px;
   --color-bg-page: var(--color-gray-50);
   --color-bg-surface: var(--color-gray-0);
   --color-bg-sunken: var(--color-gray-100);

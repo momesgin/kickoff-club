@@ -1,7 +1,7 @@
 import { expect, fn, userEvent } from 'storybook/test';
 
 import { adminTabs } from '../shared/nav-fixtures.ts';
-import { AppHeader } from './AppHeader.tsx';
+import { AppHeader, headerBandClassName } from './AppHeader.tsx';
 
 import type { PoolHeaderProps } from './AppHeader.tsx';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -92,6 +92,29 @@ export const Back: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Back to My picks' })).toBeVisible();
+  },
+};
+
+/** A dark band under the header: the band ends the block with the lime edge, not the header. */
+export const WithBand: Story = {
+  render: (args) => (
+    <>
+      <AppHeader {...args} bandBelow="always" />
+      <div
+        className={headerBandClassName()}
+        style={{
+          padding: 'var(--space-16)',
+          color: 'var(--color-text-on-header)',
+          background: 'var(--color-bg-header-start)',
+          font: 'var(--text-title)',
+        }}
+      >
+        Matchweek 16
+      </div>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Matchweek 16')).toBeVisible();
   },
 };
 

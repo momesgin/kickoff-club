@@ -57,7 +57,12 @@ export async function ResultsScreen({
   const roundHref = (number: number) => poolHref(pool.poolId, 'results', `/${String(number)}`);
 
   const header = (
-    <PoolHeader user={{ name: user.name }} {...switcherOf(pools, pool)} active="results" />
+    <PoolHeader
+      user={{ name: user.name }}
+      {...switcherOf(pools, pool)}
+      active="results"
+      bandBelow="phone"
+    />
   );
 
   const seasonRounds = await listSeasonRounds(db, pool.seasonId);

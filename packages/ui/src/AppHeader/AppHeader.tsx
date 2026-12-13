@@ -24,8 +24,16 @@ interface CommonProps {
   linkAs?: LinkComponent;
   /** Makes the logo a link, to the Your pools page. Leave out where the logo goes nowhere. */
   homeHref?: string;
+  /**
+   * A dark band continues the header block under it, on phones only or on every width. The band
+   * then ends the block with the lime edge (give it `headerBandClassName`), so the header doesn't.
+   */
+  bandBelow?: HeaderBandWidths;
   className?: string;
 }
+
+/** Where a dark band under the header shows: on phones only, or on every width. */
+export type HeaderBandWidths = 'phone' | 'always';
 
 export interface PoolHeaderProps extends CommonProps {
   /** The pool header: logo, pool switcher and (on desktop) the main tabs. */
@@ -68,13 +76,29 @@ export type AppHeaderProps = PoolHeaderProps | HomeHeaderProps | BackHeaderProps
 export const WIDE_FROM = '48rem';
 
 /**
+ * Ends a dark band under the header with the header's lime edge and rounded corners, so the
+ * header and the band read as one block. Pass `phone` for a band that only shows as dark on
+ * phones, and give the header the same `bandBelow`.
+ */
+export function headerBandClassName(widths: HeaderBandWidths = 'always'): string {
+  return [styles.band, widths === 'phone' && styles.bandPhone].filter(Boolean).join(' ');
+}
+
+/**
  * The dark bar at the top of every page (Penpot `nav / app-header`). One component covers the
  * Penpot phone, phone-home and desktop variants: the pool header changes layout with the screen
  * width in CSS, so the server renders the same HTML for every device.
  */
 export function AppHeader(props: AppHeaderProps) {
   const Link = props.linkAs ?? PlainLink;
-  const classes = [styles.header, props.className].filter(Boolean).join(' ');
+  const classes = [
+    styles.header,
+    props.bandBelow === 'always' && styles.bandBelow,
+    props.bandBelow === 'phone' && styles.bandBelowPhone,
+    props.className,
+  ]
+    .filter(Boolean)
+    .join(' ');
   const profileActive =
     props.variant !== 'home' && props.variant !== 'back' && props.active === 'profile';
 

@@ -39,8 +39,13 @@ export function ManageShell({
   readonly back?: ManageBack;
   readonly children: ReactNode;
 }) {
-  const header = (
-    <PoolHeader user={{ name: user.name }} {...switcherOf(pools, pool)} active="manage" />
+  const header = (bandBelow?: 'phone') => (
+    <PoolHeader
+      user={{ name: user.name }}
+      {...switcherOf(pools, pool)}
+      active="manage"
+      bandBelow={bandBelow}
+    />
   );
   if (back) {
     const label = `Back to ${back.to}`;
@@ -55,7 +60,7 @@ export function ManageShell({
             linkAs={AppLink}
           />
         </div>
-        <div className={styles.wideOnly}>{header}</div>
+        <div className={styles.wideOnly}>{header()}</div>
         <main className={styles.main}>
           <AppLink href={back.href} className={[styles.textLink, styles.wideOnly].join(' ')}>
             {label}
@@ -68,7 +73,7 @@ export function ManageShell({
   }
   return (
     <div className={styles.screen}>
-      {header}
+      {header('phone')}
       <PageTitle title="Manage" />
       <div className={styles.subTabs}>
         <ManageTabs poolId={pool.poolId} admin={pool.role === 'admin'} />

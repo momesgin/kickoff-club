@@ -175,6 +175,7 @@ export const size = {
 export const borderWidth = {
   thin: 1,
   ring: 2,
+  edge: 3,
 } as const;
 
 /** Opacities, 0 to 1. */
