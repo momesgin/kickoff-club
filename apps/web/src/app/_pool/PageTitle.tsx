@@ -1,3 +1,5 @@
+import { headerBandClassName } from '@kickoff/ui';
+
 import styles from './page-title.module.css';
 
 import type { ReactNode } from 'react';
@@ -32,7 +34,12 @@ export function PageTitle({
 }: PageTitleProps) {
   return (
     <div
-      className={[styles.band, sameOnWide && styles.sameOnWide, className]
+      className={[
+        styles.band,
+        headerBandClassName('phone'),
+        sameOnWide && styles.sameOnWide,
+        className,
+      ]
         .filter(Boolean)
         .join(' ')}
     >

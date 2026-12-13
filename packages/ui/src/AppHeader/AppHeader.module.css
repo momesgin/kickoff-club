@@ -6,12 +6,42 @@
   min-block-size: calc(var(--space-32) + var(--space-24));
   padding: var(--space-12) var(--space-16);
   color: var(--color-text-on-header);
-  background: var(--color-bg-header-start);
+  background:
+    radial-gradient(
+      60% 100% at 100% 0%,
+      color-mix(in srgb, var(--color-accent-brand) 22%, transparent),
+      transparent
+    ),
+    var(--color-bg-header-start);
+}
 
-  /* A hairline marks where the header ends: in the dark theme the header and the page are both
-     near-black (#148). It is the dark theme's border grey in both themes, because the dark page
-     title band often sits right under it, where a pale line showed as white (#259). */
-  border-block-end: var(--border-width-thin) solid var(--color-gray-750);
+/* A lime edge and rounded corners end the dark header block, so it stands apart from the page in
+   both themes (#336). When a dark band continues the block under the header, the band draws them
+   instead (`bandBelow` and `headerBandClassName`). */
+.header,
+.band {
+  border-block-end: var(--border-width-edge) solid var(--color-accent-brand);
+  border-end-start-radius: var(--radius-xl);
+  border-end-end-radius: var(--radius-xl);
+}
+
+.header.bandBelow {
+  border-block-end: none;
+  border-radius: 0;
+}
+
+@media (width < 48rem) {
+  .header.bandBelowPhone {
+    border-block-end: none;
+    border-radius: 0;
+  }
+}
+
+@media (width >= 48rem) {
+  .bandPhone {
+    border-block-end: none;
+    border-radius: 0;
+  }
 }
 
 /* The header is dark in both themes, so the usual focus ring (near-black in light) would vanish. */

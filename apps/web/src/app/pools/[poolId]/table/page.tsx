@@ -56,7 +56,12 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
 
   return (
     <div className={styles.screen}>
-      <PoolHeader user={{ name: user.name }} {...switcherOf(pools, pool)} active="table" />
+      <PoolHeader
+        user={{ name: user.name }}
+        {...switcherOf(pools, pool)}
+        active="table"
+        bandBelow="phone"
+      />
       <main className={styles.main}>
         <PageTitle
           title="Table"

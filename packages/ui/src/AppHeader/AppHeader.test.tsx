@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { adminTabs } from '../shared/nav-fixtures.ts';
-import { AppHeader } from './AppHeader.tsx';
+import { AppHeader, headerBandClassName } from './AppHeader.tsx';
 
 import type { LinkProps } from '../shared/link.tsx';
 
@@ -119,5 +119,23 @@ describe('AppHeader', () => {
     for (const link of screen.getAllByRole('link')) {
       expect(link.getAttribute('data-router')).toBe('yes');
     }
+  });
+
+  it('leaves the lime edge to a band that continues the block', () => {
+    const { rerender } = render(<AppHeader variant="home" />);
+    expect(screen.getByRole('banner').className).not.toMatch(/bandBelow/);
+    rerender(<AppHeader variant="home" bandBelow="always" />);
+    expect(screen.getByRole('banner').className).toMatch(/bandBelow/);
+    expect(screen.getByRole('banner').className).not.toMatch(/bandBelowPhone/);
+    rerender(<AppHeader variant="home" bandBelow="phone" />);
+    expect(screen.getByRole('banner').className).toMatch(/bandBelowPhone/);
+  });
+});
+
+describe('headerBandClassName', () => {
+  it('ends a band on every width by default, or on phones only', () => {
+    expect(headerBandClassName()).toMatch(/band/);
+    expect(headerBandClassName()).not.toMatch(/bandPhone/);
+    expect(headerBandClassName('phone')).toMatch(/bandPhone/);
   });
 });

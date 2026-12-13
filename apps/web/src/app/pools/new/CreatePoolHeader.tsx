@@ -1,4 +1,4 @@
-import { AppHeader } from '@kickoff/ui';
+import { AppHeader, headerBandClassName } from '@kickoff/ui';
 
 import { AppLink } from '../../../lib/nav.tsx';
 import styles from './create.module.css';
@@ -38,7 +38,7 @@ export function CreatePoolHeader({ userName, children, onLeave }: CreatePoolHead
   };
 
   return (
-    <div className={styles.top} onClickCapture={ask}>
+    <div className={[styles.top, headerBandClassName()].join(' ')} onClickCapture={ask}>
       <div className={styles.phoneOnly}>
         <AppHeader
           variant="back"
@@ -46,6 +46,7 @@ export function CreatePoolHeader({ userName, children, onLeave }: CreatePoolHead
           backHref="/pools"
           backLabel="Close, back to Your pools"
           backIcon="close"
+          bandBelow="always"
           linkAs={AppLink}
         />
       </div>
@@ -53,6 +54,7 @@ export function CreatePoolHeader({ userName, children, onLeave }: CreatePoolHead
         <AppHeader
           variant="home"
           user={{ name: userName, href: '/profile' }}
+          bandBelow="always"
           homeHref="/pools"
           linkAs={AppLink}
         />

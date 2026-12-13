@@ -6,7 +6,14 @@ import {
   listPoolSummaries,
   listRoundMatches,
 } from '@kickoff/db';
-import { AppHeader, buttonClassName, EmptyState, Icon, PoolRow } from '@kickoff/ui';
+import {
+  AppHeader,
+  buttonClassName,
+  EmptyState,
+  headerBandClassName,
+  Icon,
+  PoolRow,
+} from '@kickoff/ui';
 import Link from 'next/link';
 
 import { requireUser } from '../../lib/auth/server.ts';
@@ -136,8 +143,13 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
 
   return (
     <div className={styles.screen}>
-      <AppHeader variant="home" user={{ name: user.name, href: '/profile' }} linkAs={AppLink} />
-      <div className={styles.band}>
+      <AppHeader
+        variant="home"
+        user={{ name: user.name, href: '/profile' }}
+        bandBelow="phone"
+        linkAs={AppLink}
+      />
+      <div className={[styles.band, headerBandClassName('phone')].join(' ')}>
         <div className={[styles.bandInner, !hasPools && styles.wide].filter(Boolean).join(' ')}>
           <h1 className={styles.title}>Your pools</h1>
           <p className={styles.lede} dir="auto">

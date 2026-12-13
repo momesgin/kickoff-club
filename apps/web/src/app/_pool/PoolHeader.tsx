@@ -29,6 +29,8 @@ export interface PoolHeaderProps {
   }[];
   /** The current tab, or `profile` on the profile pages. */
   readonly active: TabId | 'profile';
+  /** The page title's dark band follows on phones, so it draws the lime edge there. */
+  readonly bandBelow?: 'phone';
 }
 
 /**
@@ -36,7 +38,7 @@ export interface PoolHeaderProps {
  * sheet on phones and a dropdown under the pool pill on wide screens, listing the player's pools,
  * a way to create one (#305) and a way to all of them. Switching keeps the tab the player is on.
  */
-export function PoolHeader({ user, current, pools, active }: PoolHeaderProps) {
+export function PoolHeader({ user, current, pools, active, bandBelow }: PoolHeaderProps) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const close = () => {
@@ -53,6 +55,7 @@ export function PoolHeader({ user, current, pools, active }: PoolHeaderProps) {
         user={{ name: user.name, href: '/profile' }}
         tabs={playerTabs(current.poolId, current.admin)}
         active={active}
+        bandBelow={bandBelow}
         homeHref="/pools"
         onPoolClick={() => {
           setOpen(true);

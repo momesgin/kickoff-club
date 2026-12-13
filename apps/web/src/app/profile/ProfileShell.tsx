@@ -1,4 +1,4 @@
-import { AppHeader } from '@kickoff/ui';
+import { AppHeader, headerBandClassName } from '@kickoff/ui';
 
 import { AppLink } from '../../lib/nav.tsx';
 import { PoolHeader } from '../_pool/PoolHeader.tsx';
@@ -37,9 +37,10 @@ export function ProfileShell({
   const avatar = { name: user.name, href: '/profile' };
   return (
     <div className={styles.screen}>
-      <div className={[styles.phoneHeader, styles.phoneOnly].join(' ')}>
+      <div className={[styles.phoneHeader, styles.phoneOnly, headerBandClassName()].join(' ')}>
         <AppHeader
           variant="back"
+          bandBelow="always"
           title={title}
           backHref={backHref}
           backLabel={backLabel}
