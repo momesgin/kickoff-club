@@ -143,13 +143,88 @@
   text-box: trim-both cap alphabetic;
 }
 
-/* The tick sits next to the picked team's name (never on the shirt). */
+/* An empty circle on the outer side of each option, so each team reads as tappable before any
+   pick. Picking fills it with the tick badge. */
+.circle {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: calc(var(--size-check-badge) + var(--space-4));
+  height: calc(var(--size-check-badge) + var(--space-4));
+  border: var(--border-width-ring) solid var(--color-text-secondary);
+  border-radius: var(--radius-full);
+}
+
+.option:has(:checked) .circle {
+  border-color: transparent;
+}
+
 .check {
   display: none;
 }
 
 .option:has(:checked) .check {
+  position: absolute;
   display: block;
+  width: calc(100% + 2 * var(--border-width-ring));
+  height: calc(100% + 2 * var(--border-width-ring));
+  inset-block-start: calc(-1 * var(--border-width-ring));
+  inset-inline-start: calc(-1 * var(--border-width-ring));
+}
+
+/* Only when the user picks: the circle pops, the tick draws in, and a glow fades out. */
+.pop {
+  animation: circle-pop 420ms cubic-bezier(0.34, 1.6, 0.64, 1);
+}
+
+.pop .check path {
+  animation: tick-draw 260ms 140ms ease-out both;
+  stroke-dasharray: 10;
+}
+
+.pop::after {
+  position: absolute;
+  border-radius: var(--radius-full);
+  animation: circle-glow 520ms 60ms ease-out both;
+  content: '';
+  inset: calc(-1 * var(--border-width-ring));
+  pointer-events: none;
+}
+
+@keyframes circle-pop {
+  0% {
+    scale: 0.5;
+  }
+
+  60% {
+    scale: 1.2;
+  }
+
+  100% {
+    scale: 1;
+  }
+}
+
+@keyframes tick-draw {
+  from {
+    stroke-dashoffset: 10;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes circle-glow {
+  from {
+    box-shadow: 0 0 0 0 var(--color-check-badge-bg);
+    opacity: 0.9;
+  }
+
+  to {
+    box-shadow: 0 0 0 var(--space-12) var(--color-check-badge-bg);
+    opacity: 0;
+  }
 }
 
 /* The boxes meet in the middle behind this badge. */
@@ -184,7 +259,10 @@
     transition: none;
   }
 
-  .firstPick {
+  .firstPick,
+  .pop,
+  .pop .check path,
+  .pop::after {
     animation: none;
   }
 }
