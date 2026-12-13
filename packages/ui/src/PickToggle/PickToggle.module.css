@@ -91,11 +91,11 @@
 .option {
   position: relative;
   display: flex;
-  gap: var(--space-8);
+  gap: var(--space-6);
   align-items: center;
   min-width: 0;
   min-height: var(--size-tap);
-  padding: var(--space-8) var(--space-12);
+  padding: var(--space-8);
   border-radius: var(--radius-md);
   color: var(--color-text-primary);
   cursor: pointer;
@@ -132,7 +132,7 @@
 .team {
   overflow-x: clip;
   min-width: 0;
-  font: var(--text-body-strong);
+  font: var(--font-weight-semibold) var(--font-size-13) / 1.3 var(--font-family-body);
   text-box: trim-both cap alphabetic;
   text-overflow: ellipsis;
   white-space: nowrap;
