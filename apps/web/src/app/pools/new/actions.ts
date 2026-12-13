@@ -43,5 +43,5 @@ export async function createPoolAction(input: unknown, logo?: FormData): Promise
   if (picture) {
     await savePoolLogo(db, { poolId: result.poolId, uploadedBy: user.id, ...picture, now });
   }
-  redirect(`/pools/${result.poolId}/invite`);
+  redirect(`/pools/${result.poolId}/invite?created`);
 }
