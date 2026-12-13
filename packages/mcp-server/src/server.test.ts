@@ -87,9 +87,10 @@ describe('Kickoff Club MCP server', () => {
     return JSON.parse(result.text) as unknown;
   };
 
-  it('offers five tools, all read-only', async () => {
+  it('offers six tools, all read-only', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
+      'everyones_picks',
       'fixtures',
       'my_picks',
       'my_pools',
@@ -124,13 +125,34 @@ describe('Kickoff Club MCP server', () => {
     });
   });
 
-  it('never returns another player’s picks', async () => {
+  it('shows everyone’s picks once the round is revealed', async () => {
+    expect(await read('everyones_picks', { poolId: ids.pool, round: 1 })).toEqual({
+      pool: 'Friday Five-a-side',
+      round: 'Matchweek 1',
+      revealed: true,
+      matches: [
+        {
+          match: 'Arsenal v Chelsea',
+          picks: expect.arrayContaining([
+            { name: 'Ana', you: true, side: 'home' },
+            { name: 'Ben', you: false, side: 'away' },
+          ]) as unknown,
+        },
+      ],
+    });
+  });
+
+  it('keeps other players’ picks hidden before the reveal', async () => {
+    expect(await read('everyones_picks', { poolId: ids.pool, round: 2 })).toMatchObject({
+      revealed: false,
+      matches: [],
+    });
     const answers = await Promise.all(
       ['my_picks', 'fixtures', 'standings'].map((name) =>
         call(name, { poolId: ids.pool, round: 1 }),
       ),
     );
-    // Ben picked away for the only played match; no answer says so.
+    // Ben picked away for the only played match; only everyones_picks says so.
     for (const { text } of answers) expect(text).not.toMatch(/:\s*"away"/);
   });
 

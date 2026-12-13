@@ -5,6 +5,7 @@ import {
   listPlayerPools,
   listPoolStandings,
   listRoundMatches,
+  listRoundPicks,
   listSeasonRounds,
 } from '@kickoff/db';
 
@@ -95,6 +96,46 @@ export const myPicks = async (reader: Reader, poolId: string, round?: number) =>
         side: pick?.side ?? null,
       };
     }),
+  };
+};
+
+/** Every player's picks in a round, like the app's Everyone's picks grid: only once revealed. */
+export const everyonesPicks = async (reader: Reader, poolId: string, round?: number) => {
+  const pool = await myPool(reader, poolId);
+  const chosen = await pickRound(reader, pool, round);
+  const table = (await listPoolStandings(reader.db, poolId)).filter(
+    (row) => row.roundId === chosen.id,
+  );
+  // The reveal job writes the round's table once every pick in it is open.
+  if (table.length === 0) {
+    return {
+      pool: pool.poolName,
+      round: chosen.label,
+      revealed: false,
+      note: 'Picks for this round are still sealed. They show after the deadline, once revealed.',
+      matches: [],
+    };
+  }
+  const [matches, picks] = await Promise.all([
+    listRoundMatches(reader.db, chosen.id),
+    listRoundPicks(reader.db, poolId, chosen.id),
+  ]);
+  const players = new Map(
+    table.map((row) => [
+      row.membershipId,
+      { name: row.name ?? row.placeholderName ?? 'Player', you: row.userId === reader.userId },
+    ]),
+  );
+  return {
+    pool: pool.poolName,
+    round: chosen.label,
+    revealed: true,
+    matches: matches.map((match) => ({
+      match: `${match.home.name} v ${match.away.name}`,
+      picks: picks
+        .filter((pick) => pick.matchId === match.id && players.has(pick.membershipId))
+        .map((pick) => ({ ...players.get(pick.membershipId), side: pick.side })),
+    })),
   };
 };
 

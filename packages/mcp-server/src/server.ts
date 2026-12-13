@@ -1,7 +1,15 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 
-import { fixtures, myPicks, myPools, poolRules, standings, ToolError } from './data.ts';
+import {
+  everyonesPicks,
+  fixtures,
+  myPicks,
+  myPools,
+  poolRules,
+  standings,
+  ToolError,
+} from './data.ts';
 
 import type { Reader } from './data.ts';
 import type { Database } from '@kickoff/db';
@@ -85,6 +93,18 @@ export const createKickoffMcpServer = ({
       annotations: readOnly,
     },
     (input) => answer(() => myPicks(reader, input.poolId, input.round)),
+  );
+
+  server.registerTool(
+    'everyones_picks',
+    {
+      title: 'Everyone’s picks',
+      description:
+        'Every player’s pick for each match of a round, once the round is revealed after its deadline.',
+      inputSchema: { poolId, round },
+      annotations: readOnly,
+    },
+    (input) => answer(() => everyonesPicks(reader, input.poolId, input.round)),
   );
 
   server.registerTool(
