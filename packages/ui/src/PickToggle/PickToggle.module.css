@@ -110,10 +110,13 @@
   justify-content: flex-end;
 }
 
+/* The circle sits above a small DRAW word, so the narrow middle box doesn't take room from the
+   team names. */
 .draw {
+  flex-direction: column;
   gap: var(--space-4);
   justify-content: center;
-  padding-inline: 0;
+  padding: var(--space-6) 0;
   color: var(--color-text-secondary);
 }
 
@@ -139,8 +142,10 @@
 }
 
 .drawLabel {
-  font: var(--font-weight-semibold) var(--font-size-13) / 1.2 var(--font-family-body);
+  font: var(--text-overline);
+  letter-spacing: var(--text-overline-letter-spacing);
   text-box: trim-both cap alphabetic;
+  text-transform: var(--text-overline-text-transform);
 }
 
 /* An empty circle on the outer side of each option, so each team reads as tappable before any
