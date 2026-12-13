@@ -43,7 +43,8 @@ export interface PickToggleProps {
 /**
  * Pick the winner of one match (Penpot `match / pick-toggle`). A group of real radio buttons, so
  * arrow keys, forms and screen readers work natively; the picked box is one "thumb" that slides
- * between them. The first pick in a match bounces in; later changes slide. Home is always on the
+ * between them. Each option has a circle on its outer side so it reads as tappable; picking fills
+ * it with a tick. The first pick in a match bounces in; later changes slide. Home is always on the
  * left, also on right-to-left pages.
  */
 export function PickToggle({
@@ -64,6 +65,8 @@ export function PickToggle({
   const [ownPick, setOwnPick] = useState<Pick | null>(defaultValue ?? null);
   // True while the first pick in this match bounces in. Changing a pick slides as before.
   const [firstPick, setFirstPick] = useState(false);
+  // The option the user just picked: its circle pops and the tick draws in. Saved picks don't.
+  const [popped, setPopped] = useState<Pick | null>(null);
   const pick = value === undefined ? ownPick : value;
   const withDraw = format === 'home-draw-away';
 
@@ -76,12 +79,24 @@ export function PickToggle({
       checked={pick === option}
       onChange={() => {
         setFirstPick(pick === null);
+        setPopped(option);
         setOwnPick(option);
         onChange?.(option);
       }}
     />
   );
-  const check = <CheckBadge className={styles.check} />;
+  const circle = (option: Pick) => (
+    <span
+      className={[styles.circle, popped === option && styles.pop].filter(Boolean).join(' ')}
+      aria-hidden="true"
+      onAnimationEnd={(event) => {
+        // The glow on ::after ends last.
+        if (event.pseudoElement === '::after') setPopped(null);
+      }}
+    >
+      <CheckBadge className={styles.check} />
+    </span>
+  );
   const shirt = (side: 'home' | 'away') => {
     const team = side === 'home' ? home : away;
     return <Shirt colour={team.colour} logo={team.logo} on={pick === side ? 'picked' : 'card'} />;
@@ -106,26 +121,26 @@ export function PickToggle({
         />
         <label className={[styles.option, styles.home].join(' ')}>
           {radio('home')}
+          {circle('home')}
           {shirt('home')}
           <span className={styles.team} dir="auto">
             {home.name}
           </span>
-          {check}
         </label>
         {withDraw && (
           <label className={[styles.option, styles.draw].join(' ')}>
             {radio('draw')}
-            {check}
+            {circle('draw')}
             <span className={styles.drawLabel}>{drawLabel}</span>
           </label>
         )}
         <label className={[styles.option, styles.away].join(' ')}>
           {radio('away')}
-          {check}
           <span className={styles.team} dir="auto">
             {away.name}
           </span>
           {shirt('away')}
+          {circle('away')}
         </label>
         {!withDraw && (
           <span className={styles.vs} aria-hidden="true">

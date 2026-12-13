@@ -8,6 +8,15 @@ const teams = {
   away: { name: 'Everton', colour: '#003399' },
 };
 
+// jsdom has no AnimationEvent, so React listens for the prefixed name there. Send both.
+const endAnimation = (el: Element, pseudoElement: string) => {
+  for (const type of ['animationend', 'webkitAnimationEnd']) {
+    const event = new Event(type, { bubbles: true });
+    Object.defineProperty(event, 'pseudoElement', { value: pseudoElement });
+    fireEvent(el, event);
+  }
+};
+
 describe('PickToggle', () => {
   it('is a radio group named after the match, home first', () => {
     render(<PickToggle {...teams} />);
@@ -40,6 +49,41 @@ describe('PickToggle', () => {
     expect(thumb()).not.toMatch(/firstPick/);
   });
 
+  it('shows a circle on the outer side of each option, and picking from it works', () => {
+    render(<PickToggle {...teams} format="home-draw-away" />);
+    const labels = [...document.querySelectorAll('label')];
+    const circleAt = (label: Element) =>
+      [...label.children].findIndex((el) => (el.getAttribute('class') ?? '').includes('circle'));
+    const [home, draw, away] = labels.map((label) => [circleAt(label), label.children.length]);
+    // After the hidden radio: home starts with its circle, away ends with it.
+    expect(home?.[0]).toBe(1);
+    expect(draw?.[0]).toBe(1);
+    expect(away?.[0]).toBe((away?.[1] ?? 0) - 1);
+    const awayCircle = labels[2]?.children[away?.[0] ?? -1];
+    if (!awayCircle) throw new Error('No circle');
+    fireEvent.click(awayCircle);
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Everton' }).checked).toBe(true);
+  });
+
+  it('pops the circle only when the user picks, not for a saved pick', () => {
+    render(<PickToggle {...teams} defaultValue="home" />);
+    const popped = () =>
+      [...document.querySelectorAll('[class*="circle"]')].filter((el) =>
+        (el.getAttribute('class') ?? '').includes('pop'),
+      );
+    expect(popped()).toHaveLength(0);
+    fireEvent.click(screen.getByRole('radio', { name: 'Everton' }));
+    expect(popped()).toHaveLength(1);
+    expect(popped()[0]?.closest('label')?.textContent).toContain('Everton');
+    // The tick drawing in doesn't end the pop; the glow on ::after does.
+    const circle = popped()[0];
+    if (!circle) throw new Error('No circle');
+    endAnimation(circle, '');
+    expect(popped()).toHaveLength(1);
+    endAnimation(circle, '::after');
+    expect(popped()).toHaveLength(0);
+  });
+
   it('adds a draw option between the teams', () => {
     render(<PickToggle {...teams} format="home-draw-away" drawLabel="Tie" defaultValue="draw" />);
     const radios = screen.getAllByRole<HTMLInputElement>('radio');
@@ -63,7 +107,7 @@ describe('PickToggle', () => {
   it('outlines a dark kit once it sits on the black picked box', () => {
     const dark = { name: 'Newcastle', colour: '#241f20' };
     const shirtClass = () =>
-      document.querySelector('label:last-of-type svg:last-child')?.getAttribute('class') ?? '';
+      document.querySelector('label:last-of-type > svg')?.getAttribute('class') ?? '';
     render(<PickToggle home={teams.home} away={dark} />);
     expect(shirtClass()).not.toMatch(/outlineOnLight/);
     fireEvent.click(screen.getByRole('radio', { name: 'Newcastle' }));
