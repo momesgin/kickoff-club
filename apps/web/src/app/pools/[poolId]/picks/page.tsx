@@ -104,7 +104,7 @@ export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]
               ? `${pool.roundLabel} ${String(round.number)}`
               : undefined
           }
-          asidePhoneOnly
+          sameOnWide
         />
         {content}
       </main>

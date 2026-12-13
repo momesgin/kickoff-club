@@ -17,6 +17,13 @@ describe('PageTitle', () => {
     expect(row?.textContent).toBe('TableLiveupdated 5 min ago');
   });
 
+  it('keeps the phone layout on wide screens only when asked', () => {
+    const { container, rerender } = render(<PageTitle title="My picks" aside="Matchweek 16" />);
+    expect(container.firstElementChild?.className).not.toMatch(/sameOnWide/u);
+    rerender(<PageTitle title="My picks" aside="Matchweek 16" sameOnWide />);
+    expect(container.firstElementChild?.className).toMatch(/sameOnWide/u);
+  });
+
   it('leaves the aside out when there is none', () => {
     const { container } = render(<PageTitle title="Manage" />);
     expect(container.querySelector('p')).toBeNull();
