@@ -1,11 +1,31 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { CreatePoolForm } from './CreatePoolForm.tsx';
 
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('./actions.ts', () => ({ createPoolAction: vi.fn() }));
 
-afterEach(cleanup);
+// jsdom has <dialog> but not showModal/close; these only toggle `open`. The real modal behaviour
+// is covered by the Sheet stories in Chromium.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+});
+
+afterEach(() => {
+  cleanup();
+  push.mockClear();
+});
+
+const closeLink = () => screen.getByRole('link', { name: 'Close, back to Your pools' });
+const leaveSheet = () => screen.queryByRole('dialog', { name: 'Leave without creating the pool?' });
 
 const seasons = [
   {
@@ -41,5 +61,30 @@ describe('CreatePoolForm', () => {
     expect(screen.getByRole('group', { name: 'Pool image' })).toBeTruthy();
     expect(screen.getByText('Premier League trophy (default)')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Upload an image' })).toBeTruthy();
+  });
+
+  it('leaves straight away when nothing was entered', () => {
+    render(<CreatePoolForm seasons={seasons} userName="Mo" />);
+    fireEvent.click(closeLink());
+
+    expect(leaveSheet()).toBeNull();
+  });
+
+  it('asks before leaving once something was entered', () => {
+    render(<CreatePoolForm seasons={seasons} userName="Mo" />);
+    fireEvent.click(screen.getByRole('button', { name: /Next/u }));
+    fireEvent.change(screen.getByLabelText('Pool name'), { target: { value: 'Test2' } });
+    fireEvent.click(closeLink());
+
+    expect(leaveSheet()).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(leaveSheet()).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>('Pool name').value).toBe('Test2');
+
+    fireEvent.click(closeLink());
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
+    expect(push).toHaveBeenCalledWith('/pools');
   });
 });

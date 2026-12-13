@@ -58,6 +58,8 @@ export interface BackHeaderProps extends CommonProps {
   backHref: string;
   /** Read by screen readers for the back link, e.g. "Back to My picks". */
   backLabel?: string;
+  /** `close` (an X) for a flow you leave rather than go back from, like Create a pool. */
+  backIcon?: 'back' | 'close';
 }
 
 export type AppHeaderProps = PoolHeaderProps | HomeHeaderProps | BackHeaderProps;
@@ -91,7 +93,7 @@ export function AppHeader(props: AppHeaderProps) {
     return (
       <header className={classes}>
         <Link href={props.backHref} className={styles.back} aria-label={props.backLabel ?? 'Back'}>
-          <Icon name="chevron-left" />
+          <Icon name={props.backIcon === 'close' ? 'close' : 'chevron-left'} />
         </Link>
         <h1 className={styles.title} dir="auto">
           {props.title}
