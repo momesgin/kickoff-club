@@ -134,6 +134,9 @@
   --color-status-warning-text: var(--color-amber-700);
   --color-status-warning-bg: var(--color-amber-100);
   --color-check-badge-bg: var(--color-lime-400);
+  --color-pick-box-bg: var(--color-gray-925);
+  --color-pick-box-text: var(--color-gray-0);
+  --color-pick-box-edge: var(--color-gray-925);
   --color-choice-selected-border: var(--color-gray-300);
   --color-chart-bar-strong: var(--color-gray-925);
   --color-chart-bar-muted: var(--color-gray-400);
@@ -141,6 +144,7 @@
   --color-switch-border: var(--color-gray-300);
   --color-switch-on-border: var(--color-lime-600);
   --shadow-overlay: 0 8px 24px 0 #00000029;
+  --shadow-pick-box: 0 0 0 0 #00000000;
 }
 
 /* Dark: chosen explicitly, or "system" (no data-theme) on a device set to dark. */
@@ -177,7 +181,10 @@
     --color-status-success-bg: var(--color-green-950);
     --color-status-warning-text: var(--color-amber-300);
     --color-status-warning-bg: var(--color-amber-950);
-    --color-check-badge-bg: var(--color-gray-925);
+    --color-check-badge-bg: var(--color-lime-400);
+    --color-pick-box-bg: var(--color-gray-700);
+    --color-pick-box-text: var(--color-gray-0);
+    --color-pick-box-edge: var(--color-lime-400);
     --color-choice-selected-border: var(--color-lime-400);
     --color-chart-bar-strong: var(--color-gray-200);
     --color-chart-bar-muted: var(--color-gray-600);
@@ -185,6 +192,7 @@
     --color-switch-border: var(--color-gray-600);
     --color-switch-on-border: var(--color-lime-600);
     --shadow-overlay: 0 8px 24px 0 #00000080;
+    --shadow-pick-box: 0 3px 10px 0 #00000080;
   }
 }
 
@@ -220,7 +228,10 @@
   --color-status-success-bg: var(--color-green-950);
   --color-status-warning-text: var(--color-amber-300);
   --color-status-warning-bg: var(--color-amber-950);
-  --color-check-badge-bg: var(--color-gray-925);
+  --color-check-badge-bg: var(--color-lime-400);
+  --color-pick-box-bg: var(--color-gray-700);
+  --color-pick-box-text: var(--color-gray-0);
+  --color-pick-box-edge: var(--color-lime-400);
   --color-choice-selected-border: var(--color-lime-400);
   --color-chart-bar-strong: var(--color-gray-200);
   --color-chart-bar-muted: var(--color-gray-600);
@@ -228,4 +239,5 @@
   --color-switch-border: var(--color-gray-600);
   --color-switch-on-border: var(--color-lime-600);
   --shadow-overlay: 0 8px 24px 0 #00000080;
+  --shadow-pick-box: 0 3px 10px 0 #00000080;
 }

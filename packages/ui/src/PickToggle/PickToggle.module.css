@@ -35,7 +35,13 @@
   left: 0;
   width: var(--side);
   border-radius: var(--radius-md);
-  background: var(--color-accent-picked);
+  background: var(--color-pick-box-bg);
+
+  /* In dark mode the box is a raised grey card with a lime bottom edge (#338). In light mode the
+     edge is the box colour and there is no shadow, so the box stays plain black. */
+  box-shadow:
+    inset 0 calc(-1 * var(--border-width-edge)) 0 var(--color-pick-box-edge),
+    var(--shadow-pick-box);
   opacity: 0;
 
   /* A little overshoot so the box settles onto the pick (shared/motion.module.css). */
@@ -121,7 +127,7 @@
 }
 
 .option:has(:checked) {
-  color: var(--color-text-on-picked);
+  color: var(--color-pick-box-text);
 }
 
 .option:has(:focus-visible) {

@@ -56,14 +56,14 @@ export function contrast(a: string, b: string): number {
 export const OUTLINE_BELOW = 1.6;
 
 /**
- * What the shirt sits on: a `card` (bg.surface), or the `picked` team box (accent.picked, black
- * in light and lime in dark).
+ * What the shirt sits on: a `card` (bg.surface), or the `picked` team box (pick-box.bg, black
+ * in light and a raised grey in dark).
  */
 export type KitBackground = 'card' | 'picked';
 
 const backgrounds = {
   card: { light: light.bgSurface, dark: dark.bgSurface },
-  picked: { light: light.accentPicked, dark: dark.accentPicked },
+  picked: { light: light.pickBoxBg, dark: dark.pickBoxBg },
 } as const;
 
 /** Which themes a kit colour needs an outline in, judged against what it sits on in each. */
