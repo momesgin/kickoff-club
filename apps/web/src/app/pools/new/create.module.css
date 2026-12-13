@@ -111,6 +111,13 @@
   padding: var(--space-12) var(--space-16);
 }
 
+/* The sheet that asks before leaving: a note, then Leave and Keep editing. */
+.leave {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-4) var(--space-16) var(--space-16);
+}
+
 /* Back and Next stay at the bottom of the screen while the step scrolls. */
 .actions {
   position: sticky;
