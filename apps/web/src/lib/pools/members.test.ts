@@ -10,13 +10,29 @@ const base = {
   joinedAt: new Date('2026-12-01T10:00:00Z'),
   leftAt: null,
   totalPoints: 83,
+  importedPicks: 0,
 } as const;
 
 const members: MemberInput[] = [
   { ...base, membershipId: 'm-mo', userId: 'u-mo', name: 'Mo', role: 'admin', totalPoints: 87 },
   { ...base, membershipId: 'm-ka', userId: 'u-ka', name: 'Kaveh', role: 'co_admin' },
-  { ...base, membershipId: 'm-mi', userId: 'u-mi', name: 'Michael', totalPoints: 1 },
-  { ...base, membershipId: 'm-al', userId: null, name: 'Ali F', joinedAt: null, totalPoints: 40 },
+  {
+    ...base,
+    membershipId: 'm-mi',
+    userId: 'u-mi',
+    name: 'Michael',
+    totalPoints: 1,
+    importedPicks: 9,
+  },
+  {
+    ...base,
+    membershipId: 'm-al',
+    userId: null,
+    name: 'Ali F',
+    joinedAt: null,
+    totalPoints: 40,
+    importedPicks: 40,
+  },
   {
     ...base,
     membershipId: 'm-le',
@@ -24,6 +40,7 @@ const members: MemberInput[] = [
     name: 'Lee',
     status: 'left',
     leftAt: new Date('2026-11-03T10:00:00Z'),
+    importedPicks: 5,
   },
 ];
 
@@ -42,20 +59,25 @@ describe('membersView', () => {
         name: 'Michael',
         meta: '1 pt',
         kind: 'player',
-        actions: ['make-co-admin', 'make-admin', 'remove'],
+        actions: ['make-co-admin', 'make-admin', 'remove', 'remove-imports'],
       },
       {
         name: 'Ali F',
         meta: 'Imported · not joined yet · 40 pts',
         kind: 'placeholder',
-        actions: ['merge', 'rename', 'delete'],
+        actions: ['merge', 'rename', 'remove-imports', 'delete'],
       },
-      { name: 'Lee', meta: 'Left on 3 Nov · 83 pts kept', kind: 'left', actions: [] },
+      {
+        name: 'Lee',
+        meta: 'Left on 3 Nov · 83 pts kept',
+        kind: 'left',
+        actions: ['remove-imports'],
+      },
     ]);
     expect(rows[2]?.summary).toBe('Player · 1 pt · joined 1 Dec');
   });
 
-  it('lets a co-admin remove players only, and leaves imported rows to the admin', () => {
+  it('lets a co-admin remove players only, and leaves imported rows and picks to the admin', () => {
     const rows = membersView(members, { userId: 'u-ka', role: 'co_admin' });
     expect(rows.map((row) => [row.name, row.actions])).toEqual([
       ['Mo', []],
