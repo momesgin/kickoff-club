@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { PoolLogoField } from './PoolLogoField.tsx';
 
@@ -8,6 +8,18 @@ const drawLogo = vi.fn((_file: Blob, _fit?: string) => Promise.resolve(drawn));
 vi.mock('../../lib/pools/draw-logo.ts', () => ({
   drawLogo: (file: Blob, fit?: string) => drawLogo(file, fit),
 }));
+
+// jsdom has <dialog> but not showModal/close; these only toggle `open`. The real modal behaviour
+// is covered by the Sheet stories in Chromium.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+});
 
 afterEach(() => {
   cleanup();
@@ -27,12 +39,12 @@ describe('PoolLogoField', () => {
         fallback="premier-league"
         defaultLabel="Premier League trophy (default)"
         onPick={vi.fn()}
-        onReset={vi.fn()}
+        onRemove={vi.fn()}
       />,
     );
     expect(screen.getByText('Premier League trophy (default)')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Upload an image' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Use the trophy' })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   // In a settings row the row already names the field and the logo (#239).
@@ -44,7 +56,7 @@ describe('PoolLogoField', () => {
         hint="Players see it next to the pool name."
         inRow
         onPick={vi.fn()}
-        onReset={vi.fn()}
+        onRemove={vi.fn()}
       />,
     );
     expect(screen.getByRole('group', { name: 'Pool image' })).toBeTruthy();
@@ -59,7 +71,7 @@ describe('PoolLogoField', () => {
         fallback="plain"
         defaultLabel="Trophy (default)"
         onPick={onPick}
-        onReset={vi.fn()}
+        onRemove={vi.fn()}
       />,
     );
     const file = new File(['x'], 'ball.jpg', { type: 'image/jpeg' });
@@ -70,21 +82,38 @@ describe('PoolLogoField', () => {
     expect(drawLogo).toHaveBeenCalledWith(file, 'cover');
   });
 
-  it('offers Change and Use the trophy once there is an image', () => {
-    const onReset = vi.fn();
+  it('opens a sheet to choose a new image or remove it once there is an image', () => {
+    const onRemove = vi.fn();
     render(
       <PoolLogoField
         fallback="premier-league"
         defaultLabel="Premier League trophy (default)"
         src="blob:preview"
         onPick={vi.fn()}
-        onReset={onReset}
+        onRemove={onRemove}
       />,
     );
     expect(screen.getByText('Your image')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Change' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Use the trophy' }));
-    expect(onReset).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Change pool image' }));
+    const sheet = screen.getByRole('dialog', { name: 'Pool image' });
+    expect(within(sheet).getByRole('button', { name: 'Choose a new image' })).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole('button', { name: /Remove image/u }));
+    expect(onRemove).toHaveBeenCalled();
+  });
+
+  it('in a settings row, shows a change that is still to save', () => {
+    render(
+      <PoolLogoField
+        fallback="premier-league"
+        defaultLabel="Premier League trophy (default)"
+        src="blob:preview"
+        status="New image, not saved yet"
+        inRow
+        onPick={vi.fn()}
+        onRemove={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('New image, not saved yet')).toBeTruthy();
   });
 
   it('says so when a file is not an image it can read', async () => {
@@ -94,7 +123,7 @@ describe('PoolLogoField', () => {
         fallback="plain"
         defaultLabel="Trophy (default)"
         onPick={vi.fn()}
-        onReset={vi.fn()}
+        onRemove={vi.fn()}
       />,
     );
     fireEvent.change(fileInput(container), {
