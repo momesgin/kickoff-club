@@ -14,7 +14,7 @@
 
 .progress {
   max-width: 40rem;
-  padding: 0 var(--space-16) var(--space-16);
+  padding: var(--space-16);
   margin-inline: auto;
 }
 
@@ -39,6 +39,11 @@
 
   .wideOnly {
     display: block;
+  }
+
+  /* The page title above already gives the space. */
+  .progress {
+    padding-block-start: 0;
   }
 }
 
