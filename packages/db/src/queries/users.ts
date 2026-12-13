@@ -1,6 +1,5 @@
 import { and, eq, like, ne } from 'drizzle-orm';
 
-import { accounts } from '../schema/auth.ts';
 import { memberships, pools } from '../schema/pools.ts';
 import { requestLimits } from '../schema/request-limits.ts';
 import { users } from '../schema/users.ts';
@@ -73,7 +72,7 @@ export const setTimeZone = async (
   await db.update(users).set({ timeZone, updatedAt: now }).where(eq(users.id, userId));
 };
 
-/** What the profile page shows about the person: their details, email settings and sign-in. */
+/** What the profile page shows about the person: their details and email settings. */
 export const findProfile = async (db: Database, userId: string) => {
   const [user] = await db
     .select({
@@ -88,12 +87,7 @@ export const findProfile = async (db: Database, userId: string) => {
     })
     .from(users)
     .where(eq(users.id, userId));
-  if (!user) return null;
-  const linked = await db
-    .select({ provider: accounts.providerId })
-    .from(accounts)
-    .where(eq(accounts.userId, userId));
-  return { ...user, signInProviders: linked.map((account) => account.provider).sort() };
+  return user ?? null;
 };
 
 export type Profile = NonNullable<Awaited<ReturnType<typeof findProfile>>>;

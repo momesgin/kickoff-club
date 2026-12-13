@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import { parseEmailChanges, signInMethod } from './preferences.ts';
+import { parseEmailChanges } from './preferences.ts';
 
 describe('parseEmailChanges', () => {
   it('keeps known settings with valid values', () => {
@@ -26,12 +26,5 @@ describe('parseEmailChanges', () => {
     ).toEqual({});
     expect(parseEmailChanges(null)).toEqual({});
     expect(parseEmailChanges('receiptEmails')).toEqual({});
-  });
-});
-
-describe('signInMethod', () => {
-  it('names Google when it is linked, else the email code', () => {
-    expect(signInMethod(['google'])).toBe('Signed in with Google');
-    expect(signInMethod([])).toBe('Signed in with an email code');
   });
 });
