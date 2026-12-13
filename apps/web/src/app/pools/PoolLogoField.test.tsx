@@ -21,7 +21,7 @@ const fileInput = (container: HTMLElement) => {
 };
 
 describe('PoolLogoField', () => {
-  it('shows the default trophy until a picture is picked', () => {
+  it('shows the default trophy until an image is picked', () => {
     render(
       <PoolLogoField
         fallback="premier-league"
@@ -31,7 +31,7 @@ describe('PoolLogoField', () => {
       />,
     );
     expect(screen.getByText('Premier League trophy (default)')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Upload a picture' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Upload an image' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Use the trophy' })).toBeNull();
   });
 
@@ -47,7 +47,7 @@ describe('PoolLogoField', () => {
         onReset={vi.fn()}
       />,
     );
-    expect(screen.getByRole('group', { name: 'Pool logo' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Pool image' })).toBeTruthy();
     expect(screen.queryByText('Premier League trophy (default)')).toBeNull();
     expect(screen.getByText('Players see it next to the pool name.')).toBeTruthy();
   });
@@ -70,7 +70,7 @@ describe('PoolLogoField', () => {
     expect(drawLogo).toHaveBeenCalledWith(file, 'cover');
   });
 
-  it('offers Change and Use the trophy once there is a picture', () => {
+  it('offers Change and Use the trophy once there is an image', () => {
     const onReset = vi.fn();
     render(
       <PoolLogoField
@@ -81,13 +81,13 @@ describe('PoolLogoField', () => {
         onReset={onReset}
       />,
     );
-    expect(screen.getByText('Your picture')).toBeTruthy();
+    expect(screen.getByText('Your image')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Change' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Use the trophy' }));
     expect(onReset).toHaveBeenCalled();
   });
 
-  it('says so when a file is not a picture it can read', async () => {
+  it('says so when a file is not an image it can read', async () => {
     drawLogo.mockRejectedValueOnce(new Error('bad'));
     const { container } = render(
       <PoolLogoField
@@ -100,6 +100,6 @@ describe('PoolLogoField', () => {
     fireEvent.change(fileInput(container), {
       target: { files: [new File(['x'], 'notes.txt', { type: 'text/plain' })] },
     });
-    expect(await screen.findByText(/couldn’t be read as a picture/u)).toBeTruthy();
+    expect(await screen.findByText(/couldn’t be read as an image/u)).toBeTruthy();
   });
 });

@@ -78,8 +78,8 @@ export default async function SettingsPage({
           <SettingsDisclosure
             id="logo"
             group={GROUP}
-            label="Pool logo"
-            hint={logoVersion === null ? trophyLabel : 'Your picture'}
+            label="Pool image"
+            hint={logoVersion === null ? trophyLabel : 'Your image'}
           >
             <PoolLogoSettings
               fallback={logo.fallback}
@@ -108,11 +108,11 @@ export default async function SettingsPage({
           <SettingsDisclosure
             id="team-logos"
             group={GROUP}
-            label="Team logos"
+            label="Team images"
             hint={
               withLogo === 0
-                ? 'Shirts for now. Add logos for this pool.'
-                : `${String(withLogo)} of ${String(teams.length)} teams have a logo`
+                ? 'Shirts for now. Add images for this pool.'
+                : `${String(withLogo)} of ${String(teams.length)} teams have an image`
             }
           >
             {teams.length === 0 ? (

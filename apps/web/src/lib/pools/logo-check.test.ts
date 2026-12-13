@@ -32,7 +32,7 @@ describe('pickTeam', () => {
   it('leaves a file out when the admin chooses no team', () => {
     const rows = pickTeam(checkRows(files('arsenal.png'), teams), '0', '');
     expect(rows[0]?.teamId).toBe('');
-    expect(saveLabel(rows)).toBe('Save 0 logos');
+    expect(saveLabel(rows)).toBe('Save 0 images');
   });
 });
 
@@ -40,7 +40,7 @@ describe('checkSummary', () => {
   it('counts what is matched and what is left', () => {
     const rows = checkRows(files('arsenal.png', 'man.png'), teams);
     expect(checkSummary(rows)).toBe('2 files · 1 matched · 1 to check');
-    expect(saveLabel(rows)).toBe('Save 1 logo');
+    expect(saveLabel(rows)).toBe('Save 1 image');
     expect(checkSummary(pickTeam(rows, '1', 'mun'))).toBe('2 files · all matched');
     expect(checkSummary(rows, 'logo')).toBe('2 logos · 1 matched · 1 to check');
   });

@@ -83,7 +83,7 @@ export function Uploader({ read }: { readonly read: (form: FormData) => Promise<
             loading={busy}
             onClick={() => inputRef.current?.click()}
           >
-            Choose images
+            Upload images
           </Button>
         }
       />
