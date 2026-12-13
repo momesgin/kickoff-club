@@ -7,6 +7,7 @@ import {
   handOverAdmin,
   listPlayerPools,
   mergePlaceholder,
+  removeImportedPicks,
   removeMember,
   renamePlaceholder,
   setCoAdmin,
@@ -62,6 +63,7 @@ const memberActions = z.enum([
   'remove-co-admin',
   'make-admin',
   'remove',
+  'remove-imports',
   'delete',
 ]);
 
@@ -90,6 +92,22 @@ export async function runMemberAction(
     // Imported rows are the admin's alone; everyone's rank can move once one goes.
     done = viewer.role === 'admin' && (await deletePlaceholder(db, { poolId, membershipId }));
     if (done) await rescorePool(db, poolId);
+  } else if (parsed.data === 'remove-imports') {
+    // The admin's alone, like importing: everyone's rank can move (#301).
+    const removed =
+      viewer.role === 'admin' ? await removeImportedPicks(db, { poolId, membershipId }) : null;
+    if (removed) {
+      await rescorePool(db, poolId);
+      if (name) {
+        await logActivity(poolId, viewer.user.id, {
+          kind: 'imported_picks_removed',
+          name,
+          ...removed,
+        });
+      }
+    }
+    revalidatePath(membersPath(poolId));
+    return removed !== null;
   } else if (viewer.role === 'admin') {
     done =
       parsed.data === 'make-admin'

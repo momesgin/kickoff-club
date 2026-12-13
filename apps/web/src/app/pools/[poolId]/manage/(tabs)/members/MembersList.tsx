@@ -40,6 +40,12 @@ const options: Record<
     label: 'Rename',
     description: 'Only changes the name on the table.',
   },
+  'remove-imports': {
+    label: 'Remove imported picks',
+    description: 'To import them again. Picks they made in the app stay.',
+    danger: true,
+    confirm: 'Remove imported picks',
+  },
   delete: {
     label: 'Delete',
     description: 'Their imported picks and points go for good.',
@@ -56,9 +62,12 @@ type Step =
   | { readonly kind: 'merge-confirm'; readonly into: MemberView }
   | { readonly kind: 'rename' };
 
-const confirmNote = (action: MemberAction, name: string) => {
+const confirmNote = (action: MemberAction, member: MemberView) => {
+  const { name } = member;
   if (action === 'make-admin')
     return `${name} becomes the admin and you a co-admin. Only they can hand it back.`;
+  if (action === 'remove-imports')
+    return `${name}’s ${String(member.importedPicks)} imported ${member.importedPicks === 1 ? 'pick is' : 'picks are'} deleted, and the table is worked out again. Picks they made in the app stay. Then you can import the right picks from Settings › Import old results. Everyone sees this change on the Table.`;
   if (action === 'delete')
     return `${name}’s imported picks and points are deleted, and the table is worked out again. This can’t be undone.`;
   return `${name} leaves the pool. Their past points stay on the table.`;
@@ -149,7 +158,7 @@ export function MembersList({
 
         {open && step.kind === 'confirm' && (
           <div className={styles.confirm}>
-            <p className={styles.note}>{confirmNote(step.action, open.name)}</p>
+            <p className={styles.note}>{confirmNote(step.action, open)}</p>
             <Button
               kind="secondary"
               fullWidth
@@ -158,7 +167,9 @@ export function MembersList({
                 finish(() => runMemberAction(poolId, open.membershipId, step.action));
               }}
             >
-              {`${options[step.action].confirm ?? ''} ${open.name}`.trim()}
+              {step.action === 'remove-imports'
+                ? `Remove ${open.name}’s imported picks`
+                : `${options[step.action].confirm ?? ''} ${open.name}`.trim()}
             </Button>
             <Button kind="outline" fullWidth disabled={pending} onClick={back}>
               Back

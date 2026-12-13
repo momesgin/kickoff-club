@@ -59,6 +59,12 @@ describe('activity log queries (#44)', () => {
         at: new Date('2026-12-10T19:12:00Z'),
       },
     ]);
+    expect(
+      (await listPoolActivity(db, pool.id, { kinds: ['request_answered'] })).map(
+        (entry) => entry.details.kind,
+      ),
+    ).toEqual(['request_answered']);
+    expect(await listPoolActivity(db, pool.id, { limit: 1 })).toHaveLength(1);
   });
 
   it('refuses details that don’t fit their kind, and skips odd rows when reading', async () => {
