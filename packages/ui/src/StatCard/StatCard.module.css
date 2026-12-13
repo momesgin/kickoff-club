@@ -4,6 +4,9 @@
   display: flex;
   flex-direction: column-reverse;
   gap: var(--space-2);
+
+  /* Column-reverse: flex-end is the top, so a card beside a taller one keeps its value at the top. */
+  justify-content: flex-end;
   align-items: flex-start;
   min-inline-size: 0;
   padding: var(--space-12) var(--space-16);
@@ -13,15 +16,15 @@
   border-radius: var(--radius-lg);
 }
 
+/* Wraps rather than cuts, so a shared lead shows every name: "You and Emma" (#309). */
 .value {
   max-inline-size: 100%;
   margin: 0;
-  overflow-x: clip;
+  overflow-wrap: anywhere;
   color: var(--color-text-primary);
   font: var(--text-title);
   letter-spacing: var(--text-title-letter-spacing);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .label {
