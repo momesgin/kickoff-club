@@ -1,5 +1,6 @@
 import styles from '../SegmentedControl/SegmentedControl.module.css';
 import { PlainLink } from '../shared/link.tsx';
+import motion from '../shared/motion.module.css';
 
 import type { LinkComponent, NavItem } from '../shared/link.tsx';
 
@@ -27,7 +28,10 @@ export function SubTabs<Id extends string>({
   className,
 }: SubTabsProps<Id>) {
   return (
-    <nav className={[styles.group, className].filter(Boolean).join(' ')} aria-label={label}>
+    <nav
+      className={[styles.group, motion.settle, className].filter(Boolean).join(' ')}
+      aria-label={label}
+    >
       <div className={styles.track}>
         <span className={styles.thumb} aria-hidden="true" />
         {items.map((item) => (
