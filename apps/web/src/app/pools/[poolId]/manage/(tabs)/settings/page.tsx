@@ -1,5 +1,5 @@
 import { findPoolLogoVersion, listPoolTeams } from '@kickoff/db';
-import { Notice, SettingsDisclosure, SettingsRow } from '@kickoff/ui';
+import { FixedRules, SettingsDisclosure } from '@kickoff/ui';
 
 import { database } from '../../../../../../lib/db.ts';
 import { importEnabled } from '../../../../../../lib/import/server.ts';
@@ -104,7 +104,6 @@ export default async function SettingsPage({
               hint="For example “£20 each, winner takes the pot”. Leave it empty to remove it."
             />
           </SettingsDisclosure>
-          <SettingsRow label="Competition" hint={view.competition} />
           <SettingsDisclosure
             id="team-logos"
             group={GROUP}
@@ -162,16 +161,13 @@ export default async function SettingsPage({
         <h2 id="rules" className={styles.overline}>
           Rules
         </h2>
-        <div className={styles.list}>
-          {view.rules.map((rule) => (
-            <SettingsRow key={rule.label} label={rule.label} hint={rule.hint} />
-          ))}
-        </div>
-        {view.lockNote && (
-          <Notice kind="info" icon="lock">
-            {view.lockNote}
-          </Notice>
-        )}
+        <FixedRules
+          note={view.lockNote ?? 'Rules lock when the first match kicks off.'}
+          rules={[
+            { label: 'Competition', value: view.competition },
+            ...view.rules.map((rule) => ({ label: rule.label, value: rule.hint })),
+          ]}
+        />
       </section>
     </>
   );
