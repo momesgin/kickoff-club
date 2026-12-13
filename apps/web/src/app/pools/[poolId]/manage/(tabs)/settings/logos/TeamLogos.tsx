@@ -79,6 +79,8 @@ export function TeamLogos({
   const [fromBadge, setFromBadge] = useState<ReadonlySet<string>>(() => new Set());
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [confirmingRemoveAll, setConfirmingRemoveAll] = useState(false);
+  /** A new image picked for one team, shown in its row until Save or Cancel. */
+  const [picked, setPicked] = useState<{ teamId: string; image: Drawn } | null>(null);
   const [reading, setReading] = useState(false);
   const [finding, setFinding] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -227,7 +229,7 @@ export function TeamLogos({
       setMessage({ kind: 'error', text: `${file.name} couldn’t be read as an image.` });
       return;
     }
-    send([{ teamId, blob: first.blob }], () => undefined);
+    setPicked({ teamId, image: first });
   };
 
   const closeCheck = () => {
@@ -459,42 +461,79 @@ export function TeamLogos({
           Teams
         </h2>
         <ul className={manage.list}>
-          {teams.map((team) => (
-            <li key={team.id} className={styles.teamRow}>
-              <Shirt colour={team.colour} logo={team.logo} />
-              <span className={styles.teamName} dir="auto">
-                {team.name}
-              </span>
-              <span className={styles.teamActions}>
-                {team.logo !== undefined && (
-                  <button
-                    type="button"
-                    className={manage.textButton}
-                    disabled={pending}
-                    aria-label={`Remove ${team.name}’s image`}
-                    onClick={() => {
-                      setMessage(null);
-                      startTransition(() => remove(team.id));
-                    }}
-                  >
-                    Remove
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={manage.textButton}
-                  disabled={pending || reading}
-                  aria-label={`${team.logo === undefined ? 'Add' : 'Change'} ${team.name}’s image`}
-                  onClick={() => {
-                    targetRef.current = team.id;
-                    oneRef.current?.click();
-                  }}
-                >
-                  {team.logo === undefined ? 'Add' : 'Change'}
-                </button>
-              </span>
-            </li>
-          ))}
+          {teams.map((team) => {
+            const waiting = picked?.teamId === team.id ? picked.image : undefined;
+            return (
+              <li key={team.id} className={styles.teamRow}>
+                <Shirt colour={team.colour} logo={waiting?.previewUrl ?? team.logo} />
+                <span className={styles.teamText}>
+                  <span className={styles.teamName} dir="auto">
+                    {team.name}
+                  </span>
+                  {waiting && <span className={manage.note}>New image, not saved yet</span>}
+                </span>
+                <span className={styles.teamActions}>
+                  {waiting ? (
+                    <>
+                      <button
+                        type="button"
+                        className={manage.textButton}
+                        disabled={pending}
+                        aria-label={`Cancel ${team.name}’s new image`}
+                        onClick={() => {
+                          setPicked(null);
+                        }}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        className={manage.textButton}
+                        disabled={pending}
+                        aria-label={`Save ${team.name}’s new image`}
+                        onClick={() => {
+                          send([{ teamId: team.id, blob: waiting.blob }], () => {
+                            setPicked(null);
+                          });
+                        }}
+                      >
+                        Save
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {team.logo !== undefined && (
+                        <button
+                          type="button"
+                          className={manage.textButton}
+                          disabled={pending || picked !== null}
+                          aria-label={`Remove ${team.name}’s image`}
+                          onClick={() => {
+                            setMessage(null);
+                            startTransition(() => remove(team.id));
+                          }}
+                        >
+                          Remove
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className={manage.textButton}
+                        disabled={pending || reading || picked !== null}
+                        aria-label={`${team.logo === undefined ? 'Add' : 'Change'} ${team.name}’s image`}
+                        onClick={() => {
+                          targetRef.current = team.id;
+                          oneRef.current?.click();
+                        }}
+                      >
+                        {team.logo === undefined ? 'Add' : 'Change'}
+                      </button>
+                    </>
+                  )}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
