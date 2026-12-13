@@ -32,7 +32,7 @@ describe('Icon', () => {
   it('keeps a brand mark on its own grid', () => {
     const { container: brand } = render(<Icon name="google" />);
     const { container: plain } = render(<Icon name="mail" />);
-    expect(brand.querySelector('svg')?.getAttribute('viewBox')).toBe('-3 -3 30 30');
+    expect(brand.querySelector('svg')?.getAttribute('viewBox')).toBe('-6 -6 60 60');
     expect(brand.querySelector('path')?.getAttribute('fill')).toBe('currentColor');
     expect(plain.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 20 20');
   });
