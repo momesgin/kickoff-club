@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { poolActivity } from '../schema/activity.ts';
@@ -32,6 +32,12 @@ export const activityDetailsSchema = z.discriminatedUnion('kind', [
     playersAdded: z.int().min(0),
     rounds: z.array(z.int().min(1)).max(100),
   }),
+  z.object({
+    kind: z.literal('imported_picks_removed'),
+    name,
+    picks: z.int().min(1),
+    rounds: z.array(z.int().min(1)).max(100),
+  }),
 ]);
 
 export type ActivityDetails = z.infer<typeof activityDetailsSchema>;
@@ -63,11 +69,11 @@ export interface ActivityEntry {
   readonly at: Date;
 }
 
-/** The pool's activity log, newest first. */
+/** The pool's activity log, newest first; only the `kinds` given, when there are some. */
 export const listPoolActivity = async (
   db: Database,
   poolId: string,
-  limit = 100,
+  { limit = 100, kinds }: { limit?: number; kinds?: readonly ActivityDetails['kind'][] } = {},
 ): Promise<ActivityEntry[]> => {
   const rows = await db
     .select({
@@ -79,7 +85,12 @@ export const listPoolActivity = async (
     })
     .from(poolActivity)
     .leftJoin(users, eq(users.id, poolActivity.actorId))
-    .where(eq(poolActivity.poolId, poolId))
+    .where(
+      and(
+        eq(poolActivity.poolId, poolId),
+        kinds === undefined ? undefined : inArray(poolActivity.kind, [...kinds]),
+      ),
+    )
     .orderBy(desc(poolActivity.createdAt), desc(poolActivity.id))
     .limit(limit);
   return rows.flatMap((row) => {
