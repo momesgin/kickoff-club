@@ -407,7 +407,7 @@ export function TeamLogos({
 
       <div className={styles.upload}>
         <Button
-          kind="primary"
+          kind="outline"
           iconStart="image"
           fullWidth
           disabled={finding}
@@ -423,7 +423,7 @@ export function TeamLogos({
         {find && (
           <>
             <Button
-              kind="secondary"
+              kind="outline"
               iconStart="image"
               fullWidth
               disabled={reading}
