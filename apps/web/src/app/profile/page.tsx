@@ -1,5 +1,5 @@
 import { findProfile, listPoolStandings, listSeasonRounds } from '@kickoff/db';
-import { Avatar, Button, Divider, SettingsDisclosure, SettingsRow } from '@kickoff/ui';
+import { Avatar, Button, Divider, SettingsDisclosure } from '@kickoff/ui';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
@@ -9,7 +9,6 @@ import { timeZoneCity, timeZoneOptions } from '../../lib/onboarding/time-zones.t
 import { supportedTimeZones } from '../../lib/onboarding/validate.ts';
 import { poolHref, switcherOf } from '../../lib/pools/current.ts';
 import { loadLastPool } from '../../lib/pools/server.ts';
-import { signInMethod } from '../../lib/profile/preferences.ts';
 import { summariseRounds } from '../../lib/results/view.ts';
 import { seasonSoFar } from '../../lib/table/view.ts';
 import { parseTheme, themeCookie } from '../../lib/theme/theme.ts';
@@ -41,17 +40,13 @@ interface SeasonNumbers {
 
 function Identity({
   name,
-  pool,
+  email,
   season,
 }: {
   name: string;
-  /** The pool the player last opened. */
-  pool: PlayerPool | undefined;
+  email: string;
   season: SeasonNumbers | undefined;
 }) {
-  const line = pool
-    ? `${pool.role === 'player' ? 'Playing in' : 'Running'} ${pool.poolName}`
-    : 'Not in a pool yet';
   return (
     <section className={styles.identity} aria-label="You">
       <Avatar name={name} size="lg" you />
@@ -59,9 +54,7 @@ function Identity({
         <p className={styles.name} dir="auto">
           {name}
         </p>
-        <p className={styles.whoLine} dir="auto">
-          {line}
-        </p>
+        <p className={styles.whoLine}>{email}</p>
       </div>
       {season && (
         <dl className={styles.stats}>
@@ -129,7 +122,7 @@ export default async function ProfilePage() {
   if (!profile) redirect('/sign-in');
 
   const season = await seasonNumbers(db, current.pool);
-  const identity = <Identity name={profile.name} pool={current.pool} season={season} />;
+  const identity = <Identity name={profile.name} email={profile.email} season={season} />;
   const signOutForm = (
     <form action={signOut} className={styles.signOut}>
       <Button type="submit" kind="outline" fullWidth iconStart="sign-out">
@@ -172,11 +165,6 @@ export default async function ProfilePage() {
             >
               <NameForm current={profile.name} />
             </SettingsDisclosure>
-            <Divider />
-            <SettingsRow
-              label="Email"
-              hint={`${profile.email} · ${signInMethod(profile.signInProviders)}`}
-            />
             <Divider />
             <SettingsDisclosure
               id="time-zone"

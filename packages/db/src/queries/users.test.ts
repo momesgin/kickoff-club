@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { accounts, sessions } from '../schema/auth.ts';
+import { sessions } from '../schema/auth.ts';
 import { picks } from '../schema/picks.ts';
 import { memberships, pools } from '../schema/pools.ts';
 import { requestLimits } from '../schema/request-limits.ts';
@@ -85,7 +85,6 @@ describe('profile settings', () => {
       reminderTime: null,
       revealAlerts: true,
       weeklyRecap: true,
-      signInProviders: [],
     });
   });
 
@@ -142,17 +141,6 @@ describe('profile settings', () => {
     await expect(
       renameUser(connection.db, { userId: user.id, name: 'x'.repeat(31), now }),
     ).rejects.toThrow();
-  });
-
-  it('lists how the person signs in', async () => {
-    const user = await make.user();
-    await connection.db
-      .insert(accounts)
-      .values({ userId: user.id, accountId: `google-${user.id}`, providerId: 'google' });
-
-    await expect(findProfile(connection.db, user.id)).resolves.toMatchObject({
-      signInProviders: ['google'],
-    });
   });
 
   it('finds nobody for an unknown id', async () => {

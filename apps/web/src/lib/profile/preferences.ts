@@ -24,7 +24,3 @@ export const parseEmailChanges = (input: unknown): Partial<EmailPreferences> => 
     changes.reminderTime = raw.reminderTime;
   return changes;
 };
-
-/** How the person signs in, under their email address. */
-export const signInMethod = (providers: readonly string[]): string =>
-  providers.includes('google') ? 'Signed in with Google' : 'Signed in with an email code';
