@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import { activityDays, activitySentence } from './activity.ts';
+import { activityDays, activitySentence, pointChanges } from './activity.ts';
 
 import type { ActivityDetails, ActivityEntry } from '@kickoff/db';
 
@@ -49,6 +49,14 @@ describe('activitySentence (#44)', () => {
       'Mo imported Matchweeks 1 to 3 (1,260 picks) and added 2 players.',
     ],
     [{ kind: 'import_saved', picks: 1, playersAdded: 0, rounds: [] }, 'Mo imported 1 pick.'],
+    [
+      { kind: 'imported_picks_removed', name: 'Sara K', picks: 20, rounds: [2, 1] },
+      'Mo removed Sara K’s 20 imported picks (Matchweeks 1 to 2).',
+    ],
+    [
+      { kind: 'imported_picks_removed', name: 'Sara K', picks: 1, rounds: [4] },
+      'Mo removed Sara K’s 1 imported pick (Matchweek 4).',
+    ],
   ])('reads %j', (details, sentence) => {
     expect(activitySentence(entry(details), 'Matchweek')).toBe(sentence);
   });
@@ -118,5 +126,29 @@ describe('activityDays', () => {
       new Date('2026-12-12T15:00:00Z'),
     );
     expect(day).toMatchObject({ label: 'Yesterday', items: [{ time: '17:30' }] });
+  });
+});
+
+describe('pointChanges (#301)', () => {
+  it('gives each change to points its sentence and day, in the viewer’s time zone', () => {
+    expect(
+      pointChanges(
+        [
+          entry(
+            { kind: 'imported_picks_removed', name: 'Sara K', picks: 10, rounds: [3] },
+            '2026-12-13T02:00:00Z',
+          ),
+        ],
+        'Matchweek',
+        'America/Edmonton',
+      ),
+    ).toEqual([
+      {
+        id: '2026-12-13T02:00:00Z',
+        sentence: 'Mo removed Sara K’s 10 imported picks (Matchweek 3).',
+        date: '12 Dec',
+        dateTime: '2026-12-13T02:00:00.000Z',
+      },
+    ]);
   });
 });

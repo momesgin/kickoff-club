@@ -1,11 +1,12 @@
-import { listPoolStandings, listSeasonRounds } from '@kickoff/db';
+import { listPoolActivity, listPoolStandings, listSeasonRounds } from '@kickoff/db';
 import { Badge, BottomNav, EmptyState, SeasonTable } from '@kickoff/ui';
 
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
 import { scheduleLiveRefresh } from '../../../../lib/live/index.ts';
 import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
-import { switcherOf } from '../../../../lib/pools/current.ts';
+import { pointChangeKinds, pointChanges } from '../../../../lib/pools/activity.ts';
+import { poolHref, switcherOf } from '../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { summariseRounds } from '../../../../lib/results/view.ts';
 import { seasonSoFar, seasonTable, updatedAgo } from '../../../../lib/table/view.ts';
@@ -27,10 +28,13 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
   const now = new Date();
   const { pools, pool } = await loadPool(user.id, (await params).poolId);
 
-  const [seasonRounds, standings] = await Promise.all([
+  const [seasonRounds, standings, changeEntries] = await Promise.all([
     listSeasonRounds(db, pool.seasonId),
     listPoolStandings(db, pool.poolId),
+    // One more than the card shows, to know whether to offer the full list.
+    listPoolActivity(db, pool.poolId, { kinds: pointChangeKinds, limit: 4 }),
   ]);
+  const changes = pointChanges(changeEntries.slice(0, 3), pool.roundLabel, user.timeZone);
   const rounds = summariseRounds(seasonRounds, now);
   const table = seasonTable({ standings, rounds, you: pool.membershipId });
   const season = seasonSoFar({
@@ -94,6 +98,34 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
                   Last 5 shows each player’s points in their last five rounds. Ties share the place.
                 </p>
               </>
+            )}
+            {changes.length > 0 && (
+              <section className={styles.card} aria-labelledby="changes">
+                <h2 id="changes" className={styles.cardTitle}>
+                  Admin changes to the table
+                </h2>
+                <ul className={styles.changes}>
+                  {changes.map((change) => (
+                    <li key={change.id} className={styles.change}>
+                      <p className={styles.changeText} dir="auto">
+                        {change.sentence}
+                      </p>
+                      <time className={styles.small} dateTime={change.dateTime}>
+                        {change.date}
+                      </time>
+                    </li>
+                  ))}
+                </ul>
+                <p className={styles.small}>Only the admin can make these changes.</p>
+                {changeEntries.length > changes.length && (
+                  <AppLink
+                    href={poolHref(pool.poolId, 'table', '/changes')}
+                    className={styles.link}
+                  >
+                    See all
+                  </AppLink>
+                )}
+              </section>
             )}
           </div>
 
