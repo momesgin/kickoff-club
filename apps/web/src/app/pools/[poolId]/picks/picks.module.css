@@ -22,9 +22,7 @@
   padding-block-start: var(--space-12);
 }
 
-.form > [role='alert'],
-.form > [role='status'],
-.form > :first-child {
+.notice {
   margin-inline: var(--space-16);
 }
 
