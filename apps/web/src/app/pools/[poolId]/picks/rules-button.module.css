@@ -23,7 +23,7 @@
   color: var(--color-text-on-header);
 }
 
-/* On phones the icon alone shows; its name is still read out. */
+/* The icon alone shows; its name is still read out. */
 .label {
   position: absolute;
   width: var(--border-width-thin);
@@ -67,23 +67,12 @@
 }
 
 @media (width >= 48rem) {
-  /* The title is hidden on wide screens, so the button says what it is. */
+  /* On wide screens the title sits on the page, not in the dark band. */
   .button {
-    margin: 0;
-    padding-inline: var(--space-4);
     color: var(--color-text-secondary);
   }
 
   .button:hover {
     color: var(--color-text-primary);
-  }
-
-  .label {
-    position: static;
-    width: auto;
-    height: auto;
-    margin: 0;
-    overflow: visible;
-    clip-path: none;
   }
 }
