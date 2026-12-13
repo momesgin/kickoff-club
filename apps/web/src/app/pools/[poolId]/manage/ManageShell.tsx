@@ -74,19 +74,20 @@ export function ManageShell({
     <div className={styles.screen}>
       {header}
       <PageTitle title="Manage" />
-      <SubTabs
-        className={styles.subTabs}
-        label="Manage"
-        items={[
-          { id: 'matchweek', label: 'Matchweek', href: `${base}/matchweek` },
-          { id: 'members', label: 'Members', href: `${base}/members` },
-          ...(pool.role === 'admin'
-            ? [{ id: 'settings', label: 'Settings', href: `${base}/settings` }]
-            : []),
-        ]}
-        active={active}
-        linkAs={AppLink}
-      />
+      <div className={styles.subTabs}>
+        <SubTabs
+          label="Manage"
+          items={[
+            { id: 'matchweek', label: 'Matchweek', href: `${base}/matchweek` },
+            { id: 'members', label: 'Members', href: `${base}/members` },
+            ...(pool.role === 'admin'
+              ? [{ id: 'settings', label: 'Settings', href: `${base}/settings` }]
+              : []),
+          ]}
+          active={active}
+          linkAs={AppLink}
+        />
+      </div>
       <main className={styles.main}>{children}</main>
       <BottomNav
         className={styles.bottomNav}
