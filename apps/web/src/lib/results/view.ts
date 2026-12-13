@@ -111,8 +111,6 @@ export interface ResultCardsInput {
   /** The viewer's revealed picks by match id. */
   readonly mine: ReadonlyMap<string, Side>;
   readonly timeZone: string;
-  /** For the minute of a live match when the feed doesn't send one. */
-  readonly now: Date;
 }
 
 const notPlayed: Partial<Record<MatchStatus, string>> = {
@@ -164,7 +162,7 @@ const cardState = (
   }
   if (match.status === 'scheduled') return { status: 'upcoming', kickoff, ...picks };
   if (match.status === 'live' || score === undefined) {
-    const minute = match.status === 'live' ? liveMinute(match, input.now) : undefined;
+    const minute = match.status === 'live' ? liveMinute(match) : undefined;
     return { status: 'live', score, ...(minute !== undefined && { minute }), ...picks };
   }
 
@@ -177,32 +175,16 @@ const cardState = (
   return { status: 'final', score, ...picks, ...(outcome && { outcome }) };
 };
 
-const MINUTE = 60_000;
-/** Half-time is about 15 minutes. */
-const HALF_TIME = 15;
-
 /**
- * The minute of a live match for its badge: "67'", "45+2'", or "HT" while play is stopped. From
- * the fixtures feed when it sends the minute; otherwise worked out from the kickoff time, so it
- * can be a minute or two off. None before the planned kickoff, when the start is late.
+ * The minute of a live match for its badge, as the fixtures feed sends it: "67'", "45+2'", or "HT"
+ * while play is stopped. None when the feed sends no minute.
  */
-export const liveMinute = (
-  match: Pick<ResultMatch, 'kickoffAt' | 'clock'>,
-  now: Date,
-): string | undefined => {
+export const liveMinute = (match: Pick<ResultMatch, 'clock'>): string | undefined => {
   const clock = match.clock;
   if (clock?.paused) return 'HT';
-  const minute = clock?.minute ?? null;
-  if (minute !== null) {
-    const added = clock?.addedMinutes ? `+${String(clock.addedMinutes)}` : '';
-    return `${String(minute)}${added}'`;
-  }
-  const played = Math.floor((now.getTime() - match.kickoffAt.getTime()) / MINUTE) + 1;
-  if (played < 1) return undefined;
-  if (played <= 45) return `${String(played)}'`;
-  if (played <= 45 + HALF_TIME) return "45+'";
-  if (played <= 90 + HALF_TIME) return `${String(played - HALF_TIME)}'`;
-  return "90+'";
+  if (clock === undefined || clock.minute === null) return undefined;
+  const added = clock.addedMinutes ? `+${String(clock.addedMinutes)}` : '';
+  return `${String(clock.minute)}${added}'`;
 };
 
 const splitOf = (
@@ -296,7 +278,7 @@ export const roundStats = ({
   return stats;
 };
 
-const stateWords = { sealed: 'Sealed', live: 'Live', final: 'Full time' } as const;
+const stateWords = { sealed: 'Sealed', live: 'Live', final: 'Finished' } as const;
 
 /**
  * The second line of a round in the round list: who won it and how the viewer did once it has

@@ -5,9 +5,10 @@ import { useEffect } from 'react';
 
 /**
  * How often a live round reloads. Each load can also bring the scores up to date, at most once a
- * minute for everyone (`lib/live`), so this shows the update from the minute before.
+ * minute for everyone (`lib/live`), and shows the last update. Twice a minute means a new score
+ * shows within about a minute and a half, not two (#254).
  */
-const EVERY_MS = 60_000;
+const EVERY_MS = 30_000;
 
 /**
  * Reloads the page's data while a round is live, so scores and the round winner move on their

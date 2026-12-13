@@ -1,0 +1,1 @@
+ALTER TABLE "matches" ADD COLUMN "live_second_half_at" timestamp with time zone;

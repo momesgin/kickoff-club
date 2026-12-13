@@ -59,7 +59,6 @@ export default async function ImportPage({
     <ManageShell
       user={user}
       {...loaded}
-      active="settings"
       back={{
         title: 'Import old results',
         href: `/pools/${poolId}/manage/settings`,

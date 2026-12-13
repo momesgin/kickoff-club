@@ -111,7 +111,6 @@ export default async function ReadingPage({
     <ManageShell
       user={user}
       {...loaded}
-      active="settings"
       back={{ title: 'Check a screenshot', href: `/pools/${poolId}/manage/import`, to: 'Import' }}
     >
       <section className={manage.section} aria-labelledby="reading">

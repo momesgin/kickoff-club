@@ -59,8 +59,8 @@ export const checkSummary = (rows: readonly CheckRow[], unit: 'file' | 'logo' = 
     : `${files} · ${String(ready)} matched · ${String(open)} to check`;
 };
 
-/** "Save 18 logos". */
+/** "Save 18 images". */
 export const saveLabel = (rows: readonly CheckRow[]): string => {
   const ready = rows.filter((row) => row.teamId !== '').length;
-  return ready === 1 ? 'Save 1 logo' : `Save ${String(ready)} logos`;
+  return ready === 1 ? 'Save 1 image' : `Save ${String(ready)} images`;
 };

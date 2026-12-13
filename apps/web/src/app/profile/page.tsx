@@ -1,31 +1,36 @@
-import { findProfile, listPoolStandings, listPoolSummaries, listSeasonRounds } from '@kickoff/db';
-import { Avatar, Button, Divider, PoolLogo, SettingsRow } from '@kickoff/ui';
+import { findProfile, listPoolStandings, listSeasonRounds } from '@kickoff/db';
+import { Avatar, Button, Divider, SettingsDisclosure, SettingsRow } from '@kickoff/ui';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { requireUser } from '../../lib/auth/server.ts';
 import { database } from '../../lib/db.ts';
-import { timeZoneCity } from '../../lib/onboarding/time-zones.ts';
+import { timeZoneCity, timeZoneOptions } from '../../lib/onboarding/time-zones.ts';
+import { supportedTimeZones } from '../../lib/onboarding/validate.ts';
 import { poolHref, switcherOf } from '../../lib/pools/current.ts';
-import { poolLogo } from '../../lib/pools/pool-logo.ts';
 import { loadLastPool } from '../../lib/pools/server.ts';
-import { poolLine, rulesSentence, signInMethod } from '../../lib/profile/preferences.ts';
+import { signInMethod } from '../../lib/profile/preferences.ts';
 import { summariseRounds } from '../../lib/results/view.ts';
 import { seasonSoFar } from '../../lib/table/view.ts';
 import { parseTheme, themeCookie } from '../../lib/theme/theme.ts';
 import { appVersion } from '../../lib/version/server.ts';
 import { formatVersion } from '../../lib/version/version.ts';
 import { signOut } from '../actions.ts';
+import { NameForm } from './NameForm.tsx';
 import styles from './profile.module.css';
 import { ProfileSettings } from './ProfileSettings.tsx';
 import { ProfileShell } from './ProfileShell.tsx';
 import { SettingsLink } from './SettingsLink.tsx';
+import { TimeZoneForm } from './TimeZoneForm.tsx';
 
 import type { PlayerPool } from '@kickoff/db';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 export const metadata: Metadata = { title: 'Profile' };
+
+/** Only one of Your details is open at a time. */
+const GROUP = 'profile-details';
 
 interface SeasonNumbers {
   readonly rank: string;
@@ -115,9 +120,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export default async function ProfilePage() {
   const user = await requireUser();
   const { db } = database();
-  const [profile, pools, cookieStore, current] = await Promise.all([
+  const [profile, cookieStore, current] = await Promise.all([
     findProfile(db, user.id),
-    listPoolSummaries(db, user.id),
     cookies(),
     loadLastPool(user.id),
   ]);
@@ -159,37 +163,34 @@ export default async function ProfilePage() {
           />
 
           <Section title="Your details">
-            <SettingsLink
+            <SettingsDisclosure
+              id="name"
+              group={GROUP}
               label="Display name"
               hint="Shown on the table and in group messages"
               value={profile.name}
-              href="/profile/name"
-            />
+            >
+              <NameForm current={profile.name} />
+            </SettingsDisclosure>
             <Divider />
             <SettingsRow
               label="Email"
               hint={`${profile.email} · ${signInMethod(profile.signInProviders)}`}
             />
             <Divider />
-            <SettingsLink
+            <SettingsDisclosure
+              id="time-zone"
+              group={GROUP}
               label="Time zone"
               hint="Kickoff times and deadlines use this"
               value={timeZoneCity(profile.timeZone)}
-              href="/profile/time-zone"
-            />
-          </Section>
-
-          {pools.map((pool) => (
-            <Section key={pool.poolId} title={pools.length > 1 ? pool.poolName : 'League'}>
-              <SettingsRow
-                label={pool.poolName}
-                hint={poolLine(pool)}
-                leading={<PoolLogo {...poolLogo(pool)} />}
+            >
+              <TimeZoneForm
+                current={profile.timeZone}
+                timeZones={timeZoneOptions(supportedTimeZones(), new Date())}
               />
-              <Divider />
-              <SettingsRow label="Rules" hint={rulesSentence(pool)} />
-            </Section>
-          ))}
+            </SettingsDisclosure>
+          </Section>
 
           <Section title="Your account">
             <SettingsLink

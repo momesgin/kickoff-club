@@ -9,6 +9,7 @@ import { switcherOf } from '../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { summariseRounds } from '../../../../lib/results/view.ts';
 import { seasonSoFar, seasonTable, updatedAgo } from '../../../../lib/table/view.ts';
+import { PageTitle } from '../../../_pool/PageTitle.tsx';
 import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
 import { LiveRefresh } from '../results/LiveRefresh.tsx';
 import styles from './table.module.css';
@@ -53,23 +54,17 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
     <div className={styles.screen}>
       <PoolHeader user={{ name: user.name }} {...switcherOf(pools, pool)} active="table" />
       <main className={styles.main}>
-        <div className={styles.band}>
-          <div className={styles.heading}>
-            <h1 className={styles.title}>Season table</h1>
-            {latest?.live === true && (
-              <Badge kind="danger" className={styles.badge}>
-                Live
-              </Badge>
-            )}
-          </div>
-          {latest && (
-            <p className={styles.status}>
-              {latest.live
-                ? `Includes ${roundName ?? ''} so far · updated ${updatedAgo(latest.updatedAt, now)}`
-                : `After ${roundName ?? ''}`}
-            </p>
-          )}
-        </div>
+        <PageTitle
+          title="Table"
+          className={styles.band}
+          badge={latest?.live === true && <Badge kind="danger">Live</Badge>}
+          aside={
+            latest &&
+            (latest.live
+              ? `updated ${updatedAgo(latest.updatedAt, now)}`
+              : `After ${roundName ?? ''}`)
+          }
+        />
 
         <div className={styles.columns}>
           <div className={styles.tableColumn}>

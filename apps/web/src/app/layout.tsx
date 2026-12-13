@@ -1,3 +1,4 @@
+import { light } from '@kickoff/tokens';
 import { cookies } from 'next/headers';
 
 import { parseTheme, themeAttribute, themeCookie } from '../lib/theme/theme.ts';
@@ -16,14 +17,19 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   // Added to an iPhone's home screen, it opens in its own window with a dark status bar over the
   // dark header (#53). The manifest covers other browsers.
-  appleWebApp: { capable: true, title: 'Kickoff Club', statusBarStyle: 'black' },
+  appleWebApp: { capable: true, title: 'Kickoff Club', statusBarStyle: 'black-translucent' },
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f4f4f5' },
-    { media: '(prefers-color-scheme: dark)', color: '#141418' },
-  ],
+  // The page fills the whole screen, under the status bar too, and pads itself with the
+  // safe-area insets (globals.css). With the plain "black" status bar, iOS places the page below
+  // the bar and sometimes sizes it as if the bar wasn't there after a relaunch, which pushed the
+  // bottom nav off the screen (#249).
+  viewportFit: 'cover',
+  // The header colour in both themes, like the manifest: every page starts with the dark header.
+  // A meta tag can't read a CSS variable, so this is the token's raw value (the same in both
+  // themes).
+  themeColor: light.bgHeaderStart,
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

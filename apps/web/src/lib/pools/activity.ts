@@ -44,9 +44,9 @@ const what = (details: ActivityDetails, roundLabel: string): string => {
         ? 'removed the prize note.'
         : `changed the prize note to “${details.note}”.`;
     case 'pool_logo_changed':
-      return details.reset ? 'set the pool logo back to the trophy.' : 'changed the pool logo.';
+      return details.reset ? 'set the pool image back to the trophy.' : 'changed the pool image.';
     case 'team_logos_changed':
-      return 'changed the team logos.';
+      return 'changed the team images.';
     case 'import_saved': {
       const rounds = roundRange(roundLabel, details.rounds);
       const added =

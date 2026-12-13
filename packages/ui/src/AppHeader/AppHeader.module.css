@@ -8,10 +8,10 @@
   color: var(--color-text-on-header);
   background: var(--color-bg-header-start);
 
-  /* In the dark theme the header and the page are both near-black, so a hairline marks where the
-     header ends (#148). In the light theme the same token is a pale line under a dark bar, which
-     the eye doesn't notice. */
-  border-block-end: var(--border-width-thin) solid var(--color-border-default);
+  /* A hairline marks where the header ends: in the dark theme the header and the page are both
+     near-black (#148). It is the dark theme's border grey in both themes, because the dark page
+     title band often sits right under it, where a pale line showed as white (#259). */
+  border-block-end: var(--border-width-thin) solid var(--color-gray-750);
 }
 
 /* The header is dark in both themes, so the usual focus ring (near-black in light) would vanish. */
@@ -44,7 +44,7 @@
 .brand {
   display: flex;
   flex: 0 1 auto;
-  gap: var(--space-8);
+  gap: var(--space-16);
   align-items: center;
   min-inline-size: 0;
 }
@@ -60,17 +60,20 @@
 
 .poolButton {
   display: flex;
-  gap: var(--space-8);
+  gap: var(--space-6);
   align-items: center;
   min-inline-size: 0;
-  padding: 0;
+  min-block-size: var(--space-32);
+  padding: 0 var(--space-10) 0 var(--space-6);
   color: inherit;
   font: var(--text-body-strong);
   letter-spacing: var(--text-body-strong-letter-spacing);
   cursor: pointer;
   background: none;
-  border: 0;
-  border-radius: var(--radius-sm);
+
+  /* Outlined, with the same corners as our buttons, so it reads as a button. */
+  border: var(--border-width-thin) solid var(--color-border-on-header);
+  border-radius: var(--radius-md);
 }
 
 /* The pool's logo before its name: a 24px rounded tile. */
@@ -195,16 +198,12 @@
   }
 
   .pool .brand {
-    gap: var(--space-12);
+    gap: var(--space-20);
   }
 
-  /* On desktop the pool switcher is an outlined pill next to the wordmark. */
   .pool .poolButton {
-    gap: var(--space-6);
-    padding: var(--space-6) var(--space-10) var(--space-6) var(--space-12);
+    padding-block: var(--space-6);
     font: var(--text-small);
     letter-spacing: var(--text-small-letter-spacing);
-    border: var(--border-width-thin) solid var(--color-border-on-header);
-    border-radius: var(--radius-full);
   }
 }

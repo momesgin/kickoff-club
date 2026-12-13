@@ -2,7 +2,7 @@
 .screen {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--safe-top));
   color: var(--color-text-primary);
   background: var(--color-bg-page);
 }
@@ -13,28 +13,9 @@
   flex-direction: column;
 }
 
-/* Phones: the page title and the round heading sit in the dark header, under the pool row. */
-.band {
-  display: grid;
-  gap: var(--space-8);
-  padding: var(--space-16) var(--space-8) var(--space-16);
-  color: var(--color-text-on-header);
-  background: var(--color-bg-header-start);
-}
-
-/* The header is dark in both themes, so the usual focus ring would vanish against it. */
-.band :focus-visible {
-  outline-color: var(--color-accent-brand);
-}
-
-.pageTitle {
-  margin: 0;
-  padding-inline: var(--space-8);
-
-  /* Title size on phones too: the display size filled the screen (#160). */
-  font: var(--text-title);
-  letter-spacing: var(--text-title-letter-spacing);
-  text-box: trim-both cap alphabetic;
+/* The matchweek switcher, under the page title in the dark band on phones. */
+.switcher {
+  padding: 0 var(--space-8) var(--space-16);
 }
 
 .columns {
@@ -113,25 +94,10 @@
     max-width: 62.5rem;
     margin-inline: auto;
     padding: var(--space-32) var(--space-16) 0;
-    color: var(--color-text-primary);
-    background: none;
   }
 
-  .band :focus-visible {
-    outline-color: var(--color-focus-ring);
-  }
-
-  /* The header's tabs already say where you are; the round is the heading people read. */
-  .pageTitle {
-    position: absolute;
-    width: var(--border-width-thin);
-    height: var(--border-width-thin);
+  .switcher {
     padding: 0;
-    margin: calc(var(--border-width-thin) * -1);
-    overflow: hidden;
-    white-space: nowrap;
-    border: 0;
-    clip-path: inset(50%);
   }
 
   .columns {

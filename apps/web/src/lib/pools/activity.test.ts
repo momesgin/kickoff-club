@@ -41,9 +41,9 @@ describe('activitySentence (#44)', () => {
     [{ kind: 'pool_renamed', name: 'Sunday Picks' }, 'Mo renamed the pool to “Sunday Picks”.'],
     [{ kind: 'prize_note_changed', note: '£20 each' }, 'Mo changed the prize note to “£20 each”.'],
     [{ kind: 'prize_note_changed', note: null }, 'Mo removed the prize note.'],
-    [{ kind: 'pool_logo_changed', reset: false }, 'Mo changed the pool logo.'],
-    [{ kind: 'pool_logo_changed', reset: true }, 'Mo set the pool logo back to the trophy.'],
-    [{ kind: 'team_logos_changed' }, 'Mo changed the team logos.'],
+    [{ kind: 'pool_logo_changed', reset: false }, 'Mo changed the pool image.'],
+    [{ kind: 'pool_logo_changed', reset: true }, 'Mo set the pool image back to the trophy.'],
+    [{ kind: 'team_logos_changed' }, 'Mo changed the team images.'],
     [
       { kind: 'import_saved', picks: 1260, playersAdded: 2, rounds: [3, 1, 2] },
       'Mo imported Matchweeks 1 to 3 (1,260 picks) and added 2 players.',
@@ -55,7 +55,7 @@ describe('activitySentence (#44)', () => {
 
   it('says "An admin" when the account is gone', () => {
     expect(activitySentence(entry({ kind: 'team_logos_changed' }, undefined, null), 'Round')).toBe(
-      'An admin changed the team logos.',
+      'An admin changed the team images.',
     );
   });
 });
@@ -100,7 +100,7 @@ describe('activityDays', () => {
         items: [
           {
             id: '2026-12-01T21:03:00Z',
-            sentence: 'Mo changed the team logos.',
+            sentence: 'Mo changed the team images.',
             time: '21:03',
             dateTime: '2026-12-01T21:03:00.000Z',
           },

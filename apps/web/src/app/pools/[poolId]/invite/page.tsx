@@ -1,5 +1,5 @@
 import { findInviteCode, listEmailInvites } from '@kickoff/db';
-import { AppHeader, Button, Icon } from '@kickoff/ui';
+import { AppHeader, Button, buttonClassName, Icon } from '@kickoff/ui';
 import { headers } from 'next/headers';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -9,6 +9,7 @@ import { env } from '../../../../env.ts';
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
 import { AppLink } from '../../../../lib/nav.tsx';
+import { poolHref } from '../../../../lib/pools/current.ts';
 import { inviteUrl, isPhoneBrowser, whatsAppShareUrl } from '../../../../lib/pools/invite.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { cancelInviteAction } from './actions.ts';
@@ -24,10 +25,19 @@ export const metadata: Metadata = { title: 'Invite players' };
 /**
  * Invite players (the invite part of Penpot `phone / create-4` and the requests of
  * `phone / manage-members`): the pool's link to share, and the people waiting for approval.
- * Admins and co-admins only; to everyone else the page doesn't exist.
+ * Admins and co-admins only; to everyone else the page doesn't exist. Right after Create a pool
+ * (`?created`) it ends with Done, which opens the new pool.
  */
-export default async function InvitePage({ params }: PageProps<'/pools/[poolId]/invite'>) {
-  const [{ poolId }, user, requestHeaders] = await Promise.all([params, requireUser(), headers()]);
+export default async function InvitePage({
+  params,
+  searchParams,
+}: PageProps<'/pools/[poolId]/invite'>) {
+  const [{ poolId }, { created }, user, requestHeaders] = await Promise.all([
+    params,
+    searchParams,
+    requireUser(),
+    headers(),
+  ]);
   const { pool } = await loadPool(user.id, poolId);
   if (pool.role === 'player') notFound();
 
@@ -127,6 +137,15 @@ export default async function InvitePage({ params }: PageProps<'/pools/[poolId]/
           </Link>
           .
         </p>
+
+        {created !== undefined && (
+          <Link
+            href={poolHref(pool.poolId)}
+            className={buttonClassName({ kind: 'primary', fullWidth: true })}
+          >
+            Done
+          </Link>
+        )}
       </main>
     </div>
   );

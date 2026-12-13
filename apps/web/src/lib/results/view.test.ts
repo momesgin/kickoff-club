@@ -121,7 +121,6 @@ describe('resultCards', () => {
     splits: [],
     mine: new Map(),
     timeZone: 'Europe/London',
-    now,
     ...overrides,
   });
 
@@ -180,7 +179,7 @@ describe('resultCards', () => {
   });
 
   it('shows live scores, later kickoffs and matches that won’t be played', () => {
-    const [first, second] = resultCards(
+    const [early, first, lateFeed, second] = resultCards(
       input({
         pickStyle: 'home_draw_away',
         matches: [
@@ -189,6 +188,9 @@ describe('resultCards', () => {
             clock: { minute: 58, addedMinutes: null, paused: false },
           },
           match('kicking', '2026-12-13T15:00:00Z', 'live'),
+          // The feed still says not started after kickoff.
+          match('late feed', '2026-12-13T15:30:00Z', 'scheduled'),
+          match('early', '2026-12-13T11:45:00Z', 'scheduled'),
           match('later', '2026-12-14T16:30:00Z', 'scheduled'),
           match('off', '2026-12-14T16:30:00Z', 'postponed'),
         ],
@@ -202,10 +204,16 @@ describe('resultCards', () => {
         minute: "58'",
         split: { home: 0, away: 0, draw: 2 },
       },
-      // No minute from the feed: worked out from the 15:00 kickoff.
-      { status: 'live', score: undefined, minute: "46'" },
+      { status: 'live', score: undefined },
     ]);
     expect(first?.cards[0]).not.toHaveProperty('outcome');
+    expect(first?.cards[1]).not.toHaveProperty('minute');
+    expect(lateFeed?.cards).toMatchObject([
+      { status: 'upcoming', kickoff: { date: 'Sun 13 Dec', time: '15:30' } },
+    ]);
+    expect(early?.cards).toMatchObject([
+      { status: 'upcoming', kickoff: { date: 'Sun 13 Dec', time: '11:45' } },
+    ]);
     expect(second?.cards).toMatchObject([
       { status: 'upcoming', kickoff: { date: 'Mon 14 Dec', time: '16:30' }, yourPick: null },
       { status: 'upcoming', kickoff: { date: 'Postponed', time: '–' } },
@@ -227,28 +235,22 @@ describe('resultCards', () => {
 });
 
 describe('liveMinute', () => {
-  const kickoffAt = at('2026-12-13T15:00:00Z');
-  const after = (minutes: number) => new Date(kickoffAt.getTime() + minutes * 60_000);
-
   it('uses the minute from the feed, with added time', () => {
     const clock = { minute: 45, addedMinutes: 2, paused: false };
-    expect(liveMinute({ kickoffAt, clock }, now)).toBe("45+2'");
-    expect(liveMinute({ kickoffAt, clock: { ...clock, addedMinutes: null } }, now)).toBe("45'");
+    expect(liveMinute({ clock })).toBe("45+2'");
+    expect(liveMinute({ clock: { ...clock, addedMinutes: null } })).toBe("45'");
   });
 
   it('shows half-time while play is stopped', () => {
-    const clock = { minute: 45, addedMinutes: null, paused: true };
-    expect(liveMinute({ kickoffAt, clock }, now)).toBe('HT');
+    expect(liveMinute({ clock: { minute: 45, addedMinutes: null, paused: true } })).toBe('HT');
+    expect(liveMinute({ clock: { minute: null, addedMinutes: null, paused: true } })).toBe('HT');
   });
 
-  it('works the minute out from kickoff when the feed has none', () => {
-    const clock = { minute: null, addedMinutes: null, paused: false };
-    expect(liveMinute({ kickoffAt }, after(-2))).toBeUndefined();
-    expect(liveMinute({ kickoffAt }, after(0))).toBe("1'");
-    expect(liveMinute({ kickoffAt, clock }, after(30.5))).toBe("31'");
-    expect(liveMinute({ kickoffAt }, after(50))).toBe("45+'");
-    expect(liveMinute({ kickoffAt }, after(80))).toBe("66'");
-    expect(liveMinute({ kickoffAt }, after(115))).toBe("90+'");
+  it('shows no minute when the feed sends none (#265)', () => {
+    expect(liveMinute({})).toBeUndefined();
+    expect(
+      liveMinute({ clock: { minute: null, addedMinutes: null, paused: false } }),
+    ).toBeUndefined();
   });
 });
 
@@ -334,7 +336,7 @@ describe('roundDetail', () => {
 
   it('falls back to the date and state', () => {
     expect(roundDetail(round('sealed'), {}, 'Europe/London')).toBe('Sun 6 Dec · Sealed');
-    expect(roundDetail(round('final'), {}, 'Europe/London')).toBe('Sun 6 Dec · Full time');
+    expect(roundDetail(round('final'), {}, 'Europe/London')).toBe('Sun 6 Dec · Finished');
   });
 });
 

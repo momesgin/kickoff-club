@@ -15,11 +15,14 @@ import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
 import { sealedNoticeCookie } from '../../../../lib/picks/notice.ts';
 import { groupByKickoff } from '../../../../lib/picks/view.ts';
 import { switcherOf } from '../../../../lib/pools/current.ts';
+import { scoringRules } from '../../../../lib/pools/rules.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { withTeamLogos } from '../../../../lib/pools/team-logos.ts';
+import { PageTitle } from '../../../_pool/PageTitle.tsx';
 import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
 import styles from './picks.module.css';
 import { PicksForm } from './PicksForm.tsx';
+import { RulesButton } from './RulesButton.tsx';
 
 import type { Side } from '@kickoff/core';
 import type { Metadata } from 'next';
@@ -93,7 +96,16 @@ export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]
     <div className={styles.screen}>
       {header}
       <main className={styles.main}>
-        <h1 className={styles.visuallyHidden}>My picks</h1>
+        <PageTitle
+          title="My picks"
+          badge={<RulesButton poolName={pool.poolName} rules={scoringRules(pool)} />}
+          aside={
+            round && round.window.state !== 'empty'
+              ? `${pool.roundLabel} ${String(round.number)}`
+              : undefined
+          }
+          asidePhoneOnly
+        />
         {content}
       </main>
       {nav}
