@@ -4,9 +4,9 @@ import { listPlayerPools, removePoolLogo, savePoolLogo } from '@kickoff/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
-import { getCurrentUser } from '../../../../../../lib/auth/server.ts';
-import { database } from '../../../../../../lib/db.ts';
-import { checkLogoBytes } from '../../../../../../lib/pools/team-logos.ts';
+import { getCurrentUser } from '../../../../../../../lib/auth/server.ts';
+import { database } from '../../../../../../../lib/db.ts';
+import { checkLogoBytes } from '../../../../../../../lib/pools/team-logos.ts';
 
 export type PoolLogoResult = { readonly error: string } | null;
 

@@ -3,20 +3,20 @@
 import { Badge, Button, Notice, Shirt } from '@kickoff/ui';
 import { useEffect, useRef, useState, useTransition } from 'react';
 
-import { cutLogos, imageToSend } from '../../../../../../lib/pools/cut-logos.ts';
-import { drawLogo } from '../../../../../../lib/pools/draw-logo.ts';
+import { cutLogos, imageToSend } from '../../../../../../../lib/pools/cut-logos.ts';
+import { drawLogo } from '../../../../../../../lib/pools/draw-logo.ts';
 import {
   checkRows,
   checkSummary,
   pickTeam,
   saveLabel,
-} from '../../../../../../lib/pools/logo-check.ts';
-import { MAX_LOGO_FILES } from '../../../../../../lib/pools/logo-limits.ts';
-import manage from '../../manage.module.css';
+} from '../../../../../../../lib/pools/logo-check.ts';
+import { MAX_LOGO_FILES } from '../../../../../../../lib/pools/logo-limits.ts';
+import manage from '../../../manage.module.css';
 import styles from './logos.module.css';
 
-import type { CheckRow } from '../../../../../../lib/pools/logo-check.ts';
-import type { FindLogosOutcome } from '../../../../../../lib/pools/logo-sheet.ts';
+import type { CheckRow } from '../../../../../../../lib/pools/logo-check.ts';
+import type { FindLogosOutcome } from '../../../../../../../lib/pools/logo-sheet.ts';
 import type { LogoResult } from './actions.ts';
 
 export interface LogoTeam {

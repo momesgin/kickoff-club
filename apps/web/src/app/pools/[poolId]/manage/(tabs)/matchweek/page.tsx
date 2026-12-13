@@ -3,14 +3,13 @@ import { findCurrentRound, listRoundProgress } from '@kickoff/db';
 import { buttonClassName, EmptyState, Icon, Notice } from '@kickoff/ui';
 import { notFound } from 'next/navigation';
 
-import { env } from '../../../../../env.ts';
-import { requireUser } from '../../../../../lib/auth/server.ts';
-import { database } from '../../../../../lib/db.ts';
-import { poolHref } from '../../../../../lib/pools/current.ts';
-import { groupNudgeUrl, matchweekView } from '../../../../../lib/pools/matchweek.ts';
-import { loadPool } from '../../../../../lib/pools/server.ts';
-import styles from '../manage.module.css';
-import { ManageShell } from '../ManageShell.tsx';
+import { env } from '../../../../../../env.ts';
+import { requireUser } from '../../../../../../lib/auth/server.ts';
+import { database } from '../../../../../../lib/db.ts';
+import { poolHref } from '../../../../../../lib/pools/current.ts';
+import { groupNudgeUrl, matchweekView } from '../../../../../../lib/pools/matchweek.ts';
+import { loadPool } from '../../../../../../lib/pools/server.ts';
+import styles from '../../manage.module.css';
 import { StillToPick } from './StillToPick.tsx';
 
 import type { Metadata } from 'next';
@@ -25,8 +24,7 @@ export default async function MatchweekPage({
   params,
 }: PageProps<'/pools/[poolId]/manage/matchweek'>) {
   const [{ poolId }, user] = await Promise.all([params, requireUser()]);
-  const loaded = await loadPool(user.id, poolId);
-  const { pool } = loaded;
+  const { pool } = await loadPool(user.id, poolId);
   if (pool.role === 'player') notFound();
 
   const { db } = database();
@@ -35,13 +33,11 @@ export default async function MatchweekPage({
 
   if (round?.window.state !== 'open') {
     return (
-      <ManageShell user={user} {...loaded} active="matchweek">
-        <EmptyState
-          icon="clock"
-          heading="No matchweek open for picks"
-          body="Once the next fixtures are out, you’ll see here who has picked and who to remind."
-        />
-      </ManageShell>
+      <EmptyState
+        icon="clock"
+        heading="No matchweek open for picks"
+        body="Once the next fixtures are out, you’ll see here who has picked and who to remind."
+      />
     );
   }
 
@@ -57,7 +53,7 @@ export default async function MatchweekPage({
   });
 
   return (
-    <ManageShell user={user} {...loaded} active="matchweek">
+    <>
       <section className={styles.summary} aria-label={title}>
         <p className={styles.summaryMeta}>{`${title} · picks lock ${deadline}`}</p>
         <p
@@ -93,6 +89,6 @@ export default async function MatchweekPage({
           Everyone is in for {title}.
         </Notice>
       )}
-    </ManageShell>
+    </>
   );
 }

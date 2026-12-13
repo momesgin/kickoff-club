@@ -3,7 +3,7 @@
 import { Button, TextField } from '@kickoff/ui';
 import { useActionState, useEffect, useRef } from 'react';
 
-import styles from '../manage.module.css';
+import styles from '../../manage.module.css';
 
 import type { DetailState } from './actions.ts';
 

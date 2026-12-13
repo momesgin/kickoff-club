@@ -14,10 +14,10 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
-import { getCurrentUser } from '../../../../../lib/auth/server.ts';
-import { database } from '../../../../../lib/db.ts';
-import { parseName } from '../../../../../lib/onboarding/validate.ts';
-import { rescorePool } from '../../../../../lib/pools/rescore.ts';
+import { getCurrentUser } from '../../../../../../lib/auth/server.ts';
+import { database } from '../../../../../../lib/db.ts';
+import { parseName } from '../../../../../../lib/onboarding/validate.ts';
+import { rescorePool } from '../../../../../../lib/pools/rescore.ts';
 
 /**
  * The viewer's role in the pool, if they run it. The ids come from the page, so each action

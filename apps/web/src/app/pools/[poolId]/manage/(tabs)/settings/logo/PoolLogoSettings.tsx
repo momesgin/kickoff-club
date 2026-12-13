@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 
-import { PoolLogoField } from '../../../../PoolLogoField.tsx';
+import { PoolLogoField } from '../../../../../PoolLogoField.tsx';
 
 import type { PoolLogoResult } from './actions.ts';
 import type { PoolLogoDefault } from '@kickoff/ui';

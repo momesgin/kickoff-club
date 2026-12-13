@@ -1,16 +1,15 @@
-import { AppHeader, BottomNav, SubTabs } from '@kickoff/ui';
+import { AppHeader, BottomNav } from '@kickoff/ui';
 
 import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
 import { switcherOf } from '../../../../lib/pools/current.ts';
 import { PageTitle } from '../../../_pool/PageTitle.tsx';
 import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
 import styles from './manage.module.css';
+import { ManageTabs } from './ManageTabs.tsx';
 
 import type { CurrentUser } from '../../../../lib/auth/session.ts';
 import type { PlayerPools } from '../../../../lib/pools/server.ts';
 import type { ReactNode } from 'react';
-
-export type ManageTab = 'matchweek' | 'members' | 'settings';
 
 /** Where a page one level under a tab goes back to, e.g. Settings › Pool name back to Settings. */
 export interface ManageBack {
@@ -33,16 +32,13 @@ export function ManageShell({
   user,
   pools,
   pool,
-  active,
   back,
   children,
 }: PlayerPools & {
   readonly user: CurrentUser;
-  readonly active: ManageTab;
   readonly back?: ManageBack;
   readonly children: ReactNode;
 }) {
-  const base = `/pools/${pool.poolId}/manage`;
   const header = (
     <PoolHeader user={{ name: user.name }} {...switcherOf(pools, pool)} active="manage" />
   );
@@ -75,18 +71,7 @@ export function ManageShell({
       {header}
       <PageTitle title="Manage" />
       <div className={styles.subTabs}>
-        <SubTabs
-          label="Manage"
-          items={[
-            { id: 'matchweek', label: 'Matchweek', href: `${base}/matchweek` },
-            { id: 'members', label: 'Members', href: `${base}/members` },
-            ...(pool.role === 'admin'
-              ? [{ id: 'settings', label: 'Settings', href: `${base}/settings` }]
-              : []),
-          ]}
-          active={active}
-          linkAs={AppLink}
-        />
+        <ManageTabs poolId={pool.poolId} admin={pool.role === 'admin'} />
       </div>
       <main className={styles.main}>{children}</main>
       <BottomNav

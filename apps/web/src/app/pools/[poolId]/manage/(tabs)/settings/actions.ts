@@ -4,9 +4,9 @@ import { listPlayerPools, updatePoolDetails } from '@kickoff/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
-import { getCurrentUser } from '../../../../../lib/auth/server.ts';
-import { database } from '../../../../../lib/db.ts';
-import { poolNameSchema, prizeNoteSchema } from '../../../../../lib/pools/settings.ts';
+import { getCurrentUser } from '../../../../../../lib/auth/server.ts';
+import { database } from '../../../../../../lib/db.ts';
+import { poolNameSchema, prizeNoteSchema } from '../../../../../../lib/pools/settings.ts';
 
 /** An error to show, `saved` once the change is stored (the row then closes), or nothing yet. */
 export type DetailState = { readonly error: string } | { readonly saved: true } | null;
