@@ -45,7 +45,7 @@ const statusBadge = {
 } as const;
 
 /**
- * Team logos (Penpot `phone / manage-team-logos` and `-check`, #211). The admin says they may use
+ * Team images (Penpot `phone / manage-team-logos` and `-check`, #211). The admin says they may use
  * the logos, uploads one file per team or many at once, and checks how the files were matched to
  * teams before anything is saved. Each image is drawn small in the browser first. Where image
  * reading is on, one image of every logo works too (#212): the server finds the logos, the
@@ -127,7 +127,7 @@ export function TeamLogos({
         try {
           result = await save(form);
         } catch {
-          result = { error: 'Couldn’t save the logos. Check your connection and try again.' };
+          result = { error: 'Couldn’t save the images. Check your connection and try again.' };
         }
         if ('error' in result) {
           setMessage({ kind: 'error', text: result.error });
@@ -137,7 +137,7 @@ export function TeamLogos({
       }
       setMessage({
         kind: 'success',
-        text: saved === 1 ? 'Saved 1 logo.' : `Saved ${String(saved)} logos.`,
+        text: saved === 1 ? 'Saved 1 image.' : `Saved ${String(saved)} images.`,
       });
       after();
     });
@@ -295,7 +295,7 @@ export function TeamLogos({
     return (
       <div className={styles.flow}>
         <div className={styles.heading}>
-          <h2 className={styles.title}>Check the logos</h2>
+          <h2 className={styles.title}>Check the images</h2>
           <p className={manage.note}>{checkSummary(rows, unit)}</p>
         </div>
         {open > 0 && (
@@ -369,7 +369,8 @@ export function TeamLogos({
           })}
         </ul>
         <p className={manage.note}>
-          A team that already has a logo gets the new one. Teams you don’t pick keep what they have.
+          A team that already has an image gets the new one. Teams you don’t pick keep what they
+          have.
         </p>
         {message?.kind === 'error' && (
           <Notice kind="danger" live>
@@ -400,20 +401,20 @@ export function TeamLogos({
     <div className={styles.flow}>
       {inputs}
       <p className={styles.intro}>
-        Show each team’s logo in this pool instead of its shirt. Only players in this pool see them,
-        and teams without a logo keep their shirt.
+        Show an image for each team in this pool instead of its shirt. Only players in this pool see
+        them, and teams without an image keep their shirt.
       </p>
 
       <div className={styles.upload}>
         <Button
-          kind="primary"
+          kind="outline"
           iconStart="image"
           fullWidth
           disabled={finding}
           loading={reading}
           onClick={() => manyRef.current?.click()}
         >
-          Upload logos
+          Upload images
         </Button>
         <p className={manage.note}>
           Pick one file per team, or all of them at once. Name each file after its team, like
@@ -422,7 +423,7 @@ export function TeamLogos({
         {find && (
           <>
             <Button
-              kind="secondary"
+              kind="outline"
               iconStart="image"
               fullWidth
               disabled={reading}
@@ -434,7 +435,7 @@ export function TeamLogos({
             <p className={manage.note}>
               {finding
                 ? 'Finding the logos. This can take a few seconds.'
-                : 'One picture with every team’s logo. Each logo is cut out and matched for you to check.'}
+                : 'One image with every team’s logo. Each logo is cut out and matched for you to check.'}
             </p>
           </>
         )}
@@ -468,7 +469,7 @@ export function TeamLogos({
                     type="button"
                     className={manage.textButton}
                     disabled={pending}
-                    aria-label={`Remove ${team.name}’s logo`}
+                    aria-label={`Remove ${team.name}’s image`}
                     onClick={() => {
                       setMessage(null);
                       startTransition(() => remove(team.id));
@@ -481,7 +482,7 @@ export function TeamLogos({
                   type="button"
                   className={manage.textButton}
                   disabled={pending || reading}
-                  aria-label={`${team.logo === undefined ? 'Add' : 'Change'} ${team.name}’s logo`}
+                  aria-label={`${team.logo === undefined ? 'Add' : 'Change'} ${team.name}’s image`}
                   onClick={() => {
                     targetRef.current = team.id;
                     oneRef.current?.click();
@@ -499,7 +500,7 @@ export function TeamLogos({
         (confirmingRemoveAll ? (
           <div className={styles.actions}>
             <p className={manage.note}>
-              {`Remove all ${String(withLogo)} logos? Every team shows its shirt again.`}
+              {`Remove all ${String(withLogo)} images? Every team shows its shirt again.`}
             </p>
             <Button
               kind="secondary"
@@ -513,7 +514,7 @@ export function TeamLogos({
                 });
               }}
             >
-              Remove all logos
+              Remove all images
             </Button>
             <Button
               kind="neutral"
@@ -533,7 +534,7 @@ export function TeamLogos({
               setConfirmingRemoveAll(true);
             }}
           >
-            Remove all logos
+            Remove all images
           </Button>
         ))}
     </div>

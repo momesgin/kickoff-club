@@ -31,7 +31,7 @@ export async function createPoolAction(input: unknown, logo?: FormData): Promise
     const image = new Uint8Array(await file.arrayBuffer());
     const contentType = checkLogoBytes(image);
     if (!contentType) {
-      return { status: 'invalid', reason: 'The pool logo couldn’t be used. Try another picture.' };
+      return { status: 'invalid', reason: 'The pool image couldn’t be used. Try another one.' };
     }
     picture = { image, contentType };
   }

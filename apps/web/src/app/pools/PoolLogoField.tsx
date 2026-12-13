@@ -35,8 +35,8 @@ export interface PoolLogoFieldProps {
 }
 
 /**
- * The pool logo field (Create a pool step 2, and Settings › Pool logo): the logo as players see
- * it, with a button to upload a picture or go back to the competition's trophy. The picture is
+ * The pool image field (Create a pool step 2, and Settings › Pool image): the logo as players see
+ * it, with a button to upload an image or go back to the competition's trophy. The picture is
  * drawn into a small square in the browser before it goes anywhere.
  */
 export function PoolLogoField({
@@ -73,7 +73,7 @@ export function PoolLogoField({
   return (
     <div className={styles.field} role="group" aria-labelledby={labelId} aria-describedby={hintId}>
       <span id={labelId} className={inRow ? styles.visuallyHidden : styles.label}>
-        Pool logo
+        Pool image
       </span>
       <div className={styles.body}>
         <span className={styles.tile}>
@@ -82,18 +82,19 @@ export function PoolLogoField({
         <div className={styles.side}>
           {!inRow && (
             <span className={styles.current}>
-              {src === undefined ? defaultLabel : 'Your picture'}
+              {src === undefined ? defaultLabel : 'Your image'}
             </span>
           )}
           <div className={styles.buttons}>
             <Button
               kind="outline"
+              iconStart="image"
               loading={waiting}
               onClick={() => {
                 fileRef.current?.click();
               }}
             >
-              {src === undefined ? 'Upload a picture' : 'Change'}
+              {src === undefined ? 'Upload an image' : 'Change'}
             </Button>
             {src !== undefined && (
               <Button kind="outline" disabled={waiting} onClick={onReset}>
@@ -123,7 +124,7 @@ export function PoolLogoField({
       </span>
       {(unreadable || error !== undefined) && (
         <Notice kind="danger" live>
-          {unreadable ? 'That file couldn’t be read as a picture. Try another one.' : error}
+          {unreadable ? 'That file couldn’t be read as an image. Try another one.' : error}
         </Notice>
       )}
     </div>

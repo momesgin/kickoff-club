@@ -7,7 +7,7 @@ import { PoolLogoField } from '../../../../../PoolLogoField.tsx';
 import type { PoolLogoResult } from './actions.ts';
 import type { PoolLogoDefault } from '@kickoff/ui';
 
-/** Settings › Pool logo, opened in place: the logo field, saving each change straight away. */
+/** Settings › Pool image, opened in place: the logo field, saving each change straight away. */
 export function PoolLogoSettings({
   fallback,
   defaultLabel,

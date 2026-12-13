@@ -27,12 +27,12 @@ const refresh = (poolId: string) => {
 /** Saves the pool's logo. Bound to the pool; reads `logo`, a small PNG or WebP the browser drew. */
 export async function saveLogo(poolId: string, form: FormData): Promise<PoolLogoResult> {
   const admin = await adminOf(poolId);
-  if (!admin) return { error: 'Only the admin can change the pool logo.' };
+  if (!admin) return { error: 'Only the admin can change the pool image.' };
   const file = form.get('logo');
-  if (!file || typeof file === 'string') return { error: 'Pick a picture first.' };
+  if (!file || typeof file === 'string') return { error: 'Pick an image first.' };
   const image = new Uint8Array(await file.arrayBuffer());
   const contentType = checkLogoBytes(image);
-  if (!contentType) return { error: 'That picture couldn’t be used. Try another one.' };
+  if (!contentType) return { error: 'That image couldn’t be used. Try another one.' };
   await savePoolLogo(database().db, {
     poolId,
     uploadedBy: admin.id,
@@ -46,7 +46,7 @@ export async function saveLogo(poolId: string, form: FormData): Promise<PoolLogo
 
 /** Takes the pool's picture off, so it shows its competition's trophy again. Bound to the pool. */
 export async function resetLogo(poolId: string): Promise<PoolLogoResult> {
-  if (!(await adminOf(poolId))) return { error: 'Only the admin can change the pool logo.' };
+  if (!(await adminOf(poolId))) return { error: 'Only the admin can change the pool image.' };
   await removePoolLogo(database().db, poolId);
   refresh(poolId);
   return null;

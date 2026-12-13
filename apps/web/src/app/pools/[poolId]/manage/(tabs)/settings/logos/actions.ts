@@ -35,12 +35,12 @@ const refresh = (poolId: string) => {
  */
 export async function saveTeamLogos(poolId: string, form: FormData): Promise<LogoResult> {
   const admin = await adminOf(poolId);
-  if (!admin) return { error: 'Only the admin can change the team logos.' };
+  if (!admin) return { error: 'Only the admin can change the team images.' };
 
   const logos: TeamLogoUpload[] = [];
   for (const [key, value] of form.entries()) {
     if (!key.startsWith('logo:') || typeof value === 'string') continue;
-    if (logos.length >= MAX_LOGO_FILES) return { error: 'That’s too many logos at once.' };
+    if (logos.length >= MAX_LOGO_FILES) return { error: 'That’s too many images at once.' };
     const image = new Uint8Array(await value.arrayBuffer());
     const contentType = checkLogoBytes(image);
     if (!contentType) return { error: 'One of the images couldn’t be used. Try another file.' };
@@ -65,7 +65,7 @@ export async function saveTeamLogos(poolId: string, form: FormData): Promise<Log
  */
 export async function findTeamLogos(poolId: string, form: FormData): Promise<FindLogosOutcome> {
   if (!(await adminOf(poolId))) {
-    return { status: 'error', message: 'Only the admin can change the team logos.' };
+    return { status: 'error', message: 'Only the admin can change the team images.' };
   }
   const reader = logoSheetReader();
   if (!reader) return { status: 'error', message: 'Reading images isn’t turned on here.' };

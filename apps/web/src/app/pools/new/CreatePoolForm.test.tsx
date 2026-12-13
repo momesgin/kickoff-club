@@ -34,12 +34,12 @@ describe('CreatePoolForm', () => {
     );
   });
 
-  it('offers the Premier League trophy as the pool logo, with an upload', () => {
+  it('offers the Premier League trophy as the pool image, with an upload', () => {
     render(<CreatePoolForm seasons={seasons} userName="Mo" />);
     fireEvent.click(screen.getByRole('button', { name: /Next/u }));
 
-    expect(screen.getByRole('group', { name: 'Pool logo' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Pool image' })).toBeTruthy();
     expect(screen.getByText('Premier League trophy (default)')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Upload a picture' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Upload an image' })).toBeTruthy();
   });
 });
