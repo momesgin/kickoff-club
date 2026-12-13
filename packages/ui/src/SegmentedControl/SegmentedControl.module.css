@@ -103,10 +103,14 @@
 
 /* Trim the line box to the capitals and baseline so the label centres optically, not on its
    line-height (which leaves more room under the letters than above). text-box only applies to
-   block and inline boxes, not to the flex container, hence the span. */
+   block and inline boxes, not to the flex container, hence the span. A label that still doesn't
+   fit ends in "…" instead of running into the next segment. */
 .text {
   min-width: 0;
+  overflow-x: clip;
   text-box: trim-both cap alphabetic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .segment:has(:checked),
@@ -123,6 +127,18 @@
 .segment:has(:disabled) {
   cursor: not-allowed;
   opacity: var(--opacity-disabled);
+}
+
+/* Four or more segments leave little room on a phone ("Matchweek" in the Manage tabs): less side
+   padding, and a 12px label on screens narrower than 390px. */
+.track:has(> .segment:nth-of-type(4)) > .segment {
+  padding-inline: var(--space-2);
+}
+
+@media (width < 24.375rem) {
+  .track:has(> .segment:nth-of-type(4)) > .segment {
+    font: var(--font-weight-semibold) var(--font-size-12) / 1.2 var(--font-family-body);
+  }
 }
 
 /* More than six segments: no sliding box, the chosen segment fills itself. */
