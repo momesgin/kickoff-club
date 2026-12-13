@@ -6,10 +6,12 @@ import {
   FixedRules,
   Notice,
   SettingsRow,
+  Sheet,
   StepProgress,
   Stepper,
   TextField,
 } from '@kickoff/ui';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 
 import { defaultLogoLabel, poolLogoDefault } from '../../../lib/pools/pool-logo.ts';
@@ -20,6 +22,7 @@ import styles from './create.module.css';
 import { CreatePoolHeader } from './CreatePoolHeader.tsx';
 
 import type { CreatePoolState } from './actions.ts';
+import type { Route } from 'next';
 
 export interface SeasonChoice {
   readonly seasonId: string;
@@ -84,6 +87,9 @@ export function CreatePoolForm({
   const [logo, setLogo] = useState<{ readonly blob: Blob; readonly url: string }>();
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
+  /** Where the player asked to go from the header, while the sheet asks whether to leave. */
+  const [leavingTo, setLeavingTo] = useState<string>();
+  const router = useRouter();
 
   const season = seasons.find((candidate) => candidate.seasonId === seasonId);
   const competitionSlug = season?.competitionSlug ?? '';
@@ -97,6 +103,17 @@ export function CreatePoolForm({
   );
   const roundLabel = (season?.roundLabel ?? 'Round').toLocaleLowerCase();
   const last = step === STEPS.length - 1;
+  // Nothing to lose until the player moves past the first step or changes something on it.
+  const started =
+    step > 0 ||
+    seasonId !== seasons[0]?.seasonId ||
+    pickStyle !== 'home_away' ||
+    name.trim() !== '' ||
+    description.trim() !== '' ||
+    prizeNote.trim() !== '' ||
+    logo !== undefined ||
+    points !== 1 ||
+    startFrom !== 'season';
 
   const next = () => {
     setError(undefined);
@@ -130,7 +147,7 @@ export function CreatePoolForm({
 
   return (
     <div className={styles.screen}>
-      <CreatePoolHeader userName={userName}>
+      <CreatePoolHeader userName={userName} onLeave={started ? setLeavingTo : undefined}>
         <StepProgress
           className={styles.progress}
           step={step + 1}
@@ -316,6 +333,36 @@ export function CreatePoolForm({
           </Button>
         </div>
       </form>
+
+      <Sheet
+        open={leavingTo !== undefined}
+        onClose={() => {
+          setLeavingTo(undefined);
+        }}
+        title="Leave without creating the pool?"
+      >
+        <div className={styles.leave}>
+          <p className={styles.lede}>What you entered so far won’t be saved.</p>
+          <Button
+            kind="secondary"
+            fullWidth
+            onClick={() => {
+              if (leavingTo) router.push(leavingTo as Route);
+            }}
+          >
+            Leave
+          </Button>
+          <Button
+            kind="outline"
+            fullWidth
+            onClick={() => {
+              setLeavingTo(undefined);
+            }}
+          >
+            Keep editing
+          </Button>
+        </div>
+      </Sheet>
     </div>
   );
 }

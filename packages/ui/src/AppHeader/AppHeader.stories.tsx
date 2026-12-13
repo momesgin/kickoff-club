@@ -95,6 +95,22 @@ export const Back: Story = {
   },
 };
 
+/** A flow you leave rather than go back from: a close (X) in place of the arrow. */
+export const Close: Story = {
+  render: () => (
+    <AppHeader
+      variant="back"
+      title="Create a pool"
+      backHref="#pools"
+      backLabel="Close, back to Your pools"
+      backIcon="close"
+    />
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Close, back to Your pools' })).toBeVisible();
+  },
+};
+
 /** 40-character pool name at 320px: it truncates, the avatar keeps its place. */
 export const Stress: Story = {
   args: { poolName: 'The Thursday Night Five-a-Side Prophets' },

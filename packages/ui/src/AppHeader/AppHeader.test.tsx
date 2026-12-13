@@ -92,6 +92,13 @@ describe('AppHeader', () => {
     expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/picks');
   });
 
+  it('shows a close icon in place of the arrow when asked', () => {
+    const { container } = render(
+      <AppHeader variant="back" title="Create a pool" backHref="/pools" backIcon="close" />,
+    );
+    expect(container.querySelector('path')?.getAttribute('d')).toBe('M5 5L15 15M15 5L5 15');
+  });
+
   it('renders links with the given link component', () => {
     function TestLink({ children, ...props }: LinkProps) {
       return (
