@@ -31,6 +31,7 @@ export {
   handOverAdmin,
   listPoolMembers,
   mergePlaceholder,
+  removeImportedPicks,
   removeMember,
   renamePlaceholder,
   setCoAdmin,
