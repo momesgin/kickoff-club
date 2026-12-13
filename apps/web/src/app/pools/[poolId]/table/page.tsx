@@ -6,7 +6,7 @@ import { database } from '../../../../lib/db.ts';
 import { scheduleLiveRefresh } from '../../../../lib/live/index.ts';
 import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
 import { pointChangeKinds, pointChanges } from '../../../../lib/pools/activity.ts';
-import { switcherOf } from '../../../../lib/pools/current.ts';
+import { poolHref, switcherOf } from '../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { summariseRounds } from '../../../../lib/results/view.ts';
 import { seasonSoFar, seasonTable, updatedAgo } from '../../../../lib/table/view.ts';
@@ -31,9 +31,10 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
   const [seasonRounds, standings, changeEntries] = await Promise.all([
     listSeasonRounds(db, pool.seasonId),
     listPoolStandings(db, pool.poolId),
-    listPoolActivity(db, pool.poolId, { kinds: pointChangeKinds, limit: 5 }),
+    // One more than the card shows, to know whether to offer the full list.
+    listPoolActivity(db, pool.poolId, { kinds: pointChangeKinds, limit: 4 }),
   ]);
-  const changes = pointChanges(changeEntries, pool.roundLabel, user.timeZone);
+  const changes = pointChanges(changeEntries.slice(0, 3), pool.roundLabel, user.timeZone);
   const rounds = summariseRounds(seasonRounds, now);
   const table = seasonTable({ standings, rounds, you: pool.membershipId });
   const season = seasonSoFar({
@@ -101,7 +102,7 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
             {changes.length > 0 && (
               <section className={styles.card} aria-labelledby="changes">
                 <h2 id="changes" className={styles.cardTitle}>
-                  Changes to points
+                  Admin changes to the table
                 </h2>
                 <ul className={styles.changes}>
                   {changes.map((change) => (
@@ -116,6 +117,14 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
                   ))}
                 </ul>
                 <p className={styles.small}>Only the admin can make these changes.</p>
+                {changeEntries.length > changes.length && (
+                  <AppLink
+                    href={poolHref(pool.poolId, 'table', '/changes')}
+                    className={styles.link}
+                  >
+                    See all
+                  </AppLink>
+                )}
               </section>
             )}
           </div>

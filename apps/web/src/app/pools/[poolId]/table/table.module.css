@@ -118,6 +118,12 @@
   overflow-wrap: anywhere;
 }
 
+.link {
+  justify-self: start;
+  color: var(--color-text-primary);
+  font: var(--text-body-strong);
+}
+
 .bottomNav {
   position: sticky;
   inset-block-end: 0;
