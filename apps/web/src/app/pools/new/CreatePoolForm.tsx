@@ -3,6 +3,7 @@
 import {
   Button,
   ChoiceCards,
+  FixedRules,
   Notice,
   SettingsRow,
   StepProgress,
@@ -256,18 +257,6 @@ export function CreatePoolForm({
                     />
                   </div>
                   <SettingsRow
-                    label="Picks lock at the first kickoff"
-                    hint={`All picks for a ${roundLabel} lock when its first match kicks off.`}
-                  />
-                  <SettingsRow
-                    label="Missed pick · 0 points"
-                    hint="No pick before the deadline scores nothing."
-                  />
-                  <SettingsRow
-                    label="Postponed match"
-                    hint="Counts when it’s played. Picks made before the original deadline stay locked."
-                  />
-                  <SettingsRow
                     control="choice"
                     label="Season start"
                     hint="Rounds before the start don’t count for anyone."
@@ -279,6 +268,21 @@ export function CreatePoolForm({
                     onChange={setStartFrom}
                   />
                 </div>
+                <FixedRules
+                  note="Same for every pool"
+                  rules={[
+                    {
+                      label: 'Deadline',
+                      value: `All picks for a ${roundLabel} lock when its first match kicks off.`,
+                    },
+                    { label: 'Missed pick', value: 'No pick before the deadline scores 0 points.' },
+                    {
+                      label: 'Postponed match',
+                      value:
+                        'Counts when it’s played. Picks made before the original deadline stay locked.',
+                    },
+                  ]}
+                />
               </section>
               <Notice kind="info">
                 Rules lock when the pool’s first match kicks off, so they can’t change mid-season.
