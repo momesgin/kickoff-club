@@ -17,9 +17,9 @@
 }
 
 .subTabs {
-  width: 100%;
-  max-width: 40rem;
-  margin-inline: auto;
+  width: calc(100% - 2 * var(--space-16));
+  max-width: calc(40rem - 2 * var(--space-16));
+  margin: var(--space-16) auto 0;
 }
 
 .main {
