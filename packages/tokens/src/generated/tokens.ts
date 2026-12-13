@@ -12,10 +12,11 @@ export const palette = {
     '600': '#52525b',
     '700': '#3f3f46',
     '750': '#303038',
+    '800': '#2c2c35',
     '850': '#26262e',
-    '900': '#1e1e24',
+    '900': '#202027',
     '925': '#17171c',
-    '950': '#141418',
+    '950': '#121216',
     '975': '#0f0f12',
   },
   lime: {
@@ -90,12 +91,12 @@ export const light = {
 
 /** Semantic colours in the dark theme. */
 export const dark = {
-  bgPage: '#141418',
-  bgSurface: '#1e1e24',
-  bgSunken: '#26262e',
-  bgHeaderStart: '#17171c',
-  bgHeaderEnd: '#26262e',
-  bgTile: '#0f0f12',
+  bgPage: '#121216',
+  bgSurface: '#202027',
+  bgSunken: '#2c2c35',
+  bgHeaderStart: '#202027',
+  bgHeaderEnd: '#202027',
+  bgTile: '#121216',
   bgYou: '#2b3314',
   bgScrim: '#00000099',
   bgPoolLogoPremierLeague: '#3d195b',
