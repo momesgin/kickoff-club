@@ -98,6 +98,26 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
                 </p>
               </>
             )}
+            {changes.length > 0 && (
+              <section className={styles.card} aria-labelledby="changes">
+                <h2 id="changes" className={styles.cardTitle}>
+                  Changes to points
+                </h2>
+                <ul className={styles.changes}>
+                  {changes.map((change) => (
+                    <li key={change.id} className={styles.change}>
+                      <p className={styles.changeText} dir="auto">
+                        {change.sentence}
+                      </p>
+                      <time className={styles.small} dateTime={change.dateTime}>
+                        {change.date}
+                      </time>
+                    </li>
+                  ))}
+                </ul>
+                <p className={styles.small}>Only the admin can make these changes.</p>
+              </section>
+            )}
           </div>
 
           <aside className={styles.side} aria-label="About this season">
@@ -125,26 +145,6 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
                 ))}
               </dl>
             </section>
-            {changes.length > 0 && (
-              <section className={styles.card} aria-labelledby="changes">
-                <h2 id="changes" className={styles.cardTitle}>
-                  Changes to points
-                </h2>
-                <ul className={styles.changes}>
-                  {changes.map((change) => (
-                    <li key={change.id} className={styles.change}>
-                      <p className={styles.changeText} dir="auto">
-                        {change.sentence}
-                      </p>
-                      <time className={styles.small} dateTime={change.dateTime}>
-                        {change.date}
-                      </time>
-                    </li>
-                  ))}
-                </ul>
-                <p className={styles.small}>Only the admin can make these changes.</p>
-              </section>
-            )}
           </aside>
         </div>
       </main>
