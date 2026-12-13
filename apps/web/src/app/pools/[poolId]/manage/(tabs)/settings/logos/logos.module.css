@@ -19,12 +19,24 @@
   gap: var(--space-8);
 }
 
-.teamRow,
-.checkRow {
+.teamRow {
   display: flex;
   gap: var(--space-12);
   align-items: center;
   min-height: var(--size-tap);
+  padding: var(--space-8) var(--space-16);
+}
+
+/* The image sits in the picker's row, so it lines up with the team it is for (#307). */
+.checkRow {
+  display: grid;
+  grid-template-areas:
+    '. line'
+    'preview select'
+    '. note';
+  grid-template-columns: var(--size-avatar) minmax(0, 1fr);
+  gap: var(--space-4) var(--space-12);
+  align-items: center;
   padding: var(--space-8) var(--space-16);
 }
 
@@ -52,21 +64,19 @@
 }
 
 .preview {
-  flex: none;
+  grid-area: preview;
   width: var(--size-avatar);
   height: var(--size-avatar);
   object-fit: contain;
 }
 
 .checkText {
-  display: grid;
-  flex: 1 1 auto;
-  gap: var(--space-4);
-  min-width: 0;
+  display: contents;
 }
 
 .checkLine {
   display: flex;
+  grid-area: line;
   gap: var(--space-8);
   align-items: center;
 }
@@ -86,6 +96,7 @@
 }
 
 .select {
+  grid-area: select;
   width: 100%;
   min-height: var(--size-tap);
   padding-inline: var(--space-12);
@@ -96,6 +107,10 @@
   background: var(--color-bg-surface);
   border: var(--border-width-thin) solid var(--color-border-strong);
   border-radius: var(--radius-md);
+}
+
+.checkNote {
+  grid-area: note;
 }
 
 .select:focus-visible {

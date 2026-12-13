@@ -361,7 +361,9 @@ export function TeamLogos({
                     </optgroup>
                   </select>
                   {fromBadge.has(row.key) && (
-                    <span className={manage.note}>Named from the badge. Check it’s right.</span>
+                    <span className={[manage.note, styles.checkNote].join(' ')}>
+                      Named from the badge. Check it’s right.
+                    </span>
                   )}
                 </div>
               </li>
