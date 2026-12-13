@@ -28,6 +28,7 @@
     "@kickoff/email": "workspace:*",
     "@kickoff/fixtures": "workspace:*",
     "@kickoff/import": "workspace:*",
+    "@kickoff/mcp-server": "workspace:*",
     "@kickoff/tokens": "workspace:*",
     "@kickoff/ui": "workspace:*",
     "@vercel/functions": "3.12.2",

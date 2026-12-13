@@ -33,6 +33,7 @@ const nextConfig: NextConfig = {
     '@kickoff/db',
     '@kickoff/fixtures',
     '@kickoff/import',
+    '@kickoff/mcp-server',
     '@kickoff/tokens',
     '@kickoff/ui',
   ],

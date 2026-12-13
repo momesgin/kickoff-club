@@ -74,6 +74,9 @@ export default defineConfig(
       'import-x/no-named-as-default-member': 'off',
       'import-x/no-default-export': 'error',
       'import-x/no-cycle': 'error',
+      // The MCP SDK maps its `.js` subpaths through a wildcard export the resolver can't follow.
+      // TypeScript still checks these imports.
+      'import-x/no-unresolved': ['error', { ignore: ['^@modelcontextprotocol/sdk/'] }],
       'no-console': ['error', { allow: ['warn', 'error'] }],
       eqeqeq: ['error', 'always'],
     },
