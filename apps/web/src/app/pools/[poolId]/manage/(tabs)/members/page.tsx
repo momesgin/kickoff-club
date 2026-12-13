@@ -3,13 +3,12 @@ import { ActionRow, Button, buttonClassName, Icon } from '@kickoff/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { requireUser } from '../../../../../lib/auth/server.ts';
-import { database } from '../../../../../lib/db.ts';
-import { maskEmail } from '../../../../../lib/pools/invite.ts';
-import { membersView } from '../../../../../lib/pools/members.ts';
-import { loadPool } from '../../../../../lib/pools/server.ts';
-import styles from '../manage.module.css';
-import { ManageShell } from '../ManageShell.tsx';
+import { requireUser } from '../../../../../../lib/auth/server.ts';
+import { database } from '../../../../../../lib/db.ts';
+import { maskEmail } from '../../../../../../lib/pools/invite.ts';
+import { membersView } from '../../../../../../lib/pools/members.ts';
+import { loadPool } from '../../../../../../lib/pools/server.ts';
+import styles from '../../manage.module.css';
 import { answerRequestAction } from './actions.ts';
 import { MembersList } from './MembersList.tsx';
 
@@ -23,8 +22,7 @@ export const metadata: Metadata = { title: 'Members' };
  */
 export default async function MembersPage({ params }: PageProps<'/pools/[poolId]/manage/members'>) {
   const [{ poolId }, user] = await Promise.all([params, requireUser()]);
-  const loaded = await loadPool(user.id, poolId);
-  const { pool } = loaded;
+  const { pool } = await loadPool(user.id, poolId);
   if (pool.role === 'player') notFound();
 
   const { db } = database();
@@ -36,7 +34,7 @@ export default async function MembersPage({ params }: PageProps<'/pools/[poolId]
   const playing = members.filter((member) => member.status === 'active').length;
 
   return (
-    <ManageShell user={user} {...loaded} active="members">
+    <>
       {requests.length > 0 && (
         <section className={styles.section} aria-labelledby="requests">
           <h2 id="requests" className={styles.overline}>
@@ -112,6 +110,6 @@ export default async function MembersPage({ params }: PageProps<'/pools/[poolId]
         </Link>
         <MembersList poolId={pool.poolId} members={rows} />
       </section>
-    </ManageShell>
+    </>
   );
 }

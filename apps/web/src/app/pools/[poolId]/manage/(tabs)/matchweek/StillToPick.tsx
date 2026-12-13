@@ -3,10 +3,10 @@
 import { ActionRow, Button, Notice } from '@kickoff/ui';
 import { useState, useTransition } from 'react';
 
-import styles from '../manage.module.css';
+import styles from '../../manage.module.css';
 import { remindAction } from './actions.ts';
 
-import type { StillToPick as Row } from '../../../../../lib/pools/matchweek.ts';
+import type { StillToPick as Row } from '../../../../../../lib/pools/matchweek.ts';
 
 /** The "Still to pick" list with an email reminder per player and Email all. */
 export function StillToPick({

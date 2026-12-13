@@ -1,13 +1,16 @@
 import { findPoolLogoVersion, listPoolTeams } from '@kickoff/db';
 import { Notice, SettingsDisclosure, SettingsRow } from '@kickoff/ui';
 
-import { database } from '../../../../../lib/db.ts';
-import { importEnabled } from '../../../../../lib/import/server.ts';
-import { defaultLogoLabel, poolLogo } from '../../../../../lib/pools/pool-logo.ts';
-import { MAX_POOL_NAME, MAX_PRIZE_NOTE, settingsView } from '../../../../../lib/pools/settings.ts';
-import { teamLogoUrl } from '../../../../../lib/pools/team-logos.ts';
-import styles from '../manage.module.css';
-import { ManageShell } from '../ManageShell.tsx';
+import { database } from '../../../../../../lib/db.ts';
+import { importEnabled } from '../../../../../../lib/import/server.ts';
+import { defaultLogoLabel, poolLogo } from '../../../../../../lib/pools/pool-logo.ts';
+import {
+  MAX_POOL_NAME,
+  MAX_PRIZE_NOTE,
+  settingsView,
+} from '../../../../../../lib/pools/settings.ts';
+import { teamLogoUrl } from '../../../../../../lib/pools/team-logos.ts';
+import styles from '../../manage.module.css';
 import { savePoolName, savePrizeNote } from './actions.ts';
 import { loadSettings } from './admin.ts';
 import { DetailForm } from './DetailForm.tsx';
@@ -38,7 +41,7 @@ export default async function SettingsPage({
   params,
 }: PageProps<'/pools/[poolId]/manage/settings'>) {
   const { poolId } = await params;
-  const { user, loaded, settings } = await loadSettings(poolId);
+  const { settings } = await loadSettings(poolId);
   const [teams, logoVersion] = await Promise.all([
     listPoolTeams(database().db, poolId),
     findPoolLogoVersion(database().db, poolId),
@@ -49,7 +52,7 @@ export default async function SettingsPage({
   const trophyLabel = defaultLogoLabel(settings.competitionSlug, settings.competitionName);
 
   return (
-    <ManageShell user={user} {...loaded} active="settings">
+    <>
       <section className={styles.section} aria-labelledby="pool">
         <h2 id="pool" className={styles.overline}>
           Pool
@@ -170,6 +173,6 @@ export default async function SettingsPage({
           </Notice>
         )}
       </section>
-    </ManageShell>
+    </>
   );
 }

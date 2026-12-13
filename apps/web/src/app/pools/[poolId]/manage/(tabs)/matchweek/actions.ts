@@ -5,11 +5,11 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
-import { getCurrentUser } from '../../../../../lib/auth/server.ts';
-import { database } from '../../../../../lib/db.ts';
-import { remindPlayers } from '../../../../../lib/pools/remind.ts';
+import { getCurrentUser } from '../../../../../../lib/auth/server.ts';
+import { database } from '../../../../../../lib/db.ts';
+import { remindPlayers } from '../../../../../../lib/pools/remind.ts';
 
-import type { RemindResult } from '../../../../../lib/pools/remind.ts';
+import type { RemindResult } from '../../../../../../lib/pools/remind.ts';
 
 const ids = z.array(z.uuid()).min(1).max(100);
 

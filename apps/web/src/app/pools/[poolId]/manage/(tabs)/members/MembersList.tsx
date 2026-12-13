@@ -3,11 +3,11 @@
 import { Button, MemberRow, Notice, OptionItem, Sheet, TextField } from '@kickoff/ui';
 import { useActionState, useEffect, useState, useTransition } from 'react';
 
-import { maxNameLength } from '../../../../../lib/auth/session.ts';
-import styles from '../manage.module.css';
+import { maxNameLength } from '../../../../../../lib/auth/session.ts';
+import styles from '../../manage.module.css';
 import { mergePlaceholderAction, renamePlaceholderAction, runMemberAction } from './actions.ts';
 
-import type { MemberAction, MemberView } from '../../../../../lib/pools/members.ts';
+import type { MemberAction, MemberView } from '../../../../../../lib/pools/members.ts';
 
 const options: Record<
   MemberAction,

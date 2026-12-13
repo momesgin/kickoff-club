@@ -2,7 +2,7 @@
 
 import { SettingsRow } from '@kickoff/ui';
 
-import { AppLink } from '../../../../../lib/nav.tsx';
+import { AppLink } from '../../../../../../lib/nav.tsx';
 
 import type { ValueSettingsRowProps } from '@kickoff/ui';
 
