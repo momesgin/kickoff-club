@@ -3,14 +3,14 @@
 Production and previews run on Vercel with a Neon Postgres database. Why it is set up this way:
 [ADR 0010](adr/0010-deploy-on-vercel-with-neon.md).
 
-| What             | Where it happens                                                                                   |
-| ---------------- | -------------------------------------------------------------------------------------------------- |
-| Pull request     | Vercel builds a preview and comments its address on the PR                                         |
-| Preview database | Neon branch `preview/<git branch>`, a copy of production                                           |
-| Merge to `main`  | Vercel builds and promotes the production deployment                                               |
-| Migrations       | In the build, before `next build`; a failure stops the deploy                                      |
-| Function region  | `apps/web/vercel.json`, next to the database (see [Choose a region](#choose-a-region))             |
-| Skipped branches | `git.deploymentEnabled` in `apps/web/vercel.json`: no build for `pr-screenshots` or the release PR |
+| What             | Where it happens                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| Pull request     | A preview only with the `preview` label (see [Previews](#11-previews))                      |
+| Preview database | Neon branch `preview/<git branch>`, a copy of production                                    |
+| Merge to `main`  | Vercel builds and promotes the production deployment                                        |
+| Migrations       | In the build, before `next build`; a failure stops the deploy                               |
+| Function region  | `apps/web/vercel.json`, next to the database (see [Choose a region](#choose-a-region))      |
+| Skipped branches | `git.deploymentEnabled` in `apps/web/vercel.json`: Vercel builds `main` and no other branch |
 
 ## Choose a region
 
@@ -194,10 +194,29 @@ option is hidden.
    $4). Each pool also stops at $1 a month. The app books the most a reading could cost before
    it calls Claude, so the caps hold even when uploads overlap.
 
+### 11. Previews
+
+Vercel's free plan allows 100 deployments a day, so it doesn't build every push to every PR.
+The **Preview** workflow (`.github/workflows/preview.yml`) deploys a PR when it has the
+`preview` label, and again after each new push while the label is on. It posts the address on
+the PR and uses the Preview environment variables and Neon branch, as before.
+
+1. In Vercel, **Account Settings › Tokens**, create a token for this workflow.
+2. Run `npx vercel link` in the repository once and open `.vercel/project.json`: it has the
+   `orgId` and `projectId`. (Git ignores `.vercel`.)
+3. In GitHub, **Settings › Secrets and variables › Actions**, add the repository secrets
+   `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
+4. Create a `preview` label and add it to a PR to try it.
+
 ## Day to day
 
-- **A migration in a PR** runs on that PR's preview branch first. Keep migrations backwards
-  compatible: the old deployment serves traffic while the new one builds.
+- **A migration in a PR** runs on that PR's preview branch first when the PR has the `preview`
+  label. Keep migrations backwards compatible: the old deployment serves traffic while the new one
+  builds.
 - **A failed production deploy** leaves the previous one live. Fix forward with a new PR.
+- **"Deployment rate limited"** on a `main` commit means Vercel's 100 deployments a day were
+  used up, so that merge never built and production stays on the last one that did. The limit is
+  a rolling 24 hours: later, merge the next PR or use **Deployments › … › Create Deployment**
+  with `main`. (Redeploy builds the old commit again, not the newest one.) Every deployment counts, failed ones and preview builds included.
 - **Rolling back** code: **Deployments › … › Promote** on an older deployment. This doesn't undo
   migrations, which is why they must stay compatible.
