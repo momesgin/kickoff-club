@@ -94,8 +94,9 @@ connected, so **Disconnect** works at once rather than when the token expires.
 - **Sign-in server:** 20 app registrations an hour and 60 token requests a minute from one IP
   address. These are loose because every app connected through claude.ai calls from Claude's
   servers.
-- **Pool assistant:** 20 asks an hour for each person in each pool, and at most 6 model calls for
-  each ask.
+- **Pool assistant:** 60 asks an hour for each person in each pool, and at most 8 model calls for
+  each ask. Each call sends only the latest asks that fit in about 20K tokens, so a long
+  conversation doesn't make every call cost more.
 - **Activity:** each tool call an app answers is saved in `app_activity`, with connects and
   disconnects. Rows older than 90 days are deleted.
 

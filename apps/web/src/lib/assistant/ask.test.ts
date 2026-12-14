@@ -4,10 +4,16 @@ import { findMemberName, monthlyAiSpend } from '@kickoff/db';
 import { createTestDatabase, fixtures } from '@kickoff/db/testing';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { ASSISTANT_LIMIT, answerAsk } from './ask.ts';
+import {
+  ASSISTANT_LIMIT,
+  answerAsk,
+  MAX_BODY_CHARS,
+  MAX_CONTEXT_CHARS,
+  recentAsks,
+} from './ask.ts';
 
 import type { AssistantEvent } from './ask.ts';
-import type { ModelAdapter, ScriptedTurn } from '@kickoff/agent';
+import type { Message, ModelAdapter, ScriptedTurn } from '@kickoff/agent';
 import type { DatabaseConnection } from '@kickoff/db';
 
 const now = new Date('2026-12-14T09:00:00Z');
@@ -19,12 +25,16 @@ const scripted = (turns: readonly ScriptedTurn[]) => {
   return { ...model, model: 'claude-haiku-5-5' };
 };
 
-const ask = (text: string, contentType = 'application/json') =>
+const askText = (text: string): Message => ({ role: 'user', content: [{ type: 'text', text }] });
+
+const send = (messages: readonly Message[], contentType = 'application/json') =>
   new Request('http://localhost/api/pools/x/assistant', {
     method: 'POST',
     headers: { 'content-type': contentType },
-    body: JSON.stringify({ messages: [{ role: 'user', content: [{ type: 'text', text }] }] }),
+    body: JSON.stringify({ messages }),
   });
+
+const ask = (text: string, contentType?: string) => send([askText(text)], contentType);
 
 const eventsOf = async (response: Response): Promise<AssistantEvent[]> =>
   (await response.text())
@@ -137,6 +147,29 @@ describe('answerAsk', () => {
     expect((await answerAsk(assistantLast, options)).status).toBe(400);
   });
 
+  it('takes back the conversation it sent, however long its replies', async () => {
+    const { ana, as } = await setUp();
+    const long = 'word '.repeat(2000);
+    const model = scripted([{ text: long }, { text: 'Sure.' }]);
+
+    const first = await eventsOf(await answerAsk(ask('Tell me a lot'), as(ana.id, model)));
+    const done = first.at(-1);
+    if (done?.type !== 'done') throw new Error('The first ask did not finish.');
+    const second = await answerAsk(send([...done.messages, askText('Thanks')]), as(ana.id, model));
+
+    expect(second.status).toBe(200);
+    expect((await eventsOf(second)).at(-1)).toMatchObject({ type: 'done', reason: 'answered' });
+    expect(model.requests[1]?.messages).toHaveLength(3);
+  });
+
+  it('answers 413 for a conversation past the size the route reads', async () => {
+    const { ana, as } = await setUp();
+
+    const response = await answerAsk(ask('x'.repeat(MAX_BODY_CHARS)), as(ana.id, scripted([])));
+
+    expect(response.status).toBe(413);
+  });
+
   it(`allows ${String(ASSISTANT_LIMIT.limit)} asks an hour per person and pool`, async () => {
     const { ana, as } = await setUp();
     const model = scripted(Array<ScriptedTurn>(ASSISTANT_LIMIT.limit).fill({ text: 'Hi.' }));
@@ -174,5 +207,43 @@ describe('answerAsk', () => {
     expect(logged).toHaveBeenCalledOnce();
     logged.mockRestore();
     expect(events).toEqual([{ type: 'error', message: 'The assistant stopped. Try again.' }]);
+  });
+});
+
+describe('recentAsks', () => {
+  const reply = (text: string): Message => ({
+    role: 'assistant',
+    content: [{ type: 'text', text }],
+  });
+  /** One ask with a tool step, about `size` characters long. */
+  const exchange = (n: number, size: number): Message[] => [
+    askText(`Ask ${String(n)}`),
+    {
+      role: 'assistant',
+      content: [{ type: 'tool_call', id: `c${String(n)}`, name: 'members', input: {} }],
+    },
+    {
+      role: 'user',
+      content: [{ type: 'tool_result', callId: `c${String(n)}`, content: 'x'.repeat(size) }],
+    },
+    reply(`Answer ${String(n)}`),
+  ];
+
+  it('keeps the latest asks that fit, cutting only where an ask starts', () => {
+    const messages = [1, 2, 3, 4, 5].flatMap((n) => exchange(n, 25_000)).concat(askText('Ask 6'));
+
+    const kept = recentAsks(messages);
+
+    expect(kept[0]).toEqual(askText('Ask 4'));
+    expect(kept).toHaveLength(9);
+    expect(JSON.stringify(kept).length).toBeLessThanOrEqual(MAX_CONTEXT_CHARS);
+  });
+
+  it('keeps the whole conversation when it fits, and the newest ask even when it alone does not', () => {
+    const short = [...exchange(1, 10), askText('Ask 2')];
+    expect(recentAsks(short)).toEqual(short);
+
+    const huge = askText('x'.repeat(MAX_CONTEXT_CHARS * 2));
+    expect(recentAsks([...exchange(1, 10), huge])).toEqual([huge]);
   });
 });

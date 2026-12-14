@@ -9,49 +9,69 @@ import { z } from 'zod';
 
 import { assistantBudget } from './budget.ts';
 
-import type { AgentEvent, AgentTool, ModelAdapter } from '@kickoff/agent';
+import type { AgentEvent, AgentTool, Message, ModelAdapter } from '@kickoff/agent';
 import type { Database, SpendCaps } from '@kickoff/db';
 import type { Proposal } from '@kickoff/pool-actions';
 
-/** Asks each person can make on each pool. An ask is a few model calls, so this is kept low. */
-export const ASSISTANT_LIMIT = { limit: 20, windowMs: 60 * 60 * 1000 };
+/** Asks each person can make on each pool: about one a minute, with the spend cap behind it. */
+export const ASSISTANT_LIMIT = { limit: 60, windowMs: 60 * 60 * 1000 };
 
 /** The most model calls for one ask, and the most each reply may be. */
-export const MAX_TURNS = 6;
+export const MAX_TURNS = 8;
 export const MAX_OUTPUT_TOKENS = 1024;
 
-/** The biggest request body: a long conversation with its tool results. */
-export const MAX_BODY_CHARS = 100_000;
+/** The biggest request body the route reads. Past it the browser starts a new conversation. */
+export const MAX_BODY_CHARS = 1_000_000;
+
+/**
+ * How much of the conversation goes to the model: the latest asks that fit, about 20K tokens.
+ * Every model call sends it again, so this keeps each call's cost about the same however long
+ * the conversation gets.
+ */
+export const MAX_CONTEXT_CHARS = 60_000;
 
 const partSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('text'), text: z.string().max(4000) }),
-  z.object({
-    type: z.literal('tool_call'),
-    id: z.string().max(100),
-    name: z.string().max(64),
-    input: z.unknown(),
-  }),
+  z.object({ type: z.literal('text'), text: z.string() }),
+  z.object({ type: z.literal('tool_call'), id: z.string(), name: z.string(), input: z.unknown() }),
   z.object({
     type: z.literal('tool_result'),
-    callId: z.string().max(100),
-    content: z.string().max(20_000),
+    callId: z.string(),
+    content: z.string(),
     isError: z.boolean().optional(),
   }),
 ]);
 
+const messageSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  content: z.array(partSchema).min(1),
+});
+
+/** A message the admin typed, as opposed to tool results the loop sends back. */
+const isAsk = (message: Message | undefined): boolean =>
+  message?.role === 'user' && message.content.some((part) => part.type === 'text');
+
 /** The conversation so far, from the browser, ending with the admin's new ask. */
 const bodySchema = z.object({
   messages: z
-    .array(
-      z.object({
-        role: z.enum(['user', 'assistant']),
-        content: z.array(partSchema).min(1).max(20),
-      }),
-    )
+    .array(messageSchema)
     .min(1)
-    .max(40)
-    .refine((messages) => messages.at(-1)?.role === 'user', 'The last message is the ask.'),
+    .refine((messages) => isAsk(messages.at(-1)), 'The last message is the ask.'),
 });
+
+/**
+ * The latest asks, with their replies and tool steps, that fit in `MAX_CONTEXT_CHARS`, and always
+ * the newest ask. It cuts only where an ask starts, so no tool call loses its result.
+ */
+export const recentAsks = <T extends Message>(messages: readonly T[]): T[] => {
+  let start = messages.length - 1;
+  let size = JSON.stringify(messages[start]).length;
+  for (let index = start - 1; index >= 0; index -= 1) {
+    size += JSON.stringify(messages[index]).length;
+    if (size > MAX_CONTEXT_CHARS) break;
+    if (isAsk(messages[index])) start = index;
+  }
+  return messages.slice(start);
+};
 
 /** What the response streams, one JSON object per line. */
 export type AssistantEvent =
@@ -113,8 +133,11 @@ export const answerAsk = async (request: Request, options: AskOptions): Promise<
   }
 
   const text = await request.text();
-  const parsed = text.length <= MAX_BODY_CHARS ? bodySchema.safeParse(safeJson(text)) : undefined;
-  if (!parsed?.success) return problem(400, 'The conversation could not be read.');
+  if (text.length > MAX_BODY_CHARS) {
+    return problem(413, 'This conversation is too long. Start a new one.');
+  }
+  const parsed = bodySchema.safeParse(safeJson(text));
+  if (!parsed.success) return problem(400, 'The conversation could not be read.');
 
   const { db, userId, poolId, model, caps, now } = options;
   const allowed = await consumeRequestLimit(
@@ -136,7 +159,7 @@ export const answerAsk = async (request: Request, options: AskOptions): Promise<
     model,
     system: systemPrompt(now()),
     tools,
-    messages: parsed.data.messages,
+    messages: recentAsks(parsed.data.messages),
     maxTurns: MAX_TURNS,
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     budget: assistantBudget({ db, poolId, model: model.model, caps, now }),
