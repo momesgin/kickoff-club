@@ -44,6 +44,13 @@ const schema = z
      * Use a key from a Claude Console workspace with its own spend limit.
      */
     ANTHROPIC_API_KEY: optional,
+    /**
+     * The AI kill switch (#50): `true` turns off every Claude call (history import and finding
+     * team logos) without removing the key, so nothing more is spent until it's set back.
+     */
+    AI_DISABLED: optional
+      .pipe(z.enum(['true', 'false'], { error: 'must be true or false' }).default('false'))
+      .transform((value) => value === 'true'),
     /** The most all pools together may spend on reading screenshots in a month, in US cents. */
     IMPORT_MONTHLY_BUDGET_CENTS: optional
       .pipe(z.string().regex(/^\d+$/, 'must be a whole number of cents').default('400'))

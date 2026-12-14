@@ -92,6 +92,14 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...base, IMPORT_MONTHLY_BUDGET_CENTS: 'lots' })).toThrow();
   });
 
+  it('leaves AI on unless the kill switch is set (#50)', () => {
+    expect(parseEnv(base).AI_DISABLED).toBe(false);
+    expect(parseEnv({ ...base, AI_DISABLED: '' }).AI_DISABLED).toBe(false);
+    expect(parseEnv({ ...base, AI_DISABLED: 'true' }).AI_DISABLED).toBe(true);
+    expect(parseEnv({ ...base, AI_DISABLED: 'false' }).AI_DISABLED).toBe(false);
+    expect(() => parseEnv({ ...base, AI_DISABLED: 'yes' })).toThrow();
+  });
+
   it('lists every problem and never prints a value', () => {
     const secret = 'postgres://user:hunter2@db';
     const run = () => parseEnv({ DATABASE_URL: `${secret} bad`, BETTER_AUTH_SECRET: 'hunter2' });

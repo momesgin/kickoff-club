@@ -187,12 +187,17 @@ Settings › Import old results). Claude Haiku reads each one, for about 0.2¢. 
 option is hidden.
 
 1. In the [Claude Console](https://console.anthropic.com), make a workspace for Kickoff Club and
-   set its **spend limit** (a few dollars is plenty). This is the hard backstop.
+   set its **spend limit** (a few dollars is plenty). This is the hard backstop. Pay with
+   **prepaid credits** and leave **auto-reload off** (Settings › Billing), so a bug can never
+   spend more than what is on the account.
 2. Create an API key in that workspace.
 3. In Vercel, add `ANTHROPIC_API_KEY` for **Production** only, then redeploy.
 4. Optional: `IMPORT_MONTHLY_BUDGET_CENTS` caps all pools together each month (default 400, so
    $4). Each pool also stops at $1 a month. The app books the most a reading could cost before
-   it calls Claude, so the caps hold even when uploads overlap.
+   it calls Claude, so the caps hold even when uploads overlap. Every call is logged with its
+   cost in the `ai_spend` table.
+5. To stop all AI calls at once, set `AI_DISABLED` to `true` and redeploy. Import and Find team
+   logos are hidden until you set it back to `false`. The key stays where it is.
 
 ### 11. Previews
 
