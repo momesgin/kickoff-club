@@ -143,6 +143,10 @@ The assistant (#370) is a small agent loop in `packages/agent`, built in parts:
    calls, tool results, proposals and `done`, which carries the conversation to send with the next
    ask. Admins get the read and write tools and co-admins the read tools; anyone else gets a 403.
    The browser keeps the conversation, so the server stores nothing until an Approve.
+6. **Approve and Undo** (`apps/web/src/lib/assistant/approve.ts` and the Manage page's
+   `assistant/actions.ts`): one server action applies the change on a card and returns the change
+   that undoes it, which Undo sends back. Each one goes into the pool's Activity under the admin's
+   name. Reject calls nothing, since nothing was written.
 
 ## Run it locally
 
