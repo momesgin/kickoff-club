@@ -25,6 +25,9 @@ This is a [pnpm](https://pnpm.io) workspace managed with [Turborepo](https://tur
 | `packages/config`     | Shared TypeScript and Vitest settings                                |
 | `packages/mcp-server` | Kickoff Club MCP server that exposes picks and standings to Claude   |
 
+How the AI parts work, including how to connect Claude to Kickoff Club, is in
+[docs/ai.md](docs/ai.md).
+
 Shared tooling config sits at the root: `eslint.config.js`, `stylelint.config.js` and `.prettierrc.json`; TypeScript and Vitest settings live in
 `packages/config` (`@kickoff/config`).
 
