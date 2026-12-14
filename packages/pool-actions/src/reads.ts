@@ -9,44 +9,38 @@ import {
   listSeasonRounds,
 } from '@kickoff/db';
 
-import type { Database, PlayerPool } from '@kickoff/db';
+import { ActionError } from './context.ts';
 
-/** A problem the person can fix, shown to the AI app as the tool's answer. */
-export class ToolError extends Error {}
-
-export interface Reader {
-  readonly db: Database;
-  /** The signed-in person. Every answer is limited to what they can see in the app. */
-  readonly userId: string;
-  readonly now: () => Date;
-}
+import type { ActionContext } from './context.ts';
+import type { PlayerPool } from '@kickoff/db';
 
 /** The person's pool, or an error when they aren't an active member of it. */
-const myPool = async ({ db, userId }: Reader, poolId: string): Promise<PlayerPool> => {
+const myPool = async ({ db, userId }: ActionContext, poolId: string): Promise<PlayerPool> => {
   const pool = (await listPlayerPools(db, userId)).find((entry) => entry.poolId === poolId);
-  if (!pool) throw new ToolError('You are not in a pool with that id. Use my_pools to list yours.');
+  if (!pool)
+    throw new ActionError('You are not in a pool with that id. Use my_pools to list yours.');
   return pool;
 };
 
 /** The round asked for, or the one to pick now when no number is given. */
 const pickRound = async (
-  reader: Reader,
+  context: ActionContext,
   pool: PlayerPool,
   number: number | undefined,
 ): Promise<{ id: string; label: string }> => {
   if (number === undefined) {
-    const current = await findCurrentRound(reader.db, pool.seasonId, reader.now());
-    if (!current) throw new ToolError('This season has no fixtures yet.');
+    const current = await findCurrentRound(context.db, pool.seasonId, context.now());
+    if (!current) throw new ActionError('This season has no fixtures yet.');
     return { id: current.id, label: `${pool.roundLabel} ${String(current.number)}` };
   }
-  const round = (await listSeasonRounds(reader.db, pool.seasonId)).find(
+  const round = (await listSeasonRounds(context.db, pool.seasonId)).find(
     (entry) => entry.number === number,
   );
-  if (!round) throw new ToolError(`There is no ${pool.roundLabel} ${String(number)}.`);
+  if (!round) throw new ActionError(`There is no ${pool.roundLabel} ${String(number)}.`);
   return { id: round.id, label: `${pool.roundLabel} ${String(number)}` };
 };
 
-export const myPools = async ({ db, userId }: Reader) =>
+export const myPools = async ({ db, userId }: ActionContext) =>
   (await listPlayerPools(db, userId)).map((pool) => ({
     poolId: pool.poolId,
     name: pool.poolName,
@@ -54,10 +48,10 @@ export const myPools = async ({ db, userId }: Reader) =>
     roundLabel: pool.roundLabel,
   }));
 
-export const fixtures = async (reader: Reader, poolId: string, round?: number) => {
-  const pool = await myPool(reader, poolId);
-  const chosen = await pickRound(reader, pool, round);
-  const matches = await listRoundMatches(reader.db, chosen.id);
+export const fixtures = async (context: ActionContext, poolId: string, round?: number) => {
+  const pool = await myPool(context, poolId);
+  const chosen = await pickRound(context, pool, round);
+  const matches = await listRoundMatches(context.db, chosen.id);
   return {
     pool: pool.poolName,
     round: chosen.label,
@@ -74,12 +68,12 @@ export const fixtures = async (reader: Reader, poolId: string, round?: number) =
   };
 };
 
-export const myPicks = async (reader: Reader, poolId: string, round?: number) => {
-  const pool = await myPool(reader, poolId);
-  const chosen = await pickRound(reader, pool, round);
+export const myPicks = async (context: ActionContext, poolId: string, round?: number) => {
+  const pool = await myPool(context, poolId);
+  const chosen = await pickRound(context, pool, round);
   const [matches, picks] = await Promise.all([
-    listRoundMatches(reader.db, chosen.id),
-    listMyRoundPicks(reader.db, pool.membershipId, chosen.id),
+    listRoundMatches(context.db, chosen.id),
+    listMyRoundPicks(context.db, pool.membershipId, chosen.id),
   ]);
   const byMatch = new Map(picks.map((pick) => [pick.matchId, pick]));
   return {
@@ -100,10 +94,10 @@ export const myPicks = async (reader: Reader, poolId: string, round?: number) =>
 };
 
 /** Every player's picks in a round, like the app's Everyone's picks grid: only once revealed. */
-export const everyonesPicks = async (reader: Reader, poolId: string, round?: number) => {
-  const pool = await myPool(reader, poolId);
-  const chosen = await pickRound(reader, pool, round);
-  const table = (await listPoolStandings(reader.db, poolId)).filter(
+export const everyonesPicks = async (context: ActionContext, poolId: string, round?: number) => {
+  const pool = await myPool(context, poolId);
+  const chosen = await pickRound(context, pool, round);
+  const table = (await listPoolStandings(context.db, poolId)).filter(
     (row) => row.roundId === chosen.id,
   );
   // The reveal job writes the round's table once every pick in it is open.
@@ -117,13 +111,13 @@ export const everyonesPicks = async (reader: Reader, poolId: string, round?: num
     };
   }
   const [matches, picks] = await Promise.all([
-    listRoundMatches(reader.db, chosen.id),
-    listRoundPicks(reader.db, poolId, chosen.id),
+    listRoundMatches(context.db, chosen.id),
+    listRoundPicks(context.db, poolId, chosen.id),
   ]);
   const players = new Map(
     table.map((row) => [
       row.membershipId,
-      { name: row.name ?? row.placeholderName ?? 'Player', you: row.userId === reader.userId },
+      { name: row.name ?? row.placeholderName ?? 'Player', you: row.userId === context.userId },
     ]),
   );
   return {
@@ -139,14 +133,14 @@ export const everyonesPicks = async (reader: Reader, poolId: string, round?: num
   };
 };
 
-export const standings = async (reader: Reader, poolId: string, round?: number) => {
-  const pool = await myPool(reader, poolId);
-  const rows = await listPoolStandings(reader.db, poolId);
+export const standings = async (context: ActionContext, poolId: string, round?: number) => {
+  const pool = await myPool(context, poolId);
+  const rows = await listPoolStandings(context.db, poolId);
   const scored = [...new Set(rows.map((row) => row.roundNumber))];
   const after = round ?? Math.max(...scored);
   if (scored.length === 0) return { pool: pool.poolName, afterRound: null, table: [] };
   if (!scored.includes(after)) {
-    throw new ToolError(`${pool.roundLabel} ${String(after)} has no standings yet.`);
+    throw new ActionError(`${pool.roundLabel} ${String(after)} has no standings yet.`);
   }
   return {
     pool: pool.poolName,
@@ -156,7 +150,7 @@ export const standings = async (reader: Reader, poolId: string, round?: number) 
       .map((row) => ({
         rank: row.rank,
         name: row.name ?? row.placeholderName ?? 'Player',
-        you: row.userId === reader.userId,
+        you: row.userId === context.userId,
         points: row.totalPoints,
         roundPoints: row.roundPoints,
         correct: row.correct,
@@ -166,10 +160,10 @@ export const standings = async (reader: Reader, poolId: string, round?: number) 
   };
 };
 
-export const poolRules = async (reader: Reader, poolId: string) => {
-  const pool = await myPool(reader, poolId);
-  const settings = await findPoolSettings(reader.db, poolId);
-  if (!settings) throw new ToolError('That pool no longer exists.');
+export const poolRules = async (context: ActionContext, poolId: string) => {
+  const pool = await myPool(context, poolId);
+  const settings = await findPoolSettings(context.db, poolId);
+  if (!settings) throw new ActionError('That pool no longer exists.');
   const label = settings.roundLabel;
   return {
     pool: settings.name,
