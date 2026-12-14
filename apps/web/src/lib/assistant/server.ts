@@ -17,3 +17,6 @@ export const assistantModel = (): ModelAdapter | null => {
   if (!apiKey) return null;
   return (model ??= createAnthropicModel({ apiKey, model: ASSISTANT_MODEL }));
 };
+
+/** Whether the assistant is offered at all. */
+export const assistantEnabled = (): boolean => Boolean(env().ANTHROPIC_API_KEY);

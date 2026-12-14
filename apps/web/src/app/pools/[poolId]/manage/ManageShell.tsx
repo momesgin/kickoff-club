@@ -4,6 +4,7 @@ import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
 import { switcherOf } from '../../../../lib/pools/current.ts';
 import { PageTitle } from '../../../_pool/PageTitle.tsx';
 import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
+import { AssistantButton } from './assistant/AssistantButton.tsx';
 import styles from './manage.module.css';
 import { ManageTabs } from './ManageTabs.tsx';
 
@@ -33,10 +34,13 @@ export function ManageShell({
   pools,
   pool,
   back,
+  assistant = false,
   children,
 }: PlayerPools & {
   readonly user: CurrentUser;
   readonly back?: ManageBack;
+  /** Offer the pool assistant (#370), when it is switched on. */
+  readonly assistant?: boolean;
   readonly children: ReactNode;
 }) {
   const header = (bandBelow?: 'phone') => (
@@ -74,7 +78,12 @@ export function ManageShell({
   return (
     <div className={styles.screen}>
       {header('phone')}
-      <PageTitle title="Manage" />
+      <PageTitle
+        title="Manage"
+        badge={
+          assistant ? <AssistantButton poolId={pool.poolId} poolName={pool.poolName} /> : undefined
+        }
+      />
       <div className={styles.subTabs}>
         <ManageTabs poolId={pool.poolId} admin={pool.role === 'admin'} />
       </div>
