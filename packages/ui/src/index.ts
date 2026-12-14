@@ -54,11 +54,12 @@ export { FormBars } from './FormBars/FormBars.tsx';
 export type { FormBarsProps } from './FormBars/FormBars.tsx';
 export { SeasonTable } from './SeasonTable/SeasonTable.tsx';
 export type { SeasonTableProps, StandingRow } from './SeasonTable/SeasonTable.tsx';
-export { AppHeader, WIDE_FROM } from './AppHeader/AppHeader.tsx';
+export { AppHeader, headerBandClassName, WIDE_FROM } from './AppHeader/AppHeader.tsx';
 export type {
   AppHeaderProps,
   AppHeaderUser,
   BackHeaderProps,
+  HeaderBandWidths,
   HomeHeaderProps,
   PoolHeaderProps,
 } from './AppHeader/AppHeader.tsx';
@@ -90,6 +91,8 @@ export { MemberRow } from './MemberRow/MemberRow.tsx';
 export type { MemberKind, MemberRowProps } from './MemberRow/MemberRow.tsx';
 export { ActivityItem } from './ActivityItem/ActivityItem.tsx';
 export type { ActivityItemProps } from './ActivityItem/ActivityItem.tsx';
+export { FixedRules } from './FixedRules/FixedRules.tsx';
+export type { FixedRule, FixedRulesProps } from './FixedRules/FixedRules.tsx';
 export { SettingsRow } from './SettingsRow/SettingsRow.tsx';
 export { SettingsDisclosure } from './SettingsDisclosure/SettingsDisclosure.tsx';
 export type { SettingsDisclosureProps } from './SettingsDisclosure/SettingsDisclosure.tsx';

@@ -10,15 +10,19 @@ import { cookies } from 'next/headers';
 
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
+import { scheduleLiveRefresh } from '../../../../lib/live/index.ts';
 import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
 import { sealedNoticeCookie } from '../../../../lib/picks/notice.ts';
 import { groupByKickoff } from '../../../../lib/picks/view.ts';
 import { switcherOf } from '../../../../lib/pools/current.ts';
+import { scoringRules } from '../../../../lib/pools/rules.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { withTeamLogos } from '../../../../lib/pools/team-logos.ts';
+import { PageTitle } from '../../../_pool/PageTitle.tsx';
 import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
 import styles from './picks.module.css';
 import { PicksForm } from './PicksForm.tsx';
+import { RulesButton } from './RulesButton.tsx';
 
 import type { Side } from '@kickoff/core';
 import type { Metadata } from 'next';
@@ -27,13 +31,20 @@ export const metadata: Metadata = { title: 'My picks' };
 
 export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]/picks'>) {
   const user = await requireUser();
+  // While a match is on, brings scores up to date after this page is sent (once a minute at most).
+  scheduleLiveRefresh();
   const { db } = database();
   const now = new Date();
   const { pools, pool } = await loadPool(user.id, (await params).poolId);
   const round = await findCurrentRound(db, pool.seasonId, now);
 
   const header = (
-    <PoolHeader user={{ name: user.name }} {...switcherOf(pools, pool)} active="picks" />
+    <PoolHeader
+      user={{ name: user.name }}
+      {...switcherOf(pools, pool)}
+      active="picks"
+      bandBelow="phone"
+    />
   );
 
   // The tab bar sits under the submit bar when there is one (see PicksForm), else on its own.
@@ -90,7 +101,16 @@ export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]
     <div className={styles.screen}>
       {header}
       <main className={styles.main}>
-        <h1 className={styles.visuallyHidden}>My picks</h1>
+        <PageTitle
+          title="My picks"
+          badge={<RulesButton poolName={pool.poolName} rules={scoringRules(pool)} />}
+          aside={
+            round && round.window.state !== 'empty'
+              ? `${pool.roundLabel} ${String(round.number)}`
+              : undefined
+          }
+          sameOnWide
+        />
         {content}
       </main>
       {nav}

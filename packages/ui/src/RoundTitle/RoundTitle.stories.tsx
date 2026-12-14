@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
+import { Icon } from '../Icon/Icon.tsx';
 import { RoundTitle } from './RoundTitle.tsx';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -20,7 +21,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const FullTime: Story = {
+export const Finished: Story = {
   play: async ({ canvas, args }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Matchweek 14' }));
     await expect(args.onOpen).toHaveBeenCalledOnce();
@@ -29,6 +30,18 @@ export const FullTime: Story = {
 };
 
 export const Live: Story = { args: { state: 'live' } };
+
+/** Live, with an info button next to the badge, as on Results. */
+export const LiveWithInfo: Story = {
+  args: {
+    state: 'live',
+    stateInfo: (
+      <button type="button" aria-label="About live scores">
+        <Icon name="info" />
+      </button>
+    ),
+  },
+};
 
 /** The round still being picked: the latest one, so there is no next arrow. */
 export const Sealed: Story = { args: { state: 'sealed', next: undefined } };
@@ -59,6 +72,6 @@ export const OnHeader: Story = {
 };
 
 export const Stress: Story = {
-  args: { title: 'Quarter-final second legs', stateLabel: 'Full time after extra time' },
+  args: { title: 'Quarter-final second legs', stateLabel: 'Finished after extra time' },
   globals: { viewport: { value: 'narrow' } },
 };

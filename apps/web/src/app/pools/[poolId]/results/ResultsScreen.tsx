@@ -12,6 +12,7 @@ import { notFound } from 'next/navigation';
 
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
+import { scheduleLiveRefresh } from '../../../../lib/live/index.ts';
 import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
 import { poolHref, switcherOf } from '../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
@@ -24,6 +25,7 @@ import {
   roundStats,
   summariseRounds,
 } from '../../../../lib/results/view.ts';
+import { PageTitle } from '../../../_pool/PageTitle.tsx';
 import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
 import { LiveRefresh } from './LiveRefresh.tsx';
 import styles from './results.module.css';
@@ -46,6 +48,8 @@ export async function ResultsScreen({
   roundNumber?: number;
 }) {
   const user = await requireUser();
+  // While a match is on, brings scores up to date after this page is sent (once a minute at most).
+  scheduleLiveRefresh();
   const { db } = database();
   const now = new Date();
   const { pools, pool } = await loadPool(user.id, poolId);
@@ -53,7 +57,12 @@ export async function ResultsScreen({
   const roundHref = (number: number) => poolHref(pool.poolId, 'results', `/${String(number)}`);
 
   const header = (
-    <PoolHeader user={{ name: user.name }} {...switcherOf(pools, pool)} active="results" />
+    <PoolHeader
+      user={{ name: user.name }}
+      {...switcherOf(pools, pool)}
+      active="results"
+      bandBelow="phone"
+    />
   );
 
   const seasonRounds = await listSeasonRounds(db, pool.seasonId);
@@ -69,7 +78,7 @@ export async function ResultsScreen({
       <div className={styles.screen}>
         {header}
         <main className={styles.main}>
-          <h1 className={styles.pageTitle}>Results</h1>
+          <PageTitle title="Results" />
           <EmptyState
             icon="clock"
             heading="No results yet"
@@ -137,23 +146,24 @@ export async function ResultsScreen({
     <div className={styles.screen}>
       {header}
       <main className={styles.main}>
-        <div className={styles.band}>
-          <h1 className={styles.pageTitle}>Results</h1>
-          <RoundSwitcher
-            title={name(round)}
-            state={round.state}
-            currentId={round.id}
-            previous={link(rounds[index - 1])}
-            next={link(rounds[index + 1])}
-            roundLabel={pool.roundLabel}
-            rounds={rounds.toReversed().map((summary) => ({
-              id: summary.id,
-              label: name(summary),
-              href: roundHref(summary.number),
-              detail: roundDetail(summary, statsFor(summary), user.timeZone),
-            }))}
-          />
-        </div>
+        <PageTitle title="Results" className={styles.band}>
+          <div className={styles.switcher}>
+            <RoundSwitcher
+              title={name(round)}
+              state={round.state}
+              currentId={round.id}
+              previous={link(rounds[index - 1])}
+              next={link(rounds[index + 1])}
+              roundLabel={pool.roundLabel}
+              rounds={rounds.toReversed().map((summary) => ({
+                id: summary.id,
+                label: name(summary),
+                href: roundHref(summary.number),
+                detail: roundDetail(summary, statsFor(summary), user.timeZone),
+              }))}
+            />
+          </div>
+        </PageTitle>
 
         <ResultsViews
           stats={

@@ -1,6 +1,12 @@
 'use server';
 
-import { deleteAccount, renameUser, setTimeZone, updateEmailPreferences } from '@kickoff/db';
+import {
+  deleteAccount,
+  disconnectApp,
+  renameUser,
+  setTimeZone,
+  updateEmailPreferences,
+} from '@kickoff/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
@@ -23,14 +29,15 @@ export async function saveEmailPreferences(input: unknown): Promise<void> {
   revalidatePath('/profile');
 }
 
-export type FieldState = { error: string } | null;
+export type FieldState = { readonly error: string } | { readonly saved: true } | null;
 
 export async function saveName(_previous: FieldState, form: FormData): Promise<FieldState> {
   const user = await requireUser();
   const name = parseName(form.get('name'));
   if (!name.ok) return { error: name.error };
   await renameUser(database().db, { userId: user.id, name: name.value, now: new Date() });
-  redirect('/profile');
+  revalidatePath('/profile');
+  return { saved: true };
 }
 
 export async function saveTimeZone(_previous: FieldState, form: FormData): Promise<FieldState> {
@@ -38,7 +45,17 @@ export async function saveTimeZone(_previous: FieldState, form: FormData): Promi
   const timeZone = parseTimeZone(form.get('timeZone'));
   if (!timeZone.ok) return { error: timeZone.error };
   await setTimeZone(database().db, { userId: user.id, timeZone: timeZone.value, now: new Date() });
-  redirect('/profile');
+  revalidatePath('/profile');
+  return { saved: true };
+}
+
+/** Disconnects an AI app from this person's account (#48). It stops working straight away. */
+export async function disconnectMyApp(form: FormData): Promise<void> {
+  const user = await requireUser();
+  const clientId = form.get('clientId');
+  if (typeof clientId !== 'string' || clientId === '') return;
+  await disconnectApp(database().db, { userId: user.id, clientId, now: new Date() });
+  revalidatePath('/profile', 'layout');
 }
 
 export type DeleteState = { soleAdminOf: readonly string[] } | null;

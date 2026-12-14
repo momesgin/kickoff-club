@@ -8,7 +8,7 @@ describe('RoundTitle', () => {
     render(<RoundTitle title="Matchweek 14" state="final" />);
 
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Matchweek 14');
-    expect(screen.getByText('Full time')).toBeTruthy();
+    expect(screen.getByText('Finished')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
 
@@ -29,6 +29,18 @@ describe('RoundTitle', () => {
       '/results/15',
     );
     expect(screen.getByText('Live')).toBeTruthy();
+  });
+
+  it('shows what it is given next to the state badge', () => {
+    render(
+      <RoundTitle
+        title="Matchweek 14"
+        state="live"
+        stateInfo={<button type="button">About live scores</button>}
+      />,
+    );
+
+    expect(screen.getByText('Live').nextElementSibling?.textContent).toBe('About live scores');
   });
 
   it('leaves out an arrow at the first or last round', () => {

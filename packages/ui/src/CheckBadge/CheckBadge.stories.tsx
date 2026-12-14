@@ -32,8 +32,8 @@ export const OnPickedTeam: Story = {
         alignItems: 'center',
         padding: 'var(--space-12) var(--space-16)',
         borderRadius: 'var(--radius-md)',
-        background: 'var(--color-accent-picked)',
-        color: 'var(--color-text-on-picked)',
+        background: 'var(--color-pick-box-bg)',
+        color: 'var(--color-pick-box-text)',
         font: 'var(--text-body-strong)',
       }}
     >

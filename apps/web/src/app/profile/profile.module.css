@@ -1,6 +1,6 @@
 /* Profile and its sub-pages (Penpot `phone / profile` and `desktop / profile`). */
 .screen {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--safe-top));
   background: var(--color-bg-page);
   color: var(--color-text-primary);
 }
@@ -51,6 +51,11 @@
   border: var(--border-width-thin) solid var(--color-border-default);
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
+}
+
+/* The custom reminder's time, under the Deadline reminder choices (#146). */
+.customTime {
+  padding: var(--space-0) var(--space-16) var(--space-16);
 }
 
 .identity {
@@ -138,11 +143,23 @@
   margin-block-start: var(--space-16);
 }
 
-/* Sub-pages: one form in a narrow column. */
+/* The delete page: one form in a narrow column. */
 .form {
   display: grid;
   gap: var(--space-16);
   max-width: 30rem;
+}
+
+/* A form inside a settings row that opens in place (#279), with Cancel and Save side by side. */
+.rowForm {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.formActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-12);
 }
 
 .field {
@@ -150,30 +167,24 @@
   gap: var(--space-8);
 }
 
-.label {
-  font: var(--text-body-strong);
-  letter-spacing: var(--text-body-strong-letter-spacing);
-}
-
-.hint,
 .error {
   margin: 0;
+  color: var(--color-status-danger-text);
   font: var(--text-caption);
   letter-spacing: var(--text-caption-letter-spacing);
 }
 
-.hint {
-  color: var(--color-text-secondary);
-}
-
-.error {
-  color: var(--color-status-danger-text);
+/* The select draws its own chevron, because iOS Safari drops the border of a native one (#283). */
+.selectWrap {
+  position: relative;
 }
 
 .select {
+  appearance: none;
   width: 100%;
   min-height: var(--size-tap);
   padding: var(--space-12) var(--space-16);
+  padding-inline-end: calc(var(--space-16) + var(--size-icon) + var(--space-8));
   border: 0;
   border-radius: var(--radius-md);
   background: var(--color-bg-surface);
@@ -187,6 +198,15 @@
 .select:focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 var(--border-width-ring) var(--color-focus-ring);
+}
+
+.selectIcon {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: var(--space-16);
+  color: var(--color-text-secondary);
+  pointer-events: none;
+  transform: translateY(-50%);
 }
 
 .prose {

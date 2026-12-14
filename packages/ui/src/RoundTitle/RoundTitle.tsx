@@ -5,7 +5,7 @@ import { PlainLink } from '../shared/link.tsx';
 import styles from './RoundTitle.module.css';
 
 import type { LinkComponent } from '../shared/link.tsx';
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 /** `sealed`: picks still hidden (before the deadline). `live`: matches being played. */
 export type RoundState = 'sealed' | 'live' | 'final';
@@ -13,7 +13,7 @@ export type RoundState = 'sealed' | 'live' | 'final';
 const states = {
   sealed: { kind: 'warning', label: 'Sealed' },
   live: { kind: 'danger', label: 'Live' },
-  final: { kind: 'neutral', label: 'Full time' },
+  final: { kind: 'neutral', label: 'Finished' },
 } as const;
 
 /** A neighbouring round: where its arrow goes, and what screen readers call it. */
@@ -29,6 +29,8 @@ export interface RoundTitleProps {
   state: RoundState;
   /** Override the badge text, for translations. */
   stateLabel?: string;
+  /** Shown next to the state badge, e.g. a button that explains it. */
+  stateInfo?: ReactNode;
   previous?: RoundLink;
   next?: RoundLink;
   /** Opens the list of rounds. Without it the title is plain text. */
@@ -44,13 +46,14 @@ export interface RoundTitleProps {
 
 /**
  * The round heading on Results (Penpot `header / matchweek-title`): arrows to the rounds either
- * side, the round's name (a button that opens the list of rounds) and its state. Text takes the
+ * side, the round's name (a button that opens the list of rounds) and its state under it. Text takes the
  * colour around it, so it works on the dark header on phones and on the page on desktop.
  */
 export function RoundTitle({
   title,
   state,
   stateLabel,
+  stateInfo,
   previous,
   next,
   onOpen,
@@ -80,26 +83,31 @@ export function RoundTitle({
   return (
     <div className={[styles.roundTitle, className].filter(Boolean).join(' ')}>
       {arrow(previous, 'previous')}
-      <h2 className={styles.heading}>
-        {onOpen === undefined ? (
-          <span className={styles.title}>{title}</span>
-        ) : (
-          <button
-            ref={buttonRef}
-            type="button"
-            className={[styles.title, styles.button].join(' ')}
-            aria-haspopup="dialog"
-            aria-expanded={expanded}
-            onClick={onOpen}
-          >
-            {title}
-            <Icon name="chevron-down" className={styles.chevron} />
-          </button>
-        )}
-      </h2>
-      <Badge kind={badge.kind} className={styles.state}>
-        {stateLabel ?? badge.label}
-      </Badge>
+      <div className={styles.middle}>
+        <h2 className={styles.heading}>
+          {onOpen === undefined ? (
+            <span className={styles.title}>{title}</span>
+          ) : (
+            <button
+              ref={buttonRef}
+              type="button"
+              className={[styles.title, styles.button].join(' ')}
+              aria-haspopup="dialog"
+              aria-expanded={expanded}
+              onClick={onOpen}
+            >
+              {title}
+              <Icon name="chevron-down" className={styles.chevron} />
+            </button>
+          )}
+        </h2>
+        <div className={styles.stateRow}>
+          <Badge kind={badge.kind} className={styles.state}>
+            {stateLabel ?? badge.label}
+          </Badge>
+          {stateInfo}
+        </div>
+      </div>
       {arrow(next, 'next')}
     </div>
   );

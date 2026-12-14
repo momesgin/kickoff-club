@@ -76,11 +76,17 @@ export interface ResultMatch {
   readonly home: TeamRow;
   readonly away: TeamRow;
   readonly result: { readonly homeScore: number; readonly awayScore: number } | null;
+  /** The match clock from the fixtures feed while it's live (#247). */
+  readonly clock?: {
+    readonly minute: number | null;
+    readonly addedMinutes: number | null;
+    readonly paused: boolean;
+  };
 }
 
 export interface ResultCardView extends Pick<
   ResultsCardProps,
-  'home' | 'away' | 'status' | 'score' | 'kickoff' | 'split' | 'yourPick' | 'outcome'
+  'home' | 'away' | 'status' | 'score' | 'minute' | 'kickoff' | 'split' | 'yourPick' | 'outcome'
 > {
   readonly id: string;
 }
@@ -155,7 +161,10 @@ const cardState = (
     return { status: 'upcoming', kickoff: { time: '–', date: note }, ...picks };
   }
   if (match.status === 'scheduled') return { status: 'upcoming', kickoff, ...picks };
-  if (match.status === 'live' || score === undefined) return { status: 'live', score, ...picks };
+  if (match.status === 'live' || score === undefined) {
+    const minute = match.status === 'live' ? liveMinute(match) : undefined;
+    return { status: 'live', score, ...(minute !== undefined && { minute }), ...picks };
+  }
 
   const outcome =
     picks.yourPick === undefined
@@ -164,6 +173,18 @@ const cardState = (
         ? 'right'
         : 'wrong';
   return { status: 'final', score, ...picks, ...(outcome && { outcome }) };
+};
+
+/**
+ * The minute of a live match for its badge, as the fixtures feed sends it: "67'", "45+2'", or "HT"
+ * while play is stopped. None when the feed sends no minute.
+ */
+export const liveMinute = (match: Pick<ResultMatch, 'clock'>): string | undefined => {
+  const clock = match.clock;
+  if (clock?.paused) return 'HT';
+  if (clock === undefined || clock.minute === null) return undefined;
+  const added = clock.addedMinutes ? `+${String(clock.addedMinutes)}` : '';
+  return `${String(clock.minute)}${added}'`;
 };
 
 const splitOf = (
@@ -257,7 +278,7 @@ export const roundStats = ({
   return stats;
 };
 
-const stateWords = { sealed: 'Sealed', live: 'Live', final: 'Full time' } as const;
+const stateWords = { sealed: 'Sealed', live: 'Live', final: 'Finished' } as const;
 
 /**
  * The second line of a round in the round list: who won it and how the viewer did once it has

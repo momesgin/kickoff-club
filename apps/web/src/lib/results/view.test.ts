@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   defaultRound,
   everyonesPicks,
+  liveMinute,
   resultCards,
   roundDetail,
   roundStats,
@@ -178,12 +179,18 @@ describe('resultCards', () => {
   });
 
   it('shows live scores, later kickoffs and matches that won’t be played', () => {
-    const [first, second] = resultCards(
+    const [early, first, lateFeed, second] = resultCards(
       input({
         pickStyle: 'home_draw_away',
         matches: [
-          match('live', '2026-12-13T15:00:00Z', 'live', { homeScore: 1, awayScore: 0 }),
+          {
+            ...match('live', '2026-12-13T15:00:00Z', 'live', { homeScore: 1, awayScore: 0 }),
+            clock: { minute: 58, addedMinutes: null, paused: false },
+          },
           match('kicking', '2026-12-13T15:00:00Z', 'live'),
+          // The feed still says not started after kickoff.
+          match('late feed', '2026-12-13T15:30:00Z', 'scheduled'),
+          match('early', '2026-12-13T11:45:00Z', 'scheduled'),
           match('later', '2026-12-14T16:30:00Z', 'scheduled'),
           match('off', '2026-12-14T16:30:00Z', 'postponed'),
         ],
@@ -191,10 +198,22 @@ describe('resultCards', () => {
       }),
     );
     expect(first?.cards).toMatchObject([
-      { status: 'live', score: { home: 1, away: 0 }, split: { home: 0, away: 0, draw: 2 } },
+      {
+        status: 'live',
+        score: { home: 1, away: 0 },
+        minute: "58'",
+        split: { home: 0, away: 0, draw: 2 },
+      },
       { status: 'live', score: undefined },
     ]);
     expect(first?.cards[0]).not.toHaveProperty('outcome');
+    expect(first?.cards[1]).not.toHaveProperty('minute');
+    expect(lateFeed?.cards).toMatchObject([
+      { status: 'upcoming', kickoff: { date: 'Sun 13 Dec', time: '15:30' } },
+    ]);
+    expect(early?.cards).toMatchObject([
+      { status: 'upcoming', kickoff: { date: 'Sun 13 Dec', time: '11:45' } },
+    ]);
     expect(second?.cards).toMatchObject([
       { status: 'upcoming', kickoff: { date: 'Mon 14 Dec', time: '16:30' }, yourPick: null },
       { status: 'upcoming', kickoff: { date: 'Postponed', time: '–' } },
@@ -212,6 +231,26 @@ describe('resultCards', () => {
     expect(group?.cards[0]).not.toHaveProperty('split');
     expect(group?.cards[0]).not.toHaveProperty('yourPick');
     expect(group?.cards[0]).not.toHaveProperty('outcome');
+  });
+});
+
+describe('liveMinute', () => {
+  it('uses the minute from the feed, with added time', () => {
+    const clock = { minute: 45, addedMinutes: 2, paused: false };
+    expect(liveMinute({ clock })).toBe("45+2'");
+    expect(liveMinute({ clock: { ...clock, addedMinutes: null } })).toBe("45'");
+  });
+
+  it('shows half-time while play is stopped', () => {
+    expect(liveMinute({ clock: { minute: 45, addedMinutes: null, paused: true } })).toBe('HT');
+    expect(liveMinute({ clock: { minute: null, addedMinutes: null, paused: true } })).toBe('HT');
+  });
+
+  it('shows no minute when the feed sends none (#265)', () => {
+    expect(liveMinute({})).toBeUndefined();
+    expect(
+      liveMinute({ clock: { minute: null, addedMinutes: null, paused: false } }),
+    ).toBeUndefined();
   });
 });
 
@@ -297,7 +336,7 @@ describe('roundDetail', () => {
 
   it('falls back to the date and state', () => {
     expect(roundDetail(round('sealed'), {}, 'Europe/London')).toBe('Sun 6 Dec · Sealed');
-    expect(roundDetail(round('final'), {}, 'Europe/London')).toBe('Sun 6 Dec · Full time');
+    expect(roundDetail(round('final'), {}, 'Europe/London')).toBe('Sun 6 Dec · Finished');
   });
 });
 

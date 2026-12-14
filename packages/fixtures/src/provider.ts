@@ -22,6 +22,16 @@ export interface ProviderMatch {
   readonly awayTeamCode: string;
   /** The latest score: the live score while it is played, the final one once it has finished. */
   readonly score: Score | null;
+  /** Where the clock is while the match is live; null otherwise or when the provider can't say. */
+  readonly clock?: MatchClock | null;
+}
+
+/** A live match's clock. Minute 45 with 2 added minutes is shown as 45+2. */
+export interface MatchClock {
+  readonly minute: number | null;
+  readonly addedMinutes: number | null;
+  /** Play is stopped, e.g. at half-time. */
+  readonly paused: boolean;
 }
 
 /** One season of a competition: its dates, teams and every match. */

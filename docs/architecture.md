@@ -102,5 +102,6 @@ sequenceDiagram
   [ADR 0006](adr/0006-wrap-outside-services-in-adapters.md).
 - **Data model**: tables, relationships and the rules Postgres enforces are in
   [database.md](database.md).
+- **AI** (the MCP server, sign-in for AI apps, calls to Claude and the spend cap): [ai.md](ai.md).
 - **Secrets**: environment variables in Vercel and GitHub, validated at startup. Never in the
   repository.

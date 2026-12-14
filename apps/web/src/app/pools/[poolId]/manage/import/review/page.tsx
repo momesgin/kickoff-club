@@ -37,7 +37,6 @@ export default async function ReviewPage({
     <ManageShell
       user={user}
       {...loaded}
-      active="settings"
       back={{ title: 'Check the import', href: `/pools/${poolId}/manage/import`, to: 'Import' }}
     >
       <h2 className={styles.heading}>Check the import</h2>

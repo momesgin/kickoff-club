@@ -97,7 +97,7 @@ export const reviewView = (
             `${String(round.found)} of ${plural(round.columns, 'match', 'matches')} found`,
             ...(round.notFound.length > 0 ? [`not found: ${round.notFound.join(', ')}`] : []),
             ...(round.screenshots > 1
-              ? [`${String(round.screenshots)} screenshots, the last one used`]
+              ? [`${String(round.screenshots)} picks grids, the last one used`]
               : []),
           ].join(' · '),
     })),

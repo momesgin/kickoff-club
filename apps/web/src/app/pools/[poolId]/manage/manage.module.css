@@ -2,22 +2,9 @@
 .screen {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--safe-top));
   color: var(--color-text-primary);
   background: var(--color-bg-page);
-}
-
-/* The page's title for screen readers only. */
-.visuallyHidden {
-  position: absolute;
-  width: var(--border-width-thin);
-  height: var(--border-width-thin);
-  padding: 0;
-  margin: calc(var(--border-width-thin) * -1);
-  overflow: hidden;
-  white-space: nowrap;
-  border: 0;
-  clip-path: inset(50%);
 }
 
 .title {
@@ -32,6 +19,7 @@
 .subTabs {
   width: 100%;
   max-width: 40rem;
+  padding: var(--space-16) var(--space-16) 0;
   margin-inline: auto;
 }
 

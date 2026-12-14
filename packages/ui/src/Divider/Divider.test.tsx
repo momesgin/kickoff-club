@@ -9,10 +9,9 @@ describe('Divider', () => {
     expect(screen.getByRole('separator')).toBeTruthy();
   });
 
-  it('shows a label between decorative lines', () => {
-    const { container } = render(<Divider label="Sat 13 Dec · 15:00" />);
+  it('shows the label instead of a line', () => {
+    render(<Divider label="Sat 13 Dec · 15:00" />);
     expect(screen.getByText('Sat 13 Dec · 15:00').tagName).toBe('P');
-    expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2);
     expect(screen.queryByRole('separator')).toBeNull();
   });
 

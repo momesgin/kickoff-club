@@ -64,6 +64,8 @@ describe('my picks queries', () => {
           roundLabel: 'Matchweek',
           competitionSlug: expect.any(String) as string,
           pickStyle: 'home_away',
+          pointsPerCorrectPick: 1,
+          missedPickPoints: 0,
           logoVersion: null,
         },
       ]);

@@ -17,8 +17,9 @@ beforeAll(() => {
 
 afterEach(cleanup);
 
-const sunday = { poolId: 'sunday', poolName: 'Sunday Picks' };
-const work = { poolId: 'work', poolName: 'Work pool' };
+const trophy = { fallback: 'premier-league' as const };
+const sunday = { poolId: 'sunday', poolName: 'Sunday Picks', logo: trophy };
+const work = { poolId: 'work', poolName: 'Work pool', logo: trophy };
 
 const open = (active: 'results' | 'profile') => {
   render(
@@ -38,6 +39,15 @@ describe('PoolHeader', () => {
       '/pools/work/results',
     );
     expect(sheet.getByRole('link', { name: 'All pools' }).getAttribute('href')).toBe('/pools');
+  });
+
+  it('offers to create a pool, before All pools (#305)', () => {
+    const sheet = open('results');
+    const links = sheet.getAllByRole('link').map((link) => link.textContent);
+    expect(links.slice(-2)).toEqual(['Create a pool', 'All pools']);
+    expect(sheet.getByRole('link', { name: 'Create a pool' }).getAttribute('href')).toBe(
+      '/pools/new',
+    );
   });
 
   it('goes to My picks when switching from the profile', () => {

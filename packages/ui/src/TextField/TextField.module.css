@@ -1,4 +1,6 @@
 .input {
+  /* Without this, iOS Safari draws a time or date input its own way and drops the border (#283). */
+  appearance: none;
   width: 100%;
   min-height: var(--size-tap);
   padding: var(--space-12) var(--space-16);
@@ -11,6 +13,11 @@
   /* 16px: iOS Safari zooms the page into any field with smaller text (#156). */
   font: var(--text-input);
   letter-spacing: var(--text-input-letter-spacing);
+}
+
+/* iOS centres the value of a time or date input; other fields start at the start. */
+.input::-webkit-date-and-time-value {
+  text-align: start;
 }
 
 .input::placeholder {

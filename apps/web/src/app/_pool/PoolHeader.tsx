@@ -1,10 +1,11 @@
 'use client';
 
-import { AppHeader, Divider, PoolLogo, Sheet, SheetItem } from '@kickoff/ui';
+import { AppHeader, Divider, Icon, PoolLogo, Sheet, SheetItem } from '@kickoff/ui';
 import { useRef, useState } from 'react';
 
 import { AppLink, playerTabs } from '../../lib/nav.tsx';
 import { poolHref } from '../../lib/pools/current.ts';
+import styles from './pool-header.module.css';
 
 import type { TabId } from '../../lib/nav.tsx';
 import type { PoolLogoView } from '../../lib/pools/pool-logo.ts';
@@ -16,7 +17,7 @@ export interface PoolHeaderProps {
     readonly poolId: string;
     readonly poolName: string;
     /** The pool's logo, shown before its name. */
-    readonly logo?: PoolLogoView;
+    readonly logo: PoolLogoView;
     /** Runs the pool: the tabs add Manage. */
     readonly admin?: boolean;
   };
@@ -24,18 +25,20 @@ export interface PoolHeaderProps {
   readonly pools: readonly {
     readonly poolId: string;
     readonly poolName: string;
-    readonly logo?: PoolLogoView;
+    readonly logo: PoolLogoView;
   }[];
   /** The current tab, or `profile` on the profile pages. */
   readonly active: TabId | 'profile';
+  /** The page title's dark band follows on phones, so it draws the lime edge there. */
+  readonly bandBelow?: 'phone';
 }
 
 /**
  * The header of the pool pages with its switcher (Penpot `overlay / pool-switcher`): a bottom
- * sheet on phones and a dropdown under the pool pill on wide screens, listing the player's pools
- * and a way to all of them. Switching keeps the tab the player is on.
+ * sheet on phones and a dropdown under the pool pill on wide screens, listing the player's pools,
+ * a way to create one (#305) and a way to all of them. Switching keeps the tab the player is on.
  */
-export function PoolHeader({ user, current, pools, active }: PoolHeaderProps) {
+export function PoolHeader({ user, current, pools, active, bandBelow }: PoolHeaderProps) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const close = () => {
@@ -52,6 +55,7 @@ export function PoolHeader({ user, current, pools, active }: PoolHeaderProps) {
         user={{ name: user.name, href: '/profile' }}
         tabs={playerTabs(current.poolId, current.admin)}
         active={active}
+        bandBelow={bandBelow}
         homeHref="/pools"
         onPoolClick={() => {
           setOpen(true);
@@ -73,12 +77,23 @@ export function PoolHeader({ user, current, pools, active }: PoolHeaderProps) {
             href={poolHref(pool.poolId, to)}
             linkAs={AppLink}
             current={pool.poolId === current.poolId}
-            leading={pool.logo && <PoolLogo {...pool.logo} />}
+            leading={<PoolLogo {...pool.logo} />}
           >
             {pool.poolName}
           </SheetItem>
         ))}
         <Divider />
+        <SheetItem
+          href="/pools/new"
+          linkAs={AppLink}
+          leading={
+            <span className={styles.newPool}>
+              <Icon name="plus" />
+            </span>
+          }
+        >
+          Create a pool
+        </SheetItem>
         <SheetItem href="/pools" linkAs={AppLink}>
           All pools
         </SheetItem>

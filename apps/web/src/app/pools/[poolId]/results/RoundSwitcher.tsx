@@ -4,10 +4,11 @@ import { RoundTitle, Sheet, SheetItem } from '@kickoff/ui';
 import { useRef, useState } from 'react';
 
 import { AppLink } from '../../../../lib/nav.tsx';
+import { LiveInfoButton } from './LiveInfoButton.tsx';
 
 import type { RoundLink, RoundState } from '@kickoff/ui';
 
-/** A round in the list: its name, link and a quiet second line ("Sat 6 Dec · Full time"). */
+/** A round in the list: its name, link and a quiet second line ("Sat 6 Dec · Finished"). */
 export interface RoundOption {
   readonly id: string;
   readonly label: string;
@@ -47,6 +48,7 @@ export function RoundSwitcher({
         className={className}
         title={title}
         state={state}
+        stateInfo={state === 'live' && <LiveInfoButton />}
         previous={previous}
         next={next}
         onOpen={() => {

@@ -1,3 +1,4 @@
+import type { CsvSheet } from './csv.ts';
 import type { LogoSheet } from './logo-sheet.ts';
 import type { Screenshot } from './screenshot.ts';
 
@@ -50,4 +51,18 @@ export interface LogoSheetReading {
  */
 export interface LogoSheetReader {
   read(image: ScreenshotImage): Promise<LogoSheetReading>;
+}
+
+export interface CsvSheetReading {
+  readonly sheet: CsvSheet;
+  readonly model: string;
+  readonly usage: TokenUsage;
+}
+
+/**
+ * Reads a CSV of picks in any layout into one shape (#45). Errors are the same
+ * `ScreenshotReadError` as the screenshot reader's.
+ */
+export interface CsvSheetReader {
+  read(text: string): Promise<CsvSheetReading>;
 }

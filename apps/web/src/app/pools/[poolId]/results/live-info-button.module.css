@@ -1,0 +1,52 @@
+/* The info button next to the Live badge (#269). On phones it sits in the dark title band. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--size-tap);
+  min-block-size: var(--size-tap);
+
+  /* A full tap target that doesn't make the badge row taller. */
+  margin-block: calc(var(--space-12) * -1);
+  margin-inline-end: calc(var(--space-12) * -1);
+  padding: 0;
+  color: var(--color-text-on-header-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.button:hover {
+  color: var(--color-text-on-header);
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding-inline: var(--space-16);
+  color: var(--color-text-primary);
+  font: var(--text-body);
+  list-style: none;
+}
+
+.notes li {
+  padding-block: var(--space-12);
+  border-block-end: var(--border-width-thin) solid var(--color-border-default);
+}
+
+.notes li:last-child {
+  border-block-end: 0;
+}
+
+@media (width >= 48rem) {
+  /* On wide screens the title sits on the page, not the dark band. */
+  .button {
+    color: var(--color-text-secondary);
+  }
+
+  .button:hover {
+    color: var(--color-text-primary);
+  }
+}

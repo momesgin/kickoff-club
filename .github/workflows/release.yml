@@ -24,7 +24,7 @@ jobs:
       pull-requests: write # the release PR
       issues: write # the "autorelease" labels on it
     steps:
-      - uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5.0.1
+      - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
         with:
           # A fine-grained token, so the release PR runs CI like any other PR. GitHub doesn't
           # start workflows for PRs opened with the built-in GITHUB_TOKEN, and branch protection

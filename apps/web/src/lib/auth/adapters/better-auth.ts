@@ -1,9 +1,10 @@
+import { oauthProvider } from '@better-auth/oauth-provider';
 import { schema } from '@kickoff/db';
 import { signInCodeEmail } from '@kickoff/email';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
-import { emailOTP } from 'better-auth/plugins';
+import { emailOTP, jwt } from 'better-auth/plugins';
 
 import { initialName } from '../session.ts';
 
@@ -19,9 +20,12 @@ export interface AuthOptions {
   /** Other origins (besides `baseUrl`) allowed to send sign-in requests, e.g. a preview's address. */
   readonly trustedOrigins?: readonly string[];
   readonly google?: { readonly clientId: string; readonly clientSecret: string } | undefined;
-  /** Rate limits are on everywhere except unit tests that need many requests. */
+  /** Rate limits are on in production (previews included), and off in local dev and unit tests. */
   readonly rateLimit?: boolean;
 }
+
+/** The address of the MCP endpoint: what an AI app's access token is for (its audience). */
+export const mcpResource = (baseUrl: string) => new URL('/api/mcp', baseUrl).href;
 
 /** How long an email code works. Short, because it is all that stands between a stranger and an account. */
 export const codeLifetimeSeconds = 5 * 60;
@@ -53,6 +57,15 @@ export const createBetterAuth = ({
         account: schema.accounts,
         verification: schema.verifications,
         rateLimit: schema.rateLimits,
+        // OAuth for AI apps such as Claude (#48).
+        jwks: schema.jwks,
+        oauthClient: schema.oauthClients,
+        oauthResource: schema.oauthResources,
+        oauthClientResource: schema.oauthClientResources,
+        oauthRefreshToken: schema.oauthRefreshTokens,
+        oauthAccessToken: schema.oauthAccessTokens,
+        oauthConsent: schema.oauthConsents,
+        oauthClientAssertion: schema.oauthClientAssertions,
       },
     }),
     // Every id column is a uuid. "uuid" (not false, which leaves it to the database default)
@@ -65,6 +78,9 @@ export const createBetterAuth = ({
       disableOriginCheck: false,
     },
     telemetry: { enabled: false },
+    // The jwt plugin's own /token route would hand out session tokens signed with the same key as
+    // AI apps' access tokens. Apps get their tokens from /oauth2/token instead.
+    disabledPaths: ['/token'],
 
     user: {
       additionalFields: {
@@ -102,6 +118,11 @@ export const createBetterAuth = ({
         // IP address every 10 minutes. Checking codes keeps the plugin's default (3 a minute),
         // on top of the 3 wrong tries each code allows.
         '/email-otp/send-verification-otp': { window: 10 * 60, max: 5 },
+        // AI apps (#48). Anyone can register an app without signing in, so cap it per IP. Apps
+        // connected through claude.ai all register and fetch tokens from Claude's servers, so
+        // both stay loose; each app's calls to the MCP endpoint have their own, tighter limit.
+        '/oauth2/register': { window: 60 * 60, max: 20 },
+        '/oauth2/token': { window: 60, max: 60 },
       },
     },
 
@@ -135,6 +156,21 @@ export const createBetterAuth = ({
             signInCodeEmail({ to, code: otp, link, expiresInMinutes: codeLifetimeSeconds / 60 }),
           );
         },
+      }),
+      // Signs AI apps' access tokens. Its keys live in the jwks table, the private key encrypted.
+      jwt({ disableSettingJwtHeader: true }),
+      // Lets an AI app such as Claude ask a person for access and call the MCP endpoint as them
+      // (#48). Apps register themselves (RFC 7591), as MCP clients expect; nothing is shared
+      // until the person approves on the consent page, and they can disconnect it later.
+      oauthProvider({
+        loginPage: '/sign-in',
+        consentPage: '/connect',
+        allowDynamicClientRegistration: true,
+        allowUnauthenticatedClientRegistration: true,
+        // Claude Code and desktop apps register a localhost or custom-scheme callback.
+        clientRegistrationDefaultApplicationType: 'infer',
+        resources: [{ identifier: mcpResource(baseUrl), name: 'Kickoff Club MCP' }],
+        clientRegistrationDefaultResources: [mcpResource(baseUrl)],
       }),
       // Lets server actions set the session cookie. Must be the last plugin.
       nextCookies(),

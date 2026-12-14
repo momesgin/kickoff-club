@@ -39,7 +39,7 @@ describe('reviewView', () => {
       ['Matchweek 1', '2 of 2 matches found'],
       [
         'Matchweek 2',
-        '1 of 2 matches found · not found: Leeds v Wolves · 2 screenshots, the last one used',
+        '1 of 2 matches found · not found: Leeds v Wolves · 2 picks grids, the last one used',
       ],
       ['Matchweek 3', 'Not saved: picks for it aren’t closed yet'],
     ]);

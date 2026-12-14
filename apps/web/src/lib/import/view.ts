@@ -25,7 +25,11 @@ const toCheck = (issues: readonly ReadingIssue[]) =>
  * What a reading turned out to be, in a line or two. The matchweek isn't known yet: that comes
  * from matching the teams to the fixtures, when the import is reviewed as a whole.
  */
-export const readingRow = (id: string, screenshot: Screenshot | null): ReadingRow => {
+export const readingRow = (
+  id: string,
+  screenshot: Screenshot | null,
+  { fromCsv = false }: { readonly fromCsv?: boolean } = {},
+): ReadingRow => {
   if (!screenshot || screenshot.kind === 'other') {
     return {
       id,
@@ -40,7 +44,11 @@ export const readingRow = (id: string, screenshot: Screenshot | null): ReadingRo
     return {
       id,
       title: `Picks grid · ${count(screenshot.matches.length, 'match', 'matches')}`,
-      detail: [count(screenshot.picks.length, 'player'), ...toCheck(issues)].join(' · '),
+      detail: [
+        ...(fromCsv ? ['From a CSV file'] : []),
+        count(screenshot.picks.length, 'player'),
+        ...toCheck(issues),
+      ].join(' · '),
       status,
     };
   }
@@ -111,8 +119,12 @@ const notesOf = (issues: readonly ReadingIssue[], doubts: readonly string[]) =>
   }));
 
 /** The review page for one reading: what was read, with the rows and cells to look at marked. */
-export const readingDetail = (id: string, screenshot: Screenshot | null): ReadingDetail => {
-  const row = readingRow(id, screenshot);
+export const readingDetail = (
+  id: string,
+  screenshot: Screenshot | null,
+  options: { readonly fromCsv?: boolean } = {},
+): ReadingDetail => {
+  const row = readingRow(id, screenshot, options);
   if (!screenshot || screenshot.kind === 'other') {
     return { row, notes: notesOf([], screenshot?.doubts ?? []), data: null };
   }

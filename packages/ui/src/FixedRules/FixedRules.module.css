@@ -1,0 +1,26 @@
+.root {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-12);
+  padding-inline: var(--space-16);
+  margin: 0;
+}
+
+.label {
+  font: var(--text-small);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  letter-spacing: var(--text-small-letter-spacing);
+}
+
+.value {
+  margin: 0;
+  font: var(--text-small);
+  color: var(--color-text-secondary);
+  letter-spacing: var(--text-small-letter-spacing);
+  overflow-wrap: anywhere;
+}

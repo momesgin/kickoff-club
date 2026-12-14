@@ -126,6 +126,7 @@ export function PicksForm(props: PicksFormProps) {
     >
       {noticeOpen && (
         <Notice
+          className={styles.notice}
           kind="info"
           onDismiss={() => {
             setNoticeOpen(false);
@@ -137,7 +138,7 @@ export function PicksForm(props: PicksFormProps) {
         </Notice>
       )}
       {feedback && (
-        <Notice kind={feedback.kind} live>
+        <Notice className={styles.notice} kind={feedback.kind} live>
           {feedback.text}
         </Notice>
       )}

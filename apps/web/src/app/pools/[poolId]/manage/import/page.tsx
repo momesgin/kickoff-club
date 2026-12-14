@@ -1,13 +1,13 @@
-import { listImportReadings, monthlyAiSpend } from '@kickoff/db';
+import { listImportReadings } from '@kickoff/db';
 import { buttonClassName, FileRow, Notice } from '@kickoff/ui';
 import Link from 'next/link';
 
 import { database } from '../../../../../lib/db.ts';
-import { formatCents, POOL_MONTHLY_CENTS } from '../../../../../lib/import/budget.ts';
+import { isCsvReading } from '../../../../../lib/import/csv.ts';
 import { parseReading, readingRow } from '../../../../../lib/import/view.ts';
 import manage from '../manage.module.css';
 import { ManageShell } from '../ManageShell.tsx';
-import { readScreenshotAction } from './actions.ts';
+import { readCsvAction, readScreenshotAction } from './actions.ts';
 import { loadImport } from './admin.ts';
 import styles from './import.module.css';
 import { Uploader } from './Uploader.tsx';
@@ -35,7 +35,7 @@ const savedNote = (
 
 /**
  * Import old results (Penpot `phone / import-screenshots`): upload screenshots of the old sheet,
- * see each one read. Admin only, and only with a Claude API key set.
+ * or a CSV export of it (#45), and see each one read. Admin only, and only with a Claude API key set.
  */
 export default async function ImportPage({
   params,
@@ -45,12 +45,15 @@ export default async function ImportPage({
   const { saved: savedPicks, added } = await searchParams;
   const { user, loaded } = await loadImport(poolId);
   const { db } = database();
-  const [saved, spent] = await Promise.all([
-    listImportReadings(db, poolId),
-    monthlyAiSpend(db, poolId, new Date()),
-  ]);
+  const saved = await listImportReadings(db, poolId);
   // Newest first, as they were added.
-  const rows = saved.map((row) => readingRow(row.id, parseReading(row.reading))).reverse();
+  const rows = saved
+    .map((row) =>
+      readingRow(row.id, parseReading(row.reading), {
+        fromCsv: isCsvReading(row.fingerprint),
+      }),
+    )
+    .reverse();
   const toCheck = rows.filter((row) => row.status === 'check').length;
   const grids = saved.filter((row) => parseReading(row.reading)?.kind === 'picks_grid').length;
   const done = savedNote(savedPicks, added);
@@ -59,7 +62,6 @@ export default async function ImportPage({
     <ManageShell
       user={user}
       {...loaded}
-      active="settings"
       back={{
         title: 'Import old results',
         href: `/pools/${poolId}/manage/settings`,
@@ -78,14 +80,17 @@ export default async function ImportPage({
         <h2 id="import" className={styles.heading}>
           Import old results
         </h2>
-        <Uploader read={readScreenshotAction.bind(null, poolId)} />
+        <Uploader
+          readImage={readScreenshotAction.bind(null, poolId)}
+          readCsv={readCsvAction.bind(null, poolId)}
+        />
       </section>
 
       {rows.length > 0 && (
         <section className={manage.section} aria-labelledby="read">
           <div className={manage.sectionHead}>
             <h2 id="read" className={manage.overline}>
-              {rows.length === 1 ? '1 screenshot' : `${String(rows.length)} screenshots`}
+              {rows.length === 1 ? '1 item' : `${String(rows.length)} items`}
             </h2>
             {toCheck > 0 && <span className={manage.note}>{String(toCheck)} to check</span>}
           </div>
@@ -109,11 +114,7 @@ export default async function ImportPage({
         </section>
       )}
 
-      <p className={manage.note}>
-        Read by Claude, about 0.2¢ an image. We keep what was read, never the images. This pool has
-        used {formatCents(spent.pool)} of its {`$${(POOL_MONTHLY_CENTS / 100).toFixed(2)}`} this
-        month.
-      </p>
+      <p className={manage.note}>We keep what Claude read, never the files.</p>
     </ManageShell>
   );
 }

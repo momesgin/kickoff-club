@@ -1,3 +1,10 @@
+export {
+  activityDetailsSchema,
+  findMemberName,
+  listPoolActivity,
+  recordActivity,
+} from './activity.ts';
+export type { ActivityDetails, ActivityEntry, RecordActivityInput } from './activity.ts';
 export { createPool, listOpenSeasons } from './create-pool.ts';
 export type { CreatePoolInput, CreatePoolResult, OpenSeason } from './create-pool.ts';
 export { findPoolInvite, isPoolInviteCode } from './invites.ts';
@@ -24,13 +31,14 @@ export {
   handOverAdmin,
   listPoolMembers,
   mergePlaceholder,
+  removeImportedPicks,
   removeMember,
   renamePlaceholder,
   setCoAdmin,
 } from './manage-members.ts';
 export type { PoolMember } from './manage-members.ts';
-export { listRoundMatches } from './matches.ts';
-export type { RoundMatch } from './matches.ts';
+export { hasMatchOn, listRoundMatches } from './matches.ts';
+export type { LiveWindow, RoundMatch } from './matches.ts';
 export { listActiveMembers } from './members.ts';
 export type { ActiveMember } from './members.ts';
 export {
@@ -63,6 +71,7 @@ export type { DeleteAccountResult, EmailPreferences, OnboardingInput, Profile } 
 export { saveMatchUpdates, saveSeasonFixtures } from './fixtures.ts';
 export type {
   FixtureChange,
+  MatchClock,
   MatchScore,
   MatchUpdate,
   SaveFixturesResult,
@@ -81,6 +90,8 @@ export { consumeRequestLimit } from './request-limits.ts';
 export type { RequestLimit } from './request-limits.ts';
 export { seedPool } from './seed-pool.ts';
 export type { SeedPerson, SeedPoolInput, SeedPoolResult } from './seed-pool.ts';
+export { fillTestPicks, loadTestPoolPicks } from './test-pool.ts';
+export type { TestPoolPicks, TestPoolRound } from './test-pool.ts';
 export {
   discardInvalidPicks,
   listOpenablePicks,
@@ -135,3 +146,7 @@ export {
   savePoolTeamLogos,
 } from './team-logos.ts';
 export type { PoolTeam, TeamLogoType, TeamLogoUpload } from './team-logos.ts';
+export { APP_ACTIVITY_DAYS, listAppActivity, recordAppActivity } from './app-activity.ts';
+export type { AppActivityEntry } from './app-activity.ts';
+export { checkAppConnection, disconnectApp, listConnectedApps } from './connected-apps.ts';
+export type { ConnectedApp } from './connected-apps.ts';
