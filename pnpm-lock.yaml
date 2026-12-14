@@ -335,6 +335,15 @@ importers:
       '@anthropic-ai/sdk':
         specifier: 1.19.0
         version: 1.19.0(zod@4.6.7)
+      '@kickoff/db':
+        specifier: workspace:*
+        version: link:../db
+      '@kickoff/mcp-server':
+        specifier: workspace:*
+        version: link:../mcp-server
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@kickoff/config':
         specifier: workspace:*

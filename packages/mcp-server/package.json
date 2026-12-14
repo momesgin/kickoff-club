@@ -6,7 +6,8 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./data": "./src/data.ts"
   },
   "scripts": {
     "start:stdio": "node --env-file-if-exists=../../.env src/stdio.ts",

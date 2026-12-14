@@ -119,6 +119,10 @@ The assistant (#370) is a small agent loop in `packages/agent`, built in parts:
    model answers. A tool that throws `ToolError` tells the model what went wrong, so it can try
    again. It stops at a set number of model calls for each ask, and books each call with a budget
    hook first.
+3. **Read tools** (`src/tools/`): `createPoolReadTools()` gives the assistant the pool's rules,
+   fixtures, table, revealed picks and members, for one pool only. No tool takes a pool id, so the
+   model can't reach another pool, and only the pool's admins get the tools. They reuse the MCP
+   server's readers, so the assistant sees what an admin sees in the app.
 
 ## Run it locally
 
