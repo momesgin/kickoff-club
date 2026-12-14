@@ -1,7 +1,7 @@
 'use client';
 
-import { Button, Icon } from '@kickoff/ui';
-import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import { Button, Icon, TextField } from '@kickoff/ui';
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import styles from './assistant.module.css';
 import {
@@ -84,7 +84,8 @@ export function AssistantPanel({
   const [conversation, setConversation] = useState<Conversation>(emptyConversation);
   const [text, setText] = useState('');
 
-  useEffect(() => {
+  // A layout effect, so the dialog is open by the time a view transition takes its picture.
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) {
@@ -246,10 +247,11 @@ export function AssistantPanel({
             void ask(text);
           }}
         >
-          <input
+          <TextField
             ref={inputRef}
-            className={styles.input}
-            aria-label="Ask the assistant"
+            className={styles.field}
+            label="Ask the assistant"
+            hideLabel
             placeholder="Ask for a change…"
             value={text}
             maxLength={2000}
@@ -257,14 +259,15 @@ export function AssistantPanel({
               setText(event.target.value);
             }}
           />
-          <button
+          <Button
             type="submit"
             className={styles.send}
+            iconStart="arrow-right"
             aria-label="Send"
             disabled={busy || !text.trim()}
           >
-            <Icon name="arrow-right" />
-          </button>
+            {null}
+          </Button>
         </form>
       </div>
     </dialog>

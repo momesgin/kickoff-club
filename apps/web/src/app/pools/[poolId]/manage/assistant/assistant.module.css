@@ -19,6 +19,7 @@
   --panel-speed: 250ms;
   --panel-away: 0 100%;
 
+  view-transition-name: assistant-panel;
   translate: 0 0;
   transition:
     translate var(--panel-speed) cubic-bezier(0.32, 0.72, 0, 1),
@@ -292,37 +293,17 @@
   border-block-start: var(--border-width-thin) solid var(--color-border-default);
 }
 
-.input {
+.field {
   flex: 1 1 auto;
-  min-inline-size: 0;
-  min-block-size: var(--size-tap);
-  padding: 0 var(--space-16);
-  color: var(--color-text-primary);
-  font: var(--text-input);
-  letter-spacing: var(--text-input-letter-spacing);
-  background: var(--color-bg-surface);
-  border: var(--border-width-thin) solid var(--color-border-default);
-  border-radius: var(--radius-full);
 }
 
+/* The shared Button with only its icon: a square tap target. */
 .send {
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--size-tap);
-  block-size: var(--size-tap);
-  padding: 0;
-  color: var(--color-action-primary-text);
-  background: var(--color-action-primary-bg);
-  border: 0;
-  border-radius: var(--radius-full);
-  cursor: pointer;
-}
-
-.send:disabled {
-  cursor: default;
-  opacity: var(--opacity-disabled);
+  gap: 0;
+  min-inline-size: var(--size-tap);
+  padding-inline: 0;
+  view-transition-name: assistant-send;
 }
 
 @media (width >= 48rem) {
@@ -339,24 +320,30 @@
   }
 }
 
-/* The opener, in the Manage title row: on the dark band on phones, on the page on wide screens. */
-.opener {
-  min-block-size: var(--size-tap);
-  margin-inline-start: auto;
-  margin-block: calc(var(--space-8) * -1);
-  padding: 0 var(--space-16);
-  color: var(--color-text-on-header);
-  font: var(--text-small);
-  letter-spacing: var(--text-small-letter-spacing);
-  background: none;
-  border: var(--border-width-thin) solid var(--color-text-on-header-muted);
-  border-radius: var(--radius-full);
-  cursor: pointer;
+/* The floating button in the bottom corner. It keeps the shared Button's shape, so it turns
+   cleanly into Send. It sits just above the bottom bar on phones, where ManageShell puts it, and
+   in the page's corner on wide screens, where the bar is hidden. */
+.fab {
+  position: absolute;
+  inset-block-end: calc(100% + var(--space-16));
+  inset-inline-end: calc(var(--space-16) + env(safe-area-inset-right));
+  gap: 0;
+  min-inline-size: calc(var(--size-tap) + var(--space-8));
+  min-block-size: calc(var(--size-tap) + var(--space-8));
+  padding: 0;
+  view-transition-name: assistant-send;
 }
 
-@media (width >= 48rem) {
-  .opener {
-    color: var(--color-text-primary);
-    border-color: var(--color-border-strong);
-  }
+/* While the sheet is open the Send button carries the name, and this one waits behind it. */
+.fab[aria-expanded='true'] {
+  visibility: hidden;
+  view-transition-name: none;
+}
+
+/* The morph (see globals.css): the button and the Send button share a name, so the browser moves
+   one into the other. The sheet's own slide is turned off meanwhile, and the transition slides it
+   instead. */
+:global(html[data-assistant-morph]) .panel,
+:global(html[data-assistant-morph]) .panel::backdrop {
+  transition: none;
 }

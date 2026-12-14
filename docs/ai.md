@@ -150,7 +150,8 @@ The assistant (#370) is a small agent loop in `packages/agent`, built in parts:
 7. **The sheet** (the Manage page's `assistant/`): `conversation.ts` turns the route's events into
    what the sheet shows (asks, steps, text and cards) and is plain state with no React, so its
    tests need no browser. `AssistantPanel.tsx` is a native modal `<dialog>`: a sheet on phones and
-   a panel on the right on wide screens. The next ask starts with a note of what the admin
+   a panel on the right on wide screens. A floating button in the bottom corner of the Manage
+   pages opens it, and turns into the sheet's Send button through a view transition. The next ask starts with a note of what the admin
    approved, rejected or undid, so the model knows what happened to its cards.
 
 ## Run it locally
@@ -185,4 +186,4 @@ it out and the import is hidden.
 ### The pool assistant
 
 Set `ANTHROPIC_API_KEY` in `.env`, as for the import, then open **Manage** in a pool you admin
-and press **Assistant**. Leave the key out and the button is hidden.
+and press the button in the bottom corner. Leave the key out and the button is hidden.

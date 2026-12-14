@@ -78,22 +78,17 @@ export function ManageShell({
   return (
     <div className={styles.screen}>
       {header('phone')}
-      <PageTitle
-        title="Manage"
-        badge={
-          assistant ? <AssistantButton poolId={pool.poolId} poolName={pool.poolName} /> : undefined
-        }
-      />
+      <PageTitle title="Manage" />
       <div className={styles.subTabs}>
         <ManageTabs poolId={pool.poolId} admin={pool.role === 'admin'} />
       </div>
-      <main className={styles.main}>{children}</main>
-      <BottomNav
-        className={styles.bottomNav}
-        items={playerTabs(pool.poolId, true)}
-        active="manage"
-        linkAs={AppLink}
-      />
+      <main className={[styles.main, assistant && styles.withAssistant].filter(Boolean).join(' ')}>
+        {children}
+      </main>
+      <div className={styles.bottomBar}>
+        {assistant && <AssistantButton poolId={pool.poolId} poolName={pool.poolName} />}
+        <BottomNav items={playerTabs(pool.poolId, true)} active="manage" linkAs={AppLink} />
+      </div>
     </div>
   );
 }
