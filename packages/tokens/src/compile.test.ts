@@ -170,3 +170,13 @@ describe('tokens.json', () => {
     expect(Number(size)).toBeGreaterThanOrEqual(16);
   });
 });
+
+describe('picked team box', () => {
+  it('is a raised grey card with a lime edge in dark mode and stays black in light mode (#338)', () => {
+    expect(light.pickBoxBg).toBe(light.accentPicked);
+    expect(light.pickBoxEdge).toBe(light.pickBoxBg);
+    expect(dark.pickBoxEdge).toBe(dark.accentBrand);
+    expect(dark.pickBoxBg).not.toBe(dark.accentPicked);
+    expect(dark.pickBoxBg).not.toBe(dark.bgSunken);
+  });
+});
