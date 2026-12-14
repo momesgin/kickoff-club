@@ -3,16 +3,13 @@ import { createTestDatabase, fixtures } from '@kickoff/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { ToolError } from '../loop.ts';
-import { NotPoolAdminError } from './pool.ts';
-import { applyChange, ChangeError, createPoolWriteTools } from './write.ts';
+import { createPoolWriteTools } from './write.ts';
 
 import type { AgentTool } from '../loop.ts';
-import type { Proposal } from './write.ts';
 import type { DatabaseConnection } from '@kickoff/db';
+import type { Proposal } from '@kickoff/pool-actions';
 
-const now = new Date('2026-08-27T12:00:00Z');
-
-describe('write tools and applyChange (#377)', () => {
+describe('write tools (#377)', () => {
   let connection: DatabaseConnection;
   let ids: { pool: string; ana: string; cleo: string; dev: string; eve: string };
 
@@ -88,52 +85,5 @@ describe('write tools and applyChange (#377)', () => {
       propose: () => Promise.resolve(),
     });
     expect(tools).toEqual([]);
-  });
-
-  it('applies an approved change, and Undo puts it back', async () => {
-    const change = { kind: 'rename_player', membershipId: ids.eve, from: 'Eve', to: 'Evie' };
-
-    const applied = await applyChange(connection.db, {
-      poolId: ids.pool,
-      userId: ids.ana,
-      change,
-      now,
-    });
-    expect(await nameOf(ids.eve)).toBe('Evie');
-    expect(applied.activity).toEqual({ kind: 'placeholder_renamed', from: 'Eve', to: 'Evie' });
-
-    const undone = await applyChange(connection.db, {
-      poolId: ids.pool,
-      userId: ids.ana,
-      change: applied.undo,
-      now,
-    });
-    expect(await nameOf(ids.eve)).toBe('Eve');
-    expect(undone.activity).toEqual({ kind: 'placeholder_renamed', from: 'Evie', to: 'Eve' });
-  });
-
-  it('refuses a change made stale by a newer edit', async () => {
-    const stale = { kind: 'rename_player', membershipId: ids.eve, from: 'Eva', to: 'Evie' };
-
-    await expect(
-      applyChange(connection.db, { poolId: ids.pool, userId: ids.ana, change: stale, now }),
-    ).rejects.toThrow(new ChangeError('That player has changed in the meantime.'));
-    expect(await nameOf(ids.eve)).toBe('Eve');
-  });
-
-  it('refuses a co-admin, and a change that is not valid', async () => {
-    const change = { kind: 'rename_player', membershipId: ids.eve, from: 'Eve', to: 'Evie' };
-
-    await expect(
-      applyChange(connection.db, { poolId: ids.pool, userId: ids.cleo, change, now }),
-    ).rejects.toBeInstanceOf(NotPoolAdminError);
-    await expect(
-      applyChange(connection.db, {
-        poolId: ids.pool,
-        userId: ids.ana,
-        change: { ...change, kind: 'delete_pool' },
-        now,
-      }),
-    ).rejects.toBeInstanceOf(ChangeError);
   });
 });

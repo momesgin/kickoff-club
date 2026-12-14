@@ -1,16 +1,8 @@
-import {
-  ActionError,
-  everyonesPicks,
-  fixtures,
-  poolMembers,
-  poolRules,
-  standings,
-} from '@kickoff/pool-actions';
+import { everyonesPicks, fixtures, poolMembers, poolRules, standings } from '@kickoff/pool-actions';
 import { z } from 'zod';
 
-import { ToolError } from '../loop.ts';
 import { defineTool } from './define.ts';
-import { adminRole } from './pool.ts';
+import { adminRole, fromAction } from './pool.ts';
 
 import type { AgentTool } from '../loop.ts';
 import type { PoolToolsOptions } from './pool.ts';
@@ -22,16 +14,6 @@ const round = z
   .max(99)
   .optional()
   .describe('The round number. Leave it out for the current round.');
-
-/** A problem the person can fix, like "no such round", goes back to the model as a ToolError. */
-const read = async (answer: () => Promise<unknown>) => {
-  try {
-    return await answer();
-  } catch (error) {
-    if (error instanceof ActionError) throw new ToolError(error.message);
-    throw error;
-  }
-};
 
 /**
  * The assistant's read tools for one pool (#375), each a thin layer over a pool action. They show
@@ -54,32 +36,32 @@ export const createPoolReadTools = async ({
       name: 'pool_rules',
       description: 'How the pool scores picks, when picks lock and when its season starts.',
       input: noInput,
-      run: () => read(() => poolRules(context, poolId)),
+      run: () => fromAction(() => poolRules(context, poolId)),
     }),
     defineTool({
       name: 'fixtures',
       description: 'The matches of a round, with scores once played.',
       input: byRound,
-      run: (input) => read(() => fixtures(context, poolId, input.round)),
+      run: (input) => fromAction(() => fixtures(context, poolId, input.round)),
     }),
     defineTool({
       name: 'standings',
       description: 'The pool’s table after a round, the latest scored round by default.',
       input: byRound,
-      run: (input) => read(() => standings(context, poolId, input.round)),
+      run: (input) => fromAction(() => standings(context, poolId, input.round)),
     }),
     defineTool({
       name: 'everyones_picks',
       description: 'Every player’s pick for each match of a round, once the round is revealed.',
       input: byRound,
-      run: (input) => read(() => everyonesPicks(context, poolId, input.round)),
+      run: (input) => fromAction(() => everyonesPicks(context, poolId, input.round)),
     }),
     defineTool({
       name: 'members',
       description:
         'Everyone in the pool: name, role, total points, and whether they left. An imported player is a name from the pool’s history who has not joined the app.',
       input: noInput,
-      run: () => read(() => poolMembers(context, poolId)),
+      run: () => fromAction(() => poolMembers(context, poolId)),
     }),
   ];
 };

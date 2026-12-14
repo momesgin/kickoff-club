@@ -16,3 +16,12 @@ throws `ActionError` with a message that is safe to show as is. Any other error 
 | `everyonesPicks` | Every player's pick for each match, once revealed          |
 | `standings`      | The pool's table after a round                             |
 | `poolRules`      | Scoring, deadlines and when the season starts for the pool |
+
+Changes wait for an admin's approval. A `propose…` action works out a change and its before and
+after, and writes nothing. `applyChange` makes an approved change: it checks the admin and that
+nothing changed in the meantime, and returns the inverse change, which is what Undo applies.
+
+| Action                | What it does                                                  |
+| --------------------- | ------------------------------------------------------------- |
+| `proposeRenamePlayer` | Works out renaming an imported player, for the pool's admin   |
+| `applyChange`         | Makes an approved change, or its undo, and gives the log line |

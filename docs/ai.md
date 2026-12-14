@@ -128,10 +128,11 @@ The assistant (#370) is a small agent loop in `packages/agent`, built in parts:
    model can't reach another pool, and only the pool's admins get the tools. Each tool wraps an
    action from `packages/pool-actions`, the same ones the MCP server uses, so the assistant sees
    what an admin sees in the app.
-4. **Write tools only propose** (`src/tools/write.ts`): a write tool works out the change with its
-   before and after and hands it to the admin. The model can't apply anything. Approve calls
-   `applyChange()`, which checks the admin again and that nothing changed since, then returns the
-   inverse change, which is what Undo applies. The first write tool renames an imported player.
+4. **Write tools only propose** (`src/tools/write.ts`): a write tool asks a pool action to work
+   out the change with its before and after, and hands it to the admin. The model can't apply
+   anything. Approve calls `applyChange()` from `packages/pool-actions`, which checks the admin
+   again and that nothing changed since, then returns the inverse change, which is what Undo
+   applies. The first write tool renames an imported player.
 
 ## Run it locally
 

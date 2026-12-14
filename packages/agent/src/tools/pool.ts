@@ -1,6 +1,9 @@
-import { listPlayerPools } from '@kickoff/db';
+import { ActionError, requirePoolAdmin } from '@kickoff/pool-actions';
+
+import { ToolError } from '../loop.ts';
 
 import type { Database } from '@kickoff/db';
+import type { AdminRole } from '@kickoff/pool-actions';
 
 export interface PoolToolsOptions {
   readonly db: Database;
@@ -11,7 +14,7 @@ export interface PoolToolsOptions {
   readonly now?: () => Date;
 }
 
-/** Thrown when the person may not use the assistant, or make a change, on this pool. */
+/** Thrown when the person may not use the assistant on this pool. */
 export class NotPoolAdminError extends Error {
   constructor() {
     super('Only the pool’s admins can use the assistant.');
@@ -24,8 +27,19 @@ export const adminRole = async (
   db: Database,
   userId: string,
   poolId: string,
-): Promise<'admin' | 'co_admin'> => {
-  const pool = (await listPlayerPools(db, userId)).find((entry) => entry.poolId === poolId);
-  if (pool?.role !== 'admin' && pool?.role !== 'co_admin') throw new NotPoolAdminError();
-  return pool.role;
+): Promise<AdminRole> => {
+  try {
+    return await requirePoolAdmin({ db, userId, now: () => new Date() }, poolId);
+  } catch (error) {
+    throw error instanceof ActionError ? new NotPoolAdminError() : error;
+  }
+};
+
+/** Runs a pool action. A problem the person can fix goes back to the model as a ToolError. */
+export const fromAction = async <T>(action: () => Promise<T>): Promise<T> => {
+  try {
+    return await action();
+  } catch (error) {
+    throw error instanceof ActionError ? new ToolError(error.message) : error;
+  }
 };

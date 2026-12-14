@@ -22,11 +22,5 @@ export { defineTool } from './tools/define.ts';
 export { NotPoolAdminError } from './tools/pool.ts';
 export type { PoolToolsOptions } from './tools/pool.ts';
 export { createPoolReadTools } from './tools/read.ts';
-export { applyChange, ChangeError, changeSchema, createPoolWriteTools } from './tools/write.ts';
-export type {
-  AppliedChange,
-  ApplyChangeInput,
-  Change,
-  Proposal,
-  WriteToolsOptions,
-} from './tools/write.ts';
+export { createPoolWriteTools } from './tools/write.ts';
+export type { WriteToolsOptions } from './tools/write.ts';
