@@ -13,6 +13,9 @@ the app, it shows a pick's side, yours or another player's, only once the round 
 | `standings`       | The pool's table after a round                             |
 | `pool_rules`      | Scoring, deadlines and when the season starts for the pool |
 
+Each tool is a thin layer over a read in [`@kickoff/pool-actions`](../pool-actions/README.md),
+which the pool assistant uses too.
+
 ## Run it on your computer
 
 Over stdio, against the database in the root `.env`. Set `KICKOFF_USER_ID` to the user to answer
