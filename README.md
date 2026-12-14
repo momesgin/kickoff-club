@@ -54,6 +54,25 @@ pnpm db:up             # starts Postgres 18 on localhost:5432
 pnpm --filter @kickoff/db db:migrate
 ```
 
+#### A test pool
+
+To try the app with a full league, load the Premier League fixtures and make a pool of fake
+players with random picks for every week played so far:
+
+```sh
+pnpm --filter @kickoff/fixtures sync PL  # needs FOOTBALL_DATA_API_KEY in .env
+pnpm --filter @kickoff/db db:test-pool --admin you@example.com --csv ../../csv-test
+```
+
+`--admin` makes you the pool's admin; leave it out for a fake one. `--players` (default 8),
+`--draws` (home, draw or away picks) and `--seed` change the pool, and `--csv` writes the last
+two weeks as CSV files with the answer the import should give. It only runs against a database
+on this computer. Running it again with the same seed only adds weeks played since.
+
+The players' addresses end in `@example.com`. With `RESEND_API_KEY` empty, no email is sent:
+sign-in codes print in the `pnpm dev` terminal, so you can sign in as any player. Sign-in limits
+are off when running locally.
+
 Without Docker, the tests still run: they use an in-memory Postgres
 ([PGlite](https://pglite.dev)). With `TEST_DATABASE_URL` set they also test against the real server.
 
