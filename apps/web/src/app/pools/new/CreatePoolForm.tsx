@@ -4,7 +4,9 @@ import {
   Button,
   ChoiceCards,
   FixedRules,
+  Icon,
   Notice,
+  PoolLogo,
   SettingsRow,
   Sheet,
   StepProgress,
@@ -39,15 +41,6 @@ const STEPS = ['Competition', 'Name and prize', 'Rules'] as const;
 
 type PickStyle = 'home_away' | 'home_draw_away';
 type StartFrom = 'season' | 'next';
-
-/** "Premier League" → "PL", for the competition's tile. */
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .map((word) => Array.from(word)[0] ?? '')
-    .join('')
-    .slice(0, 3)
-    .toLocaleUpperCase();
 
 const failure = (state: CreatePoolState): string => {
   switch (state.status) {
@@ -180,11 +173,20 @@ export function CreatePoolForm({
                   value: choice.seasonId,
                   label: choice.competitionName,
                   description: choice.detail,
-                  tile: initials(choice.competitionName),
+                  tile: <PoolLogo fallback={poolLogoDefault(choice.competitionSlug)} />,
                 }))}
                 value={seasonId}
                 onChange={setSeasonId}
               />
+              <div className={styles.comingSoon}>
+                <span className={styles.comingSoonTile} aria-hidden="true">
+                  <Icon name="trophy" />
+                </span>
+                <span className={styles.comingSoonText}>
+                  <span className={styles.comingSoonLabel}>More leagues</span>
+                  <span className={styles.comingSoonNote}>Coming soon</span>
+                </span>
+              </div>
             </>
           )}
 
