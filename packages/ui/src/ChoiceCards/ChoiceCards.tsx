@@ -6,13 +6,15 @@ import { Icon } from '../Icon/Icon.tsx';
 import a11y from '../shared/a11y.module.css';
 import styles from './ChoiceCards.module.css';
 
+import type { ReactNode } from 'react';
+
 export interface ChoiceOption<Value extends string> {
   value: Value;
   label: string;
   /** A line under the label, e.g. "Two choices per match. A draw counts for the away team." */
   description?: string;
-  /** Short text in a dark tile before the label, e.g. "PL". */
-  tile?: string;
+  /** A 40px tile before the label: short text like "PL" on a dark tile, or a picture that fills it. */
+  tile?: ReactNode;
   disabled?: boolean;
 }
 
