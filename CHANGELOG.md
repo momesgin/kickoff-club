@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.8.0](https://github.com/momesgin/kickoff-club/compare/v0.7.0...v0.8.0) (2026-12-14)
+
+
+### Features
+
+* **import:** import old picks from a CSV file in any layout ([#245](https://github.com/momesgin/kickoff-club/issues/245)) ([fb7edf1](https://github.com/momesgin/kickoff-club/commit/fb7edf11f0a9b6a9bc704381f41873272003fe05))
+* **mcp:** add the Kickoff Club MCP server ([#313](https://github.com/momesgin/kickoff-club/issues/313)) ([8c8910c](https://github.com/momesgin/kickoff-club/commit/8c8910c211e99fb7f631373f357d66e3c28b2233))
+* **mcp:** let AI apps like Claude connect to Kickoff Club with OAuth ([#348](https://github.com/momesgin/kickoff-club/issues/348)) ([ae07be9](https://github.com/momesgin/kickoff-club/commit/ae07be9bde06c79e2a98f377e42021b7f27fac35))
+* **mcp:** rate limits for AI apps on the MCP endpoint and OAuth ([#355](https://github.com/momesgin/kickoff-club/issues/355)) ([79177dc](https://github.com/momesgin/kickoff-club/commit/79177dc1a03d4037677007ea2b43b27626a6e858))
+* **mcp:** show what connected apps read, for 90 days ([#357](https://github.com/momesgin/kickoff-club/issues/357)) ([bd59db9](https://github.com/momesgin/kickoff-club/commit/bd59db9cd591df2427ee11dd7016bf9aa55f2b06))
+* **ui:** circles on each pick option with a tick animation ([#325](https://github.com/momesgin/kickoff-club/issues/325)) ([14d76fd](https://github.com/momesgin/kickoff-club/commit/14d76fd34f8557724a8420f78edd19045ba355ef))
+* **ui:** fade the header's lime edge out at both ends ([#345](https://github.com/momesgin/kickoff-club/issues/345)) ([0dc9229](https://github.com/momesgin/kickoff-club/commit/0dc92293fb7c3f0dd41480e978b1f607c65cfdfc))
+* **ui:** give the pick rows a bit more room ([#329](https://github.com/momesgin/kickoff-club/issues/329)) ([4927fb9](https://github.com/momesgin/kickoff-club/commit/4927fb9ba09d5130f25714b8854221565dd04142))
+* **ui:** give the top bar a glow and a lime bottom edge ([#337](https://github.com/momesgin/kickoff-club/issues/337)) ([255f9b8](https://github.com/momesgin/kickoff-club/commit/255f9b85a2bbd9c81c10f8495e166fe6a00ce233))
+* **ui:** lighter pool selector, plain date headings, roomier submit bar ([#353](https://github.com/momesgin/kickoff-club/issues/353)) ([996dc31](https://github.com/momesgin/kickoff-club/commit/996dc311c2c0d8a6d0cd9360a7fd5e7ab916ca5c))
+* **ui:** make the pool selector bigger and centre it in the phone header ([#343](https://github.com/momesgin/kickoff-club/issues/343)) ([d143140](https://github.com/momesgin/kickoff-club/commit/d143140e647a02d77c37046bd3e39c8a9cbd7bca))
+* **ui:** show the picked team as a raised card with a lime edge in dark mode ([#339](https://github.com/momesgin/kickoff-club/issues/339)) ([ced6299](https://github.com/momesgin/kickoff-club/commit/ced629960f9e2932405896b01907087c734a4918))
+* **ui:** show the picked team's lime edge on the picked side and fade it in ([#341](https://github.com/momesgin/kickoff-club/issues/341)) ([cc326af](https://github.com/momesgin/kickoff-club/commit/cc326affd584de3f99129b7b02be038616d1a395))
+* **web:** close Create a pool with an X and ask before leaving ([#317](https://github.com/momesgin/kickoff-club/issues/317)) ([abccecc](https://github.com/momesgin/kickoff-club/commit/abccecc97761320a212abf5e5f67e5e899cad4f9))
+* **web:** show connected AI apps in the profile, with Disconnect ([#351](https://github.com/momesgin/kickoff-club/issues/351)) ([b68c78c](https://github.com/momesgin/kickoff-club/commit/b68c78c04453233140780d164bb2b04e54796a4f))
+* **web:** show the email in the Profile header ([#327](https://github.com/momesgin/kickoff-club/issues/327)) ([ebbd64d](https://github.com/momesgin/kickoff-club/commit/ebbd64dc4c096bb6a49fedbcd708b9d4c5d6b208))
+* **web:** show the trophy and a coming soon card on the competition step ([#347](https://github.com/momesgin/kickoff-club/issues/347)) ([7d03289](https://github.com/momesgin/kickoff-club/commit/7d032895efd551f568101795f4758621d3dd2994))
+* **web:** tap the pool image to change it, with Remove and Save ([#320](https://github.com/momesgin/kickoff-club/issues/320)) ([eb75185](https://github.com/momesgin/kickoff-club/commit/eb7518525c42abb2070dbc5c8e567da6ce71febb))
+
+
+### Bug fixes
+
+* **web:** add space above the step progress on Create a pool ([#315](https://github.com/momesgin/kickoff-club/issues/315)) ([2593b17](https://github.com/momesgin/kickoff-club/commit/2593b172f9f5c8d3ae2de9f35de4a7b9fda545ba))
+* **web:** keep a picked team image as a preview until Save ([#322](https://github.com/momesgin/kickoff-club/issues/322)) ([7fdf1d4](https://github.com/momesgin/kickoff-club/commit/7fdf1d4efe6039cf7ec567cc68a31035d21de3a2))
+* **web:** keep the My picks rows 16px from the screen edge ([#331](https://github.com/momesgin/kickoff-club/issues/331)) ([32e2874](https://github.com/momesgin/kickoff-club/commit/32e2874983f16604b70c0e66a5b58a84f237c26d))
+* **web:** show the My picks title and matchweek on wide screens ([#333](https://github.com/momesgin/kickoff-club/issues/333)) ([f338136](https://github.com/momesgin/kickoff-club/commit/f3381365b98a1d99f725e8dc6dcae8023e4b297e))
+
+
+### Documentation
+
+* explain the MCP server, sign-in for AI apps and the spend cap ([#362](https://github.com/momesgin/kickoff-club/issues/362)) ([8ac7132](https://github.com/momesgin/kickoff-club/commit/8ac713256403382b31c849ea7dcedf84c35174a1))
+
 ## [0.7.0](https://github.com/momesgin/kickoff-club/compare/v0.6.0...v0.7.0) (2026-12-13)
 
 
