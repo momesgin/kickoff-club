@@ -21,7 +21,7 @@
     "db:test-pool": "node --env-file-if-exists=../../.env src/scripts/test-pool.ts"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.6.2",
+    "@electric-sql/pglite": "0.6.3",
     "@kickoff/config": "workspace:*",
     "@types/pg": "8.23.1",
     "drizzle-kit": "0.31.11"
