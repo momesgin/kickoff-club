@@ -6,7 +6,7 @@ import { mcpResource } from './better-auth.ts';
 import type { BetterAuth } from './better-auth.ts';
 
 export type McpTokenResult =
-  | { readonly ok: true; readonly userId: string }
+  | { readonly ok: true; readonly userId: string; readonly clientId: string }
   /** The 401 to send back, with a challenge that tells the app where to sign in. */
   | { readonly ok: false; readonly response: Response };
 
@@ -53,7 +53,7 @@ export const verifyMcpToken = async (
     if (typeof claims.sub !== 'string') throw new Error('The token names no user.');
     if (typeof claims.azp !== 'string') throw new Error('The token names no app.');
     if (!(await isConnected(claims.sub, claims.azp))) throw new Error('The app was disconnected.');
-    return { ok: true, userId: claims.sub };
+    return { ok: true, userId: claims.sub, clientId: claims.azp };
   } catch (error) {
     const challenge = createResourceServerChallenge(error, resource, { request });
     const status = challenge?.statusCode ?? 401;

@@ -118,6 +118,11 @@ export const createBetterAuth = ({
         // IP address every 10 minutes. Checking codes keeps the plugin's default (3 a minute),
         // on top of the 3 wrong tries each code allows.
         '/email-otp/send-verification-otp': { window: 10 * 60, max: 5 },
+        // AI apps (#48). Anyone can register an app without signing in, so cap it per IP. Apps
+        // connected through claude.ai all register and fetch tokens from Claude's servers, so
+        // both stay loose; each app's calls to the MCP endpoint have their own, tighter limit.
+        '/oauth2/register': { window: 60 * 60, max: 20 },
+        '/oauth2/token': { window: 60, max: 60 },
       },
     },
 
