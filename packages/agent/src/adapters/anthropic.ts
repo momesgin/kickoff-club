@@ -54,6 +54,13 @@ const STOP_REASONS: Readonly<Record<AnthropicStopReason, StopReason>> = {
   refusal: 'refusal',
 };
 
+/**
+ * Our stop reason for Claude's. TypeScript makes STOP_REASONS cover every reason this SDK version
+ * knows, but the API can add one before we update it. A reason we don't know counts as `end`.
+ */
+const toStopReason = (reason: string): StopReason =>
+  (STOP_REASONS as Readonly<Partial<Record<string, StopReason>>>)[reason] ?? 'end';
+
 /** Claude's errors in the adapter's words. 529 is Claude's "overloaded". */
 const toModelError = (cause: unknown): ModelError => {
   if (cause instanceof Anthropic.APIError && cause.status !== undefined) {
@@ -136,7 +143,7 @@ export const createAnthropicModel = ({
             }
             case 'message_delta':
               outputTokens = event.usage.output_tokens;
-              if (event.delta.stop_reason) stopReason = STOP_REASONS[event.delta.stop_reason];
+              if (event.delta.stop_reason) stopReason = toStopReason(event.delta.stop_reason);
               break;
             case 'message_stop':
               break;
