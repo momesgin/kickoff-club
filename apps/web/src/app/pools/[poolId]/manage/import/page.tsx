@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { database } from '../../../../../lib/db.ts';
 import { formatCents, POOL_MONTHLY_CENTS } from '../../../../../lib/import/budget.ts';
+import { CSV_MODEL } from '../../../../../lib/import/csv.ts';
 import { parseReading, readingRow } from '../../../../../lib/import/view.ts';
 import manage from '../manage.module.css';
 import { ManageShell } from '../ManageShell.tsx';
@@ -51,7 +52,11 @@ export default async function ImportPage({
     monthlyAiSpend(db, poolId, new Date()),
   ]);
   // Newest first, as they were added.
-  const rows = saved.map((row) => readingRow(row.id, parseReading(row.reading))).reverse();
+  const rows = saved
+    .map((row) =>
+      readingRow(row.id, parseReading(row.reading), { fromCsv: row.model === CSV_MODEL }),
+    )
+    .reverse();
   const toCheck = rows.filter((row) => row.status === 'check').length;
   const grids = saved.filter((row) => parseReading(row.reading)?.kind === 'picks_grid').length;
   const done = savedNote(savedPicks, added);
