@@ -99,7 +99,7 @@ describe('connected apps (#48)', () => {
       .insert(oauthConsents)
       .values({ clientId: gone, userId: other.id, scopes: ['openid'] });
 
-    expect(await disconnectApp(connection.db, { userId: me.id, clientId: gone })).toBe(true);
+    expect(await disconnectApp(connection.db, { userId: me.id, clientId: gone, now })).toBe(true);
     expect((await listConnectedApps(connection.db, me.id)).map((app) => app.clientId)).toEqual([
       kept,
     ]);
@@ -111,6 +111,6 @@ describe('connected apps (#48)', () => {
     );
     const tokens = await connection.db.select().from(oauthRefreshTokens);
     expect(tokens.some((token) => token.clientId === gone && token.userId === me.id)).toBe(false);
-    expect(await disconnectApp(connection.db, { userId: me.id, clientId: gone })).toBe(false);
+    expect(await disconnectApp(connection.db, { userId: me.id, clientId: gone, now })).toBe(false);
   });
 });

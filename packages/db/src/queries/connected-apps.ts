@@ -1,5 +1,6 @@
 import { and, asc, eq, isNull, lt, or } from 'drizzle-orm';
 
+import { appActivity } from '../schema/app-activity.ts';
 import {
   oauthAccessTokens,
   oauthClients,
@@ -75,11 +76,12 @@ export const checkAppConnection = async (
 
 /**
  * Disconnects an app from a person's account (#48): removes their yes and every token the app
- * holds for them, so it has to ask again. Returns whether there was anything to remove.
+ * holds for them, so it has to ask again. The connect and the disconnect stay in the app's
+ * activity. Returns whether there was anything to remove.
  */
 export const disconnectApp = (
   db: Database,
-  input: { readonly userId: string; readonly clientId: string },
+  input: { readonly userId: string; readonly clientId: string; readonly now: Date },
 ): Promise<boolean> =>
   db.transaction(async (tx) => {
     const removed = await tx
@@ -87,7 +89,19 @@ export const disconnectApp = (
       .where(
         and(eq(oauthConsents.userId, input.userId), eq(oauthConsents.clientId, input.clientId)),
       )
-      .returning({ id: oauthConsents.id });
+      .returning({ connectedAt: oauthConsents.createdAt });
+    const [consent] = removed;
+    if (consent) {
+      const line = { userId: input.userId, clientId: input.clientId };
+      await tx
+        .insert(appActivity)
+        .values([
+          ...(consent.connectedAt
+            ? [{ ...line, action: 'connected', at: consent.connectedAt }]
+            : []),
+          { ...line, action: 'disconnected', at: input.now },
+        ]);
+    }
     // Access tokens first: they point at the refresh token they came from.
     await tx
       .delete(oauthAccessTokens)

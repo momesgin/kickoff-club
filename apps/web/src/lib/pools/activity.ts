@@ -1,3 +1,6 @@
+import { groupByDay } from '../activity-days.ts';
+
+import type { Day } from '../activity-days.ts';
 import type { ActivityDetails, ActivityEntry } from '@kickoff/db';
 
 const count = (n: number, one: string, many = `${one}s`) =>
@@ -69,25 +72,13 @@ const what = (details: ActivityDetails, roundLabel: string): string => {
 export const activitySentence = (entry: ActivityEntry, roundLabel: string): string =>
   `${entry.actorName ?? 'An admin'} ${what(entry.details, roundLabel)}`;
 
-export interface ActivityDay {
-  /** "Today", "Yesterday" or "Mon 1 Dec". */
-  readonly label: string;
-  readonly items: readonly {
-    readonly id: string;
-    readonly sentence: string;
-    readonly time: string;
-    /** For the `<time>` element. */
-    readonly dateTime: string;
-  }[];
-}
-
-const dayKey = (at: Date, timeZone: string) =>
-  new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(at);
+export type ActivityDay = Day<{
+  readonly id: string;
+  readonly sentence: string;
+  readonly time: string;
+  /** For the `<time>` element. */
+  readonly dateTime: string;
+}>;
 
 /**
  * The log grouped by day in the viewer's time zone (Penpot `phone / manage-activity`), newest
@@ -98,37 +89,12 @@ export const activityDays = (
   roundLabel: string,
   timeZone: string,
   now: Date,
-): ActivityDay[] => {
-  const today = dayKey(now, timeZone);
-  const yesterday = dayKey(new Date(now.getTime() - 24 * 60 * 60 * 1000), timeZone);
-  const time = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' });
-  const date = new Intl.DateTimeFormat('en-GB', {
-    timeZone,
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  });
-
-  const days = new Map<string, { label: string; items: ActivityDay['items'][number][] }>();
-  for (const entry of entries) {
-    const key = dayKey(entry.at, timeZone);
-    const label =
-      key === today
-        ? 'Today'
-        : key === yesterday
-          ? 'Yesterday'
-          : date.format(entry.at).replace(',', '');
-    const day = days.get(key) ?? { label, items: [] };
-    day.items.push({
-      id: entry.id,
-      sentence: activitySentence(entry, roundLabel),
-      time: time.format(entry.at),
-      dateTime: entry.at.toISOString(),
-    });
-    days.set(key, day);
-  }
-  return [...days.values()];
-};
+): ActivityDay[] =>
+  groupByDay(entries, timeZone, now, (entry, when) => ({
+    id: entry.id,
+    sentence: activitySentence(entry, roundLabel),
+    ...when,
+  }));
 
 /**
  * Admin actions that change players' points. Everyone sees these on the Table (#301); the rest

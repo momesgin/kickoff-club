@@ -2,7 +2,13 @@
 import { createHash, randomBytes } from 'node:crypto';
 
 import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider';
-import { checkAppConnection, disconnectApp, listConnectedApps, schema } from '@kickoff/db';
+import {
+  checkAppConnection,
+  disconnectApp,
+  listAppActivity,
+  listConnectedApps,
+  schema,
+} from '@kickoff/db';
 import { createTestDatabase } from '@kickoff/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -150,6 +156,9 @@ describe('OAuth for AI apps (#48)', () => {
       userId: user?.id,
       clientId,
     });
+    // The person's yes shows in the app's activity.
+    const activity = await listAppActivity(connection.db, user?.id ?? '', new Date());
+    expect(activity).toMatchObject([{ appName: 'Claude', action: 'connected' }]);
   });
 
   it('stops an app at once when the person disconnects it, and its refresh token too', async () => {
@@ -174,7 +183,7 @@ describe('OAuth for AI apps (#48)', () => {
     expect(app?.connectedAt).toBeInstanceOf(Date);
     expect(app?.lastUsedAt).toBeInstanceOf(Date);
 
-    await disconnectApp(connection.db, { userId, clientId });
+    await disconnectApp(connection.db, { userId, clientId, now: new Date() });
     const after = await mcp();
     expect(after.ok).toBe(false);
     if (!after.ok) expect(after.response.status).toBe(401);
