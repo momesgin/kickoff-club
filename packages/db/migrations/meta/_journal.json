@@ -155,6 +155,13 @@
       "when": 1797233276937,
       "tag": "0021_oauth_consent_last_used",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797238622596,
+      "tag": "0022_app_activity",
+      "breakpoints": true
     }
   ]
 }

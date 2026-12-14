@@ -16,6 +16,7 @@ describe('Kickoff Club MCP server', () => {
   let connection: DatabaseConnection;
   let client: Client;
   let ids: { pool: string; otherPool: string; ana: string };
+  const reads: { tool: string; poolId?: string }[] = [];
 
   beforeAll(async () => {
     connection = await createTestDatabase();
@@ -65,7 +66,15 @@ describe('Kickoff Club MCP server', () => {
     await make.membership({ poolId: otherPool.id, userId: ben.id });
 
     ids = { pool: pool.id, otherPool: otherPool.id, ana: ana.id };
-    const server = createKickoffMcpServer({ db, userId: ana.id, now });
+    const server = createKickoffMcpServer({
+      db,
+      userId: ana.id,
+      now,
+      onRead: (read) => {
+        reads.push(read);
+        return Promise.resolve();
+      },
+    });
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     client = new Client({ name: 'test', version: '1.0.0' });
     await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
@@ -207,6 +216,17 @@ describe('Kickoff Club MCP server', () => {
       isError: true,
       text: 'There is no Matchweek 9.',
     });
+  });
+
+  it('reports each read it answered, and none it refused (#48)', async () => {
+    reads.length = 0;
+    await read('my_pools');
+    await read('standings', { poolId: ids.pool });
+    expect((await call('my_picks', { poolId: ids.otherPool })).isError).toBe(true);
+    expect(reads).toEqual([
+      { tool: 'my_pools', poolId: undefined },
+      { tool: 'standings', poolId: ids.pool },
+    ]);
   });
 
   it('checks its inputs', async () => {
