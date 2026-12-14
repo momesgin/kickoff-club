@@ -37,11 +37,9 @@
   border-radius: var(--radius-md);
   background: var(--color-pick-box-bg);
 
-  /* In dark mode the box is a raised grey card with a lime bottom edge (#338). In light mode the
-     edge is the box colour and there is no shadow, so the box stays plain black. */
-  box-shadow:
-    inset 0 calc(-1 * var(--border-width-edge)) 0 var(--color-pick-box-edge),
-    var(--shadow-pick-box);
+  /* In dark mode the box is a raised grey card. Its lime edge is drawn on the picked option
+     (.option::before) so it can fade in after each pick. */
+  box-shadow: var(--shadow-pick-box);
   opacity: 0;
 
   /* A little overshoot so the box settles onto the pick (shared/motion.module.css). */
@@ -128,6 +126,40 @@
 
 .option:has(:checked) {
   color: var(--color-pick-box-text);
+}
+
+/* The lime edge on the picked side of the box (#340): left for home, right for away, both for a
+   draw. The option has the same size and corners as the box behind it. In light mode the edge is
+   the box colour, so it doesn't show. */
+.option:has(:checked)::before {
+  position: absolute;
+  border-radius: inherit;
+  box-shadow: inset var(--border-width-edge) 0 0 var(--color-pick-box-edge);
+  content: '';
+  inset: 0;
+  pointer-events: none;
+}
+
+.away:has(:checked)::before {
+  box-shadow: inset calc(-1 * var(--border-width-edge)) 0 0 var(--color-pick-box-edge);
+}
+
+.draw:has(:checked)::before {
+  box-shadow:
+    inset var(--border-width-edge) 0 0 var(--color-pick-box-edge),
+    inset calc(-1 * var(--border-width-edge)) 0 0 var(--color-pick-box-edge);
+}
+
+/* Only when the user picks: the edge fades in as the tick finishes drawing, so the check seems to
+   carry on out to the edges. */
+.option:has(.pop)::before {
+  animation: edge-fade 260ms 300ms ease-out backwards;
+}
+
+@keyframes edge-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 .option:has(:focus-visible) {
@@ -273,7 +305,8 @@
   .firstPick,
   .pop,
   .pop .check path,
-  .pop::after {
+  .pop::after,
+  .option:has(.pop)::before {
     animation: none;
   }
 }
