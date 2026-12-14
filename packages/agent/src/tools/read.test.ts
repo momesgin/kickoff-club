@@ -3,7 +3,8 @@ import { createTestDatabase, fixtures } from '@kickoff/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { ToolError } from '../loop.ts';
-import { createPoolReadTools, NotPoolAdminError } from './read.ts';
+import { NotPoolAdminError } from './pool.ts';
+import { createPoolReadTools } from './read.ts';
 
 import type { AgentTool } from '../loop.ts';
 import type { DatabaseConnection } from '@kickoff/db';
