@@ -198,6 +198,8 @@ export const oauthConsents = pgTable(
     scopes: text('scopes').array().notNull(),
     createdAt: at('created_at'),
     updatedAt: at('updated_at'),
+    /** Ours, not Better Auth's: when the app last called the MCP endpoint, to the minute (#48). */
+    lastUsedAt: at('last_used_at'),
   },
   (t) => [
     index('oauth_consents_client_idx').on(t.clientId),

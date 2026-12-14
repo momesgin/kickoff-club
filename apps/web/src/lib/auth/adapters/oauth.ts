@@ -29,13 +29,18 @@ export const mcpResourceMetadata = (auth: BetterAuth) => {
   };
 };
 
+/** Whether the person still has the app connected; false once they disconnect it. */
+export type IsConnected = (userId: string, clientId: string) => Promise<boolean>;
+
 /**
  * Checks the access token an AI app sent to the MCP endpoint (#48): signed by us, for the MCP
- * endpoint, not expired. The keys are read in-process, not fetched over HTTP.
+ * endpoint, not expired, and for an app the person hasn't disconnected since. The keys are read
+ * in-process, not fetched over HTTP.
  */
 export const verifyMcpToken = async (
   auth: BetterAuth,
   request: Request,
+  isConnected: IsConnected,
 ): Promise<McpTokenResult> => {
   const baseUrl = baseUrlOf(auth);
   const resource = mcpResource(baseUrl);
@@ -46,6 +51,8 @@ export const verifyMcpToken = async (
       jwksCacheKey: auth,
     });
     if (typeof claims.sub !== 'string') throw new Error('The token names no user.');
+    if (typeof claims.azp !== 'string') throw new Error('The token names no app.');
+    if (!(await isConnected(claims.sub, claims.azp))) throw new Error('The app was disconnected.');
     return { ok: true, userId: claims.sub };
   } catch (error) {
     const challenge = createResourceServerChallenge(error, resource, { request });
