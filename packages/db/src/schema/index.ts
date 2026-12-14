@@ -4,6 +4,7 @@ export * from './auth.ts';
 export * from './competitions.ts';
 export * from './imports.ts';
 export * from './matches.ts';
+export * from './oauth.ts';
 export * from './picks.ts';
 export * from './pool-logos.ts';
 export * from './pools.ts';

@@ -90,6 +90,8 @@ export { consumeRequestLimit } from './request-limits.ts';
 export type { RequestLimit } from './request-limits.ts';
 export { seedPool } from './seed-pool.ts';
 export type { SeedPerson, SeedPoolInput, SeedPoolResult } from './seed-pool.ts';
+export { fillTestPicks, loadTestPoolPicks } from './test-pool.ts';
+export type { TestPoolPicks, TestPoolRound } from './test-pool.ts';
 export {
   discardInvalidPicks,
   listOpenablePicks,
@@ -144,3 +146,5 @@ export {
   savePoolTeamLogos,
 } from './team-logos.ts';
 export type { PoolTeam, TeamLogoType, TeamLogoUpload } from './team-logos.ts';
+export { checkAppConnection, disconnectApp, listConnectedApps } from './connected-apps.ts';
+export type { ConnectedApp } from './connected-apps.ts';

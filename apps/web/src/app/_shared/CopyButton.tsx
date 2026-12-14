@@ -3,8 +3,8 @@
 import { Button } from '@kickoff/ui';
 import { useState } from 'react';
 
-/** Copies the invite link, and says so for a moment. */
-export function CopyLink({ link }: { readonly link: string }) {
+/** Copies some text, such as an invite link, and says so for a moment. */
+export function CopyButton({ text, label }: { readonly text: string; readonly label: string }) {
   const [copied, setCopied] = useState(false);
 
   return (
@@ -14,7 +14,7 @@ export function CopyLink({ link }: { readonly link: string }) {
       iconStart={copied ? 'check' : 'copy'}
       aria-live="polite"
       onClick={() => {
-        void navigator.clipboard.writeText(link).then(() => {
+        void navigator.clipboard.writeText(text).then(() => {
           setCopied(true);
           setTimeout(() => {
             setCopied(false);
@@ -22,7 +22,7 @@ export function CopyLink({ link }: { readonly link: string }) {
         });
       }}
     >
-      {copied ? 'Copied' : 'Copy link'}
+      {copied ? 'Copied' : label}
     </Button>
   );
 }
