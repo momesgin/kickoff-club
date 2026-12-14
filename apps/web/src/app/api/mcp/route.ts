@@ -1,3 +1,4 @@
+import { checkAppConnection } from '@kickoff/db';
 import { handleMcpRequest } from '@kickoff/mcp-server';
 
 import { verifyMcpToken } from '../../../lib/auth/adapters/oauth.ts';
@@ -16,7 +17,9 @@ const userIdOf = async (
     if (user) return { ok: true, userId: user.id };
   }
   // No token, or a token to check: a missing or bad one gets a 401 that says where to sign in.
-  return verifyMcpToken(auth(), request);
+  return verifyMcpToken(auth(), request, (userId, clientId) =>
+    checkAppConnection(database().db, { userId, clientId, now: new Date() }),
+  );
 };
 
 /**

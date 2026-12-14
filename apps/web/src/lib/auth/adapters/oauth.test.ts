@@ -2,7 +2,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 
 import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider';
-import { schema } from '@kickoff/db';
+import { checkAppConnection, disconnectApp, listConnectedApps, schema } from '@kickoff/db';
 import { createTestDatabase } from '@kickoff/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -39,6 +39,9 @@ describe('OAuth for AI apps (#48)', () => {
   afterAll(async () => {
     await connection.close();
   });
+
+  const isConnected = (userId: string, clientId: string) =>
+    checkAppConnection(connection.db, { userId, clientId, now: new Date() });
 
   const call = (path: string, init: RequestInit = {}) =>
     auth.handler(new Request(`${baseUrl}/api/auth${path}`, init));
@@ -127,7 +130,11 @@ describe('OAuth for AI apps (#48)', () => {
       }),
     });
     expect(token.status).toBe(200);
-    return { clientId, cookie, ...((await token.json()) as { access_token: string }) };
+    return {
+      clientId,
+      cookie,
+      ...((await token.json()) as { access_token: string; refresh_token: string }),
+    };
   };
 
   it('lets an app register itself, get the person’s yes, and call the MCP endpoint as them', async () => {
@@ -138,7 +145,49 @@ describe('OAuth for AI apps (#48)', () => {
       method: 'POST',
       headers: { authorization: `Bearer ${access_token}` },
     });
-    expect(await verifyMcpToken(auth, request)).toEqual({ ok: true, userId: user?.id });
+    expect(await verifyMcpToken(auth, request, isConnected)).toEqual({
+      ok: true,
+      userId: user?.id,
+    });
+  });
+
+  it('stops an app at once when the person disconnects it, and its refresh token too', async () => {
+    const { access_token, refresh_token, clientId } = await connect('disconnect.me@example.com');
+    const [user] = (await connection.db.select().from(schema.users)).filter(
+      (row) => row.email === 'disconnect.me@example.com',
+    );
+    const userId = user?.id ?? '';
+    const mcp = () =>
+      verifyMcpToken(
+        auth,
+        new Request(resource, {
+          method: 'POST',
+          headers: { authorization: `Bearer ${access_token}` },
+        }),
+        isConnected,
+      );
+
+    expect(await mcp()).toEqual({ ok: true, userId });
+    const [app] = await listConnectedApps(connection.db, userId);
+    expect(app).toMatchObject({ clientId, name: 'Claude' });
+    expect(app?.connectedAt).toBeInstanceOf(Date);
+    expect(app?.lastUsedAt).toBeInstanceOf(Date);
+
+    await disconnectApp(connection.db, { userId, clientId });
+    const after = await mcp();
+    expect(after.ok).toBe(false);
+    if (!after.ok) expect(after.response.status).toBe(401);
+    const refreshed = await call('/oauth2/token', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'refresh_token',
+        refresh_token,
+        client_id: clientId,
+        resource,
+      }),
+    });
+    expect(refreshed.status).toBe(400);
   });
 
   it('turns away a request with no token or a bad one, saying where to sign in', async () => {
@@ -147,7 +196,7 @@ describe('OAuth for AI apps (#48)', () => {
         method: 'POST',
         headers: authorization ? { authorization } : {},
       });
-      const result = await verifyMcpToken(auth, request);
+      const result = await verifyMcpToken(auth, request, isConnected);
       expect(result.ok).toBe(false);
       if (result.ok) continue;
       expect(result.response.status).toBe(401);

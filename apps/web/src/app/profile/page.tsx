@@ -1,4 +1,4 @@
-import { findProfile, listPoolStandings, listSeasonRounds } from '@kickoff/db';
+import { findProfile, listConnectedApps, listPoolStandings, listSeasonRounds } from '@kickoff/db';
 import { Avatar, Button, Divider, SettingsDisclosure } from '@kickoff/ui';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -9,6 +9,7 @@ import { timeZoneCity, timeZoneOptions } from '../../lib/onboarding/time-zones.t
 import { supportedTimeZones } from '../../lib/onboarding/validate.ts';
 import { poolHref, switcherOf } from '../../lib/pools/current.ts';
 import { loadLastPool } from '../../lib/pools/server.ts';
+import { connectedAppsValue } from '../../lib/profile/connected-apps.ts';
 import { summariseRounds } from '../../lib/results/view.ts';
 import { seasonSoFar } from '../../lib/table/view.ts';
 import { parseTheme, themeCookie } from '../../lib/theme/theme.ts';
@@ -113,10 +114,11 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export default async function ProfilePage() {
   const user = await requireUser();
   const { db } = database();
-  const [profile, cookieStore, current] = await Promise.all([
+  const [profile, cookieStore, current, apps] = await Promise.all([
     findProfile(db, user.id),
     cookies(),
     loadLastPool(user.id),
+    listConnectedApps(db, user.id),
   ]);
   // The session outlived the account (deleted in another browser): start again.
   if (!profile) redirect('/sign-in');
@@ -181,6 +183,13 @@ export default async function ProfilePage() {
           </Section>
 
           <Section title="Your account">
+            <SettingsLink
+              label="Connected apps"
+              hint="AI apps that can read your Kickoff Club"
+              value={connectedAppsValue(apps)}
+              href="/profile/apps"
+            />
+            <Divider />
             <SettingsLink
               label="Delete my account"
               hint="Removes your account, your picks and your place in every pool"
