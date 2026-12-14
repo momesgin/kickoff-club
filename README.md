@@ -11,19 +11,20 @@ to take other competitions later.
 This is a [pnpm](https://pnpm.io) workspace managed with [Turborepo](https://turborepo.com).
 `apps/` holds things we deploy or run; `packages/` holds code the apps share.
 
-| Path                  | What it is                                                           |
-| --------------------- | -------------------------------------------------------------------- |
-| `apps/web`            | Next.js web app: pages, server actions and API routes                |
-| `apps/agent`          | Claude Agent SDK harness for scheduled jobs such as the weekly recap |
-| `packages/tokens`     | Design tokens from the Penpot file, compiled to CSS variables        |
-| `packages/ui`         | React components that mirror the Penpot library, with Storybook      |
-| `packages/core`       | Pure domain logic: scoring, deadlines and sealed picks               |
-| `packages/db`         | Postgres schema, migrations and typed queries                        |
-| `packages/email`      | Email templates and sender                                           |
-| `packages/fixtures`   | Fixtures provider (football-data.org) and the scheduled sync         |
-| `packages/import`     | Reads old league screenshots with Claude, with self-checks           |
-| `packages/config`     | Shared TypeScript and Vitest settings                                |
-| `packages/mcp-server` | Kickoff Club MCP server that exposes picks and standings to Claude   |
+| Path                    | What it is                                                           |
+| ----------------------- | -------------------------------------------------------------------- |
+| `apps/web`              | Next.js web app: pages, server actions and API routes                |
+| `apps/agent`            | Claude Agent SDK harness for scheduled jobs such as the weekly recap |
+| `packages/tokens`       | Design tokens from the Penpot file, compiled to CSS variables        |
+| `packages/ui`           | React components that mirror the Penpot library, with Storybook      |
+| `packages/core`         | Pure domain logic: scoring, deadlines and sealed picks               |
+| `packages/db`           | Postgres schema, migrations and typed queries                        |
+| `packages/email`        | Email templates and sender                                           |
+| `packages/fixtures`     | Fixtures provider (football-data.org) and the scheduled sync         |
+| `packages/import`       | Reads old league screenshots with Claude, with self-checks           |
+| `packages/config`       | Shared TypeScript and Vitest settings                                |
+| `packages/pool-actions` | What can be read and done in a pool, defined once for every caller   |
+| `packages/mcp-server`   | Kickoff Club MCP server that exposes picks and standings to Claude   |
 
 How the AI parts work, including how to connect Claude to Kickoff Club, is in
 [docs/ai.md](docs/ai.md).

@@ -1,18 +1,17 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { z } from 'zod';
-
 import {
+  ActionError,
   everyonesPicks,
   fixtures,
   myPicks,
   myPools,
   poolRules,
   standings,
-  ToolError,
-} from './data.ts';
+} from '@kickoff/pool-actions';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { z } from 'zod';
 
-import type { Reader } from './data.ts';
 import type { Database } from '@kickoff/db';
+import type { ActionContext } from '@kickoff/pool-actions';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 
 export interface KickoffMcpOptions {
@@ -44,7 +43,7 @@ const answerWith =
       await onRead?.({ tool, poolId });
       return { content: [{ type: 'text', text }] };
     } catch (error) {
-      if (!(error instanceof ToolError)) throw error;
+      if (!(error instanceof ActionError)) throw error;
       return { isError: true, content: [{ type: 'text', text: error.message }] };
     }
   };
@@ -60,7 +59,7 @@ export const createKickoffMcpServer = ({
   now = () => new Date(),
   onRead,
 }: KickoffMcpOptions): McpServer => {
-  const reader: Reader = { db, userId, now };
+  const context: ActionContext = { db, userId, now };
   const answer = answerWith(onRead);
   const server = new McpServer(
     { name: 'kickoff-club', version: '0.1.0' },
@@ -77,7 +76,7 @@ export const createKickoffMcpServer = ({
       description: 'The pools you play in, with their ids and your role.',
       annotations: readOnly,
     },
-    () => answer('my_pools', () => myPools(reader)),
+    () => answer('my_pools', () => myPools(context)),
   );
 
   server.registerTool(
@@ -88,7 +87,7 @@ export const createKickoffMcpServer = ({
       inputSchema: { poolId, round },
       annotations: readOnly,
     },
-    (input) => answer('fixtures', () => fixtures(reader, input.poolId, input.round), input.poolId),
+    (input) => answer('fixtures', () => fixtures(context, input.poolId, input.round), input.poolId),
   );
 
   server.registerTool(
@@ -100,7 +99,7 @@ export const createKickoffMcpServer = ({
       inputSchema: { poolId, round },
       annotations: readOnly,
     },
-    (input) => answer('my_picks', () => myPicks(reader, input.poolId, input.round), input.poolId),
+    (input) => answer('my_picks', () => myPicks(context, input.poolId, input.round), input.poolId),
   );
 
   server.registerTool(
@@ -115,7 +114,7 @@ export const createKickoffMcpServer = ({
     (input) =>
       answer(
         'everyones_picks',
-        () => everyonesPicks(reader, input.poolId, input.round),
+        () => everyonesPicks(context, input.poolId, input.round),
         input.poolId,
       ),
   );
@@ -129,7 +128,7 @@ export const createKickoffMcpServer = ({
       annotations: readOnly,
     },
     (input) =>
-      answer('standings', () => standings(reader, input.poolId, input.round), input.poolId),
+      answer('standings', () => standings(context, input.poolId, input.round), input.poolId),
   );
 
   server.registerTool(
@@ -140,7 +139,7 @@ export const createKickoffMcpServer = ({
       inputSchema: { poolId },
       annotations: readOnly,
     },
-    (input) => answer('pool_rules', () => poolRules(reader, input.poolId), input.poolId),
+    (input) => answer('pool_rules', () => poolRules(context, input.poolId), input.poolId),
   );
 
   return server;
