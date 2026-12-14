@@ -48,9 +48,3 @@ export const MOST_PER_CSV = readingCost(CSV_MODEL_ID, {
   inputTokens: Math.ceil(CSV_LIMITS.bytes / 3),
   outputTokens: CSV_MAX_TOKENS,
 });
-
-/** Spend for people: "0.3¢". */
-export const formatCents = (microCents: number): string => {
-  const cents = microCents / MICRO_PER_CENT;
-  return `${cents < 10 ? cents.toFixed(1) : String(Math.round(cents))}¢`;
-};

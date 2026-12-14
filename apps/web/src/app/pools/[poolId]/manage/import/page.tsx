@@ -1,9 +1,8 @@
-import { listImportReadings, monthlyAiSpend } from '@kickoff/db';
+import { listImportReadings } from '@kickoff/db';
 import { buttonClassName, FileRow, Notice } from '@kickoff/ui';
 import Link from 'next/link';
 
 import { database } from '../../../../../lib/db.ts';
-import { formatCents, POOL_MONTHLY_CENTS } from '../../../../../lib/import/budget.ts';
 import { isCsvReading } from '../../../../../lib/import/csv.ts';
 import { parseReading, readingRow } from '../../../../../lib/import/view.ts';
 import manage from '../manage.module.css';
@@ -46,10 +45,7 @@ export default async function ImportPage({
   const { saved: savedPicks, added } = await searchParams;
   const { user, loaded } = await loadImport(poolId);
   const { db } = database();
-  const [saved, spent] = await Promise.all([
-    listImportReadings(db, poolId),
-    monthlyAiSpend(db, poolId, new Date()),
-  ]);
+  const saved = await listImportReadings(db, poolId);
   // Newest first, as they were added.
   const rows = saved
     .map((row) =>
@@ -118,11 +114,7 @@ export default async function ImportPage({
         </section>
       )}
 
-      <p className={manage.note}>
-        Screenshots and CSV files are read by Claude, about 0.2¢ an image and less for most CSV
-        files. We keep what was read, never the files. This pool has used {formatCents(spent.pool)}{' '}
-        of its {`$${(POOL_MONTHLY_CENTS / 100).toFixed(2)}`} this month.
-      </p>
+      <p className={manage.note}>We keep what Claude read, never the files.</p>
     </ManageShell>
   );
 }
