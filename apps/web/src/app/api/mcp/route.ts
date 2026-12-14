@@ -4,14 +4,18 @@ import { handleMcpRequest } from '@kickoff/mcp-server';
 import { verifyMcpToken } from '../../../lib/auth/adapters/oauth.ts';
 import { auth, getCurrentUser } from '../../../lib/auth/server.ts';
 import { database } from '../../../lib/db.ts';
+import { limitMcpCall } from '../../../lib/mcp/limit.ts';
 
 const hasBearer = (request: Request) =>
   request.headers.get('authorization')?.toLowerCase().startsWith('bearer ') === true;
 
-/** The person the request acts for: an AI app's access token (#48), or the app's own sign-in. */
-const userIdOf = async (
+/**
+ * The person the request acts for, and the AI app acting for them: an app's access token (#48),
+ * or the site's own sign-in, which has no app.
+ */
+const callerOf = async (
   request: Request,
-): Promise<{ ok: true; userId: string } | { ok: false; response: Response }> => {
+): Promise<{ ok: true; userId: string; clientId?: string } | { ok: false; response: Response }> => {
   if (!hasBearer(request)) {
     const user = await getCurrentUser();
     if (user) return { ok: true, userId: user.id };
@@ -25,13 +29,16 @@ const userIdOf = async (
 /**
  * The Kickoff Club MCP server over HTTP (#47): an AI app reads the person's pools, picks,
  * fixtures and standings. The app signs in with OAuth (#48) and sends its access token; the app's
- * own sign-in also works. The server only reads, and only JSON bodies are accepted, so other
- * sites can't send requests with the person's cookie.
+ * own sign-in also works. Each person gets 30 calls a minute per app. The server only reads, and
+ * only JSON bodies are accepted, so other sites can't send requests with the person's cookie.
  */
 export async function POST(request: Request): Promise<Response> {
-  const result = await userIdOf(request);
-  if (!result.ok) return result.response;
-  return handleMcpRequest(request, { db: database().db, userId: result.userId });
+  const caller = await callerOf(request);
+  if (!caller.ok) return caller.response;
+  const { db } = database();
+  const limited = await limitMcpCall(db, caller, new Date());
+  if (limited) return limited;
+  return handleMcpRequest(request, { db, userId: caller.userId });
 }
 
 /** Stateless: there are no streams to open or sessions to end. */

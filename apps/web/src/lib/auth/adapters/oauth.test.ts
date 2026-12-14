@@ -138,7 +138,7 @@ describe('OAuth for AI apps (#48)', () => {
   };
 
   it('lets an app register itself, get the person’s yes, and call the MCP endpoint as them', async () => {
-    const { access_token } = await connect('claude.user@example.com');
+    const { access_token, clientId } = await connect('claude.user@example.com');
     const [user] = await connection.db.select().from(schema.users);
 
     const request = new Request(resource, {
@@ -148,6 +148,7 @@ describe('OAuth for AI apps (#48)', () => {
     expect(await verifyMcpToken(auth, request, isConnected)).toEqual({
       ok: true,
       userId: user?.id,
+      clientId,
     });
   });
 
@@ -167,7 +168,7 @@ describe('OAuth for AI apps (#48)', () => {
         isConnected,
       );
 
-    expect(await mcp()).toEqual({ ok: true, userId });
+    expect(await mcp()).toEqual({ ok: true, userId, clientId });
     const [app] = await listConnectedApps(connection.db, userId);
     expect(app).toMatchObject({ clientId, name: 'Claude' });
     expect(app?.connectedAt).toBeInstanceOf(Date);
@@ -221,5 +222,61 @@ describe('OAuth for AI apps (#48)', () => {
       registration_endpoint: `${baseUrl}/api/auth/oauth2/register`,
       code_challenge_methods_supported: ['S256'],
     });
+  });
+});
+
+describe('rate limits for AI apps (#48)', () => {
+  let connection: DatabaseConnection;
+  let auth: BetterAuth;
+
+  beforeAll(async () => {
+    connection = await createTestDatabase();
+    auth = createBetterAuth({
+      db: connection.db,
+      email: { send: () => Promise.resolve() },
+      secret: 'x'.repeat(32),
+      baseUrl,
+    });
+  });
+
+  afterAll(async () => {
+    await connection.close();
+  });
+
+  const post = (path: string, body: unknown, ip: string) =>
+    auth.handler(
+      new Request(`${baseUrl}/api/auth${path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: baseUrl, 'x-forwarded-for': ip },
+        body: JSON.stringify(body),
+      }),
+    );
+
+  const registration = {
+    client_name: 'Claude',
+    redirect_uris: [callback],
+    token_endpoint_auth_method: 'none',
+    grant_types: ['authorization_code', 'refresh_token'],
+    response_types: ['code'],
+  };
+
+  it('lets one IP address register 20 apps an hour', async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 21; i++) {
+      statuses.push((await post('/oauth2/register', registration, '203.0.113.7')).status);
+    }
+    expect(statuses.slice(0, 20).every((status) => status === 201)).toBe(true);
+    expect(statuses.at(-1)).toBe(429);
+    expect((await post('/oauth2/register', registration, '203.0.113.8')).status).toBe(201);
+  });
+
+  it('lets one IP address ask for 60 tokens a minute', async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 61; i++) {
+      const body = { grant_type: 'refresh_token', refresh_token: 'nope', client_id: 'nope' };
+      statuses.push((await post('/oauth2/token', body, '198.51.100.4')).status);
+    }
+    expect(statuses.slice(0, 60).every((status) => status !== 429)).toBe(true);
+    expect(statuses.at(-1)).toBe(429);
   });
 });
