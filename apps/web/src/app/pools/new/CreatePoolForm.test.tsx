@@ -38,6 +38,13 @@ const seasons = [
 ];
 
 describe('CreatePoolForm', () => {
+  it('says more leagues are coming soon, as a card that cannot be picked', () => {
+    render(<CreatePoolForm seasons={seasons} userName="Mo" />);
+    expect(screen.getByText('More leagues')).toBeTruthy();
+    expect(screen.getByText('Coming soon')).toBeTruthy();
+    expect(screen.getAllByRole('radio')).toHaveLength(seasons.length);
+  });
+
   // An example shows what a good entry looks like; the label stays above it (#163).
   it('shows an example in each name and prize field', () => {
     render(<CreatePoolForm seasons={seasons} userName="Mo" />);

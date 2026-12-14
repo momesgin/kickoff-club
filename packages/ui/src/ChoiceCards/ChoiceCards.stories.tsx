@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
+import { PoolLogo } from '../PoolLogo/PoolLogo.tsx';
 import { ChoiceCards } from './ChoiceCards.tsx';
 
 import type { ChoiceCardsProps } from './ChoiceCards.tsx';
@@ -61,7 +62,7 @@ export const PickStyle: Story = {
   },
 };
 
-/** With a tile, as on the competition step. */
+/** With the competition's trophy in the tile, as on the competition step. */
 export const Competition: Story = {
   args: {
     legend: 'Competition',
@@ -71,7 +72,7 @@ export const Competition: Story = {
         value: 'home_away',
         label: 'Premier League',
         description: 'England · 2026/27 · 20 teams · 380 matches',
-        tile: 'PL',
+        tile: <PoolLogo fallback="premier-league" />,
       },
     ],
   },
