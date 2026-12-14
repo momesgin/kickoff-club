@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import { parseChoice, resolvePicks, reviewView } from './review.ts';
+import { parseChoice, resolvePicks, reviewView, tableNotes } from './review.ts';
 
 import type { ImportPlan } from '@kickoff/import';
 
@@ -93,5 +93,59 @@ describe('resolvePicks', () => {
     expect(resolvePicks(plan, (key) => parseChoice(choices[key]))).toEqual([]);
     expect(parseChoice(42)).toEqual({ kind: 'skip' });
     expect(parseChoice('anything')).toEqual({ kind: 'skip' });
+  });
+});
+
+describe('tableNotes (#129)', () => {
+  const check = { round: 14, compared: 9, differences: [], missing: [], unplaced: 0 };
+
+  it('says nothing without a table', () => {
+    expect(tableNotes(null, 'Matchweek')).toBeNull();
+  });
+
+  it('says when everyone matched', () => {
+    expect(tableNotes(check, 'Matchweek')).toEqual({
+      kind: 'info',
+      title: 'Everyone’s wins match your Matchweek 14 table',
+      lines: [],
+    });
+  });
+
+  it('names each player who differs and where to look', () => {
+    const notes = tableNotes(
+      {
+        ...check,
+        differences: [
+          { key: 'sal', written: 'Sal', round: 14, tableWins: 32, pickWins: 30, rounds: [3, 7] },
+          { key: 'kim', written: 'Kim', round: 14, tableWins: 21, pickWins: 1, rounds: [9] },
+        ],
+      },
+      'Matchweek',
+    );
+    expect(notes).toEqual({
+      kind: 'warning',
+      title: 'Some wins don’t match your Matchweek 14 table',
+      lines: [
+        'Sal: 30 wins from the picks, 32 in the table. Check Matchweeks 3 and 7.',
+        'Kim: 1 win from the picks, 21 in the table. Check Matchweek 9.',
+        'Everyone else matched the table exactly.',
+      ],
+    });
+  });
+
+  it('says which picks grids to add before a table can be checked', () => {
+    expect(
+      tableNotes(
+        { round: null, compared: 0, differences: [], missing: [2, 5, 6], unplaced: 1 },
+        'Round',
+      ),
+    ).toEqual({
+      kind: 'info',
+      title: 'The tables can’t be checked yet',
+      lines: [
+        'Add the picks grids for Rounds 2, 5 and 6 to check against your latest table.',
+        '1 table didn’t fit any round, so it isn’t checked.',
+      ],
+    });
   });
 });

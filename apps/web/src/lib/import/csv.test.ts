@@ -20,8 +20,8 @@ const context = {
     { id: 'che', name: 'Chelsea FC', shortName: 'Chelsea', code: 'CHE' },
   ],
   matches: [
-    { id: 'm1', roundNumber: 1, homeTeamId: 'ars', awayTeamId: 'che' },
-    { id: 'm2', roundNumber: 2, homeTeamId: 'che', awayTeamId: 'ars' },
+    { id: 'm1', roundNumber: 1, homeTeamId: 'ars', awayTeamId: 'che', outcome: null },
+    { id: 'm2', roundNumber: 2, homeTeamId: 'che', awayTeamId: 'ars', outcome: null },
   ],
 };
 const sheet: CsvSheet = {
