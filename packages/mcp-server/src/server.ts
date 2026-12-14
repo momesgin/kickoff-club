@@ -20,6 +20,8 @@ export interface KickoffMcpOptions {
   /** The person the AI app acts for. Every tool only sees what they can see in the app. */
   readonly userId: string;
   readonly now?: () => Date;
+  /** Called after each tool answers, so the read can be shown to the person (#48). */
+  readonly onRead?: (read: { readonly tool: string; readonly poolId?: string }) => Promise<void>;
 }
 
 const poolId = z.uuid().describe('The pool’s id, from my_pools');
@@ -34,14 +36,18 @@ const round = z
 // Every tool only reads, and only from Kickoff Club's own data.
 const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 
-const answer = async (read: () => Promise<unknown>): Promise<CallToolResult> => {
-  try {
-    return { content: [{ type: 'text', text: JSON.stringify(await read(), null, 2) }] };
-  } catch (error) {
-    if (!(error instanceof ToolError)) throw error;
-    return { isError: true, content: [{ type: 'text', text: error.message }] };
-  }
-};
+const answerWith =
+  (onRead: KickoffMcpOptions['onRead']) =>
+  async (tool: string, read: () => Promise<unknown>, poolId?: string): Promise<CallToolResult> => {
+    try {
+      const text = JSON.stringify(await read(), null, 2);
+      await onRead?.({ tool, poolId });
+      return { content: [{ type: 'text', text }] };
+    } catch (error) {
+      if (!(error instanceof ToolError)) throw error;
+      return { isError: true, content: [{ type: 'text', text: error.message }] };
+    }
+  };
 
 /**
  * Kickoff Club as an MCP server (#47): read-only tools for one signed-in person's pools, picks,
@@ -52,8 +58,10 @@ export const createKickoffMcpServer = ({
   db,
   userId,
   now = () => new Date(),
+  onRead,
 }: KickoffMcpOptions): McpServer => {
   const reader: Reader = { db, userId, now };
+  const answer = answerWith(onRead);
   const server = new McpServer(
     { name: 'kickoff-club', version: '0.1.0' },
     {
@@ -69,7 +77,7 @@ export const createKickoffMcpServer = ({
       description: 'The pools you play in, with their ids and your role.',
       annotations: readOnly,
     },
-    () => answer(() => myPools(reader)),
+    () => answer('my_pools', () => myPools(reader)),
   );
 
   server.registerTool(
@@ -80,7 +88,7 @@ export const createKickoffMcpServer = ({
       inputSchema: { poolId, round },
       annotations: readOnly,
     },
-    (input) => answer(() => fixtures(reader, input.poolId, input.round)),
+    (input) => answer('fixtures', () => fixtures(reader, input.poolId, input.round), input.poolId),
   );
 
   server.registerTool(
@@ -92,7 +100,7 @@ export const createKickoffMcpServer = ({
       inputSchema: { poolId, round },
       annotations: readOnly,
     },
-    (input) => answer(() => myPicks(reader, input.poolId, input.round)),
+    (input) => answer('my_picks', () => myPicks(reader, input.poolId, input.round), input.poolId),
   );
 
   server.registerTool(
@@ -104,7 +112,12 @@ export const createKickoffMcpServer = ({
       inputSchema: { poolId, round },
       annotations: readOnly,
     },
-    (input) => answer(() => everyonesPicks(reader, input.poolId, input.round)),
+    (input) =>
+      answer(
+        'everyones_picks',
+        () => everyonesPicks(reader, input.poolId, input.round),
+        input.poolId,
+      ),
   );
 
   server.registerTool(
@@ -115,7 +128,8 @@ export const createKickoffMcpServer = ({
       inputSchema: { poolId, round },
       annotations: readOnly,
     },
-    (input) => answer(() => standings(reader, input.poolId, input.round)),
+    (input) =>
+      answer('standings', () => standings(reader, input.poolId, input.round), input.poolId),
   );
 
   server.registerTool(
@@ -126,7 +140,7 @@ export const createKickoffMcpServer = ({
       inputSchema: { poolId },
       annotations: readOnly,
     },
-    (input) => answer(() => poolRules(reader, input.poolId)),
+    (input) => answer('pool_rules', () => poolRules(reader, input.poolId), input.poolId),
   );
 
   return server;

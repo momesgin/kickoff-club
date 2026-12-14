@@ -54,7 +54,7 @@ export async function disconnectMyApp(form: FormData): Promise<void> {
   const user = await requireUser();
   const clientId = form.get('clientId');
   if (typeof clientId !== 'string' || clientId === '') return;
-  await disconnectApp(database().db, { userId: user.id, clientId });
+  await disconnectApp(database().db, { userId: user.id, clientId, now: new Date() });
   revalidatePath('/profile', 'layout');
 }
 
