@@ -20,6 +20,12 @@ describe('readingRow', () => {
     });
   });
 
+  it('says when a grid came from a CSV file', () => {
+    expect(readingRow('a', sampleGrid(), { fromCsv: true }).detail).toBe(
+      'From a CSV file · 3 players',
+    );
+  });
+
   it('asks for a check when the reading disagrees with itself', () => {
     const grid = sampleGrid();
     const jo = grid.picks[2];

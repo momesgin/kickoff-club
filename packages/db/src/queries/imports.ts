@@ -89,6 +89,8 @@ export interface ImportReading {
   /** As saved: check it against the screenshot schema before use. */
   readonly reading: unknown;
   readonly model: string;
+  /** A hash of the uploaded file; a CSV file's start with `csv:`. */
+  readonly fingerprint: string;
   readonly createdAt: Date;
 }
 
@@ -102,6 +104,7 @@ export const listImportReadings = async (
       id: importReadings.id,
       reading: importReadings.reading,
       model: importReadings.model,
+      fingerprint: importReadings.fingerprint,
       createdAt: importReadings.createdAt,
     })
     .from(importReadings)
@@ -119,6 +122,7 @@ export const findImportReading = async (
       id: importReadings.id,
       reading: importReadings.reading,
       model: importReadings.model,
+      fingerprint: importReadings.fingerprint,
       createdAt: importReadings.createdAt,
     })
     .from(importReadings)

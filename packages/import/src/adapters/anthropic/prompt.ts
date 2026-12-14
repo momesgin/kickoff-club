@@ -24,3 +24,24 @@ Find every team logo and give its box and the team's name.
 - One entry per logo, top to bottom, left to right. Skip the league's own logo and sponsor logos.
 - If the image has no team logos, kind is "other" and logos is empty.
 - Put anything odd (logos cut off, names you couldn't read) in doubts.`;
+
+/**
+ * The instructions sent with a CSV file's text (#45), which comes after them. Checked by hand
+ * on 6 layouts (Dec 14), not yet against Haiku.
+ */
+export const READ_CSV_PROMPT = `The <csv> below is a football picks league's file: players and the team each picked to win.
+Layouts vary: a row per player, a row per pick, players across the top, or a form export.
+
+kind: "other" if it isn't picks (for example standings), with matches and players empty.
+matches: each match once, in the order first seen. home is the first team named, away the
+second ("Arsenal v Everton", "Spurs - Arsenal", "ARS-EVE"). Team names as written, without
+words like "GW12" or "who wins?".
+players: each player once, name as written, with one pick per match in the order of matches:
+- H: Home, H, 1, or the home team's name or short form
+- A: Away, A, 2, or the away team's name or short form
+- D: Draw, D, X
+- -: empty, or no pick for that match
+- ?: can't tell
+Gather a player's picks from all their rows. If they picked a match twice, use the lower row.
+Skip what isn't a pick: dates, emails, week numbers, points, totals, result or answer rows.
+doubts: a short note for each ? pick, repeated pick or skipped row. Do not guess.`;

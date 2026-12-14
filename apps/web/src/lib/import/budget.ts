@@ -1,4 +1,7 @@
 import {
+  CSV_LIMITS,
+  CSV_MAX_TOKENS,
+  CSV_MODEL_ID,
   LOGO_SHEET_MAX_TOKENS,
   LOGO_SHEET_MODEL,
   readingCost,
@@ -10,7 +13,7 @@ import type { SpendCaps } from '@kickoff/db';
 /** Millionths of a cent in a cent: the unit spend is counted in. */
 const MICRO_PER_CENT = 1_000_000;
 
-/** One pool may spend up to $1 a month on reading screenshots: ~500 of them at ~0.2¢ each. */
+/** One pool may spend up to $1 a month on reading screenshots (~500 of them at ~0.2¢ each) and CSV files. */
 export const POOL_MONTHLY_CENTS = 100;
 
 /** This month's caps: per pool, and for all pools together (from the environment). */
@@ -37,8 +40,11 @@ export const MOST_PER_LOGO_SHEET = readingCost(LOGO_SHEET_MODEL, {
   outputTokens: LOGO_SHEET_MAX_TOKENS,
 });
 
-/** Spend for people: "0.3¢". */
-export const formatCents = (microCents: number): string => {
-  const cents = microCents / MICRO_PER_CENT;
-  return `${cents < 10 ? cents.toFixed(1) : String(Math.round(cents))}¢`;
-};
+/**
+ * The most reading one CSV file could cost (#45), booked before the call: the largest file the
+ * import takes (about a token per 3 bytes) and the reader's whole output allowance.
+ */
+export const MOST_PER_CSV = readingCost(CSV_MODEL_ID, {
+  inputTokens: Math.ceil(CSV_LIMITS.bytes / 3),
+  outputTokens: CSV_MAX_TOKENS,
+});
