@@ -2,7 +2,7 @@
   display: flex;
   gap: var(--space-12);
   align-items: center;
-  padding: var(--space-8) var(--space-12) var(--space-6) var(--space-16);
+  padding: var(--space-16);
   border-block-start: var(--border-width-thin) solid var(--color-border-default);
   background: var(--color-bg-surface);
 }

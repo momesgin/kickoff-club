@@ -34,6 +34,15 @@
   padding: var(--space-4) var(--space-16) var(--space-16);
 }
 
+.kickoff {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-overline);
+  letter-spacing: var(--text-overline-letter-spacing);
+  text-align: center;
+  text-transform: var(--text-overline-text-transform);
+}
+
 /* The submit bar and the tab bar stay in view as one block while the list scrolls under them. */
 .footer {
   position: sticky;
