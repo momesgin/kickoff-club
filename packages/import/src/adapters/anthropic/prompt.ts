@@ -25,19 +25,23 @@ Find every team logo and give its box and the team's name.
 - If the image has no team logos, kind is "other" and logos is empty.
 - Put anything odd (logos cut off, names you couldn't read) in doubts.`;
 
-/** The instructions sent with a CSV file's text (#45), which comes after them. */
-export const READ_CSV_PROMPT = `This is a CSV export of a football picks league: the players and the team each one picked
-to win, for one or more matches. Leagues keep these in different layouts, for example one row per
-player and one column per match, one row per pick, or players across the top.
+/**
+ * The instructions sent with a CSV file's text (#45), which comes after them. Checked by hand
+ * on 6 layouts (Dec 14), not yet against Haiku.
+ */
+export const READ_CSV_PROMPT = `The <csv> below is a football picks league's file: players and the team each picked to win.
+Layouts vary: a row per player, a row per pick, players across the top, or a form export.
 
-Read it into one list of matches and one row per player.
-- matches: every match in the file, in the order they appear, team names as written. A match
-  heading like "Arsenal v Everton" or "ARS-EVE" is home first, then away.
-- players: each player's name exactly as written, and picks with one letter per match, in the
-  same order as matches: H = home team, A = away team, D = draw, - = no pick, ? = can't tell.
-  A pick may be written as Home, Away, Draw, 1, X, 2, H, A, D, a team's name or a short form.
-- Skip columns that aren't picks, like timestamps, emails or totals.
-- If the file isn't a list of picks (for example a standings table), kind is "other" and the
-  lists are empty.
-- Do not guess. Put anything odd (picks you couldn't read, players listed twice, matches you
-  weren't sure about) in doubts.`;
+kind: "other" if it isn't picks (for example standings), with matches and players empty.
+matches: each match once, in the order first seen. home is the first team named, away the
+second ("Arsenal v Everton", "Spurs - Arsenal", "ARS-EVE"). Team names as written, without
+words like "GW12" or "who wins?".
+players: each player once, name as written, with one pick per match in the order of matches:
+- H: Home, H, 1, or the home team's name or short form
+- A: Away, A, 2, or the away team's name or short form
+- D: Draw, D, X
+- -: empty, or no pick for that match
+- ?: can't tell
+Gather a player's picks from all their rows. If they picked a match twice, use the lower row.
+Skip what isn't a pick: dates, emails, week numbers, points, totals, result or answer rows.
+doubts: a short note for each ? pick, repeated pick or skipped row. Do not guess.`;
