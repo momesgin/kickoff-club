@@ -4,6 +4,7 @@ import type { AuthFailure } from './adapters/better-auth-client.ts';
 
 // The browser-side auth functions the app uses. The library behind them lives in adapters/.
 export {
+  answerAppRequest,
   requestEmailCode,
   signInWithGoogle,
   verifyEmailCode,

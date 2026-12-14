@@ -9,6 +9,7 @@ import styles from './auth.module.css';
 import { rememberEmail } from './pending-email.ts';
 
 import type { ButtonKind } from '@kickoff/ui';
+import type { Route } from 'next';
 import type { SubmitEvent } from 'react';
 
 export interface SignInFormProps {
@@ -36,7 +37,8 @@ export function SignInForm({ className, submitKind = 'secondary' }: SignInFormPr
       return;
     }
     rememberEmail(email);
-    router.push('/sign-in/code');
+    // Keep an AI app's signed request (#48) for the next step.
+    router.push(`/sign-in/code${window.location.search}` as Route);
   };
 
   return (

@@ -12,8 +12,8 @@ import { AppLink } from '../../../../lib/nav.tsx';
 import { poolHref } from '../../../../lib/pools/current.ts';
 import { inviteUrl, isPhoneBrowser, whatsAppShareUrl } from '../../../../lib/pools/invite.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
+import { CopyButton } from '../../../_shared/CopyButton.tsx';
 import { cancelInviteAction } from './actions.ts';
-import { CopyLink } from './CopyLink.tsx';
 import { EmailInviteForm } from './EmailInviteForm.tsx';
 import styles from './invite.module.css';
 import { WhatsAppButton } from './WhatsAppButton.tsx';
@@ -67,7 +67,7 @@ export default async function InvitePage({
           </h2>
           <p className={styles.link}>{link}</p>
           <div className={styles.buttons}>
-            <CopyLink link={link} />
+            <CopyButton text={link} label="Copy link" />
             <WhatsAppButton url={whatsAppShareUrl(pool.poolName, link, phone)} phone={phone} />
           </div>
           <div className={styles.qr}>
