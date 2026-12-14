@@ -1,0 +1,29 @@
+import { listPlayerPools, listPoolMembers } from '@kickoff/db';
+
+import { ActionError } from './context.ts';
+
+import type { ActionContext } from './context.ts';
+
+export type AdminRole = 'admin' | 'co_admin';
+
+/** The person's role when they run the pool, or an `ActionError` when they don't. */
+export const requirePoolAdmin = async (
+  { db, userId }: ActionContext,
+  poolId: string,
+): Promise<AdminRole> => {
+  const pool = (await listPlayerPools(db, userId)).find((entry) => entry.poolId === poolId);
+  if (pool?.role === 'admin' || pool?.role === 'co_admin') return pool.role;
+  throw new ActionError('Only the pool’s admins can do this.');
+};
+
+/** Everyone in the pool, for its admins. An imported member is a name from the pool's history. */
+export const poolMembers = async (context: ActionContext, poolId: string) => {
+  await requirePoolAdmin(context, poolId);
+  return (await listPoolMembers(context.db, poolId)).map((member) => ({
+    name: member.name,
+    role: member.role,
+    left: member.status === 'left',
+    imported: member.userId === null,
+    points: member.totalPoints,
+  }));
+};

@@ -1,0 +1,23 @@
+{
+  "name": "@kickoff/pool-actions",
+  "version": "0.0.0",
+  "private": true,
+  "description": "What can be read and done in a pool, defined once for the MCP server, the pool assistant and the app.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@kickoff/config": "workspace:*"
+  },
+  "dependencies": {
+    "@kickoff/db": "workspace:*"
+  }
+}
