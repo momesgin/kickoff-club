@@ -24,5 +24,5 @@ pnpm --filter @kickoff/mcp-server start:stdio
 
 ## On the web app
 
-`POST /api/mcp` (stateless Streamable HTTP). It needs the app's own sign-in for now; OAuth for AI
-apps comes with #48.
+`POST /api/mcp` (stateless Streamable HTTP). AI apps sign in with OAuth (#48). How to connect
+one, the limits and how it fits with the rest are in [docs/ai.md](../../docs/ai.md).

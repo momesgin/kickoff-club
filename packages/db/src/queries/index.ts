@@ -146,5 +146,7 @@ export {
   savePoolTeamLogos,
 } from './team-logos.ts';
 export type { PoolTeam, TeamLogoType, TeamLogoUpload } from './team-logos.ts';
+export { APP_ACTIVITY_DAYS, listAppActivity, recordAppActivity } from './app-activity.ts';
+export type { AppActivityEntry } from './app-activity.ts';
 export { checkAppConnection, disconnectApp, listConnectedApps } from './connected-apps.ts';
 export type { ConnectedApp } from './connected-apps.ts';
