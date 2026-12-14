@@ -1,16 +1,34 @@
-/* Penpot header / matchweek-title: title 24 bold, chevron, 8 gap, state badge. On phones the
-   arrows sit at both ends with the title and badge between; on wide screens both arrows hug the
-   title and the badge follows, as in the desktop Results screen. */
+/* Penpot header / matchweek-title: title 24 bold, chevron, state badge under the title (#253).
+   On phones the arrows sit at both ends with the title and badge between; on wide screens both
+   arrows hug them. Either way they line up with the title. */
 .roundTitle {
   display: flex;
   gap: var(--space-8);
-  align-items: center;
+  align-items: flex-start;
   min-inline-size: 0;
   color: inherit;
 }
 
-.heading {
+.middle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  align-items: center;
   order: 1;
+  min-inline-size: 0;
+}
+
+.stateRow {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.state {
+  flex: none;
+}
+
+.heading {
   min-inline-size: 0;
   margin: 0;
   font: inherit;
@@ -21,6 +39,7 @@
   gap: var(--space-8);
   align-items: center;
   max-inline-size: 100%;
+  min-block-size: var(--size-tap);
   color: inherit;
   font: var(--text-title);
   letter-spacing: var(--text-title-letter-spacing);
@@ -28,7 +47,6 @@
 }
 
 .button {
-  min-block-size: var(--size-tap);
   padding: 0;
   cursor: pointer;
   background: none;
@@ -40,12 +58,8 @@
   flex: none;
 }
 
-.state {
-  flex: none;
-  order: 2;
-}
-
 .arrow {
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -53,7 +67,16 @@
   inline-size: var(--size-tap);
   block-size: var(--size-tap);
   color: inherit;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
+}
+
+/* A subtle 32px circle inside the 44px tap area, in the colour around it. */
+.arrow::before {
+  position: absolute;
+  inset: var(--space-6);
+  content: '';
+  border: var(--border-width-thin) solid color-mix(in srgb, currentcolor 30%, transparent);
+  border-radius: var(--radius-full);
 }
 
 .placeholder {
@@ -66,7 +89,7 @@
   outline-offset: var(--border-width-ring);
 }
 
-/* Phone: ‹  Matchweek 14 ⌄  [Full time]  › */
+/* Phone: ‹  Matchweek 14 ⌄  ›, with [Finished] under the title */
 .previous {
   order: 0;
   margin-inline-end: auto;
@@ -78,7 +101,7 @@
 }
 
 @media (width >= 48rem) {
-  /* Desktop: ‹ Matchweek 14 ⌄ ›  [Full time] */
+  /* Desktop: ‹ Matchweek 14 ⌄ ›, with [Finished] under the title */
   .previous,
   .next {
     margin: 0;
@@ -86,11 +109,6 @@
 
   .next {
     order: 2;
-  }
-
-  .state {
-    order: 3;
-    margin-inline-start: var(--space-16);
   }
 
   .placeholder {

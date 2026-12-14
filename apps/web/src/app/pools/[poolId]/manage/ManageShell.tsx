@@ -1,15 +1,15 @@
-import { AppHeader, BottomNav, SubTabs } from '@kickoff/ui';
+import { AppHeader, BottomNav } from '@kickoff/ui';
 
 import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
 import { switcherOf } from '../../../../lib/pools/current.ts';
+import { PageTitle } from '../../../_pool/PageTitle.tsx';
 import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
 import styles from './manage.module.css';
+import { ManageTabs } from './ManageTabs.tsx';
 
 import type { CurrentUser } from '../../../../lib/auth/session.ts';
 import type { PlayerPools } from '../../../../lib/pools/server.ts';
 import type { ReactNode } from 'react';
-
-export type ManageTab = 'matchweek' | 'members' | 'settings';
 
 /** Where a page one level under a tab goes back to, e.g. Settings › Pool name back to Settings. */
 export interface ManageBack {
@@ -32,18 +32,20 @@ export function ManageShell({
   user,
   pools,
   pool,
-  active,
   back,
   children,
 }: PlayerPools & {
   readonly user: CurrentUser;
-  readonly active: ManageTab;
   readonly back?: ManageBack;
   readonly children: ReactNode;
 }) {
-  const base = `/pools/${pool.poolId}/manage`;
-  const header = (
-    <PoolHeader user={{ name: user.name }} {...switcherOf(pools, pool)} active="manage" />
+  const header = (bandBelow?: 'phone') => (
+    <PoolHeader
+      user={{ name: user.name }}
+      {...switcherOf(pools, pool)}
+      active="manage"
+      bandBelow={bandBelow}
+    />
   );
   if (back) {
     const label = `Back to ${back.to}`;
@@ -58,7 +60,7 @@ export function ManageShell({
             linkAs={AppLink}
           />
         </div>
-        <div className={styles.wideOnly}>{header}</div>
+        <div className={styles.wideOnly}>{header()}</div>
         <main className={styles.main}>
           <AppLink href={back.href} className={[styles.textLink, styles.wideOnly].join(' ')}>
             {label}
@@ -71,22 +73,11 @@ export function ManageShell({
   }
   return (
     <div className={styles.screen}>
-      {header}
-      {/* No visible title: the Manage tab, in the bottom bar or the top bar, already says where you are. */}
-      <h1 className={styles.visuallyHidden}>Manage pool</h1>
-      <SubTabs
-        className={styles.subTabs}
-        label="Manage"
-        items={[
-          { id: 'matchweek', label: 'Matchweek', href: `${base}/matchweek` },
-          { id: 'members', label: 'Members', href: `${base}/members` },
-          ...(pool.role === 'admin'
-            ? [{ id: 'settings', label: 'Settings', href: `${base}/settings` }]
-            : []),
-        ]}
-        active={active}
-        linkAs={AppLink}
-      />
+      {header('phone')}
+      <PageTitle title="Manage" />
+      <div className={styles.subTabs}>
+        <ManageTabs poolId={pool.poolId} admin={pool.role === 'admin'} />
+      </div>
       <main className={styles.main}>{children}</main>
       <BottomNav
         className={styles.bottomNav}

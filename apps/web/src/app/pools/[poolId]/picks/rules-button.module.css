@@ -1,0 +1,78 @@
+/* The info button next to the My picks title (#261). On phones it sits in the dark title band. */
+.button {
+  display: inline-flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--size-tap);
+  min-block-size: var(--size-tap);
+
+  /* A full tap target that doesn't make the title band taller. */
+  margin-block: calc(var(--space-12) * -1);
+  margin-inline-start: calc(var(--space-12) * -1);
+  padding: 0;
+  color: var(--color-text-on-header-muted);
+  font: var(--text-caption);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.button:hover {
+  color: var(--color-text-on-header);
+}
+
+/* The icon alone shows; its name is still read out. */
+.label {
+  position: absolute;
+  width: var(--border-width-thin);
+  height: var(--border-width-thin);
+  padding: 0;
+  margin: calc(var(--border-width-thin) * -1);
+  overflow: hidden;
+  white-space: nowrap;
+  border: 0;
+  clip-path: inset(50%);
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding-inline: var(--space-16);
+}
+
+.rule {
+  display: flex;
+  gap: var(--space-16);
+  justify-content: space-between;
+  padding-block: var(--space-12);
+  font: var(--text-body);
+  border-block-end: var(--border-width-thin) solid var(--color-border-default);
+}
+
+.rule:last-child {
+  border-block-end: 0;
+}
+
+.rule dt {
+  color: var(--color-text-secondary);
+}
+
+.rule dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  text-align: end;
+}
+
+@media (width >= 48rem) {
+  /* On wide screens the title sits on the page, not in the dark band. */
+  .button {
+    color: var(--color-text-secondary);
+  }
+
+  .button:hover {
+    color: var(--color-text-primary);
+  }
+}

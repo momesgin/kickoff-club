@@ -35,7 +35,11 @@
   left: 0;
   width: var(--side);
   border-radius: var(--radius-md);
-  background: var(--color-accent-picked);
+  background: var(--color-pick-box-bg);
+
+  /* In dark mode the box is a raised grey card. Its lime edge is drawn on the picked option
+     (.option::before) so it can fade in after each pick. */
+  box-shadow: var(--shadow-pick-box);
   opacity: 0;
 
   /* A little overshoot so the box settles onto the pick (shared/motion.module.css). */
@@ -91,11 +95,11 @@
 .option {
   position: relative;
   display: flex;
-  gap: var(--space-8);
+  gap: var(--space-6);
   align-items: center;
   min-width: 0;
   min-height: var(--size-tap);
-  padding: var(--space-8) var(--space-12);
+  padding: var(--space-8);
   border-radius: var(--radius-md);
   color: var(--color-text-primary);
   cursor: pointer;
@@ -110,15 +114,52 @@
   justify-content: flex-end;
 }
 
+/* The circle sits above a small DRAW word, so the narrow middle box doesn't take room from the
+   team names. */
 .draw {
+  flex-direction: column;
   gap: var(--space-4);
   justify-content: center;
-  padding-inline: 0;
+  padding: var(--space-6) 0;
   color: var(--color-text-secondary);
 }
 
 .option:has(:checked) {
-  color: var(--color-text-on-picked);
+  color: var(--color-pick-box-text);
+}
+
+/* The lime edge on the picked side of the box (#340): left for home, right for away, both for a
+   draw. The option has the same size and corners as the box behind it. In light mode the edge is
+   the box colour, so it doesn't show. */
+.option:has(:checked)::before {
+  position: absolute;
+  border-radius: inherit;
+  box-shadow: inset var(--border-width-edge) 0 0 var(--color-pick-box-edge);
+  content: '';
+  inset: 0;
+  pointer-events: none;
+}
+
+.away:has(:checked)::before {
+  box-shadow: inset calc(-1 * var(--border-width-edge)) 0 0 var(--color-pick-box-edge);
+}
+
+.draw:has(:checked)::before {
+  box-shadow:
+    inset var(--border-width-edge) 0 0 var(--color-pick-box-edge),
+    inset calc(-1 * var(--border-width-edge)) 0 0 var(--color-pick-box-edge);
+}
+
+/* Only when the user picks: the edge fades in as the tick finishes drawing, so the check seems to
+   carry on out to the edges. */
+.option:has(.pop)::before {
+  animation: edge-fade 260ms 300ms ease-out backwards;
+}
+
+@keyframes edge-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 .option:has(:focus-visible) {
@@ -132,24 +173,101 @@
 .team {
   overflow-x: clip;
   min-width: 0;
-  font: var(--text-body-strong);
+  font: var(--font-weight-semibold) var(--font-size-13) / 1.3 var(--font-family-body);
   text-box: trim-both cap alphabetic;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .drawLabel {
-  font: var(--font-weight-semibold) var(--font-size-13) / 1.2 var(--font-family-body);
+  font: var(--text-overline);
+  letter-spacing: var(--text-overline-letter-spacing);
   text-box: trim-both cap alphabetic;
+  text-transform: var(--text-overline-text-transform);
 }
 
-/* The tick sits next to the picked team's name (never on the shirt). */
+/* An empty circle on the outer side of each option, so each team reads as tappable before any
+   pick. Picking fills it with the tick badge. */
+.circle {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: calc(var(--size-check-badge) + var(--space-4));
+  height: calc(var(--size-check-badge) + var(--space-4));
+  border: var(--border-width-ring) solid var(--color-text-secondary);
+  border-radius: var(--radius-full);
+}
+
+.option:has(:checked) .circle {
+  border-color: transparent;
+}
+
 .check {
   display: none;
 }
 
 .option:has(:checked) .check {
+  position: absolute;
   display: block;
+  width: calc(100% + 2 * var(--border-width-ring));
+  height: calc(100% + 2 * var(--border-width-ring));
+  inset-block-start: calc(-1 * var(--border-width-ring));
+  inset-inline-start: calc(-1 * var(--border-width-ring));
+}
+
+/* Only when the user picks: the circle pops, the tick draws in, and a glow fades out. */
+.pop {
+  animation: circle-pop 420ms cubic-bezier(0.34, 1.6, 0.64, 1);
+}
+
+.pop .check path {
+  animation: tick-draw 260ms 140ms ease-out both;
+  stroke-dasharray: 10;
+}
+
+.pop::after {
+  position: absolute;
+  border-radius: var(--radius-full);
+  animation: circle-glow 520ms 60ms ease-out both;
+  content: '';
+  inset: calc(-1 * var(--border-width-ring));
+  pointer-events: none;
+}
+
+@keyframes circle-pop {
+  0% {
+    scale: 0.5;
+  }
+
+  60% {
+    scale: 1.2;
+  }
+
+  100% {
+    scale: 1;
+  }
+}
+
+@keyframes tick-draw {
+  from {
+    stroke-dashoffset: 10;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes circle-glow {
+  from {
+    box-shadow: 0 0 0 0 var(--color-check-badge-bg);
+    opacity: 0.9;
+  }
+
+  to {
+    box-shadow: 0 0 0 var(--space-12) var(--color-check-badge-bg);
+    opacity: 0;
+  }
 }
 
 /* The boxes meet in the middle behind this badge. */
@@ -184,7 +302,11 @@
     transition: none;
   }
 
-  .firstPick {
+  .firstPick,
+  .pop,
+  .pop .check path,
+  .pop::after,
+  .option:has(.pop)::before {
     animation: none;
   }
 }

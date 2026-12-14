@@ -1,7 +1,7 @@
 import { expect, fn, userEvent } from 'storybook/test';
 
 import { adminTabs } from '../shared/nav-fixtures.ts';
-import { AppHeader } from './AppHeader.tsx';
+import { AppHeader, headerBandClassName } from './AppHeader.tsx';
 
 import type { PoolHeaderProps } from './AppHeader.tsx';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -12,6 +12,7 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: {
     poolName: 'Sunday League',
+    poolLogo: { fallback: 'premier-league' },
     tabs: adminTabs,
     active: 'picks',
     user: { name: 'Mo', href: '#profile' },
@@ -33,7 +34,7 @@ export const Phone: Story = {
   },
 };
 
-/** Desktop: wordmark, pool pill and the main tabs with a lime underline on the current one. */
+/** Desktop: wordmark, pool button and the main tabs with a lime underline on the current one. */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas }) => {
@@ -46,14 +47,9 @@ export const Desktop: Story = {
   },
 };
 
-/** The pool's logo before its name: the Premier League trophy on dark purple. */
-export const WithPoolLogo: Story = {
-  args: { poolLogo: { fallback: 'premier-league' } },
-};
-
-export const DesktopWithPoolLogo: Story = {
-  args: { poolLogo: { fallback: 'premier-league' } },
-  globals: { viewport: { value: 'desktop' } },
+/** An uploaded pool logo in place of the default trophy. */
+export const UploadedPoolLogo: Story = {
+  args: { poolLogo: { fallback: 'plain', src: 'https://placehold.co/48x48/png' } },
 };
 
 /** Player without admin rights: no Manage tab. */
@@ -96,6 +92,45 @@ export const Back: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Back to My picks' })).toBeVisible();
+  },
+};
+
+/** A dark band under the header: the band ends the block with the lime edge, not the header. */
+export const WithBand: Story = {
+  render: (args) => (
+    <>
+      <AppHeader {...args} bandBelow="always" />
+      <div
+        className={headerBandClassName()}
+        style={{
+          padding: 'var(--space-16)',
+          color: 'var(--color-text-on-header)',
+          background: 'var(--color-bg-header-start)',
+          font: 'var(--text-title)',
+        }}
+      >
+        Matchweek 16
+      </div>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Matchweek 16')).toBeVisible();
+  },
+};
+
+/** A flow you leave rather than go back from: a close (X) in place of the arrow. */
+export const Close: Story = {
+  render: () => (
+    <AppHeader
+      variant="back"
+      title="Create a pool"
+      backHref="#pools"
+      backLabel="Close, back to Your pools"
+      backIcon="close"
+    />
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: 'Close, back to Your pools' })).toBeVisible();
   },
 };
 

@@ -1,5 +1,67 @@
 # Changelog
 
+## [0.7.0](https://github.com/momesgin/kickoff-club/compare/v0.6.0...v0.7.0) (2026-12-13)
+
+
+### Features
+
+* add the Champions League ([#227](https://github.com/momesgin/kickoff-club/issues/227)) ([a8f9845](https://github.com/momesgin/kickoff-club/commit/a8f9845ff3356eee8183a044d809ae16113f97e0))
+* give each pool a logo, a trophy by default or an uploaded picture ([#223](https://github.com/momesgin/kickoff-club/issues/223)) ([37e7902](https://github.com/momesgin/kickoff-club/commit/37e79026fb4a2f9de1642936b8ed473f34a72122))
+* let admins show team logos in place of shirts ([#213](https://github.com/momesgin/kickoff-club/issues/213)) ([1ac019b](https://github.com/momesgin/kickoff-club/commit/1ac019b0903ee1c0ee4c416252df55a87b46cea2))
+* let players set a custom time for the deadline reminder ([#241](https://github.com/momesgin/kickoff-club/issues/241)) ([6b638e9](https://github.com/momesgin/kickoff-club/commit/6b638e9e42a779e5638f2515ca12ba9974128973))
+* show the match minute next to a live score ([#248](https://github.com/momesgin/kickoff-club/issues/248)) ([ee5f617](https://github.com/momesgin/kickoff-club/commit/ee5f61724ab0c0f3ccc728c5d8232f8fb26ae98a))
+* show the pool logo next to the pool name on every page ([#225](https://github.com/momesgin/kickoff-club/issues/225)) ([7fca204](https://github.com/momesgin/kickoff-club/commit/7fca20450e851baa7d2673e02c2947a174ac0968))
+* **ui:** give the pool selector more space and a border ([#268](https://github.com/momesgin/kickoff-club/issues/268)) ([ed0c942](https://github.com/momesgin/kickoff-club/commit/ed0c942ec74c6e038f96af18b60b4641f58e1370))
+* **ui:** make the selected SegmentedControl button lime in dark mode ([#278](https://github.com/momesgin/kickoff-club/issues/278)) ([44d0c9f](https://github.com/momesgin/kickoff-club/commit/44d0c9fc0de07fa1509f7a0a5659250ade190357))
+* **ui:** put the round badge under the Matchweek title, and say Finished ([#255](https://github.com/momesgin/kickoff-club/issues/255)) ([1c999de](https://github.com/momesgin/kickoff-club/commit/1c999de757b0310ee9f1db19b317f6c1411abb6a))
+* **ui:** show the Manage tabs as a segmented control ([#286](https://github.com/momesgin/kickoff-club/issues/286)) ([927c107](https://github.com/momesgin/kickoff-club/commit/927c107ba8b683b2cb6ed587d679d9831c1f27c3))
+* **web:** add an Add players button on Members ([#232](https://github.com/momesgin/kickoff-club/issues/232)) ([f8ed3d5](https://github.com/momesgin/kickoff-club/commit/f8ed3d5e975b56371959e8e11d40ddadc2c68bb8))
+* **web:** add Create a pool to the pools list in the header ([#306](https://github.com/momesgin/kickoff-club/issues/306)) ([294029a](https://github.com/momesgin/kickoff-club/commit/294029a61723efda703d3f4f6593e8fcace3926a))
+* **web:** ask players to install the app after they seal their picks ([#219](https://github.com/momesgin/kickoff-club/issues/219)) ([865c6a8](https://github.com/momesgin/kickoff-club/commit/865c6a835656688bdd597fb3db35bc485e865151))
+* **web:** call uploaded pictures images, and make the upload buttons match ([#298](https://github.com/momesgin/kickoff-club/issues/298)) ([85cdbfa](https://github.com/momesgin/kickoff-club/commit/85cdbfa81f2e2b0f33170053e2d7e95ce4426d08))
+* **web:** keep the Manage tabs on screen so they slide between pages ([#296](https://github.com/momesgin/kickoff-club/issues/296)) ([53739b5](https://github.com/momesgin/kickoff-club/commit/53739b58bbb754ff5cec1230ec97782afb371970))
+* **web:** let the admin remove a member's imported picks, and show changes to points on the Table ([#302](https://github.com/momesgin/kickoff-club/issues/302)) ([feb195a](https://github.com/momesgin/kickoff-club/commit/feb195a1a69ee70391d5b8b4afe53b43c2cce23f))
+* **web:** line the round arrows up with the title, circle them, and explain live scores ([#270](https://github.com/momesgin/kickoff-club/issues/270)) ([b7d2a17](https://github.com/momesgin/kickoff-club/commit/b7d2a17815aa4f76b880476a4edaccf0e51faaac))
+* **web:** log every admin action on a new Activity tab ([#243](https://github.com/momesgin/kickoff-club/issues/243)) ([de3418a](https://github.com/momesgin/kickoff-club/commit/de3418ac7c00b0c27d81b13a57380fb899c8c866))
+* **web:** make the app installable with a manifest and icons ([#217](https://github.com/momesgin/kickoff-club/issues/217)) ([39c0a70](https://github.com/momesgin/kickoff-club/commit/39c0a7053d993f77fa62875ff26fc393d2ebad49))
+* **web:** open each pool setting in place on the Settings tab ([#240](https://github.com/momesgin/kickoff-club/issues/240)) ([e30aaad](https://github.com/momesgin/kickoff-club/commit/e30aaad50fd991b8e69b12022ff4b0a664a4e5d7))
+* **web:** open the profile details in place, like Manage settings ([#280](https://github.com/momesgin/kickoff-club/issues/280)) ([8565db9](https://github.com/momesgin/kickoff-club/commit/8565db92dd697cff80f298fde71c2690f41102ef))
+* **web:** remove the logo rights checkbox from Team logos ([#282](https://github.com/momesgin/kickoff-club/issues/282)) ([182c95d](https://github.com/momesgin/kickoff-club/commit/182c95dee8982243ab712897f94e6774528f3089))
+* **web:** same small page title on My picks, Results, Table and Manage ([#258](https://github.com/momesgin/kickoff-club/issues/258)) ([8994e2e](https://github.com/momesgin/kickoff-club/commit/8994e2e903160188911ab3c564735a0f9aa850a5))
+* **web:** scoring rules from an info icon on My picks, no pool sections on Profile ([#262](https://github.com/momesgin/kickoff-club/issues/262)) ([a10be9f](https://github.com/momesgin/kickoff-club/commit/a10be9feb3b448d2f78f64819debac9a199a7d7f))
+* **web:** show every pool as a small row on Your pools ([#238](https://github.com/momesgin/kickoff-club/issues/238)) ([e7d8ccd](https://github.com/momesgin/kickoff-club/commit/e7d8ccd905c98593b0ba2a7797ac182bdb24646e))
+* **web:** show fixed rules as plain text, not settings ([#312](https://github.com/momesgin/kickoff-club/issues/312)) ([032cf8a](https://github.com/momesgin/kickoff-club/commit/032cf8a3647401500df219f895a04029184c0144))
+* **web:** upload one image of all team logos ([#220](https://github.com/momesgin/kickoff-club/issues/220)) ([3fb3c06](https://github.com/momesgin/kickoff-club/commit/3fb3c062db98f16d25a1efaacb4975b49239a9e6))
+
+
+### Bug fixes
+
+* count the live second-half minute from when the second half started ([#264](https://github.com/momesgin/kickoff-club/issues/264)) ([5d2d3a8](https://github.com/momesgin/kickoff-club/commit/5d2d3a8ca861b90ff4ca30698abd04696c88d81b))
+* **db:** keep live and finished matches when the provider sends old data ([#252](https://github.com/momesgin/kickoff-club/issues/252)) ([1e000d6](https://github.com/momesgin/kickoff-club/commit/1e000d66f0cfc87bc27c779ea475f95ff88559bb))
+* show only the live data the fixtures feed sends ([#266](https://github.com/momesgin/kickoff-club/issues/266)) ([e58e629](https://github.com/momesgin/kickoff-club/commit/e58e629a57b8ccaf6581b163cc36eedefec657ea))
+* show the border of the time zone and reminder time fields on iPhone ([#284](https://github.com/momesgin/kickoff-club/issues/284)) ([bdc312d](https://github.com/momesgin/kickoff-club/commit/bdc312d362b96e5beca5463acfd3b92b4e76167a))
+* **ui:** give SubTabs the shared motion timing, so the Manage tabs slide ([#304](https://github.com/momesgin/kickoff-club/issues/304)) ([c950943](https://github.com/momesgin/kickoff-club/commit/c950943f782f540df5412eba4f896a0286eb0f9c))
+* **ui:** give the Google G the shape of Google's own mark ([#288](https://github.com/momesgin/kickoff-club/issues/288)) ([f058b92](https://github.com/momesgin/kickoff-club/commit/f058b92aa4fb935644c4f93af3447afcefaf93d3))
+* **ui:** make the step bars lime ([#230](https://github.com/momesgin/kickoff-club/issues/230)) ([c054714](https://github.com/momesgin/kickoff-club/commit/c0547141186d7bc3d4b3f964a012cb13841da2b8))
+* **ui:** show the full leader names on Results ([#310](https://github.com/momesgin/kickoff-club/issues/310)) ([7f73dc1](https://github.com/momesgin/kickoff-club/commit/7f73dc1942053920e22eb0982e3e054a4c8e1e1a))
+* **web:** a real element behind the iPhone status bar, so iOS 26+ tints it dark ([#272](https://github.com/momesgin/kickoff-club/issues/272)) ([d037c28](https://github.com/momesgin/kickoff-club/commit/d037c280c65195e7f3baf1b7a8006464ed41b4c6))
+* **web:** add a Done button to Invite players after Create a pool ([#300](https://github.com/momesgin/kickoff-club/issues/300)) ([7a0c196](https://github.com/momesgin/kickoff-club/commit/7a0c196102fe6a32067010de60a5b6dcee11ea39))
+* **web:** dark theme colour and a dark line under the top bar on iPhone ([#260](https://github.com/momesgin/kickoff-club/issues/260)) ([a10b2d2](https://github.com/momesgin/kickoff-club/commit/a10b2d27f70af5a6a7154f6116805bdddea49059))
+* **web:** give the Manage sub-pages a back arrow on phones ([#234](https://github.com/momesgin/kickoff-club/issues/234)) ([bc6e674](https://github.com/momesgin/kickoff-club/commit/bc6e674a106a3f3bf476e07e83bbafafbf7adc3f))
+* **web:** keep the bottom nav on screen after reopening the iPhone app ([#250](https://github.com/momesgin/kickoff-club/issues/250)) ([401b41b](https://github.com/momesgin/kickoff-club/commit/401b41b186f79643564b611c6824216862e6e562))
+* **web:** line up the Manage tabs with the cards below ([#294](https://github.com/momesgin/kickoff-club/issues/294)) ([b3d91f0](https://github.com/momesgin/kickoff-club/commit/b3d91f02769c2835124a80bec61aa4e43acc47bf))
+* **web:** line up the team image with its team picker ([#308](https://github.com/momesgin/kickoff-club/issues/308)) ([a19e3f8](https://github.com/momesgin/kickoff-club/commit/a19e3f84b5a2ea1fcb94f66e20c9db0959801205))
+* **web:** move the header out of the iOS 27 blur under the status bar ([#274](https://github.com/momesgin/kickoff-club/issues/274)) ([6ab62fc](https://github.com/momesgin/kickoff-club/commit/6ab62fc8f4d792015aac71501c139459050e5db7))
+* **web:** open the WhatsApp app from Invite players on phones ([#221](https://github.com/momesgin/kickoff-club/issues/221)) ([2caec39](https://github.com/momesgin/kickoff-club/commit/2caec39d963f0c159e14fdb5461ea0f67229df13))
+* **web:** show a match as live at its kickoff time, and reload twice a minute ([#256](https://github.com/momesgin/kickoff-club/issues/256)) ([92825f5](https://github.com/momesgin/kickoff-club/commit/92825f566ae041c2acc0521bfd8b06c1307126a9))
+* **web:** update live scores when a pool page opens during a match ([#246](https://github.com/momesgin/kickoff-club/issues/246)) ([c20366e](https://github.com/momesgin/kickoff-club/commit/c20366ea669866c4e4e1020a182b12f8f4691149))
+
+
+### Reverts
+
+* deploy every branch on Vercel again (undo [#276](https://github.com/momesgin/kickoff-club/issues/276)) ([#290](https://github.com/momesgin/kickoff-club/issues/290)) ([cfb7d26](https://github.com/momesgin/kickoff-club/commit/cfb7d26c672856cb1c715f44a386b97baf4c76f8))
+* take the Champions League out for now ([#228](https://github.com/momesgin/kickoff-club/issues/228)) ([ae1f09b](https://github.com/momesgin/kickoff-club/commit/ae1f09b86f992401114f96bf6d80b7f5526082f1))
+
 ## [0.6.0](https://github.com/momesgin/kickoff-club/compare/v0.5.0...v0.6.0) (2026-12-12)
 
 

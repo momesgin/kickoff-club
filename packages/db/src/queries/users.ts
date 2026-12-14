@@ -1,6 +1,5 @@
 import { and, eq, like, ne } from 'drizzle-orm';
 
-import { accounts } from '../schema/auth.ts';
 import { memberships, pools } from '../schema/pools.ts';
 import { requestLimits } from '../schema/request-limits.ts';
 import { users } from '../schema/users.ts';
@@ -30,7 +29,9 @@ export const completeOnboarding = async (
 /** The emails a person can turn on or off in Settings. */
 export interface EmailPreferences {
   readonly receiptEmails: boolean;
-  readonly reminder: 'off' | 'day_before' | 'two_hours';
+  readonly reminder: 'off' | 'day_before' | 'two_hours' | 'custom';
+  /** With `custom`: "HH:MM" in the person's time zone. */
+  readonly reminderTime: string | null;
   readonly revealAlerts: boolean;
   readonly weeklyRecap: boolean;
 }
@@ -71,7 +72,7 @@ export const setTimeZone = async (
   await db.update(users).set({ timeZone, updatedAt: now }).where(eq(users.id, userId));
 };
 
-/** What the profile page shows about the person: their details, email settings and sign-in. */
+/** What the profile page shows about the person: their details and email settings. */
 export const findProfile = async (db: Database, userId: string) => {
   const [user] = await db
     .select({
@@ -80,17 +81,13 @@ export const findProfile = async (db: Database, userId: string) => {
       timeZone: users.timeZone,
       receiptEmails: users.receiptEmails,
       reminder: users.reminder,
+      reminderTime: users.reminderTime,
       revealAlerts: users.revealAlerts,
       weeklyRecap: users.weeklyRecap,
     })
     .from(users)
     .where(eq(users.id, userId));
-  if (!user) return null;
-  const linked = await db
-    .select({ provider: accounts.providerId })
-    .from(accounts)
-    .where(eq(accounts.userId, userId));
-  return { ...user, signInProviders: linked.map((account) => account.provider).sort() };
+  return user ?? null;
 };
 
 export type Profile = NonNullable<Awaited<ReturnType<typeof findProfile>>>;

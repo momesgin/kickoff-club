@@ -80,6 +80,9 @@ export const light = {
   statusWarningText: '#7a4b00',
   statusWarningBg: '#fdebc8',
   checkBadgeBg: '#c8ff00',
+  pickBoxBg: '#17171c',
+  pickBoxText: '#ffffff',
+  pickBoxEdge: '#17171c',
   choiceSelectedBorder: '#d4d4d8',
   chartBarStrong: '#17171c',
   chartBarMuted: '#a1a1aa',
@@ -120,7 +123,10 @@ export const dark = {
   statusSuccessBg: '#22401a',
   statusWarningText: '#f5c46b',
   statusWarningBg: '#3d2e0f',
-  checkBadgeBg: '#17171c',
+  checkBadgeBg: '#c8ff00',
+  pickBoxBg: '#3f3f46',
+  pickBoxText: '#ffffff',
+  pickBoxEdge: '#c8ff00',
   choiceSelectedBorder: '#c8ff00',
   chartBarStrong: '#e4e4e7',
   chartBarMuted: '#52525b',
@@ -175,6 +181,7 @@ export const size = {
 export const borderWidth = {
   thin: 1,
   ring: 2,
+  edge: 3,
 } as const;
 
 /** Opacities, 0 to 1. */

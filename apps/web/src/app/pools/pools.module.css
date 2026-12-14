@@ -2,7 +2,7 @@
 .screen {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--safe-top));
   color: var(--color-text-primary);
   background: var(--color-bg-page);
 }

@@ -1,0 +1,125 @@
+/* Team logos (Penpot `phone / manage-team-logos` and `-check`, #211). */
+.flow {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.fileInput {
+  display: none;
+}
+
+.intro {
+  margin: 0;
+  font: var(--text-body);
+}
+
+.upload,
+.actions {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.teamRow {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  min-height: var(--size-tap);
+  padding: var(--space-8) var(--space-16);
+}
+
+/* The image sits in the picker's row, so it lines up with the team it is for (#307). */
+.checkRow {
+  display: grid;
+  grid-template-areas:
+    '. line'
+    'preview select'
+    '. note';
+  grid-template-columns: var(--size-avatar) minmax(0, 1fr);
+  gap: var(--space-4) var(--space-12);
+  align-items: center;
+  padding: var(--space-8) var(--space-16);
+}
+
+/* The name, and "New image, not saved yet" under it while a picked image waits for Save (#321). */
+.teamText {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.teamName {
+  font: var(--text-body);
+}
+
+.teamActions {
+  display: flex;
+  flex: none;
+  gap: var(--space-16);
+}
+
+.heading {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.title {
+  margin: 0;
+  font: var(--text-title);
+  letter-spacing: var(--text-title-letter-spacing);
+}
+
+.preview {
+  grid-area: preview;
+  width: var(--size-avatar);
+  height: var(--size-avatar);
+  object-fit: contain;
+}
+
+.checkText {
+  display: contents;
+}
+
+.checkLine {
+  display: flex;
+  grid-area: line;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.badge {
+  flex: none;
+}
+
+.fileName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select {
+  grid-area: select;
+  width: 100%;
+  min-height: var(--size-tap);
+  padding-inline: var(--space-12);
+  color: var(--color-text-primary);
+
+  /* 16px: iOS Safari zooms the page into any field with smaller text (#156). */
+  font: var(--text-input);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.checkNote {
+  grid-area: note;
+}
+
+.select:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-focus-ring);
+  outline-offset: var(--border-width-thin);
+}

@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { accounts, sessions } from '../schema/auth.ts';
+import { sessions } from '../schema/auth.ts';
 import { picks } from '../schema/picks.ts';
 import { memberships, pools } from '../schema/pools.ts';
 import { requestLimits } from '../schema/request-limits.ts';
@@ -82,9 +82,9 @@ describe('profile settings', () => {
       timeZone: 'UTC',
       receiptEmails: true,
       reminder: 'two_hours',
+      reminderTime: null,
       revealAlerts: true,
       weeklyRecap: true,
-      signInProviders: [],
     });
   });
 
@@ -106,6 +106,28 @@ describe('profile settings', () => {
     });
   });
 
+  it('saves a custom reminder time, and the database refuses a badly written one (#146)', async () => {
+    const user = await make.user();
+
+    await updateEmailPreferences(connection.db, {
+      userId: user.id,
+      changes: { reminder: 'custom', reminderTime: '18:30' },
+      now,
+    });
+    await expect(findProfile(connection.db, user.id)).resolves.toMatchObject({
+      reminder: 'custom',
+      reminderTime: '18:30',
+    });
+
+    await expect(
+      updateEmailPreferences(connection.db, {
+        userId: user.id,
+        changes: { reminderTime: '6pm' },
+        now,
+      }),
+    ).rejects.toThrow();
+  });
+
   it('renames and moves time zone', async () => {
     const user = await make.user();
 
@@ -119,17 +141,6 @@ describe('profile settings', () => {
     await expect(
       renameUser(connection.db, { userId: user.id, name: 'x'.repeat(31), now }),
     ).rejects.toThrow();
-  });
-
-  it('lists how the person signs in', async () => {
-    const user = await make.user();
-    await connection.db
-      .insert(accounts)
-      .values({ userId: user.id, accountId: `google-${user.id}`, providerId: 'google' });
-
-    await expect(findProfile(connection.db, user.id)).resolves.toMatchObject({
-      signInProviders: ['google'],
-    });
   });
 
   it('finds nobody for an unknown id', async () => {

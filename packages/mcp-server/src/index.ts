@@ -1,3 +1,4 @@
-// @kickoff/mcp-server: Kickoff Club MCP server that exposes picks and standings to Claude.
-// Intentionally empty. The first feature issue for this workspace fills it in.
-export {};
+// @kickoff/mcp-server: Kickoff Club MCP server that lets an AI app read your pools, picks and standings.
+export { handleMcpRequest } from './http.ts';
+export { createKickoffMcpServer } from './server.ts';
+export type { KickoffMcpOptions } from './server.ts';

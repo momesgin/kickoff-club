@@ -6,12 +6,51 @@
   min-block-size: calc(var(--space-32) + var(--space-24));
   padding: var(--space-12) var(--space-16);
   color: var(--color-text-on-header);
-  background: var(--color-bg-header-start);
+  background:
+    radial-gradient(
+      60% 100% at 100% 0%,
+      color-mix(in srgb, var(--color-accent-brand) 22%, transparent),
+      transparent
+    ),
+    var(--color-bg-header-start);
+}
 
-  /* In the dark theme the header and the page are both near-black, so a hairline marks where the
-     header ends (#148). In the light theme the same token is a pale line under a dark bar, which
-     the eye doesn't notice. */
-  border-block-end: var(--border-width-thin) solid var(--color-border-default);
+/* A lime edge and rounded corners end the dark header block, so it stands apart from the page in
+   both themes (#336). The edge is lime in the middle and fades out at both ends (#344), fully gone
+   before the corners, because a border image doesn't follow the rounding. When a dark
+   band continues the block under the header, the band draws them instead (`bandBelow` and
+   `headerBandClassName`). */
+.header,
+.band {
+  border-block-end: var(--border-width-edge) solid transparent;
+  border-image: linear-gradient(
+      90deg,
+      transparent var(--radius-xl),
+      var(--color-accent-brand),
+      transparent calc(100% - var(--radius-xl))
+    )
+    1;
+  border-end-start-radius: var(--radius-xl);
+  border-end-end-radius: var(--radius-xl);
+}
+
+.header.bandBelow {
+  border-block-end: none;
+  border-radius: 0;
+}
+
+@media (width < 48rem) {
+  .header.bandBelowPhone {
+    border-block-end: none;
+    border-radius: 0;
+  }
+}
+
+@media (width >= 48rem) {
+  .bandPhone {
+    border-block-end: none;
+    border-radius: 0;
+  }
 }
 
 /* The header is dark in both themes, so the usual focus ring (near-black in light) would vanish. */
@@ -44,7 +83,7 @@
 .brand {
   display: flex;
   flex: 0 1 auto;
-  gap: var(--space-8);
+  gap: var(--space-16);
   align-items: center;
   min-inline-size: 0;
 }
@@ -63,21 +102,25 @@
   gap: var(--space-8);
   align-items: center;
   min-inline-size: 0;
-  padding: 0;
+  min-block-size: var(--size-tap);
+  padding: 0 var(--space-12) 0 var(--space-6);
   color: inherit;
   font: var(--text-body-strong);
+  font-size: var(--font-size-17);
   letter-spacing: var(--text-body-strong-letter-spacing);
   cursor: pointer;
   background: none;
-  border: 0;
-  border-radius: var(--radius-sm);
+
+  /* Outlined, with the same corners as our buttons, so it reads as a button. */
+  border: var(--border-width-thin) solid var(--color-border-on-header);
+  border-radius: var(--radius-md);
 }
 
-/* The pool's logo before its name: a 24px rounded tile. */
+/* The pool's logo before its name: a 32px rounded tile on phones, 24px on desktop. */
 .poolLogo {
   flex: none;
-  inline-size: var(--space-24);
-  block-size: var(--space-24);
+  inline-size: var(--space-32);
+  block-size: var(--space-32);
   border-radius: var(--radius-sm);
 }
 
@@ -178,6 +221,31 @@
   display: none;
 }
 
+/* On phones the pool selector sits in the middle, between the logo and the avatar (#342). */
+@media (width < 48rem) {
+  .pool {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  }
+
+  .pool .brand {
+    display: contents;
+  }
+
+  .pool .home {
+    justify-self: start;
+  }
+
+  .pool .poolButton {
+    justify-self: center;
+    max-inline-size: 100%;
+  }
+
+  .pool .profile {
+    justify-self: end;
+  }
+}
+
 @media (width >= 48rem) {
   .pool {
     gap: var(--space-24);
@@ -195,16 +263,19 @@
   }
 
   .pool .brand {
-    gap: var(--space-12);
+    gap: var(--space-20);
   }
 
-  /* On desktop the pool switcher is an outlined pill next to the wordmark. */
   .pool .poolButton {
     gap: var(--space-6);
-    padding: var(--space-6) var(--space-10) var(--space-6) var(--space-12);
+    min-block-size: var(--space-32);
+    padding: var(--space-6) var(--space-10) var(--space-6) var(--space-6);
     font: var(--text-small);
     letter-spacing: var(--text-small-letter-spacing);
-    border: var(--border-width-thin) solid var(--color-border-on-header);
-    border-radius: var(--radius-full);
+  }
+
+  .pool .poolLogo {
+    inline-size: var(--space-24);
+    block-size: var(--space-24);
   }
 }

@@ -1,3 +1,10 @@
+export {
+  activityDetailsSchema,
+  findMemberName,
+  listPoolActivity,
+  recordActivity,
+} from './activity.ts';
+export type { ActivityDetails, ActivityEntry, RecordActivityInput } from './activity.ts';
 export { createPool, listOpenSeasons } from './create-pool.ts';
 export type { CreatePoolInput, CreatePoolResult, OpenSeason } from './create-pool.ts';
 export { findPoolInvite, isPoolInviteCode } from './invites.ts';
@@ -24,13 +31,14 @@ export {
   handOverAdmin,
   listPoolMembers,
   mergePlaceholder,
+  removeImportedPicks,
   removeMember,
   renamePlaceholder,
   setCoAdmin,
 } from './manage-members.ts';
 export type { PoolMember } from './manage-members.ts';
-export { listRoundMatches } from './matches.ts';
-export type { RoundMatch } from './matches.ts';
+export { hasMatchOn, listRoundMatches } from './matches.ts';
+export type { LiveWindow, RoundMatch } from './matches.ts';
 export { listActiveMembers } from './members.ts';
 export type { ActiveMember } from './members.ts';
 export {
@@ -63,6 +71,7 @@ export type { DeleteAccountResult, EmailPreferences, OnboardingInput, Profile } 
 export { saveMatchUpdates, saveSeasonFixtures } from './fixtures.ts';
 export type {
   FixtureChange,
+  MatchClock,
   MatchScore,
   MatchUpdate,
   SaveFixturesResult,

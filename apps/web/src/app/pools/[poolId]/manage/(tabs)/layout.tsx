@@ -1,0 +1,23 @@
+import { notFound } from 'next/navigation';
+
+import { requireUser } from '../../../../../lib/auth/server.ts';
+import { loadPool } from '../../../../../lib/pools/server.ts';
+import { ManageShell } from '../ManageShell.tsx';
+
+/**
+ * Matchweek, Members and Settings share this frame. It stays on screen when you switch between
+ * them, so the tabs can slide (#295). Each page still checks who may see it.
+ */
+export default async function ManageTabsLayout({
+  params,
+  children,
+}: LayoutProps<'/pools/[poolId]/manage'>) {
+  const [{ poolId }, user] = await Promise.all([params, requireUser()]);
+  const loaded = await loadPool(user.id, poolId);
+  if (loaded.pool.role === 'player') notFound();
+  return (
+    <ManageShell user={user} {...loaded}>
+      {children}
+    </ManageShell>
+  );
+}

@@ -10,6 +10,7 @@ import {
   handOverAdmin,
   listPoolMembers,
   mergePlaceholder,
+  removeImportedPicks,
   removeMember,
   renamePlaceholder,
   setCoAdmin,
@@ -203,5 +204,56 @@ describe('manage members queries', () => {
       ]),
     );
     expect(kims).toHaveLength(2);
+  });
+
+  it('removes only a member’s imported picks, with their rounds', async () => {
+    const { pool, round, admin, rows } = await setup();
+    const other = await make.pool(round.seasonId, admin.id);
+    const [first, second] = [
+      await make.match({ roundId: round.id, kickoffAt: now }),
+      await make.match({ roundId: round.id, kickoffAt: now }),
+    ];
+    await connection.db.insert(picks).values([
+      {
+        membershipId: rows.kim.id,
+        matchId: first.id,
+        side: 'home',
+        revealedAt: now,
+        source: 'import',
+      },
+      // Kim's own pick, made in the app, stays.
+      { membershipId: rows.kim.id, matchId: second.id, side: 'away', revealedAt: now },
+      // Lee's imported pick isn't Kim's.
+      {
+        membershipId: rows.lee.id,
+        matchId: first.id,
+        side: 'draw',
+        revealedAt: now,
+        source: 'import',
+      },
+    ]);
+    expect(
+      (await listPoolMembers(connection.db, pool.id)).map((m) => [m.name, m.importedPicks]),
+    ).toEqual([
+      ['Admin', 0],
+      ['Ali F', 0],
+      ['Kim', 1],
+      ['Lee', 1],
+    ]);
+
+    const remove = (poolId: string, membershipId: string) =>
+      removeImportedPicks(connection.db, { poolId, membershipId });
+    expect(await remove(other.id, rows.kim.id)).toBeNull();
+    expect(await remove(pool.id, rows.kim.id)).toEqual({ picks: 1, rounds: [1] });
+    expect(await remove(pool.id, rows.kim.id)).toBeNull();
+
+    const left = await connection.db
+      .select({ membershipId: picks.membershipId, matchId: picks.matchId })
+      .from(picks)
+      .where(eq(picks.matchId, first.id));
+    expect(left).toEqual([{ membershipId: rows.lee.id, matchId: first.id }]);
+    expect(
+      await connection.db.select().from(picks).where(eq(picks.membershipId, rows.kim.id)),
+    ).toHaveLength(1);
   });
 });

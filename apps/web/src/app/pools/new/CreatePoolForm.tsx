@@ -3,12 +3,17 @@
 import {
   Button,
   ChoiceCards,
+  FixedRules,
+  Icon,
   Notice,
+  PoolLogo,
   SettingsRow,
+  Sheet,
   StepProgress,
   Stepper,
   TextField,
 } from '@kickoff/ui';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 
 import { defaultLogoLabel, poolLogoDefault } from '../../../lib/pools/pool-logo.ts';
@@ -19,6 +24,7 @@ import styles from './create.module.css';
 import { CreatePoolHeader } from './CreatePoolHeader.tsx';
 
 import type { CreatePoolState } from './actions.ts';
+import type { Route } from 'next';
 
 export interface SeasonChoice {
   readonly seasonId: string;
@@ -35,15 +41,6 @@ const STEPS = ['Competition', 'Name and prize', 'Rules'] as const;
 
 type PickStyle = 'home_away' | 'home_draw_away';
 type StartFrom = 'season' | 'next';
-
-/** "Premier League" → "PL", for the competition's tile. */
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .map((word) => Array.from(word)[0] ?? '')
-    .join('')
-    .slice(0, 3)
-    .toLocaleUpperCase();
 
 const failure = (state: CreatePoolState): string => {
   switch (state.status) {
@@ -83,6 +80,9 @@ export function CreatePoolForm({
   const [logo, setLogo] = useState<{ readonly blob: Blob; readonly url: string }>();
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
+  /** Where the player asked to go from the header, while the sheet asks whether to leave. */
+  const [leavingTo, setLeavingTo] = useState<string>();
+  const router = useRouter();
 
   const season = seasons.find((candidate) => candidate.seasonId === seasonId);
   const competitionSlug = season?.competitionSlug ?? '';
@@ -96,6 +96,17 @@ export function CreatePoolForm({
   );
   const roundLabel = (season?.roundLabel ?? 'Round').toLocaleLowerCase();
   const last = step === STEPS.length - 1;
+  // Nothing to lose until the player moves past the first step or changes something on it.
+  const started =
+    step > 0 ||
+    seasonId !== seasons[0]?.seasonId ||
+    pickStyle !== 'home_away' ||
+    name.trim() !== '' ||
+    description.trim() !== '' ||
+    prizeNote.trim() !== '' ||
+    logo !== undefined ||
+    points !== 1 ||
+    startFrom !== 'season';
 
   const next = () => {
     setError(undefined);
@@ -129,7 +140,7 @@ export function CreatePoolForm({
 
   return (
     <div className={styles.screen}>
-      <CreatePoolHeader userName={userName}>
+      <CreatePoolHeader userName={userName} onLeave={started ? setLeavingTo : undefined}>
         <StepProgress
           className={styles.progress}
           step={step + 1}
@@ -162,11 +173,20 @@ export function CreatePoolForm({
                   value: choice.seasonId,
                   label: choice.competitionName,
                   description: choice.detail,
-                  tile: initials(choice.competitionName),
+                  tile: <PoolLogo fallback={poolLogoDefault(choice.competitionSlug)} />,
                 }))}
                 value={seasonId}
                 onChange={setSeasonId}
               />
+              <div className={styles.comingSoon}>
+                <span className={styles.comingSoonTile} aria-hidden="true">
+                  <Icon name="trophy" />
+                </span>
+                <span className={styles.comingSoonText}>
+                  <span className={styles.comingSoonLabel}>More leagues</span>
+                  <span className={styles.comingSoonNote}>Coming soon</span>
+                </span>
+              </div>
             </>
           )}
 
@@ -179,7 +199,7 @@ export function CreatePoolForm({
                 onPick={(blob) => {
                   setLogo({ blob, url: URL.createObjectURL(blob) });
                 }}
-                onReset={() => {
+                onRemove={() => {
                   setLogo(undefined);
                 }}
               />
@@ -256,18 +276,6 @@ export function CreatePoolForm({
                     />
                   </div>
                   <SettingsRow
-                    label="Picks lock at the first kickoff"
-                    hint={`All picks for a ${roundLabel} lock when its first match kicks off.`}
-                  />
-                  <SettingsRow
-                    label="Missed pick · 0 points"
-                    hint="No pick before the deadline scores nothing."
-                  />
-                  <SettingsRow
-                    label="Postponed match"
-                    hint="Counts when it’s played. Picks made before the original deadline stay locked."
-                  />
-                  <SettingsRow
                     control="choice"
                     label="Season start"
                     hint="Rounds before the start don’t count for anyone."
@@ -279,6 +287,21 @@ export function CreatePoolForm({
                     onChange={setStartFrom}
                   />
                 </div>
+                <FixedRules
+                  note="Same for every pool"
+                  rules={[
+                    {
+                      label: 'Deadline',
+                      value: `All picks for a ${roundLabel} lock when its first match kicks off.`,
+                    },
+                    { label: 'Missed pick', value: 'No pick before the deadline scores 0 points.' },
+                    {
+                      label: 'Postponed match',
+                      value:
+                        'Counts when it’s played. Picks made before the original deadline stay locked.',
+                    },
+                  ]}
+                />
               </section>
               <Notice kind="info">
                 Rules lock when the pool’s first match kicks off, so they can’t change mid-season.
@@ -312,6 +335,36 @@ export function CreatePoolForm({
           </Button>
         </div>
       </form>
+
+      <Sheet
+        open={leavingTo !== undefined}
+        onClose={() => {
+          setLeavingTo(undefined);
+        }}
+        title="Leave without creating the pool?"
+      >
+        <div className={styles.leave}>
+          <p className={styles.lede}>What you entered so far won’t be saved.</p>
+          <Button
+            kind="secondary"
+            fullWidth
+            onClick={() => {
+              if (leavingTo) router.push(leavingTo as Route);
+            }}
+          >
+            Leave
+          </Button>
+          <Button
+            kind="outline"
+            fullWidth
+            onClick={() => {
+              setLeavingTo(undefined);
+            }}
+          >
+            Keep editing
+          </Button>
+        </div>
+      </Sheet>
     </div>
   );
 }

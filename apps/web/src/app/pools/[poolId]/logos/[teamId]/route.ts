@@ -6,8 +6,8 @@ import { database } from '../../../../../lib/db.ts';
 const notFound = () => new Response('Not found', { status: 404 });
 
 /**
- * A team's logo in a pool (#211), for the pool's players only: the admin agreed to show it to
- * this pool, not to anyone with the link. `?v=` is the logo's version, so the browser can keep
+ * A team's logo in a pool (#211), for the pool's players only: the admin added it for
+ * this pool, not for anyone with the link. `?v=` is the logo's version, so the browser can keep
  * it until the admin changes it.
  */
 export async function GET(
