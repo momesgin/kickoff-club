@@ -1,4 +1,5 @@
 import {
+  listImportedRounds,
   listMyRoundPicks,
   listPoolStandings,
   listPoolLogoVersions,
@@ -65,7 +66,11 @@ export async function ResultsScreen({
     />
   );
 
-  const seasonRounds = await listSeasonRounds(db, pool.seasonId);
+  const [seasonRounds, importedRounds] = await Promise.all([
+    listSeasonRounds(db, pool.seasonId),
+    listImportedRounds(db, pool.poolId),
+  ]);
+  const imported = new Set(importedRounds);
   const rounds = summariseRounds(seasonRounds, now);
   const round =
     roundNumber === undefined
@@ -155,11 +160,15 @@ export async function ResultsScreen({
               previous={link(rounds[index - 1])}
               next={link(rounds[index + 1])}
               roundLabel={pool.roundLabel}
+              imported={imported.has(round.id)}
               rounds={rounds.toReversed().map((summary) => ({
                 id: summary.id,
                 label: name(summary),
                 href: roundHref(summary.number),
-                detail: roundDetail(summary, statsFor(summary), user.timeZone),
+                detail: [
+                  roundDetail(summary, statsFor(summary), user.timeZone),
+                  ...(imported.has(summary.id) ? ['Imported'] : []),
+                ].join(' · '),
               }))}
             />
           </div>

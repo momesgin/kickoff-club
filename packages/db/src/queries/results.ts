@@ -112,6 +112,17 @@ export const listRoundPicks = async (
   return rows.flatMap((row) => (row.side === null ? [] : [{ ...row, side: row.side }]));
 };
 
+/** The rounds of a pool that hold imported picks (#45), by id, so they can be labelled. */
+export const listImportedRounds = async (db: Database, poolId: string): Promise<string[]> => {
+  const rows = await db
+    .selectDistinct({ roundId: matches.roundId })
+    .from(picks)
+    .innerJoin(matches, eq(matches.id, picks.matchId))
+    .innerJoin(memberships, eq(memberships.id, picks.membershipId))
+    .where(and(eq(memberships.poolId, poolId), eq(picks.source, 'import')));
+  return rows.map((row) => row.roundId);
+};
+
 /**
  * A pool's table rows for every scored round, with each player's name: their account name, or
  * the name an import gave them before they joined. A round has rows once its picks are all

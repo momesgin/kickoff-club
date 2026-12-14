@@ -1,6 +1,6 @@
 'use client';
 
-import { RoundTitle, Sheet, SheetItem } from '@kickoff/ui';
+import { Badge, RoundTitle, Sheet, SheetItem } from '@kickoff/ui';
 import { useRef, useState } from 'react';
 
 import { AppLink } from '../../../../lib/nav.tsx';
@@ -25,6 +25,8 @@ export interface RoundSwitcherProps {
   /** Latest first, so this week is at the top. */
   readonly rounds: readonly RoundOption[];
   readonly roundLabel: string;
+  /** Whether this round's picks came from an import (#45). */
+  readonly imported?: boolean;
   readonly className?: string;
 }
 
@@ -37,6 +39,7 @@ export function RoundSwitcher({
   next,
   rounds,
   roundLabel,
+  imported = false,
   className,
 }: RoundSwitcherProps) {
   const [open, setOpen] = useState(false);
@@ -48,7 +51,12 @@ export function RoundSwitcher({
         className={className}
         title={title}
         state={state}
-        stateInfo={state === 'live' && <LiveInfoButton />}
+        stateInfo={
+          <>
+            {state === 'live' && <LiveInfoButton />}
+            {imported && <Badge kind="neutral">Imported</Badge>}
+          </>
+        }
         previous={previous}
         next={next}
         onOpen={() => {

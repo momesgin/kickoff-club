@@ -5,6 +5,7 @@ import { picks } from '../schema/picks.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
+  listImportedRounds,
   listPoolStandings,
   listRoundPickSplits,
   listRoundPicks,
@@ -115,6 +116,24 @@ describe('results queries', () => {
     expect(await listRoundPicks(connection.db, pool.id, round.id)).toEqual([
       { membershipId: anaIn.id, matchId: early.id, side: 'home' },
     ]);
+  });
+
+  it('lists the rounds that hold imported picks, in that pool only (#45)', async () => {
+    const { round, pool, anaIn, caiIn, early } = await setUp();
+    const [second] = await connection.db
+      .insert(rounds)
+      .values({ seasonId: round.seasonId, number: 2 })
+      .returning();
+    if (!second) throw new Error('inserted');
+    const later = await make.match({ roundId: second.id, kickoffAt: at('2026-08-29T14:00:00Z') });
+    await connection.db.insert(picks).values([
+      { membershipId: caiIn.id, matchId: early.id, side: 'home', source: 'import', revealedAt },
+      { membershipId: anaIn.id, matchId: later.id, side: 'home', revealedAt },
+    ]);
+    const other = await make.pool(round.seasonId, (await make.user()).id);
+
+    expect(await listImportedRounds(connection.db, pool.id)).toEqual([round.id]);
+    expect(await listImportedRounds(connection.db, other.id)).toEqual([]);
   });
 
   it('lists the pool’s table rows with names, imported players included', async () => {
