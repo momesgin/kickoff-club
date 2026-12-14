@@ -11,11 +11,11 @@ const recording = (name: string) =>
   readFile(new URL(`./recordings/${name}.sse`, import.meta.url), 'utf8');
 
 /** A fetch that answers with a recorded stream, and keeps each request body. */
-const replay = (name: string) => {
+const replay = (name: string, edit: (sse: string) => string = (sse) => sse) => {
   const sent: unknown[] = [];
   const fetch: typeof globalThis.fetch = async (_url, init) => {
     sent.push(JSON.parse(typeof init?.body === 'string' ? init.body : '{}'));
-    return new Response(await recording(name), {
+    return new Response(edit(await recording(name)), {
       status: 200,
       headers: { 'content-type': 'text/event-stream' },
     });
@@ -156,6 +156,15 @@ describe('createAnthropicModel (#371)', () => {
       stopReason: 'end',
       usage: { inputTokens: 1204, outputTokens: 9 },
     });
+  });
+
+  it('treats a stop reason it does not know as end', async () => {
+    const { fetch } = replay('end-turn', (sse) => sse.replaceAll('end_turn', 'some_new_reason'));
+    const events = await collect(
+      createAnthropicModel({ apiKey: 'test', model: 'claude-haiku-5-5', fetch }).stream(request),
+    );
+
+    expect(events.at(-1)).toMatchObject({ type: 'done', stopReason: 'end' });
   });
 
   it.each([
