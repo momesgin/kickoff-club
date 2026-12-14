@@ -1,14 +1,15 @@
-import { listConnectedApps } from '@kickoff/db';
+import { listAppActivity, listConnectedApps } from '@kickoff/db';
 import { ActionRow, Divider } from '@kickoff/ui';
 import { Fragment } from 'react';
 
 import { env } from '../../../env.ts';
 import { mcpResource } from '../../../lib/auth/adapters/better-auth.ts';
 import { database } from '../../../lib/db.ts';
-import { connectedAppLine } from '../../../lib/profile/connected-apps.ts';
+import { appActivityValue, connectedAppLine } from '../../../lib/profile/connected-apps.ts';
 import { CopyButton } from '../../_shared/CopyButton.tsx';
 import styles from '../profile.module.css';
 import { ProfileShell } from '../ProfileShell.tsx';
+import { SettingsLink } from '../SettingsLink.tsx';
 import { loadSubpage } from '../subpage.ts';
 import page from './apps.module.css';
 import { DisconnectButton } from './DisconnectButton.tsx';
@@ -20,9 +21,13 @@ export const metadata: Metadata = { title: 'Connected apps' };
 /** The AI apps that can read this person's Kickoff Club (#48), and how to connect one. */
 export default async function ConnectedAppsPage() {
   const { user, switcher } = await loadSubpage();
-  const apps = await listConnectedApps(database().db, user.id);
-  const address = mcpResource(env().appUrl);
+  const { db } = database();
   const now = new Date();
+  const [apps, activity] = await Promise.all([
+    listConnectedApps(db, user.id),
+    listAppActivity(db, user.id, now),
+  ]);
+  const address = mcpResource(env().appUrl);
 
   return (
     <ProfileShell
@@ -54,6 +59,17 @@ export default async function ConnectedAppsPage() {
               To use an app again after you disconnect it, connect it from the app again.
             </p>
           </>
+        )}
+
+        {(apps.length > 0 || activity.length > 0) && (
+          <div className={styles.card}>
+            <SettingsLink
+              label="Activity"
+              hint="What connected apps read, and when"
+              value={appActivityValue(activity, now)}
+              href="/profile/apps/activity"
+            />
+          </div>
         )}
 
         <section className={page.connect} aria-labelledby="connect-app">
