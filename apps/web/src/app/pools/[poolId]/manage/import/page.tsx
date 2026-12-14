@@ -4,7 +4,7 @@ import Link from 'next/link';
 
 import { database } from '../../../../../lib/db.ts';
 import { formatCents, POOL_MONTHLY_CENTS } from '../../../../../lib/import/budget.ts';
-import { CSV_MODEL } from '../../../../../lib/import/csv.ts';
+import { isCsvReading } from '../../../../../lib/import/csv.ts';
 import { parseReading, readingRow } from '../../../../../lib/import/view.ts';
 import manage from '../manage.module.css';
 import { ManageShell } from '../ManageShell.tsx';
@@ -53,7 +53,9 @@ export default async function ImportPage({
   // Newest first, as they were added.
   const rows = saved
     .map((row) =>
-      readingRow(row.id, parseReading(row.reading), { fromCsv: row.model === CSV_MODEL }),
+      readingRow(row.id, parseReading(row.reading), {
+        fromCsv: isCsvReading(row.fingerprint),
+      }),
     )
     .reverse();
   const toCheck = rows.filter((row) => row.status === 'check').length;
@@ -117,9 +119,9 @@ export default async function ImportPage({
       )}
 
       <p className={manage.note}>
-        Screenshots are read by Claude, about 0.2¢ an image. CSV files are free. We keep what was
-        read, never the images. This pool has used {formatCents(spent.pool)} of its{' '}
-        {`$${(POOL_MONTHLY_CENTS / 100).toFixed(2)}`} this month.
+        Screenshots and CSV files are read by Claude, about 0.2¢ an image and less for most CSV
+        files. We keep what was read, never the files. This pool has used {formatCents(spent.pool)}{' '}
+        of its {`$${(POOL_MONTHLY_CENTS / 100).toFixed(2)}`} this month.
       </p>
     </ManageShell>
   );

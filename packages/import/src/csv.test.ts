@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { csvToGrids, matchHeading, parseCsv } from './csv.ts';
+import { parseCsv, sheetToGrids, tidyCsv } from './csv.ts';
 import { planImport } from './plan.ts';
 
 const teams = [
@@ -37,32 +37,34 @@ describe('parseCsv (#45)', () => {
   });
 });
 
-describe('matchHeading', () => {
-  it.each([
-    ['Arsenal v Chelsea', { home: 'Arsenal', away: 'Chelsea' }],
-    ['Arsenal vs. Chelsea', { home: 'Arsenal', away: 'Chelsea' }],
-    ['Arsenal - Chelsea', { home: 'Arsenal', away: 'Chelsea' }],
-    ['Week 1: Spurs v Man Utd', { home: 'Spurs', away: 'Man Utd' }],
-    ['Your picks [Spurs vs Man Utd]', { home: 'Spurs', away: 'Man Utd' }],
-    ['Name', null],
-    ['Timestamp', null],
-  ])('reads %s', (heading, expected) => {
-    expect(matchHeading(heading)).toEqual(expected);
+describe('tidyCsv', () => {
+  it('leaves out empty columns and quotes cells that need it', () => {
+    const rows = parseCsv('Timestamp,,Name,Note\n1/8,,"Kim, Jr","said ""hi"""\n1/8,,Sal,');
+    expect(tidyCsv(rows)).toBe('Timestamp,Name,Note\n1/8,"Kim, Jr","said ""hi"""\n1/8,Sal,');
   });
 });
 
-describe('csvToGrids', () => {
+describe('sheetToGrids', () => {
   const season = { teams, matches };
 
-  it('makes one picks grid per round, from a Google Forms export', () => {
-    const rows = parseCsv(
-      [
-        'Timestamp,Your name,Arsenal v Chelsea,Spurs v Man Utd,Chelsea v Arsenal,Man City v Forest',
-        '1/8/2026,Kim,Arsenal,Draw,Chelsea,Man City',
-        '1/8/2026,Sal,Home,2,X,',
-      ].join('\n'),
+  it('makes one picks grid per round', () => {
+    const result = sheetToGrids(
+      {
+        kind: 'picks',
+        matches: [
+          { home: 'Arsenal', away: 'Chelsea' },
+          { home: 'Spurs', away: 'Man Utd' },
+          { home: 'Chelsea', away: 'Arsenal' },
+          { home: 'Man City', away: 'Forest' },
+        ],
+        players: [
+          { name: 'Kim', picks: ['H', 'D', 'H', 'H'] },
+          { name: 'Sal', picks: ['H', 'A', 'D', '-'] },
+        ],
+        doubts: [],
+      },
+      season,
     );
-    const result = csvToGrids(rows, season);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.grids).toHaveLength(2);
@@ -91,34 +93,49 @@ describe('csvToGrids', () => {
     expect(plan.picks).toHaveLength(7);
   });
 
-  it('keeps a player’s last row and says what it couldn’t read', () => {
-    const rows = parseCsv('Name,Arsenal v Chelsea\nKim,Home\nkim,maybe');
-    const result = csvToGrids(rows, season);
+  it('keeps a player’s last row and passes on the reader’s doubts', () => {
+    const result = sheetToGrids(
+      {
+        kind: 'picks',
+        matches: [{ home: 'Arsenal', away: 'Chelsea' }],
+        players: [
+          { name: 'Kim', picks: ['H'] },
+          { name: 'kim', picks: ['?'] },
+        ],
+        doubts: ['kim wrote “maybe” for Arsenal v Chelsea.'],
+      },
+      season,
+    );
     if (!result.ok) throw new Error(result.error);
     expect(result.grids[0]?.picks).toEqual([
       { name: 'kim', cells: [{ pick: 'unreadable', highlighted: false }] },
     ]);
     expect(result.grids[0]?.doubts).toEqual([
+      'kim wrote “maybe” for Arsenal v Chelsea.',
       'kim has more than one row. The last one is used.',
-      'kim: “maybe” for Arsenal v Chelsea is not Home, Draw or Away.',
     ]);
   });
 
-  it('keeps a column that matches no fixture with the one before it', () => {
-    const rows = parseCsv('Name,Arsenal v Chelsea,Leeds v Burnley\nKim,Home,Away');
-    const result = csvToGrids(rows, season);
+  it('keeps a match that matches no fixture with the one before it', () => {
+    const result = sheetToGrids(
+      {
+        kind: 'picks',
+        matches: [
+          { home: 'Arsenal', away: 'Chelsea' },
+          { home: 'Leeds', away: 'Burnley' },
+        ],
+        players: [{ name: 'Kim', picks: ['H', 'A'] }],
+        doubts: [],
+      },
+      season,
+    );
     if (!result.ok) throw new Error(result.error);
     expect(result.grids).toHaveLength(1);
     expect(result.grids[0]?.matches).toHaveLength(2);
   });
 
-  it.each([
-    ['Name,Arsenal v Chelsea', 'no rows of picks'],
-    ['Email,Arsenal v Chelsea\na@b.c,Home', 'Add a column headed “Name”'],
-    ['Name,Score\nKim,3', 'No column is headed with a match'],
-  ])('explains a file it can’t use: %s', (text, error) => {
-    const result = csvToGrids(parseCsv(text), season);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toContain(error);
+  it('turns away a file that isn’t a list of picks', () => {
+    const result = sheetToGrids({ kind: 'other', matches: [], players: [], doubts: [] }, season);
+    expect(result).toEqual({ ok: false, error: 'This file doesn’t look like a list of picks.' });
   });
 });

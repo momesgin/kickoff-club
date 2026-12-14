@@ -169,9 +169,3 @@
 }
 
 /* "Add a CSV file" (#45), under the screenshots. */
-.help {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font: var(--text-small);
-  letter-spacing: var(--text-small-letter-spacing);
-}

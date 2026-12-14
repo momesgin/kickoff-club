@@ -127,7 +127,7 @@ export function Uploader({
       <EmptyState
         icon="info"
         heading="Add your old results"
-        body="Screenshots of your old sheet (JPEG or PNG, up to 3.5 MB each), or a CSV export from Google Sheets or Forms. Add as many as you have."
+        body="Screenshots of your old sheet (JPEG or PNG, up to 3.5 MB each), or a CSV export of it, in any layout. Add as many as you have."
         action={
           <Button
             kind="outline"
@@ -139,10 +139,6 @@ export function Uploader({
           </Button>
         }
       />
-      <p className={styles.help}>
-        A CSV needs a Name column and a column for each match, headed like “Arsenal v Everton”.
-        Picks can be Home, Draw, Away or a team’s name.
-      </p>
       <input
         ref={inputRef}
         className={styles.fileInput}

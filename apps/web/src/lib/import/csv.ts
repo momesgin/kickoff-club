@@ -1,16 +1,27 @@
 import {
   consumeRequestLimit,
   findReadingByFingerprint,
+  reserveAiSpend,
   saveImportReading,
+  settleAiSpend,
   type Database,
   type ImportContext,
+  type SpendCaps,
 } from '@kickoff/db';
-import { CSV_LIMITS, csvToGrids, imageFingerprint, parseCsv } from '@kickoff/import';
+import {
+  CSV_LIMITS,
+  imageFingerprint,
+  parseCsv,
+  readingCost,
+  ScreenshotReadError,
+  sheetToGrids,
+  tidyCsv,
+} from '@kickoff/import';
 
+import { MOST_PER_CSV } from './budget.ts';
 import { READ_LIMIT } from './read.ts';
 
-/** The model column of a reading made from a CSV file: nothing was paid for it. */
-export const CSV_MODEL = 'csv';
+import type { CsvSheetReader } from '@kickoff/import';
 
 export type CsvOutcome =
   | { readonly status: 'read'; readonly grids: number; readonly players: number }
@@ -20,6 +31,16 @@ export type CsvOutcome =
 
 const error = (message: string): CsvOutcome => ({ status: 'error', message });
 
+/** Whether a saved reading came from a CSV file, from its fingerprint. */
+export const isCsvReading = (fingerprint: string): boolean => fingerprint.startsWith('csv:');
+
+export interface CsvDeps {
+  readonly db: Database;
+  readonly reader: CsvSheetReader;
+  readonly caps: SpendCaps;
+  readonly now: Date;
+}
+
 export interface CsvInput {
   readonly poolId: string;
   readonly userId: string;
@@ -27,17 +48,32 @@ export interface CsvInput {
   readonly context: Pick<ImportContext, 'teams' | 'matches'>;
 }
 
+const readError = (cause: unknown): CsvOutcome => {
+  if (cause instanceof ScreenshotReadError && cause.reason === 'too-long') {
+    return error('This file has too many picks to read at once. Split it into smaller files.');
+  }
+  if (cause instanceof ScreenshotReadError) {
+    return error('This file couldn’t be read. Try exporting it from the sheet again.');
+  }
+  // Log the kind only: the message could quote the request.
+  console.error('Reading a CSV failed:', cause instanceof Error ? cause.name : 'unknown');
+  return error('Something went wrong reading this file. Try it again in a minute.');
+};
+
 /**
- * Reads an uploaded CSV of picks for a pool's history import (#45), on the server, and saves
- * one picks grid per round, as if each were a screenshot. The review then places, checks and
- * saves them the same way. The caller has checked that the user is the pool's admin.
+ * Reads an uploaded CSV of picks for a pool's history import (#45), whatever its layout. Claude
+ * reads its text into one shape, and one picks grid per round is saved, as if each were a
+ * screenshot, so the review places, checks and saves them the same way. In order, the cheap
+ * checks first: size, text, rows and columns, whether it was added before, the daily limit, then
+ * the monthly spend caps, booked before the paid call. The caller has checked that the user is
+ * the pool's admin.
  */
 export const readCsv = async (
-  { db, now }: { readonly db: Database; readonly now: Date },
+  { db, reader, caps, now }: CsvDeps,
   { poolId, userId, data, context }: CsvInput,
 ): Promise<CsvOutcome> => {
   if (data.byteLength > CSV_LIMITS.bytes) {
-    return error('This file is over 256 KB. Remove the columns you don’t need and try again.');
+    return error('This file is over 100 KB. Remove the columns you don’t need and try again.');
   }
   let text: string;
   try {
@@ -46,6 +82,7 @@ export const readCsv = async (
     return error('This file couldn’t be read. Export it from the sheet as CSV (UTF-8).');
   }
   const rows = parseCsv(text);
+  if (rows.length === 0) return error('This file is empty.');
   if (rows.length > CSV_LIMITS.rows + 1) {
     return error(`This file has more than ${String(CSV_LIMITS.rows)} rows.`);
   }
@@ -57,23 +94,47 @@ export const readCsv = async (
   if (await findReadingByFingerprint(db, poolId, `${fingerprint}:0`)) {
     return { status: 'duplicate' };
   }
-  const result = csvToGrids(rows, context);
-  if (!result.ok) return error(result.error);
   if (!(await consumeRequestLimit(db, `import-read:${poolId}`, READ_LIMIT, now))) {
     return error('That’s a lot of files for one day. Try again tomorrow.');
   }
-  for (const [index, grid] of result.grids.entries()) {
+  const booked = await reserveAiSpend(db, {
+    poolId,
+    purpose: 'csv-import',
+    upTo: MOST_PER_CSV,
+    caps,
+    now,
+  });
+  if (booked.status === 'over-cap') {
+    return error(
+      booked.cap === 'pool'
+        ? 'This pool has used its reading for this month.'
+        : 'Reading files is paused until next month.',
+    );
+  }
+
+  let result;
+  try {
+    result = await reader.read(tidyCsv(rows));
+  } catch (cause) {
+    // The booking stays: a failed call may still have been charged.
+    return readError(cause);
+  }
+  await settleAiSpend(db, booked.id, readingCost(result.model, result.usage));
+
+  const grids = sheetToGrids(result.sheet, context);
+  if (!grids.ok) return error(grids.error);
+  for (const [index, grid] of grids.grids.entries()) {
     await saveImportReading(db, {
       poolId,
       uploadedBy: userId,
       fingerprint: `${fingerprint}:${String(index)}`,
       reading: grid,
-      model: CSV_MODEL,
+      model: result.model,
     });
   }
   return {
     status: 'read',
-    grids: result.grids.length,
-    players: result.grids[0]?.picks.length ?? 0,
+    grids: grids.grids.length,
+    players: grids.grids[0]?.picks.length ?? 0,
   };
 };

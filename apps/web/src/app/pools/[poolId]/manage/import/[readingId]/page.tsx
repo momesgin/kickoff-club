@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { z } from 'zod';
 
 import { database } from '../../../../../../lib/db.ts';
-import { CSV_MODEL } from '../../../../../../lib/import/csv.ts';
+import { isCsvReading } from '../../../../../../lib/import/csv.ts';
 import { parseReading, readingDetail } from '../../../../../../lib/import/view.ts';
 import manage from '../../manage.module.css';
 import { ManageShell } from '../../ManageShell.tsx';
@@ -105,7 +105,7 @@ export default async function ReadingPage({
   if (!z.uuid().safeParse(readingId).success) notFound();
   const saved = await findImportReading(database().db, poolId, readingId);
   if (!saved) notFound();
-  const fromCsv = saved.model === CSV_MODEL;
+  const fromCsv = isCsvReading(saved.fingerprint);
   const detail = readingDetail(saved.id, parseReading(saved.reading), { fromCsv });
   const { notes } = detail;
 

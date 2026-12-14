@@ -1,14 +1,19 @@
 // @vitest-environment node
 import { listImportReadings, monthlyAiSpend } from '@kickoff/db';
 import { createTestDatabase, fixtures } from '@kickoff/db/testing';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CSV_MODEL_ID, readingCost, ScreenshotReadError } from '@kickoff/import';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { CSV_MODEL, readCsv } from './csv.ts';
+import { MOST_PER_CSV } from './budget.ts';
+import { isCsvReading, readCsv } from './csv.ts';
 
 import type { DatabaseConnection } from '@kickoff/db';
+import type { CsvSheet, CsvSheetReader } from '@kickoff/import';
 
 const now = new Date('2026-12-10T12:00:00Z');
 const bytes = (text: string) => new TextEncoder().encode(text);
+const caps = { perPool: 10 * MOST_PER_CSV, total: 100 * MOST_PER_CSV };
+const usage = { inputTokens: 400, outputTokens: 100 };
 const context = {
   teams: [
     { id: 'ars', name: 'Arsenal FC', shortName: 'Arsenal', code: 'ARS' },
@@ -19,6 +24,21 @@ const context = {
     { id: 'm2', roundNumber: 2, homeTeamId: 'che', awayTeamId: 'ars' },
   ],
 };
+const sheet: CsvSheet = {
+  kind: 'picks',
+  matches: [
+    { home: 'Arsenal', away: 'Chelsea' },
+    { home: 'Chelsea', away: 'Arsenal' },
+  ],
+  players: [
+    { name: 'Kim', picks: ['H', 'D'] },
+    { name: 'Sal', picks: ['A', 'H'] },
+  ],
+  doubts: [],
+};
+
+/** A file in one of the layouts people keep: a row per pick. */
+const text = 'Player,Week,,Match,Pick\nKim,1,,ARS-CHE,ARS\nKim,2,,CHE-ARS,draw\n';
 
 describe('readCsv (#45)', () => {
   let connection: DatabaseConnection;
@@ -33,19 +53,20 @@ describe('readCsv (#45)', () => {
     await connection.close();
   });
 
-  const setUp = async () => {
+  const setUp = async (read: CsvSheetReader['read']) => {
     const round = await make.round();
     const user = await make.user();
     const pool = await make.pool(round.seasonId, user.id);
     return {
-      deps: { db: connection.db, now },
+      deps: { db: connection.db, reader: { read }, caps, now },
       input: { poolId: pool.id, userId: user.id, context },
     };
   };
 
-  it('saves a picks grid per round, once, and spends nothing', async () => {
-    const { deps, input } = await setUp();
-    const data = bytes('Name,Arsenal v Chelsea,Chelsea v Arsenal\nKim,Home,Draw\nSal,Away,Home\n');
+  it('has the file read, saves a picks grid per round once, and counts what it cost', async () => {
+    const read = vi.fn(() => Promise.resolve({ sheet, model: CSV_MODEL_ID, usage }));
+    const { deps, input } = await setUp(read);
+    const data = bytes(text);
     expect(await readCsv(deps, { ...input, data })).toEqual({
       status: 'read',
       grids: 2,
@@ -53,22 +74,66 @@ describe('readCsv (#45)', () => {
     });
     expect(await readCsv(deps, { ...input, data })).toEqual({ status: 'duplicate' });
 
+    // The reader got the text once, without the empty column.
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledWith(
+      'Player,Week,Match,Pick\nKim,1,ARS-CHE,ARS\nKim,2,CHE-ARS,draw',
+    );
+
     const saved = await listImportReadings(connection.db, input.poolId);
     expect(saved).toHaveLength(2);
-    expect(saved.map((row) => row.model)).toEqual([CSV_MODEL, CSV_MODEL]);
-    expect((await monthlyAiSpend(connection.db, input.poolId, now)).pool).toBe(0);
+    expect(saved.map((row) => row.model)).toEqual([CSV_MODEL_ID, CSV_MODEL_ID]);
+    expect(saved.every((row) => isCsvReading(row.fingerprint))).toBe(true);
+    expect((await monthlyAiSpend(connection.db, input.poolId, now)).pool).toBe(
+      readingCost(CSV_MODEL_ID, usage),
+    );
   });
 
   it.each([
-    [new Uint8Array(256 * 1024 + 1), 'over 256 KB'],
+    [new Uint8Array(100 * 1024 + 1), 'over 100 KB'],
     [new Uint8Array([0xff, 0xfe, 0x00]), 'export it from the sheet as CSV'],
-    [bytes('Email,Arsenal v Chelsea\na@b.c,Home'), 'column headed “Name”'],
-  ])('explains a file it can’t use', async (data, message) => {
-    const { deps, input } = await setUp();
+    [bytes('\n\n'), 'empty'],
+  ])('explains a file it can’t use, without calling the reader', async (data, message) => {
+    const read = vi.fn();
+    const { deps, input } = await setUp(read);
     const outcome = await readCsv(deps, { ...input, data });
     expect(outcome.status).toBe('error');
     if (outcome.status === 'error')
       expect(outcome.message.toLowerCase()).toContain(message.toLowerCase());
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('says so when the file isn’t a list of picks, and saves nothing', async () => {
+    const other: CsvSheet = { kind: 'other', matches: [], players: [], doubts: [] };
+    const { deps, input } = await setUp(() =>
+      Promise.resolve({ sheet: other, model: CSV_MODEL_ID, usage }),
+    );
+    expect(await readCsv(deps, { ...input, data: bytes('Rank,Name,Points\n1,Kim,20') })).toEqual({
+      status: 'error',
+      message: 'This file doesn’t look like a list of picks.',
+    });
     expect(await listImportReadings(connection.db, input.poolId)).toHaveLength(0);
+  });
+
+  it('keeps the booking and saves nothing when the reader fails', async () => {
+    const { deps, input } = await setUp(() => Promise.reject(new ScreenshotReadError('too-long')));
+    const outcome = await readCsv(deps, { ...input, data: bytes(text) });
+    expect(outcome).toEqual({
+      status: 'error',
+      message: 'This file has too many picks to read at once. Split it into smaller files.',
+    });
+    expect(await listImportReadings(connection.db, input.poolId)).toHaveLength(0);
+    expect((await monthlyAiSpend(connection.db, input.poolId, now)).pool).toBe(MOST_PER_CSV);
+  });
+
+  it('stops before the call when the pool has used its money for the month', async () => {
+    const read = vi.fn();
+    const { deps, input } = await setUp(read);
+    const tight = { ...deps, caps: { perPool: MOST_PER_CSV - 1, total: caps.total } };
+    expect(await readCsv(tight, { ...input, data: bytes(text) })).toEqual({
+      status: 'error',
+      message: 'This pool has used its reading for this month.',
+    });
+    expect(read).not.toHaveBeenCalled();
   });
 });
