@@ -9,8 +9,10 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
-export default async function SignInPage() {
-  if (await getCurrentUser()) redirect('/');
+export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>) {
+  // An AI app can ask the person to sign in again (#48): its request is signed, with `sig`.
+  const forApp = typeof (await searchParams).sig === 'string';
+  if (!forApp && (await getCurrentUser())) redirect('/');
 
   return (
     <main className={styles.main}>
