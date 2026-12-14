@@ -66,9 +66,13 @@ flowchart LR
 
 `packages/mcp-server` builds the server; the web app serves it at `POST /api/mcp` (stateless
 Streamable HTTP, JSON answers, a new server per request). Its six tools are listed in
-[its README](../packages/mcp-server/README.md). Each tool reads through the same queries as the
-app, with the person's id, and refuses a pool they aren't an active member of, so it can never
-see more than they can.
+[its README](../packages/mcp-server/README.md). Each tool is a thin layer over a read in
+`packages/pool-actions`, which reads through the same queries as the app, with the person's id,
+and refuses a pool they aren't an active member of, so it can never see more than they can.
+
+`packages/pool-actions` is where each pool action is defined once: who may do it, what it reads or
+changes, and the message for a problem the person can fix (`ActionError`). The MCP server, the
+pool assistant and the app call these, so a rule changes in one place.
 
 ### Signing in (OAuth)
 
@@ -121,8 +125,9 @@ The assistant (#370) is a small agent loop in `packages/agent`, built in parts:
    hook first.
 3. **Read tools** (`src/tools/`): `createPoolReadTools()` gives the assistant the pool's rules,
    fixtures, table, revealed picks and members, for one pool only. No tool takes a pool id, so the
-   model can't reach another pool, and only the pool's admins get the tools. They reuse the MCP
-   server's readers, so the assistant sees what an admin sees in the app.
+   model can't reach another pool, and only the pool's admins get the tools. Each tool wraps an
+   action from `packages/pool-actions`, the same ones the MCP server uses, so the assistant sees
+   what an admin sees in the app.
 
 ## Run it locally
 

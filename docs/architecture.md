@@ -50,19 +50,20 @@ flowchart LR
 
 ## Workspaces
 
-| Workspace             | Runs where            | Depends on                                          |
-| --------------------- | --------------------- | --------------------------------------------------- |
-| `apps/web`            | Vercel                | `ui`, `tokens`, `core`, `db`, `email`, `mcp-server` |
-| `packages/ui`         | Browser               | `tokens`                                            |
-| `packages/tokens`     | Build time            | nothing                                             |
-| `packages/core`       | Anywhere              | nothing (pure logic, no I/O)                        |
-| `packages/db`         | Server only           | `core`                                              |
-| `packages/email`      | Server only           | `tokens`, `core`                                    |
-| `packages/fixtures`   | GitHub Actions (cron) | `core`, `db`                                        |
-| `packages/import`     | Server only           | nothing (Claude through its adapter)                |
-| `packages/agent`      | Server only           | nothing (AI models through adapters)                |
-| `packages/mcp-server` | Server only           | `core`, `db`                                        |
-| `packages/config`     | Tooling               | nothing                                             |
+| Workspace               | Runs where            | Depends on                                          |
+| ----------------------- | --------------------- | --------------------------------------------------- |
+| `apps/web`              | Vercel                | `ui`, `tokens`, `core`, `db`, `email`, `mcp-server` |
+| `packages/ui`           | Browser               | `tokens`                                            |
+| `packages/tokens`       | Build time            | nothing                                             |
+| `packages/core`         | Anywhere              | nothing (pure logic, no I/O)                        |
+| `packages/db`           | Server only           | `core`                                              |
+| `packages/email`        | Server only           | `tokens`, `core`                                    |
+| `packages/fixtures`     | GitHub Actions (cron) | `core`, `db`                                        |
+| `packages/import`       | Server only           | nothing (Claude through its adapter)                |
+| `packages/pool-actions` | Server only           | `db`                                                |
+| `packages/agent`        | Server only           | `db`, `pool-actions` (AI models through adapters)   |
+| `packages/mcp-server`   | Server only           | `db`, `pool-actions`                                |
+| `packages/config`       | Tooling               | nothing                                             |
 
 Dependencies only point down this list's layers: apps use packages, `core` uses nothing. That
 keeps the domain logic testable without a database or a network.

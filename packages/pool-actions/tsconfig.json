@@ -1,0 +1,7 @@
+{
+  "extends": "@kickoff/config/tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src", "*.ts"]
+}

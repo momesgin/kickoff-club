@@ -1,11 +1,12 @@
-import { listPlayerPools, listPoolMembers } from '@kickoff/db';
 import {
+  ActionError,
   everyonesPicks,
   fixtures,
+  poolMembers,
   poolRules,
+  requirePoolAdmin,
   standings,
-  ToolError as ReadError,
-} from '@kickoff/mcp-server/data';
+} from '@kickoff/pool-actions';
 import { z } from 'zod';
 
 import { ToolError } from '../loop.ts';
@@ -39,19 +40,20 @@ const round = z
   .optional()
   .describe('The round number. Leave it out for the current round.');
 
-/** A reader's "no such round" becomes the loop's ToolError, so the model can try another. */
+/** A problem the person can fix, like "no such round", goes back to the model as a ToolError. */
 const read = async (answer: () => Promise<unknown>) => {
   try {
     return await answer();
   } catch (error) {
-    if (error instanceof ReadError) throw new ToolError(error.message);
+    if (error instanceof ActionError) throw new ToolError(error.message);
     throw error;
   }
 };
 
 /**
- * The assistant's read tools for one pool (#375). They show what an admin sees in the app: picks
- * stay sealed until revealed, and members come without emails. No tool takes a pool id.
+ * The assistant's read tools for one pool (#375), each a thin layer over a pool action. They show
+ * what an admin sees in the app: picks stay sealed until revealed, and members come without
+ * emails. No tool takes a pool id.
  */
 export const createPoolReadTools = async ({
   db,
@@ -59,9 +61,10 @@ export const createPoolReadTools = async ({
   poolId,
   now = () => new Date(),
 }: PoolToolsOptions): Promise<AgentTool[]> => {
-  const pool = (await listPlayerPools(db, userId)).find((entry) => entry.poolId === poolId);
-  if (pool?.role !== 'admin' && pool?.role !== 'co_admin') throw new NotPoolAdminError();
-  const reader = { db, userId, now };
+  const context = { db, userId, now };
+  await requirePoolAdmin(context, poolId).catch((error: unknown) => {
+    throw error instanceof ActionError ? new NotPoolAdminError() : error;
+  });
   const noInput = z.object({});
   const byRound = z.object({ round });
 
@@ -70,39 +73,32 @@ export const createPoolReadTools = async ({
       name: 'pool_rules',
       description: 'How the pool scores picks, when picks lock and when its season starts.',
       input: noInput,
-      run: () => read(() => poolRules(reader, poolId)),
+      run: () => read(() => poolRules(context, poolId)),
     }),
     defineTool({
       name: 'fixtures',
       description: 'The matches of a round, with scores once played.',
       input: byRound,
-      run: (input) => read(() => fixtures(reader, poolId, input.round)),
+      run: (input) => read(() => fixtures(context, poolId, input.round)),
     }),
     defineTool({
       name: 'standings',
       description: 'The pool’s table after a round, the latest scored round by default.',
       input: byRound,
-      run: (input) => read(() => standings(reader, poolId, input.round)),
+      run: (input) => read(() => standings(context, poolId, input.round)),
     }),
     defineTool({
       name: 'everyones_picks',
       description: 'Every player’s pick for each match of a round, once the round is revealed.',
       input: byRound,
-      run: (input) => read(() => everyonesPicks(reader, poolId, input.round)),
+      run: (input) => read(() => everyonesPicks(context, poolId, input.round)),
     }),
     defineTool({
       name: 'members',
       description:
         'Everyone in the pool: name, role, total points, and whether they left. An imported player is a name from the pool’s history who has not joined the app.',
       input: noInput,
-      run: async () =>
-        (await listPoolMembers(db, poolId)).map((member) => ({
-          name: member.name,
-          role: member.role,
-          left: member.status === 'left',
-          imported: member.userId === null,
-          points: member.totalPoints,
-        })),
+      run: () => read(() => poolMembers(context, poolId)),
     }),
   ];
 };

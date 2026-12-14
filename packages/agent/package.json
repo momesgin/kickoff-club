@@ -20,7 +20,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "1.19.0",
     "@kickoff/db": "workspace:*",
-    "@kickoff/mcp-server": "workspace:*",
+    "@kickoff/pool-actions": "workspace:*",
     "zod": "4.6.7"
   }
 }
