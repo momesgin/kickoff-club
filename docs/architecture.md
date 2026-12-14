@@ -24,7 +24,6 @@ flowchart LR
 
   subgraph "GitHub Actions"
     Sync["packages/fixtures<br/>fixture sync (scheduled)"]
-    Agent["apps/agent<br/>weekly recap"]
   end
 
   DB[("Postgres<br/>(Neon)")]
@@ -45,10 +44,8 @@ flowchart LR
   Sync --> DB
   Web -- "reveal after deadline" --> Drand
   ClaudeApp --> MCP
+  Web -- "history import, assistant" --> Claude
   MCP --> DB
-  Agent --> Claude
-  Agent -- "reads data" --> MCP
-  Agent -- "sends recap" --> Email
 ```
 
 ## Workspaces
@@ -56,7 +53,6 @@ flowchart LR
 | Workspace               | Runs where            | Depends on                                          |
 | ----------------------- | --------------------- | --------------------------------------------------- |
 | `apps/web`              | Vercel                | `ui`, `tokens`, `core`, `db`, `email`, `mcp-server` |
-| `apps/agent`            | GitHub Actions (cron) | `core`, `mcp-server`                                |
 | `packages/ui`           | Browser               | `tokens`                                            |
 | `packages/tokens`       | Build time            | nothing                                             |
 | `packages/core`         | Anywhere              | nothing (pure logic, no I/O)                        |
@@ -65,6 +61,7 @@ flowchart LR
 | `packages/fixtures`     | GitHub Actions (cron) | `core`, `db`                                        |
 | `packages/import`       | Server only           | nothing (Claude through its adapter)                |
 | `packages/pool-actions` | Server only           | `db`                                                |
+| `packages/agent`        | Server only           | nothing (AI models through adapters)                |
 | `packages/mcp-server`   | Server only           | `db`, `pool-actions`                                |
 | `packages/config`       | Tooling               | nothing                                             |
 

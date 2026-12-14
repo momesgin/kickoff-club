@@ -7,8 +7,8 @@ Kickoff Club uses Claude in two directions:
 - **Kickoff Club calls Claude.** The app calls the Claude API to read old league screenshots and
   CSV files (history import) and to find team logos in an image. These calls have a spend cap.
 
-A third part, a scheduled agent that writes a weekly recap (#49), is planned. It is marked
-_planned_ below.
+A third part, a pool assistant that makes admin changes after the admin approves them (#370), is
+planned. It is marked _planned_ below.
 
 ## Connect Claude to Kickoff Club
 
@@ -43,10 +43,7 @@ flowchart LR
     Server["packages/mcp-server<br/>6 read-only tools"]
     Import["History import<br/>Find team logos"]
     Cap["Spend cap<br/>book, call, settle"]
-  end
-
-  subgraph "GitHub Actions"
-    Agent["apps/agent<br/>weekly recap (planned)"]
+    Agent["packages/agent<br/>pool assistant (planned)"]
   end
 
   DB[("Postgres")]
@@ -112,8 +109,7 @@ row is **settled** to what it did cost. A call that would go over a cap is refus
 | All pools, each month | `IMPORT_MONTHLY_BUDGET_CENTS`        | $4                        |
 | Hard backstop         | Claude Console workspace spend limit | set when you make the key |
 
-The recap agent (planned, #49) will book its runs against the same table, with a budget of its
-own.
+The pool assistant (planned, #370) will book its calls against the same table.
 
 ## Run it locally
 
@@ -144,6 +140,6 @@ db:studio` (the `users` table). Point the AI app's stdio command at the line abo
 Set `ANTHROPIC_API_KEY` in `.env` (from a Claude Console workspace with a low spend limit). Leave
 it out and the import is hidden.
 
-### The recap agent
+### The pool assistant
 
-_Planned with #49._
+_Planned with #370._
