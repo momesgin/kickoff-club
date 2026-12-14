@@ -23,6 +23,7 @@
     "jsdom": "31.0.1"
   },
   "dependencies": {
+    "@better-auth/oauth-provider": "1.7.30",
     "@kickoff/core": "workspace:*",
     "@kickoff/db": "workspace:*",
     "@kickoff/email": "workspace:*",

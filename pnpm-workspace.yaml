@@ -23,3 +23,11 @@ overrides:
 # arrives as a platform package, so we deny it rather than run third-party code on install.
 allowBuilds:
   esbuild: false
+
+# drand-client (through tlock-js) imports @noble/hashes without listing it, so it gets whichever
+# version pnpm hoists. Since jsdom brought in @noble/hashes 2.x, that is the wrong major. Pin it to
+# the 1.x line that tlock-js itself uses. Remove once drand-client lists the dependency.
+packageExtensions:
+  drand-client@1.2.5:
+    dependencies:
+      '@noble/hashes': 1.8.0

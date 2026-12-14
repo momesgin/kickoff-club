@@ -11,6 +11,7 @@ import styles from '../auth.module.css';
 import { forgetEmail, readLinkFragment, recallEmail, rememberEmail } from '../pending-email.ts';
 
 import type { AuthResult } from '../../../lib/auth/client.ts';
+import type { Route } from 'next';
 import type { SubmitEvent } from 'react';
 
 /** Where the email address and (from the email's link) the code come from. Browser only. */
@@ -36,6 +37,8 @@ export function CodeForm() {
       return;
     }
     forgetEmail();
+    // Signing in for an AI app (#48): the library is already taking the browser on.
+    if (result.leaving) return;
     router.replace('/');
     router.refresh();
   };
@@ -45,7 +48,9 @@ export function CodeForm() {
   // own email and code, which would quietly sign you in to their account (login CSRF). The link
   // fills in the form and you tap Sign in after seeing which email it is for.
   const onLoad = useEffectEvent(() => {
-    if (window.location.hash) history.replaceState(null, '', window.location.pathname);
+    if (window.location.hash) {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
     if (start.email) rememberEmail(start.email);
   });
 
@@ -100,7 +105,10 @@ export function CodeForm() {
         >
           Sign in
         </Button>
-        <Link href="/sign-in" className={buttonClassName({ kind: 'outline', fullWidth: true })}>
+        <Link
+          href={`/sign-in${window.location.search}` as Route}
+          className={buttonClassName({ kind: 'outline', fullWidth: true })}
+        >
           Use a different email
         </Link>
       </form>

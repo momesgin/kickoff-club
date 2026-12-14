@@ -7,6 +7,7 @@ import { env } from '../../env.ts';
 import { database } from '../db.ts';
 import { emailSender } from '../email.ts';
 import { createBetterAuth, endSession, readCurrentUser } from './adapters/better-auth.ts';
+import { findAppName } from './adapters/oauth.ts';
 
 import type { BetterAuth } from './adapters/better-auth.ts';
 import type { CurrentUser } from './session.ts';
@@ -54,3 +55,7 @@ export const requireUser = async (): Promise<CurrentUser> => {
 export const signOutCurrentUser = async (): Promise<void> => {
   await endSession(auth(), await headers());
 };
+
+/** The name of the AI app asking for access (#48), or null if it isn't one we know. */
+export const appNameFor = async (clientId: string): Promise<string | null> =>
+  findAppName(auth(), clientId, await headers());
