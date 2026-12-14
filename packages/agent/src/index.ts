@@ -19,5 +19,14 @@ export type { ScriptedModel, ScriptedTurn } from './adapters/scripted.ts';
 export { runAgent, ToolError } from './loop.ts';
 export type { AgentEvent, AgentOptions, AgentStopReason, AgentTool, TurnBudget } from './loop.ts';
 export { defineTool } from './tools/define.ts';
-export { createPoolReadTools, NotPoolAdminError } from './tools/read.ts';
-export type { PoolToolsOptions } from './tools/read.ts';
+export { NotPoolAdminError } from './tools/pool.ts';
+export type { PoolToolsOptions } from './tools/pool.ts';
+export { createPoolReadTools } from './tools/read.ts';
+export { applyChange, ChangeError, changeSchema, createPoolWriteTools } from './tools/write.ts';
+export type {
+  AppliedChange,
+  ApplyChangeInput,
+  Change,
+  Proposal,
+  WriteToolsOptions,
+} from './tools/write.ts';

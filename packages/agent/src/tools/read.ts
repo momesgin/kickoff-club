@@ -1,4 +1,4 @@
-import { listPlayerPools, listPoolMembers } from '@kickoff/db';
+import { listPoolMembers } from '@kickoff/db';
 import {
   everyonesPicks,
   fixtures,
@@ -10,26 +10,10 @@ import { z } from 'zod';
 
 import { ToolError } from '../loop.ts';
 import { defineTool } from './define.ts';
+import { adminRole } from './pool.ts';
 
 import type { AgentTool } from '../loop.ts';
-import type { Database } from '@kickoff/db';
-
-export interface PoolToolsOptions {
-  readonly db: Database;
-  /** The admin using the assistant. */
-  readonly userId: string;
-  /** The pool the assistant works on. The model can't choose another. */
-  readonly poolId: string;
-  readonly now?: () => Date;
-}
-
-/** Thrown when the person may not use the assistant on this pool. */
-export class NotPoolAdminError extends Error {
-  constructor() {
-    super('Only the pool’s admins can use the assistant.');
-    this.name = 'NotPoolAdminError';
-  }
-}
+import type { PoolToolsOptions } from './pool.ts';
 
 const round = z
   .number()
@@ -59,8 +43,7 @@ export const createPoolReadTools = async ({
   poolId,
   now = () => new Date(),
 }: PoolToolsOptions): Promise<AgentTool[]> => {
-  const pool = (await listPlayerPools(db, userId)).find((entry) => entry.poolId === poolId);
-  if (pool?.role !== 'admin' && pool?.role !== 'co_admin') throw new NotPoolAdminError();
+  await adminRole(db, userId, poolId);
   const reader = { db, userId, now };
   const noInput = z.object({});
   const byRound = z.object({ round });
