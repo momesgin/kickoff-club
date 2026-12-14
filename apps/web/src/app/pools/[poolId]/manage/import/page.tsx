@@ -10,7 +10,6 @@ import manage from '../manage.module.css';
 import { ManageShell } from '../ManageShell.tsx';
 import { readCsvAction, readScreenshotAction } from './actions.ts';
 import { loadImport } from './admin.ts';
-import { CsvUploader } from './CsvUploader.tsx';
 import styles from './import.module.css';
 import { Uploader } from './Uploader.tsx';
 
@@ -83,8 +82,10 @@ export default async function ImportPage({
         <h2 id="import" className={styles.heading}>
           Import old results
         </h2>
-        <Uploader read={readScreenshotAction.bind(null, poolId)} />
-        <CsvUploader read={readCsvAction.bind(null, poolId)} />
+        <Uploader
+          readImage={readScreenshotAction.bind(null, poolId)}
+          readCsv={readCsvAction.bind(null, poolId)}
+        />
       </section>
 
       {rows.length > 0 && (
