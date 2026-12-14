@@ -107,6 +107,19 @@ row is **settled** to what it did cost. A call that would go over a cap is refus
 
 The pool assistant (planned, #370) will book its calls against the same table.
 
+### The pool assistant's loop
+
+The assistant (#370) is a small agent loop in `packages/agent`, built in parts:
+
+1. **Model adapters** (`src/model.ts`, `src/adapters/`): the loop sees one `ModelAdapter`
+   interface, never a provider's SDK. Claude is the first adapter, and a scripted model stands in
+   for it in tests.
+2. **The loop** (`src/loop.ts`): `runAgent()` sends the conversation and the tool list to the
+   model, runs the tools it asks for one at a time, sends the results back, and repeats until the
+   model answers. A tool that throws `ToolError` tells the model what went wrong, so it can try
+   again. It stops at a set number of model calls for each ask, and books each call with a budget
+   hook first.
+
 ## Run it locally
 
 ### The MCP server on its own (stdio)

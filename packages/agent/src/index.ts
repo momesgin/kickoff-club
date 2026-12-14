@@ -16,3 +16,5 @@ export { createAnthropicModel } from './adapters/anthropic.ts';
 export type { AnthropicModelOptions } from './adapters/anthropic.ts';
 export { createScriptedModel } from './adapters/scripted.ts';
 export type { ScriptedModel, ScriptedTurn } from './adapters/scripted.ts';
+export { runAgent, ToolError } from './loop.ts';
+export type { AgentEvent, AgentOptions, AgentStopReason, AgentTool, TurnBudget } from './loop.ts';
