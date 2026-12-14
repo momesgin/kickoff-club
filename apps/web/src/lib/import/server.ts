@@ -1,12 +1,16 @@
 import 'server-only';
 
-import { createAnthropicLogoSheetReader, createAnthropicReader } from '@kickoff/import';
+import {
+  createAnthropicCsvReader,
+  createAnthropicLogoSheetReader,
+  createAnthropicReader,
+} from '@kickoff/import';
 
 import { env } from '../../env.ts';
 import { spendCaps } from './budget.ts';
 
 import type { SpendCaps } from '@kickoff/db';
-import type { LogoSheetReader, ScreenshotReader } from '@kickoff/import';
+import type { CsvSheetReader, LogoSheetReader, ScreenshotReader } from '@kickoff/import';
 
 let reader: ScreenshotReader | undefined;
 
@@ -15,6 +19,15 @@ export const screenshotReader = (): ScreenshotReader | null => {
   const apiKey = env().ANTHROPIC_API_KEY;
   if (!apiKey) return null;
   return (reader ??= createAnthropicReader({ apiKey }));
+};
+
+let csvReader: CsvSheetReader | undefined;
+
+/** The CSV reader (#45), or null when no Claude API key is set (the import is hidden then). */
+export const csvSheetReader = (): CsvSheetReader | null => {
+  const apiKey = env().ANTHROPIC_API_KEY;
+  if (!apiKey) return null;
+  return (csvReader ??= createAnthropicCsvReader({ apiKey }));
 };
 
 let logoReader: LogoSheetReader | undefined;

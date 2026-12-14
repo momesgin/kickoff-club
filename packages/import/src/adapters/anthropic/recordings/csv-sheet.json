@@ -1,0 +1,18 @@
+{
+  "id": "msg_recorded",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"kind\": \"picks\", \"matches\": [{\"home\": \"Arsenal\", \"away\": \"Chelsea\"}], \"players\": [{\"name\": \"Dara\", \"picks\": [\"H\"]}, {\"name\": \"Priya\", \"picks\": [\"D\"]}], \"doubts\": []}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 420,
+    "output_tokens": 96
+  }
+}

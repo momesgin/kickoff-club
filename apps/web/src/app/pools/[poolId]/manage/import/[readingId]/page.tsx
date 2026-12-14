@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { z } from 'zod';
 
 import { database } from '../../../../../../lib/db.ts';
+import { isCsvReading } from '../../../../../../lib/import/csv.ts';
 import { parseReading, readingDetail } from '../../../../../../lib/import/view.ts';
 import manage from '../../manage.module.css';
 import { ManageShell } from '../../ManageShell.tsx';
@@ -14,7 +15,7 @@ import styles from '../import.module.css';
 import type { GridView, TableView } from '../../../../../../lib/import/view.ts';
 import type { Metadata } from 'next';
 
-export const metadata: Metadata = { title: 'Check a screenshot' };
+export const metadata: Metadata = { title: 'Check what was read' };
 
 function Grid({ data }: { readonly data: GridView }) {
   return (
@@ -95,7 +96,7 @@ function Table({ data }: { readonly data: TableView }) {
   );
 }
 
-/** One screenshot as it was read, with anything that doesn't add up pointed out. */
+/** One screenshot or CSV grid as it was read, with anything that doesn't add up pointed out. */
 export default async function ReadingPage({
   params,
 }: PageProps<'/pools/[poolId]/manage/import/[readingId]'>) {
@@ -104,14 +105,19 @@ export default async function ReadingPage({
   if (!z.uuid().safeParse(readingId).success) notFound();
   const saved = await findImportReading(database().db, poolId, readingId);
   if (!saved) notFound();
-  const detail = readingDetail(saved.id, parseReading(saved.reading));
+  const fromCsv = isCsvReading(saved.fingerprint);
+  const detail = readingDetail(saved.id, parseReading(saved.reading), { fromCsv });
   const { notes } = detail;
 
   return (
     <ManageShell
       user={user}
       {...loaded}
-      back={{ title: 'Check a screenshot', href: `/pools/${poolId}/manage/import`, to: 'Import' }}
+      back={{
+        title: fromCsv ? 'Check a picks grid' : 'Check a screenshot',
+        href: `/pools/${poolId}/manage/import`,
+        to: 'Import',
+      }}
     >
       <section className={manage.section} aria-labelledby="reading">
         <h2 id="reading" className={styles.heading}>
@@ -141,7 +147,7 @@ export default async function ReadingPage({
 
       <form action={removeReadingAction.bind(null, poolId, saved.id)}>
         <Button type="submit" kind="outline" fullWidth>
-          Remove this screenshot
+          {fromCsv ? 'Remove this picks grid' : 'Remove this screenshot'}
         </Button>
       </form>
     </ManageShell>
