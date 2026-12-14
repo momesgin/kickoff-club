@@ -61,7 +61,7 @@ flowchart LR
 | `packages/fixtures`     | GitHub Actions (cron) | `core`, `db`                                        |
 | `packages/import`       | Server only           | nothing (Claude through its adapter)                |
 | `packages/pool-actions` | Server only           | `db`                                                |
-| `packages/agent`        | Server only           | nothing (AI models through adapters)                |
+| `packages/agent`        | Server only           | `db`, `pool-actions` (AI models through adapters)   |
 | `packages/mcp-server`   | Server only           | `db`, `pool-actions`                                |
 | `packages/config`       | Tooling               | nothing                                             |
 
