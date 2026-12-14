@@ -29,11 +29,13 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // Workspace packages ship TypeScript source; Next compiles them with the app.
   transpilePackages: [
+    '@kickoff/agent',
     '@kickoff/core',
     '@kickoff/db',
     '@kickoff/fixtures',
     '@kickoff/import',
     '@kickoff/mcp-server',
+    '@kickoff/pool-actions',
     '@kickoff/tokens',
     '@kickoff/ui',
   ],

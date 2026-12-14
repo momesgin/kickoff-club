@@ -8,7 +8,7 @@ Kickoff Club uses Claude in two directions:
   CSV files (history import) and to find team logos in an image. These calls have a spend cap.
 
 A third part, a pool assistant that makes admin changes after the admin approves them (#370), is
-planned. It is marked _planned_ below.
+being built. Its loop, tools and route are in; its sheet in the app is not yet.
 
 ## Connect Claude to Kickoff Club
 
@@ -43,7 +43,8 @@ flowchart LR
     Server["packages/mcp-server<br/>6 read-only tools"]
     Import["History import<br/>Find team logos"]
     Cap["Spend cap<br/>book, call, settle"]
-    Agent["packages/agent<br/>pool assistant (planned)"]
+    Route["/api/pools/[poolId]/assistant<br/>role, rate limit, stream"]
+    Agent["packages/agent<br/>loop and tools"]
   end
 
   DB[("Postgres")]
@@ -58,8 +59,9 @@ flowchart LR
   Import --> Cap
   Cap -- "ai_spend" --> DB
   Cap --> ClaudeAPI
-  Agent -. "planned" .-> ClaudeAPI
-  Agent -. "planned" .-> Server
+  Route --> Agent
+  Agent -- "reads as the admin" --> DB
+  Route --> Cap
 ```
 
 ### The MCP server
@@ -92,6 +94,8 @@ connected, so **Disconnect** works at once rather than when the token expires.
 - **Sign-in server:** 20 app registrations an hour and 60 token requests a minute from one IP
   address. These are loose because every app connected through claude.ai calls from Claude's
   servers.
+- **Pool assistant:** 20 asks an hour for each person in each pool, and at most 6 model calls for
+  each ask.
 - **Activity:** each tool call an app answers is saved in `app_activity`, with connects and
   disconnects. Rows older than 90 days are deleted.
 
@@ -109,7 +113,7 @@ row is **settled** to what it did cost. A call that would go over a cap is refus
 | All pools, each month | `IMPORT_MONTHLY_BUDGET_CENTS`        | $4                        |
 | Hard backstop         | Claude Console workspace spend limit | set when you make the key |
 
-The pool assistant (planned, #370) will book its calls against the same table.
+The pool assistant books each of its model calls against the same caps, with purpose `assistant`.
 
 ### The pool assistant's loop
 
@@ -133,6 +137,11 @@ The assistant (#370) is a small agent loop in `packages/agent`, built in parts:
    anything. Approve calls `applyChange()` from `packages/pool-actions`, which checks the admin
    again and that nothing changed since, then returns the inverse change, which is what Undo
    applies. The first write tool renames an imported player.
+5. **The route** (`apps/web/src/lib/assistant/`): `POST /api/pools/[poolId]/assistant` takes the
+   conversation so far and streams the ask's steps back, one JSON event per line: text, tool
+   calls, tool results, proposals and `done`, which carries the conversation to send with the next
+   ask. Admins get the read and write tools and co-admins the read tools; anyone else gets a 403.
+   The browser keeps the conversation, so the server stores nothing until an Approve.
 
 ## Run it locally
 
@@ -165,4 +174,4 @@ it out and the import is hidden.
 
 ### The pool assistant
 
-_Planned with #370._
+Comes with the assistant's sheet (#370). The route needs `ANTHROPIC_API_KEY`, as the import does.
