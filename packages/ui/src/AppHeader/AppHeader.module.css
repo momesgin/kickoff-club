@@ -110,9 +110,7 @@
   letter-spacing: var(--text-body-strong-letter-spacing);
   cursor: pointer;
   background: none;
-
-  /* Outlined, with the same corners as our buttons, so it reads as a button. */
-  border: var(--border-width-thin) solid var(--color-border-on-header);
+  border: none;
   border-radius: var(--radius-md);
 }
 
