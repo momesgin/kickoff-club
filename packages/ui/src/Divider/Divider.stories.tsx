@@ -25,7 +25,7 @@ export const Plain: Story = {
   },
 };
 
-/** The kickoff-time header above a group of matches on My picks. */
+/** The kickoff-time header above a group of matches on My picks and Results. */
 export const DateHeader: Story = {
   args: { label: 'Sat 13 Dec · 15:00', as: 'h3' },
   play: async ({ canvas }) => {
@@ -35,7 +35,7 @@ export const DateHeader: Story = {
   },
 };
 
-/** A long label wraps between the lines at 320px; the lines keep a minimum length. */
+/** A long label wraps at 320px. */
 export const Stress: Story = {
   args: { label: 'Wednesday 31 December · 19:45 · Rearranged from matchweek 9' },
   globals: { viewport: { value: 'narrow' } },

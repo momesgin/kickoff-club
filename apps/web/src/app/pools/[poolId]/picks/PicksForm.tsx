@@ -1,7 +1,7 @@
 'use client';
 
 import { createTlockTimelock, QUICKNET, sealPick } from '@kickoff/core';
-import { MatchRow, Notice, SubmitBar } from '@kickoff/ui';
+import { Divider, MatchRow, Notice, SubmitBar } from '@kickoff/ui';
 import { Fragment, useState, useTransition } from 'react';
 
 import { InstallBanner } from '../../../_install/InstallBanner.tsx';
@@ -145,7 +145,7 @@ export function PicksForm(props: PicksFormProps) {
       <div className={styles.list}>
         {groups.map((group) => (
           <Fragment key={group.label}>
-            <h2 className={styles.kickoff}>{group.label}</h2>
+            <Divider label={group.label} as="h2" />
             {group.matches.map((match) => (
               <MatchRow
                 key={match.id}
