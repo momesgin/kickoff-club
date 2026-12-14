@@ -106,9 +106,7 @@ row is **settled** to what it did cost. A call that would go over a cap is refus
 | --------------------- | ------------------------------------ | ------------------------- |
 | Per pool, each month  | `POOL_MONTHLY_CENTS` in the web app  | $1                        |
 | All pools, each month | `IMPORT_MONTHLY_BUDGET_CENTS`        | $4                        |
-| Kill switch           | `AI_DISABLED=true`                   | off                       |
 | Hard backstop         | Claude Console workspace spend limit | set when you make the key |
-| No surprise top-ups   | Prepaid credits, auto-reload off     | see deployment            |
 
 The recap agent (planned, #49) will book its runs against the same table, with a budget of its
 own.
@@ -140,8 +138,7 @@ db:studio` (the `users` table). Point the AI app's stdio command at the line abo
 ### History import
 
 Set `ANTHROPIC_API_KEY` in `.env` (from a Claude Console workspace with a low spend limit). Leave
-it out and the import is hidden. Set `AI_DISABLED=true` to try the app with the key in place but
-AI off.
+it out and the import is hidden.
 
 ### The recap agent
 
