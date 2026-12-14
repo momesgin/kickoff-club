@@ -24,6 +24,8 @@ export const auth = (): BetterAuth => {
       secret: BETTER_AUTH_SECRET,
       baseUrl: appUrl,
       trustedOrigins,
+      // Locally, test players sign in often and their codes only print in the terminal.
+      rateLimit: process.env.NODE_ENV === 'production',
       google:
         GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET
           ? { clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET }

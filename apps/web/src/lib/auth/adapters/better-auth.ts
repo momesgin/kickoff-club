@@ -19,7 +19,7 @@ export interface AuthOptions {
   /** Other origins (besides `baseUrl`) allowed to send sign-in requests, e.g. a preview's address. */
   readonly trustedOrigins?: readonly string[];
   readonly google?: { readonly clientId: string; readonly clientSecret: string } | undefined;
-  /** Rate limits are on everywhere except unit tests that need many requests. */
+  /** Rate limits are on in production (previews included), and off in local dev and unit tests. */
   readonly rateLimit?: boolean;
 }
 
