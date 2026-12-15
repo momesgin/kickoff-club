@@ -91,8 +91,45 @@ describe('yourPools', () => {
     expect(yourPools([fresh], undefined, now).rows[0]?.meta).toBe('Premier League · 1 player');
   });
 
+  it('moves a pool whose season is over to the finished list (#412)', () => {
+    const last = { ...work, finished: true, round: undefined } satisfies PoolOverview;
+    const view = yourPools([last, sunday], 'work', now);
+    expect(view.rows.map((row) => row.name)).toEqual(['Sunday Picks']);
+    expect(view.shown).toBe(1);
+    expect(view.finished).toEqual([
+      {
+        name: 'Work pool',
+        meta: 'Premier League 2026/27 · Finished =3rd of 8',
+        href: '/pools/work/picks',
+        admin: false,
+      },
+    ]);
+  });
+
+  it('shows the first 6 of many finished pools, like the pools above', () => {
+    const many = Array.from({ length: 9 }, (_, index) => ({
+      ...work,
+      poolId: `old-${String(index)}`,
+      finished: true,
+    }));
+    expect(yourPools(many, undefined, now).finishedShown).toBe(6);
+    expect(yourPools(many.slice(0, 8), undefined, now).finishedShown).toBe(8);
+  });
+
+  it('gives the player count for a finished pool with no place', () => {
+    const { place: _place, ...unplaced } = work;
+    const view = yourPools([{ ...unplaced, finished: true }], undefined, now);
+    expect(view.rows).toEqual([]);
+    expect(view.finished[0]?.meta).toBe('Premier League 2026/27 · Finished · 8 players');
+  });
+
   it('is empty for a player with no pool', () => {
-    expect(yourPools([], undefined, now)).toEqual({ rows: [], shown: 0 });
+    expect(yourPools([], undefined, now)).toEqual({
+      rows: [],
+      shown: 0,
+      finished: [],
+      finishedShown: 0,
+    });
   });
 
   const pool = (name: string, overview: Partial<PoolOverview> = {}): PoolOverview => ({

@@ -3,6 +3,7 @@ import { FixedRules, SettingsDisclosure } from '@kickoff/ui';
 
 import { database } from '../../../../../../lib/db.ts';
 import { importEnabled } from '../../../../../../lib/import/server.ts';
+import { isPoolFinished } from '../../../../../../lib/pools/finished.ts';
 import { defaultLogoLabel, poolLogo } from '../../../../../../lib/pools/pool-logo.ts';
 import {
   MAX_POOL_NAME,
@@ -35,18 +36,61 @@ const GROUP = 'pool-settings';
 /**
  * Manage › Settings (Penpot `phone / manage-settings`): the pool's details and its rules. Each
  * setting you can change opens in place under its row, on phones and wide screens alike (#239),
- * so the list never goes away while you edit.
+ * so the list never goes away while you edit. Once the season is over the pool is read-only, so
+ * its details and rules show as plain text, and only Delete is left (#412).
  */
 export default async function SettingsPage({
   params,
 }: PageProps<'/pools/[poolId]/manage/settings'>) {
   const { poolId } = await params;
   const { settings } = await loadSettings(poolId);
-  const [teams, logoVersion] = await Promise.all([
+  const [teams, logoVersion, finished] = await Promise.all([
     listPoolTeams(database().db, poolId),
     findPoolLogoVersion(database().db, poolId),
+    isPoolFinished(poolId),
   ]);
   const view = settingsView(settings);
+  const rules = [
+    { label: 'Competition', value: view.competition },
+    ...view.rules.map((rule) => ({ label: rule.label, value: rule.hint })),
+  ];
+  const deleteSection = (
+    <section className={styles.section} aria-labelledby="delete">
+      <h2 id="delete" className={styles.overline}>
+        Delete
+      </h2>
+      <div className={styles.list}>
+        {/* It asks for the pool's name first, so it has its own page, like Delete my account. */}
+        <SettingsLink
+          label="Delete this pool"
+          hint="Removes it for every player, with all picks"
+          value=""
+          href={`/pools/${poolId}/manage/delete`}
+        />
+      </div>
+    </section>
+  );
+
+  if (finished) {
+    return (
+      <>
+        <section className={styles.section} aria-labelledby="pool">
+          <h2 id="pool" className={styles.overline}>
+            Pool
+          </h2>
+          <FixedRules
+            note="The season is over, so nothing here can change."
+            rules={[
+              { label: 'Name', value: settings.name },
+              ...(settings.prizeNote ? [{ label: 'Prize note', value: settings.prizeNote }] : []),
+              ...rules,
+            ]}
+          />
+        </section>
+        {deleteSection}
+      </>
+    );
+  }
   const withLogo = teams.filter((team) => team.logoVersion !== null).length;
   const logo = poolLogo({ poolId, competitionSlug: settings.competitionSlug, logoVersion });
   const trophyLabel = defaultLogoLabel(settings.competitionSlug, settings.competitionName);
@@ -163,27 +207,11 @@ export default async function SettingsPage({
         </h2>
         <FixedRules
           note={view.lockNote ?? 'Rules lock when the first match kicks off.'}
-          rules={[
-            { label: 'Competition', value: view.competition },
-            ...view.rules.map((rule) => ({ label: rule.label, value: rule.hint })),
-          ]}
+          rules={rules}
         />
       </section>
 
-      <section className={styles.section} aria-labelledby="delete">
-        <h2 id="delete" className={styles.overline}>
-          Delete
-        </h2>
-        <div className={styles.list}>
-          {/* It asks for the pool's name first, so it has its own page, like Delete my account. */}
-          <SettingsLink
-            label="Delete this pool"
-            hint="Removes it for every player, with all picks"
-            value=""
-            href={`/pools/${poolId}/manage/delete`}
-          />
-        </div>
-      </section>
+      {deleteSection}
     </>
   );
 }

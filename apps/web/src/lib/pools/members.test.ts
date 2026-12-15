@@ -89,4 +89,10 @@ describe('membersView', () => {
     expect(rows[0]?.meta).toBe('Admin · 87 pts');
     expect(rows[1]?.meta).toBe('83 pts');
   });
+
+  it('offers nothing once the season is over and the pool is read-only (#412)', () => {
+    const rows = membersView(members, { userId: 'u-mo', role: 'admin' }, { readOnly: true });
+    expect(rows.flatMap((row) => row.actions)).toEqual([]);
+    expect(rows[1]?.meta).toBe('83 pts');
+  });
 });

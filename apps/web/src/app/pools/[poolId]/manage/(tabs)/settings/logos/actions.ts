@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '../../../../../../../lib/auth/server.ts';
 import { database } from '../../../../../../../lib/db.ts';
 import { importCaps, logoSheetReader } from '../../../../../../../lib/import/server.ts';
+import { finishedMessage, isPoolFinished } from '../../../../../../../lib/pools/finished.ts';
 import { logActivity } from '../../../../../../../lib/pools/log-activity.ts';
 import { MAX_LOGO_FILES } from '../../../../../../../lib/pools/logo-limits.ts';
 import { findLogos } from '../../../../../../../lib/pools/logo-sheet.ts';
@@ -37,6 +38,7 @@ const refresh = (poolId: string) => {
 export async function saveTeamLogos(poolId: string, form: FormData): Promise<LogoResult> {
   const admin = await adminOf(poolId);
   if (!admin) return { error: 'Only the admin can change the team images.' };
+  if (await isPoolFinished(poolId)) return { error: finishedMessage };
 
   const logos: TeamLogoUpload[] = [];
   for (const [key, value] of form.entries()) {
@@ -69,6 +71,7 @@ export async function findTeamLogos(poolId: string, form: FormData): Promise<Fin
   if (!(await adminOf(poolId))) {
     return { status: 'error', message: 'Only the admin can change the team images.' };
   }
+  if (await isPoolFinished(poolId)) return { status: 'error', message: finishedMessage };
   const reader = logoSheetReader();
   if (!reader) return { status: 'error', message: 'Reading images isn’t turned on here.' };
   const image = form.get('image');
@@ -84,7 +87,7 @@ export async function findTeamLogos(poolId: string, form: FormData): Promise<Fin
 /** Takes one team's logo off, so it shows its shirt again. Bound to the pool and team. */
 export async function removeTeamLogo(poolId: string, teamId: string): Promise<void> {
   const admin = await adminOf(poolId);
-  if (!admin) return;
+  if (!admin || (await isPoolFinished(poolId))) return;
   const removed = await removePoolTeamLogos(database().db, poolId, [teamId]);
   if (removed > 0) await logActivity(poolId, admin.id, { kind: 'team_logos_changed' });
   refresh(poolId);
@@ -93,7 +96,7 @@ export async function removeTeamLogo(poolId: string, teamId: string): Promise<vo
 /** Takes every logo off the pool. Bound to the pool. */
 export async function removeAllTeamLogos(poolId: string): Promise<void> {
   const admin = await adminOf(poolId);
-  if (!admin) return;
+  if (!admin || (await isPoolFinished(poolId))) return;
   const removed = await removePoolTeamLogos(database().db, poolId);
   if (removed > 0) await logActivity(poolId, admin.id, { kind: 'team_logos_changed' });
   refresh(poolId);

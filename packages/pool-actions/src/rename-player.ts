@@ -1,7 +1,7 @@
 import { findMemberName, listPoolMembers, renamePlaceholder } from '@kickoff/db';
 import { z } from 'zod';
 
-import { requirePoolAdmin } from './admin.ts';
+import { requireOpenPool, requirePoolAdmin } from './admin.ts';
 import { ActionError } from './context.ts';
 
 import type { AppliedChange, Proposal } from './changes.ts';
@@ -23,11 +23,12 @@ export const renamePlayerChange = z.object({
 
 export type RenamePlayerChange = z.infer<typeof renamePlayerChange>;
 
-/** Only the pool's admin renames players, as on the Members tab. */
+/** Only the pool's admin renames players, as on the Members tab, and not once the season is over. */
 const requireAdmin = async (context: ActionContext, poolId: string) => {
   if ((await requirePoolAdmin(context, poolId)) !== 'admin') {
     throw new ActionError('Only the pool’s admin can rename a player.');
   }
+  await requireOpenPool(context, poolId);
 };
 
 /**

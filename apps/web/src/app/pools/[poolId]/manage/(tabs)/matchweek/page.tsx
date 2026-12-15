@@ -1,15 +1,20 @@
 import { formatKickoff, formatTimeLeft } from '@kickoff/core';
 import { findCurrentRound, listRoundProgress } from '@kickoff/db';
 import { buttonClassName, EmptyState, Icon, Notice } from '@kickoff/ui';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { env } from '../../../../../../env.ts';
 import { requireUser } from '../../../../../../lib/auth/server.ts';
 import { database } from '../../../../../../lib/db.ts';
 import { poolHref } from '../../../../../../lib/pools/current.ts';
+import { isPoolFinished } from '../../../../../../lib/pools/finished.ts';
 import { groupNudgeUrl, matchweekView } from '../../../../../../lib/pools/matchweek.ts';
+import { nextSeasonOffer } from '../../../../../../lib/pools/next-season.ts';
 import { loadPool } from '../../../../../../lib/pools/server.ts';
 import styles from '../../manage.module.css';
+import { startNextSeasonAction } from './actions.ts';
+import { NextSeasonCard } from './NextSeasonCard.tsx';
 import { StillToPick } from './StillToPick.tsx';
 
 import type { Metadata } from 'next';
@@ -19,6 +24,8 @@ export const metadata: Metadata = { title: 'Matchweek' };
 /**
  * Manage › Matchweek (Penpot `phone / manage-matchweek`): how long until picks lock, who is in,
  * and who still has picks to make, with Remind. Counts only: never what anyone picked.
+ *
+ * Once the season is over, it's where the admin starts the next one (#413).
  */
 export default async function MatchweekPage({
   params,
@@ -29,6 +36,47 @@ export default async function MatchweekPage({
 
   const { db } = database();
   const now = new Date();
+  if (await isPoolFinished(poolId)) {
+    const offer = await nextSeasonOffer(poolId, pool.role === 'admin', now);
+    if (offer.kind === 'ready') {
+      return (
+        <NextSeasonCard
+          poolName={pool.poolName}
+          seasonName={offer.seasonName}
+          players={offer.players}
+          action={startNextSeasonAction.bind(null, poolId)}
+        />
+      );
+    }
+    if (offer.kind === 'started') {
+      return (
+        <EmptyState
+          icon="trophy"
+          heading={`${offer.seasonName} has started`}
+          body={`${pool.poolName} carries on in a new pool for ${offer.seasonName}.`}
+          action={
+            <Link
+              href={`/pools/${offer.poolId}/manage/matchweek`}
+              className={buttonClassName({ kind: 'primary' })}
+            >
+              Open {offer.seasonName}
+            </Link>
+          }
+        />
+      );
+    }
+    return (
+      <EmptyState
+        icon="trophy"
+        heading="The season is over"
+        body={
+          pool.role === 'admin'
+            ? 'Once the next season’s fixtures are out, you can start it here, with the same players.'
+            : 'Once the next season’s fixtures are out, the admin can start it, with the same players.'
+        }
+      />
+    );
+  }
   const round = await findCurrentRound(db, pool.seasonId, now);
 
   if (round?.window.state !== 'open') {

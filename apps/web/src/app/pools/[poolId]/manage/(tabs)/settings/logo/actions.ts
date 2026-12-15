@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 
 import { getCurrentUser } from '../../../../../../../lib/auth/server.ts';
 import { database } from '../../../../../../../lib/db.ts';
+import { finishedMessage, isPoolFinished } from '../../../../../../../lib/pools/finished.ts';
 import { logActivity } from '../../../../../../../lib/pools/log-activity.ts';
 import { checkLogoBytes } from '../../../../../../../lib/pools/team-logos.ts';
 
@@ -29,6 +30,7 @@ const refresh = (poolId: string) => {
 export async function saveLogo(poolId: string, form: FormData): Promise<PoolLogoResult> {
   const admin = await adminOf(poolId);
   if (!admin) return { error: 'Only the admin can change the pool image.' };
+  if (await isPoolFinished(poolId)) return { error: finishedMessage };
   const file = form.get('logo');
   if (!file || typeof file === 'string') return { error: 'Pick an image first.' };
   const image = new Uint8Array(await file.arrayBuffer());
@@ -50,6 +52,7 @@ export async function saveLogo(poolId: string, form: FormData): Promise<PoolLogo
 export async function resetLogo(poolId: string): Promise<PoolLogoResult> {
   const admin = await adminOf(poolId);
   if (!admin) return { error: 'Only the admin can change the pool image.' };
+  if (await isPoolFinished(poolId)) return { error: finishedMessage };
   await removePoolLogo(database().db, poolId);
   await logActivity(poolId, admin.id, { kind: 'pool_logo_changed', reset: true });
   refresh(poolId);

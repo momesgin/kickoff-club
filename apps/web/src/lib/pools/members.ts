@@ -46,11 +46,13 @@ const roleName = { admin: 'Admin', co_admin: 'Co-admin', player: 'Player' } as c
  * may do. The admin can change roles, hand over the pool and remove anyone but themselves; a
  * co-admin can remove players. Imported rows are the admin's alone: merge into a player who joined,
  * rename or delete. Only the admin can remove anyone's imported picks, to import them again (#301).
- * Otherwise people who left have no actions.
+ * Otherwise people who left have no actions. Once the season is over the pool is read-only, so
+ * nobody has any (#412).
  */
 export const membersView = (
   members: readonly MemberInput[],
   viewer: { readonly userId: string; readonly role: 'admin' | 'co_admin' },
+  { readOnly = false }: { readonly readOnly?: boolean } = {},
 ): readonly MemberView[] =>
   members.map((member) => {
     const you = member.userId === viewer.userId;
@@ -76,15 +78,16 @@ export const membersView = (
     ].join(' · ');
 
     const actions: MemberAction[] = [];
-    if (!you && !placeholder && !left && member.role !== 'admin') {
-      if (viewer.role === 'admin') {
+    const admin = viewer.role === 'admin' && !readOnly;
+    if (!readOnly && !you && !placeholder && !left && member.role !== 'admin') {
+      if (admin) {
         actions.push(member.role === 'co_admin' ? 'remove-co-admin' : 'make-co-admin');
         actions.push('make-admin', 'remove');
       } else if (member.role === 'player') actions.push('remove');
     }
-    if (placeholder && viewer.role === 'admin') actions.push('merge', 'rename');
-    if (member.importedPicks > 0 && viewer.role === 'admin') actions.push('remove-imports');
-    if (placeholder && viewer.role === 'admin') actions.push('delete');
+    if (placeholder && admin) actions.push('merge', 'rename');
+    if (member.importedPicks > 0 && admin) actions.push('remove-imports');
+    if (placeholder && admin) actions.push('delete');
 
     return {
       membershipId: member.membershipId,

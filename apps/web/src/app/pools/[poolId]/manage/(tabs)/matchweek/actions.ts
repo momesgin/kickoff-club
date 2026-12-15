@@ -7,7 +7,9 @@ import { z } from 'zod';
 
 import { getCurrentUser } from '../../../../../../lib/auth/server.ts';
 import { database } from '../../../../../../lib/db.ts';
+import { isPoolFinished } from '../../../../../../lib/pools/finished.ts';
 import { logActivity } from '../../../../../../lib/pools/log-activity.ts';
+import { startNextSeasonAndTellPlayers } from '../../../../../../lib/pools/next-season.ts';
 import { remindPlayers } from '../../../../../../lib/pools/remind.ts';
 
 import type { RemindResult } from '../../../../../../lib/pools/remind.ts';
@@ -32,6 +34,7 @@ export async function remindAction(
   const { db } = database();
   const pool = (await listPlayerPools(db, user.id)).find((p) => p.poolId === poolId);
   if (!parsed.success || !pool || pool.role === 'player') return { sent: 0, failed: 0 };
+  if (await isPoolFinished(poolId)) return { sent: 0, failed: 0 };
 
   const now = new Date();
   if (!(await consumeRequestLimit(db, `manual-reminders:${user.id}`, REMIND_LIMIT, now))) {
@@ -43,4 +46,35 @@ export async function remindAction(
   }
   revalidatePath(`/pools/${poolId}/manage/matchweek`);
   return result;
+}
+
+/** An error to show, or nothing yet. A start that works leaves the page. */
+export type StartNextSeasonState = { readonly error: string } | null;
+
+const notStarted = {
+  'not-admin': 'Only the admin can start the next season.',
+  'not-finished': 'This season isn’t over yet.',
+  'no-next-season': 'The next season’s fixtures aren’t out yet.',
+} as const;
+
+/**
+ * Starts the next season of a finished pool (#413) and emails the players carried over. Bound to
+ * the pool. A second press, or another tab, opens the pool the first one made.
+ */
+export async function startNextSeasonAction(
+  poolId: string,
+  _previous: StartNextSeasonState,
+  _form: FormData,
+): Promise<StartNextSeasonState> {
+  const user = await getCurrentUser();
+  if (!user) redirect('/sign-in');
+  const pool = (await listPlayerPools(database().db, user.id)).find((p) => p.poolId === poolId);
+  if (pool?.role !== 'admin') return { error: notStarted['not-admin'] };
+  const result = await startNextSeasonAndTellPlayers({ id: user.id, name: user.name }, pool);
+  if (result.status !== 'started' && result.status !== 'already-started') {
+    return { error: notStarted[result.status] };
+  }
+  // Every page that lists the admin's pools (the switcher, Your pools) has changed.
+  revalidatePath('/', 'layout');
+  redirect(`/pools/${result.poolId}/manage/members`);
 }

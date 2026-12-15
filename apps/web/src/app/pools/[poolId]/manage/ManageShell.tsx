@@ -1,4 +1,4 @@
-import { AppHeader, BottomNav } from '@kickoff/ui';
+import { AppHeader, BottomNav, Notice } from '@kickoff/ui';
 
 import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
 import { switcherOf } from '../../../../lib/pools/current.ts';
@@ -28,6 +28,8 @@ export interface ManageBack {
  * A page one level under a tab passes `back`. Then phones get a back header and no bottom nav,
  * like every other sub-page in the app (Profile, Invite, Create a pool). Wide screens keep the pool
  * header, where the tabs live, with a back link and the title on the page.
+ *
+ * Once the season is over (`finished`), a notice says the pool is read-only (#412).
  */
 export function ManageShell({
   user,
@@ -35,14 +37,23 @@ export function ManageShell({
   pool,
   back,
   assistant = false,
+  finished = false,
   children,
 }: PlayerPools & {
   readonly user: CurrentUser;
   readonly back?: ManageBack;
   /** Offer the pool assistant (#370), when it is switched on. */
   readonly assistant?: boolean;
+  /** The pool's season is over, so nothing in it can change. */
+  readonly finished?: boolean;
   readonly children: ReactNode;
 }) {
+  const notice = finished && (
+    <Notice kind="info">
+      This pool’s season is over, so it’s read-only now.
+      {pool.role === 'admin' && ' You can still delete it in Settings.'}
+    </Notice>
+  );
   const header = (bandBelow?: 'phone') => (
     <PoolHeader
       user={{ name: user.name }}
@@ -70,6 +81,7 @@ export function ManageShell({
             {label}
           </AppLink>
           <h1 className={[styles.pageTitle, styles.wideOnly].join(' ')}>{back.title}</h1>
+          {notice}
           {children}
         </main>
       </div>
@@ -83,6 +95,7 @@ export function ManageShell({
         <ManageTabs poolId={pool.poolId} admin={pool.role === 'admin'} />
       </div>
       <main className={[styles.main, assistant && styles.withAssistant].filter(Boolean).join(' ')}>
+        {notice}
         {children}
       </main>
       <div className={styles.bottomBar}>

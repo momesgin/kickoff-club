@@ -50,4 +50,20 @@ describe('PoolList', () => {
     expect(pools()).toHaveLength(4);
     expect(screen.queryByRole('link', { name: /Show all/u })).toBeNull();
   });
+
+  it('names its list and button for the finished pools (#412)', () => {
+    render(
+      <PoolList
+        rows={rows}
+        shown={6}
+        label="Finished pools"
+        allHref="/pools?finished=1"
+        noun="finished pools"
+      />,
+    );
+    const finished = within(screen.getByRole('list', { name: 'Finished pools' }));
+    expect(finished.getAllByRole('link')).toHaveLength(6);
+    const button = screen.getByRole('link', { name: 'Show all 9 finished pools' });
+    expect(button.getAttribute('href')).toBe('/pools?finished=1');
+  });
 });

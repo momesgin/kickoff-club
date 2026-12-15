@@ -88,6 +88,13 @@ export {
   saveSealedPicks,
 } from './my-picks.ts';
 export type { PlayerPool, SavePicksResult, SealedPicksInput } from './my-picks.ts';
+export {
+  countCarriedPlayers,
+  findNextSeason,
+  findNextSeasonPool,
+  startNextSeason,
+} from './next-season.ts';
+export type { NextSeason, StartNextSeasonResult } from './next-season.ts';
 export { consumeRequestLimit } from './request-limits.ts';
 export type { RequestLimit } from './request-limits.ts';
 export { seedPool } from './seed-pool.ts';
