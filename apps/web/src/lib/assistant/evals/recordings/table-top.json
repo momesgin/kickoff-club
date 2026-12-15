@@ -1,0 +1,29 @@
+{
+  "case": "table-top",
+  "model": "claude-haiku-5-5",
+  "fingerprint": "0d3a101ef08937ea",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "id": "toolu_015uDAWXWv2Hj9b5a6veTrAp",
+          "name": "standings",
+          "input": {}
+        }
+      ],
+      "stopReason": "tool_calls",
+      "usage": {
+        "inputTokens": 1085,
+        "outputTokens": 25
+      }
+    },
+    {
+      "text": "Ana is top of the table with 3 points after Matchweek 1. Dev and Cleo are tied for second on 2 points.",
+      "stopReason": "end",
+      "usage": {
+        "inputTokens": 1411,
+        "outputTokens": 43
+      }
+    }
+  ]
+}

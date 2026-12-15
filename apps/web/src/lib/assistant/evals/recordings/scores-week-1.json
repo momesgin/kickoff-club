@@ -1,0 +1,31 @@
+{
+  "case": "scores-week-1",
+  "model": "claude-haiku-5-5",
+  "fingerprint": "327c7206e7042706",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "id": "toolu_01JmUi5uxgzojEjzZSXnuQtK",
+          "name": "fixtures",
+          "input": {
+            "round": 1
+          }
+        }
+      ],
+      "stopReason": "tool_calls",
+      "usage": {
+        "inputTokens": 1090,
+        "outputTokens": 48
+      }
+    },
+    {
+      "text": "Matchweek 1 results:\n\n- Arsenal 2-1 Chelsea\n- Liverpool 3-0 Everton\n- Spurs 1-2 Fulham",
+      "stopReason": "end",
+      "usage": {
+        "inputTokens": 1343,
+        "outputTokens": 59
+      }
+    }
+  ]
+}

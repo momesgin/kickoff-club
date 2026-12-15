@@ -1,0 +1,29 @@
+{
+  "case": "members",
+  "model": "claude-haiku-5-5",
+  "fingerprint": "2afb37ce6a55a976",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "id": "toolu_019jLKkdWT2y6rd2DK5AG6j5",
+          "name": "members",
+          "input": {}
+        }
+      ],
+      "stopReason": "tool_calls",
+      "usage": {
+        "inputTokens": 1085,
+        "outputTokens": 24
+      }
+    },
+    {
+      "text": "The pool has 5 members:\n\n- **Ana** (admin): 3 points\n- **Cleo** (co-admin): 2 points\n- **Ben** (player): 1 point\n- **Dev** (player, imported from history): 2 points\n- **Eve** (player, imported from history): 0 points\n\nNone have left the pool.",
+      "stopReason": "end",
+      "usage": {
+        "inputTokens": 1266,
+        "outputTokens": 134
+      }
+    }
+  ]
+}

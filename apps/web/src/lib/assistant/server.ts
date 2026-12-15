@@ -3,11 +3,9 @@ import 'server-only';
 import { createAnthropicModel } from '@kickoff/agent';
 
 import { env } from '../../env.ts';
+import { ASSISTANT_MODEL } from './ask.ts';
 
 import type { ModelAdapter } from '@kickoff/agent';
-
-/** The model behind the assistant: the one the import readers use. */
-export const ASSISTANT_MODEL = 'claude-haiku-5-5';
 
 let model: ModelAdapter | undefined;
 

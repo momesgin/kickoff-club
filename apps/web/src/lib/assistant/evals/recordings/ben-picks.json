@@ -1,0 +1,50 @@
+{
+  "case": "ben-picks",
+  "model": "claude-haiku-5-5",
+  "fingerprint": "856e715716d9af66",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "id": "toolu_01QrcitrKqFFFYvxwG4vaykW",
+          "name": "fixtures",
+          "input": {}
+        },
+        {
+          "id": "toolu_01M54tgtRfWTXrx7qBupDGC8",
+          "name": "members",
+          "input": {}
+        }
+      ],
+      "stopReason": "tool_calls",
+      "usage": {
+        "inputTokens": 1087,
+        "outputTokens": 228
+      }
+    },
+    {
+      "toolCalls": [
+        {
+          "id": "toolu_01RDPsaEAndZGK9ZPYDtZkqQ",
+          "name": "everyones_picks",
+          "input": {
+            "round": 1
+          }
+        }
+      ],
+      "stopReason": "tool_calls",
+      "usage": {
+        "inputTokens": 1484,
+        "outputTokens": 154
+      }
+    },
+    {
+      "text": "Ben's Matchweek 1 picks:\n\n- Arsenal v Chelsea: **Chelsea** (away)\n- Liverpool v Everton: **Liverpool** (home)\n- Spurs v Fulham: **Spurs** (home)",
+      "stopReason": "end",
+      "usage": {
+        "inputTokens": 1887,
+        "outputTokens": 238
+      }
+    }
+  ]
+}

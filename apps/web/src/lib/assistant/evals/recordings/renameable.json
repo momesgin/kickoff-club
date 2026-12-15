@@ -1,0 +1,29 @@
+{
+  "case": "renameable",
+  "model": "claude-haiku-5-5",
+  "fingerprint": "3736698a0a89208c",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "id": "toolu_01QFkykpegBq2XMFexxXYqVP",
+          "name": "members",
+          "input": {}
+        }
+      ],
+      "stopReason": "tool_calls",
+      "usage": {
+        "inputTokens": 1088,
+        "outputTokens": 47
+      }
+    },
+    {
+      "text": "Two imported players are in the pool: **Dev** and **Eve**. Both have not joined the app, so you can propose a new name for either one.\n\nThe member list doesn't show whether either has already been renamed or has a rename waiting for approval. I can propose a new name for Dev or Eve if you give me one.",
+      "stopReason": "end",
+      "usage": {
+        "inputTokens": 1269,
+        "outputTokens": 211
+      }
+    }
+  ]
+}
