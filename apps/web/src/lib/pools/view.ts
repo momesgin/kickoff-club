@@ -42,11 +42,17 @@ export interface YourPoolsView {
   readonly shown: number;
   /** Pools whose season is over (#412), in the order given (A to Z). */
   readonly finished: YourPoolsView['rows'];
+  /** How many finished rows show before "Show all", by the same rule as the rows above. */
+  readonly finishedShown: number;
 }
 
 /** With more pools than this, only the first few show (#414). */
 const ALL_UP_TO = 8;
 const FIRST_FEW = 6;
+
+/** All the rows up to 8; with more, the first 6, or more when `mustShow` rows can't be hidden. */
+const shownOf = (count: number, mustShow = 0) =>
+  count <= ALL_UP_TO ? count : Math.max(FIRST_FEW, mustShow);
 
 const players = (count: number) => `${String(count)} ${count === 1 ? 'player' : 'players'}`;
 
@@ -121,13 +127,11 @@ export const yourPools = (
     .map(({ pool }) => pool);
   const rest = others.filter((pool) => !owing.includes(pool));
   const ordered = current ? [current, ...owing, ...rest] : [];
-  const shown =
-    ordered.length <= ALL_UP_TO
-      ? ordered.length
-      : Math.max(FIRST_FEW, ordered.length - rest.length);
+  const finished = overviews.filter((pool) => pool.finished).map(finishedRowFor);
   return {
     rows: ordered.map((pool) => rowFor(pool, now)),
-    shown,
-    finished: overviews.filter((pool) => pool.finished).map(finishedRowFor),
+    shown: shownOf(ordered.length, ordered.length - rest.length),
+    finished,
+    finishedShown: shownOf(finished.length),
   };
 };

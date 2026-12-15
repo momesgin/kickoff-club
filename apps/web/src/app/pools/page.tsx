@@ -38,11 +38,12 @@ export const metadata: Metadata = { title: 'Your pools' };
  * Your pools (Penpot `phone / your-pools`): every pool the player is in, as rows of the same size,
  * the one they last opened first, then those still owing picks, each with where they stand and
  * the picks still owed. With many pools only the first few show (#414). Pools whose season is
- * over show under them as Finished (#412). The logo in the pool header comes here.
+ * over show under them as Finished, with the same limit (#412). The logo in the pool header comes
+ * here.
  */
 export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'>) {
   const user = await requireUser();
-  const { join, deleted, all } = await searchParams;
+  const { join, deleted, all, finished } = await searchParams;
   const { db } = database();
   const now = new Date();
   const [{ pools, pool: current }, summaries, places, pending] = await Promise.all([
@@ -160,13 +161,14 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
           <h2 id="finished" className={styles.overline}>
             Finished
           </h2>
-          <ul className={styles.list} aria-label="Finished pools">
-            {view.finished.map((row) => (
-              <li key={row.href}>
-                <PoolRow {...row} linkAs={AppLink} />
-              </li>
-            ))}
-          </ul>
+          <PoolList
+            rows={view.finished}
+            shown={view.finishedShown}
+            open={finished !== undefined}
+            label="Finished pools"
+            allHref="/pools?finished=1"
+            noun="finished pools"
+          />
         </section>
       )}
       <Link href="/pools/new" className={buttonClassName({ fullWidth: true })}>

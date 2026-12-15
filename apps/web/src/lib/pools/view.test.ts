@@ -106,6 +106,16 @@ describe('yourPools', () => {
     ]);
   });
 
+  it('shows the first 6 of many finished pools, like the pools above', () => {
+    const many = Array.from({ length: 9 }, (_, index) => ({
+      ...work,
+      poolId: `old-${String(index)}`,
+      finished: true,
+    }));
+    expect(yourPools(many, undefined, now).finishedShown).toBe(6);
+    expect(yourPools(many.slice(0, 8), undefined, now).finishedShown).toBe(8);
+  });
+
   it('gives the player count for a finished pool with no place', () => {
     const { place: _place, ...unplaced } = work;
     const view = yourPools([{ ...unplaced, finished: true }], undefined, now);
@@ -114,7 +124,12 @@ describe('yourPools', () => {
   });
 
   it('is empty for a player with no pool', () => {
-    expect(yourPools([], undefined, now)).toEqual({ rows: [], shown: 0, finished: [] });
+    expect(yourPools([], undefined, now)).toEqual({
+      rows: [],
+      shown: 0,
+      finished: [],
+      finishedShown: 0,
+    });
   });
 
   const pool = (name: string, overview: Partial<PoolOverview> = {}): PoolOverview => ({
