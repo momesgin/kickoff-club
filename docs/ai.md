@@ -151,7 +151,7 @@ The assistant (#370) is a small agent loop in `packages/agent`, built in parts:
    what the sheet shows (asks, steps, text and cards) and is plain state with no React, so its
    tests need no browser. `AssistantPanel.tsx` is a native modal `<dialog>`: a sheet on phones and
    a panel on the right on wide screens. A floating button in the bottom corner of the Manage
-   pages opens it, and turns into the sheet's Send button through a view transition. The next ask starts with a note of what the admin
+   pages opens it, and fades out while the sheet is open. The next ask starts with a note of what the admin
    approved, rejected or undid, so the model knows what happened to its cards.
 
 ## Run it locally

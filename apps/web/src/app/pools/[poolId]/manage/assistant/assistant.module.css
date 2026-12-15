@@ -19,7 +19,6 @@
   --panel-speed: 250ms;
   --panel-away: 0 100%;
 
-  view-transition-name: assistant-panel;
   translate: 0 0;
   transition:
     translate var(--panel-speed) cubic-bezier(0.32, 0.72, 0, 1),
@@ -297,13 +296,13 @@
   flex: 1 1 auto;
 }
 
-/* The shared Button with only its icon: a square tap target. */
+/* The shared Button with only its icon: a square as tall as the field beside it. */
 .send {
   flex: none;
+  align-self: stretch;
   gap: 0;
-  min-inline-size: var(--size-tap);
+  aspect-ratio: 1;
   padding-inline: 0;
-  view-transition-name: assistant-send;
 }
 
 @media (width >= 48rem) {
@@ -320,30 +319,62 @@
   }
 }
 
-/* The floating button in the bottom corner. It keeps the shared Button's shape, so it turns
-   cleanly into Send. It sits just above the bottom bar on phones, where ManageShell puts it, and
-   in the page's corner on wide screens, where the bar is hidden. */
+/* The floating button: a circle in fixed palette colours, so it looks the same in both themes.
+   It sits just above the bottom bar on phones, and near the bottom on wide screens, where the bar
+   is hidden. Either way it is centred under the profile avatar, which sits in a tap-sized box at
+   the header's inner edge. */
 .fab {
+  --fab-size: calc(var(--size-tap) + var(--space-12));
+
   position: absolute;
-  inset-block-end: calc(100% + var(--space-16));
-  inset-inline-end: calc(var(--space-16) + env(safe-area-inset-right));
-  gap: 0;
-  min-inline-size: calc(var(--size-tap) + var(--space-8));
-  min-block-size: calc(var(--size-tap) + var(--space-8));
+  inset-block-end: calc(100% + var(--space-24));
+  inset-inline-end: calc(var(--space-16) + var(--size-tap) / 2 - var(--fab-size) / 2);
+  display: grid;
+  place-items: center;
+  inline-size: var(--fab-size);
+  block-size: var(--fab-size);
   padding: 0;
-  view-transition-name: assistant-send;
+  color: var(--color-gray-950);
+  background: linear-gradient(135deg, var(--color-lime-400), var(--color-green-700));
+  border: 0;
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-overlay);
+  cursor: pointer;
+
+  /* Back in once the sheet has slid away. */
+  transition:
+    opacity 200ms ease-out 250ms,
+    visibility 0s linear 250ms;
 }
 
-/* While the sheet is open the Send button carries the name, and this one waits behind it. */
+.fab:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
+}
+
 .fab[aria-expanded='true'] {
   visibility: hidden;
-  view-transition-name: none;
+  opacity: 0;
+  transition:
+    opacity 150ms ease-in,
+    visibility 0s linear 150ms;
 }
 
-/* The morph (see globals.css): the button and the Send button share a name, so the browser moves
-   one into the other. The sheet's own slide is turned off meanwhile, and the transition slides it
-   instead. */
-:global(html[data-assistant-morph]) .panel,
-:global(html[data-assistant-morph]) .panel::backdrop {
-  transition: none;
+@media (prefers-reduced-motion: reduce) {
+  .fab,
+  .fab[aria-expanded='true'] {
+    transition: none;
+  }
+}
+
+@media (width >= 48rem) {
+  .fab {
+    inset-block-end: calc(100% + var(--space-40));
+    inset-inline-end: calc(var(--space-24) + var(--size-tap) / 2 - var(--fab-size) / 2);
+  }
+}
+
+.fab .fabIcon {
+  inline-size: calc(var(--size-icon) + var(--space-6));
+  block-size: calc(var(--size-icon) + var(--space-6));
 }
