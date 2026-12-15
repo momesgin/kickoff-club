@@ -5,7 +5,7 @@ import { Divider, MatchRow, Notice, SubmitBar } from '@kickoff/ui';
 import { Fragment, useState, useTransition } from 'react';
 
 import { InstallBanner } from '../../../_install/InstallBanner.tsx';
-import { dismissSealedNotice, submitSealedPicks } from './actions.ts';
+import { submitSealedPicks } from './actions.ts';
 import styles from './picks.module.css';
 import { useLocalPicks } from './use-local-picks.ts';
 
@@ -17,7 +17,7 @@ import type { ReactNode } from 'react';
 export interface PicksFormProps {
   readonly membershipId: string;
   readonly roundId: string;
-  /** "Matchweek 15". */
+  /** "Matchweek 15": the heading above the list, and the submit bar's title. */
   readonly title: string;
   /** "Locks in 1d 16h" or "Locked at 12:30 Sat". */
   readonly deadlineLabel: string;
@@ -30,7 +30,6 @@ export interface PicksFormProps {
   readonly sealedMatchIds: readonly string[];
   /** Picks revealed after the deadline, by match id. */
   readonly revealed: Readonly<Record<string, Side>>;
-  readonly showSealedNotice: boolean;
   /** The tab bar: it sits under the submit bar so the two stay in view as one block. */
   readonly nav?: ReactNode;
 }
@@ -55,7 +54,6 @@ export function PicksForm(props: PicksFormProps) {
   const [sent, setSent] = useLocalPicks(membershipId, roundId, 'sent');
   const [sealedIds, setSealedIds] = useState(() => new Set(props.sealedMatchIds));
   const [feedback, setFeedback] = useState<{ kind: 'info' | 'danger'; text: string } | null>(null);
-  const [noticeOpen, setNoticeOpen] = useState(props.showSealedNotice);
   const [submitting, startSubmit] = useTransition();
 
   const pickable = groups.flatMap((g) => g.matches).filter((m) => m.pickable);
@@ -124,28 +122,16 @@ export function PicksForm(props: PicksFormProps) {
         submit();
       }}
     >
-      {noticeOpen && (
-        <Notice
-          className={styles.notice}
-          kind="info"
-          onDismiss={() => {
-            setNoticeOpen(false);
-            void dismissSealedNotice();
-          }}
-        >
-          Your picks are encrypted on this device before they’re sent. Nobody can read them, not
-          even the pool admin, until the first kickoff. Until then, only this device can show them.
-        </Notice>
-      )}
       {feedback && (
         <Notice className={styles.notice} kind={feedback.kind} live>
           {feedback.text}
         </Notice>
       )}
       <div className={styles.list}>
+        <h2 className={styles.roundTitle}>{props.title}</h2>
         {groups.map((group) => (
           <Fragment key={group.label}>
-            <Divider label={group.label} as="h2" />
+            <Divider label={group.label} as="h3" />
             {group.matches.map((match) => (
               <MatchRow
                 key={match.id}

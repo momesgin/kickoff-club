@@ -31,13 +31,26 @@ export interface PoolOverview {
 }
 
 export interface YourPoolsView {
-  /** Every pool as a one-line row, the one the player last opened first. */
+  /**
+   * Every pool as a one-line row: the one the player last opened, then those still owing picks
+   * (soonest deadline first), then the rest in the order given (A to Z).
+   */
   readonly rows: readonly Omit<PoolRowProps, 'linkAs' | 'className'>[];
+  /** How many rows show before "Show all": all of them, or the first few when there are many. */
+  readonly shown: number;
 }
+
+/** With more pools than this, only the first few show (#414). */
+const ALL_UP_TO = 8;
+const FIRST_FEW = 6;
 
 const players = (count: number) => `${String(count)} ${count === 1 ? 'player' : 'players'}`;
 
 const isAdmin = (pool: PoolOverview) => pool.role !== 'player';
+
+/** The deadline of the round the player still owes picks for, if any. */
+const owedBy = ({ round }: PoolOverview) =>
+  round?.window.state === 'open' && round.picked < round.total ? round.window.deadline : undefined;
 
 const rowFor = (pool: PoolOverview, now: Date): YourPoolsView['rows'][number] => {
   const { place, round } = pool;
@@ -69,7 +82,8 @@ const rowFor = (pool: PoolOverview, now: Date): YourPoolsView['rows'][number] =>
 
 /**
  * The Your pools page: every pool as a small row of the same size, so no pool looks more
- * important than the others. The pool the player last opened comes first.
+ * important than the others. The pool the player last opened comes first, then the pools that
+ * still owe picks. With many pools only those and the first few show (#414).
  */
 export const yourPools = (
   pools: readonly PoolOverview[],
@@ -77,6 +91,19 @@ export const yourPools = (
   now: Date,
 ): YourPoolsView => {
   const current = pools.find((pool) => pool.poolId === currentId) ?? pools[0];
-  const ordered = current ? [current, ...pools.filter((pool) => pool !== current)] : [];
-  return { rows: ordered.map((pool) => rowFor(pool, now)) };
+  const others = pools.filter((pool) => pool !== current);
+  const owing = others
+    .flatMap((pool) => {
+      const deadline = owedBy(pool);
+      return deadline ? [{ pool, deadline }] : [];
+    })
+    .sort((a, b) => a.deadline.getTime() - b.deadline.getTime())
+    .map(({ pool }) => pool);
+  const rest = others.filter((pool) => !owing.includes(pool));
+  const ordered = current ? [current, ...owing, ...rest] : [];
+  const shown =
+    ordered.length <= ALL_UP_TO
+      ? ordered.length
+      : Math.max(FIRST_FEW, ordered.length - rest.length);
+  return { rows: ordered.map((pool) => rowFor(pool, now)), shown };
 };

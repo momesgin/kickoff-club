@@ -25,6 +25,7 @@ import { loadLastPool } from '../../lib/pools/server.ts';
 import { yourPools } from '../../lib/pools/view.ts';
 import { HowItWorks } from './HowItWorks.tsx';
 import { JoinWithCode } from './JoinWithCode.tsx';
+import { PoolList } from './PoolList.tsx';
 import styles from './pools.module.css';
 
 import type { PoolOverview } from '../../lib/pools/view.ts';
@@ -34,11 +35,13 @@ export const metadata: Metadata = { title: 'Your pools' };
 
 /**
  * Your pools (Penpot `phone / your-pools`): every pool the player is in, as rows of the same size,
- * the one they last opened first, each with where they stand and the picks still owed. The logo in the pool header comes here.
+ * the one they last opened first, then those still owing picks, each with where they stand and
+ * the picks still owed. With many pools only the first few show (#414). The logo in the pool
+ * header comes here.
  */
 export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'>) {
   const user = await requireUser();
-  const { join, deleted } = await searchParams;
+  const { join, deleted, all } = await searchParams;
   const { db } = database();
   const now = new Date();
   const [{ pools, pool: current }, summaries, places, pending] = await Promise.all([
@@ -117,13 +120,7 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
         </Notice>
       )}
       {hasPools ? (
-        <ul className={styles.list} aria-label="Your pools">
-          {view.rows.map((row) => (
-            <li key={row.href}>
-              <PoolRow {...row} linkAs={AppLink} />
-            </li>
-          ))}
-        </ul>
+        <PoolList rows={view.rows} shown={view.shown} open={all !== undefined} />
       ) : pending.length === 0 ? (
         <EmptyState
           heading="You’re not in a pool yet"
