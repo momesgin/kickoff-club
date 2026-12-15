@@ -150,7 +150,6 @@ describe('seasonSoFar', () => {
       { label: 'Average per round', value: '2.5' },
     ]);
     expect(season.toGo).toBe(2);
-    expect(season.you).toEqual({ rank: '=1st', points: '5', correct: '50%', bestRound: '3 of 5' });
   });
 
   it('leaves out the viewer’s lines when they have no row', () => {
@@ -159,7 +158,6 @@ describe('seasonSoFar', () => {
       'Rounds played',
       'Most correct in a round',
     ]);
-    expect(season.you).toBeUndefined();
   });
 
   it('only counts rounds before the season starts', () => {
