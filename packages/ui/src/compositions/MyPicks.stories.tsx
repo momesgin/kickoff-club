@@ -58,17 +58,12 @@ const playable = kickoffs
   .flatMap((group) => group.fixtures)
   .filter((fixture) => fixture.status === undefined);
 
-/** The My picks list put together: date headers, match rows and the submit bar, with live state. */
+/** The My picks list put together: date headers, match rows and the bar, with live state. Each tap counts as saved. */
 function MyPicks({ locked = false }: { locked?: boolean }) {
   const [picks, setPicks] = useState<Record<string, Pick>>({});
 
   return (
-    <form
-      className={styles.screen}
-      onSubmit={(event) => {
-        event.preventDefault();
-      }}
-    >
+    <div className={styles.screen}>
       <div className={styles.list}>
         {kickoffs.map((group) => (
           <Fragment key={group.label}>
@@ -92,12 +87,14 @@ function MyPicks({ locked = false }: { locked?: boolean }) {
       </div>
       <SubmitBar
         title="Matchweek 15"
-        deadline={locked ? 'Locked at 12:30 Sat' : 'Locks in 1d 16h'}
+        detail={locked ? 'Locked at 12:30 Sat' : 'Saved · Locks in 1d 16h'}
         picked={Object.keys(picks).length}
+        saved={Object.keys(picks).length}
         total={playable.length}
+        allSaved={Object.keys(picks).length === playable.length}
         locked={locked}
       />
-    </form>
+    </div>
   );
 }
 
@@ -110,7 +107,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Pick every open match and the count turns into Submit picks. The postponed one doesn't count. */
+/** Pick every open match and the count turns green. The postponed one doesn't count. */
 export const PickingAll: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('status')).toHaveTextContent('0 of 3 picked');
@@ -118,7 +115,7 @@ export const PickingAll: Story = {
     await userEvent.click(canvas.getByText('Arsenal'));
     await expect(canvas.getByRole('status')).toHaveTextContent('2 of 3 picked');
     await userEvent.click(canvas.getByText('Brighton'));
-    await expect(canvas.getByRole('button', { name: 'Submit picks' })).toBeVisible();
+    await expect(canvas.getByRole('status')).toHaveTextContent('All 3 saved');
   },
 };
 

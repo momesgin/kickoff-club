@@ -5,20 +5,20 @@ import {
   listRoundMatches,
   saveSealedPicks,
   type Database,
+  type SavePicksResult,
 } from '@kickoff/db';
 
 import { submitPicksSchema } from './validate.ts';
 
 import type { DrandChain } from '@kickoff/core';
 
-export type SubmitPicksResult =
-  | { readonly status: 'saved'; readonly saved: number }
-  | { readonly status: 'locked' }
-  | { readonly status: 'rate-limited' }
-  | { readonly status: 'invalid'; readonly reason: string };
+export type SubmitPicksResult = SavePicksResult | { readonly status: 'rate-limited' };
 
-/** At most this many submissions a minute per person. Plenty for changing your mind. */
-export const SUBMIT_LIMIT = { limit: 10, windowMs: 60_000 } as const;
+/**
+ * At most this many saves a minute per person. My picks saves as the player taps, batching taps
+ * close together, so this leaves room for changing your mind a few times.
+ */
+export const SUBMIT_LIMIT = { limit: 30, windowMs: 60_000 } as const;
 
 /**
  * Checks and stores a player's sealed picks. A server action is a public endpoint, so everything

@@ -1,63 +1,52 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 
 import { SubmitBar } from './SubmitBar.tsx';
 
-const base = { title: 'Matchweek 15', deadline: 'Locks in 1d 16h', total: 10 };
+const base = { title: 'Matchweek 15', detail: 'Saved · Locks in 1d 16h', total: 10 };
 
 describe('SubmitBar', () => {
-  it('counts picks in a live region until every match has one', () => {
+  it('counts picks in a live region, with no button', () => {
     render(<SubmitBar {...base} picked={6} />);
     expect(screen.getByRole('status').textContent).toBe('6 of 10 picked');
+    expect(screen.getByText('Saved · Locks in 1d 16h')).toBeDefined();
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('turns into a submit button when complete', () => {
-    const onSubmit = vi.fn();
-    render(<SubmitBar {...base} picked={10} onSubmit={onSubmit} />);
-    const button = screen.getByRole('button', { name: 'Submit picks' });
-    expect(button.getAttribute('type')).toBe('submit');
-    fireEvent.click(button);
-    expect(onSubmit).toHaveBeenCalledOnce();
-  });
-
-  it('never offers to submit after the deadline', () => {
-    render(<SubmitBar {...base} picked={10} locked />);
-    expect(screen.queryByRole('button')).toBeNull();
+  it('says every pick is saved only once the server holds them all', () => {
+    const { rerender } = render(<SubmitBar {...base} picked={10} saved={9} />);
     expect(screen.getByRole('status').textContent).toBe('10 of 10 picked');
+
+    rerender(<SubmitBar {...base} picked={10} saved={10} allSaved />);
+    expect(screen.getByRole('status').textContent).toBe('All 10 saved');
+    expect(screen.getByRole('status').className).toMatch(/done/);
   });
 
-  it('does not count past the total or submit an empty matchweek', () => {
+  it('counts saved picks in the warning colour while some aren’t saved', () => {
+    render(
+      <SubmitBar {...base} detail="1 pick not saved yet" picked={10} saved={9} tone="warning" />,
+    );
+    expect(screen.getByRole('status').textContent).toBe('9 of 10 saved');
+    expect(screen.getByRole('status').className).toMatch(/warning/);
+    expect(screen.getByText('1 pick not saved yet').className).toMatch(/warning/);
+  });
+
+  it('keeps the plain count after the deadline', () => {
+    render(
+      <SubmitBar {...base} detail="Locked at 15:00" picked={9} saved={9} tone="danger" locked />,
+    );
+    expect(screen.getByRole('status').textContent).toBe('9 of 10 picked');
+  });
+
+  it('does not count past the total or call an empty matchweek saved', () => {
     const { rerender } = render(<SubmitBar {...base} picked={12} total={10} locked />);
     expect(screen.getByRole('status').textContent).toBe('10 of 10 picked');
-    rerender(<SubmitBar {...base} picked={0} total={0} />);
-    expect(screen.queryByRole('button')).toBeNull();
-  });
-
-  it('shows the button as busy while submitting', () => {
-    render(<SubmitBar {...base} picked={10} submitting />);
-    expect(screen.getByRole('button').getAttribute('aria-busy')).toBe('true');
-  });
-
-  it('can show the button turned off, and then ignores clicks', () => {
-    const onSubmit = vi.fn();
-    render(
-      <SubmitBar
-        {...base}
-        picked={10}
-        submitLabel="Update picks"
-        submitDisabled
-        onSubmit={onSubmit}
-      />,
-    );
-    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Update picks' });
-    expect(button.disabled).toBe(true);
-    fireEvent.click(button);
-    expect(onSubmit).not.toHaveBeenCalled();
+    rerender(<SubmitBar {...base} picked={0} total={0} allSaved />);
+    expect(screen.getByRole('status').textContent).toBe('0 of 0 picked');
   });
 
   it('takes translated labels', () => {
-    render(
+    const { rerender } = render(
       <SubmitBar
         {...base}
         picked={3}
@@ -65,5 +54,15 @@ describe('SubmitBar', () => {
       />,
     );
     expect(screen.getByRole('status').textContent).toBe('3 de 10');
+    rerender(
+      <SubmitBar
+        {...base}
+        picked={10}
+        saved={10}
+        allSaved
+        allSavedLabel={(total) => `Los ${String(total)} guardados`}
+      />,
+    );
+    expect(screen.getByRole('status').textContent).toBe('Los 10 guardados');
   });
 });

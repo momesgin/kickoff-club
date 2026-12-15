@@ -16,9 +16,17 @@ export interface MatchRowProps extends Omit<PickToggleProps, 'locked' | 'aria-de
   status?: MatchStatus;
   /** The line under the toggle, e.g. "Kicked off 15:00. Your pick is sealed." */
   note?: ReactNode;
+  /** `warning` or `danger` for a note about a problem, e.g. a pick that isn't saved yet. */
+  noteTone?: 'default' | 'warning' | 'danger';
   /** Override the badge text, for translations. Defaults to "Locked" / "Postponed". */
   statusLabel?: string;
 }
+
+const noteTones = {
+  default: undefined,
+  warning: styles.noteWarning,
+  danger: styles.noteDanger,
+} as const;
 
 const badges = {
   locked: { kind: 'neutral', label: 'Locked' },
@@ -33,6 +41,7 @@ const badges = {
 export function MatchRow({
   status = 'open',
   note,
+  noteTone = 'default',
   statusLabel,
   className,
   ...toggle
@@ -51,7 +60,11 @@ export function MatchRow({
       {hasMeta && (
         <p className={styles.meta} id={metaId}>
           {badge !== undefined && <Badge kind={badge.kind}>{statusLabel ?? badge.label}</Badge>}
-          {note !== undefined && <span className={styles.note}>{note}</span>}
+          {note !== undefined && (
+            <span className={[styles.note, noteTones[noteTone]].filter(Boolean).join(' ')}>
+              {note}
+            </span>
+          )}
         </p>
       )}
     </div>
