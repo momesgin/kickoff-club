@@ -24,6 +24,14 @@
   letter-spacing: var(--text-title-letter-spacing);
 }
 
+/* Wide screens: "Back to Profile" over a sub-page's title, like the Manage sub-pages. */
+.backLink {
+  justify-self: start;
+  color: var(--color-text-primary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}
+
 .columns,
 .settings,
 .side {
