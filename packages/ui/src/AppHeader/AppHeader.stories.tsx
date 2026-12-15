@@ -25,6 +25,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<PoolHeaderProps>;
 
+/** Wide screens: every header is 64 tall with 24 at the sides, so the logo doesn't jump. */
+const wideSize = async (canvasElement: HTMLElement) => {
+  const header = canvasElement.querySelector('header');
+  await expect(header).not.toBeNull();
+  if (!header) return;
+  await expect(header.getBoundingClientRect().height).toBe(64);
+  await expect(getComputedStyle(header).paddingLeft).toBe('24px');
+};
+
 /** Phone: logo, pool switcher and avatar. The tabs move to the bottom nav. */
 export const Phone: Story = {
   play: async ({ args, canvas }) => {
@@ -37,7 +46,8 @@ export const Phone: Story = {
 /** Desktop: wordmark, pool button and the main tabs with a lime underline on the current one. */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
+    await wideSize(canvasElement);
     const nav = canvas.getByRole('navigation', { name: 'Main' });
     await expect(nav).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'My picks' })).toHaveAttribute(
@@ -92,6 +102,31 @@ export const Back: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Back to My picks' })).toBeVisible();
+  },
+};
+
+/** Your pools on a wide screen: the same size as the pool header. */
+export const HomeDesktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  render: ({ user }) => <AppHeader variant="home" user={user} homeHref="#pools" />,
+  play: async ({ canvasElement }) => {
+    await wideSize(canvasElement);
+  },
+};
+
+/** A sub-page on a wide screen, such as Invite players: the same size as the pool header. */
+export const BackDesktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  render: () => (
+    <AppHeader
+      variant="back"
+      title="Invite players"
+      backHref="#members"
+      backLabel="Back to Members"
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await wideSize(canvasElement);
   },
 };
 
