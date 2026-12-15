@@ -100,11 +100,6 @@ export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]
         <PageTitle
           title="My picks"
           badge={<RulesButton poolName={pool.poolName} rules={scoringRules(pool)} />}
-          aside={
-            round && round.window.state !== 'empty'
-              ? `${pool.roundLabel} ${String(round.number)}`
-              : undefined
-          }
           sameOnWide
         />
         {content}
