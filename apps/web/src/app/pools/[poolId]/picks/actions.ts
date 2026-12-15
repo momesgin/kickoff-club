@@ -2,14 +2,12 @@
 
 import { describeEmailError, pickReceiptEmail } from '@kickoff/email';
 import { revalidatePath } from 'next/cache';
-import { cookies } from 'next/headers';
 import { after } from 'next/server';
 
 import { env } from '../../../../env.ts';
 import { getCurrentUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
 import { emailSender } from '../../../../lib/email.ts';
-import { sealedNoticeCookie, sealedNoticeMaxAge } from '../../../../lib/picks/notice.ts';
 import { sealedReceipt } from '../../../../lib/picks/receipt.ts';
 import { submitPicks } from '../../../../lib/picks/submit.ts';
 import { submitPicksSchema } from '../../../../lib/picks/validate.ts';
@@ -53,14 +51,3 @@ const sendSealedReceipt = async (
     console.error('Pick receipt not sent:', describeEmailError(error));
   }
 };
-
-/** Hides the "your picks are sealed" notice from now on. */
-export async function dismissSealedNotice(): Promise<void> {
-  (await cookies()).set(sealedNoticeCookie, 'hidden', {
-    maxAge: sealedNoticeMaxAge,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    httpOnly: true,
-    path: '/',
-  });
-}

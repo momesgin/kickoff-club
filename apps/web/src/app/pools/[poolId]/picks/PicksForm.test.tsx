@@ -7,10 +7,7 @@ import { PicksForm } from './PicksForm.tsx';
 import type { PicksFormProps } from './PicksForm.tsx';
 import type * as Core from '@kickoff/core';
 
-const actions = vi.hoisted(() => ({
-  submitSealedPicks: vi.fn(),
-  dismissSealedNotice: vi.fn(() => Promise.resolve()),
-}));
+const actions = vi.hoisted(() => ({ submitSealedPicks: vi.fn() }));
 vi.mock('./actions.ts', () => actions);
 
 // jsdom's Uint8Array isn't Node's, which trips tlock-js's crypto here (real browsers are fine, and
@@ -83,7 +80,6 @@ const props = (overrides: Partial<PicksFormProps> = {}): PicksFormProps => ({
   ],
   sealedMatchIds: [],
   revealed: {},
-  showSealedNotice: true,
   ...overrides,
 });
 
@@ -209,14 +205,5 @@ describe('PicksForm', () => {
 
     expect(screen.queryByRole('button', { name: /picks/ })).toBeNull();
     expect(screen.getAllByText('Locked. No pick.')).toHaveLength(2);
-  });
-
-  it('hides the sealed-picks notice for good when closed', () => {
-    render(<PicksForm {...props()} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /dismiss|close/i }));
-
-    expect(screen.queryByText(/encrypted on this device/)).toBeNull();
-    expect(actions.dismissSealedNotice).toHaveBeenCalled();
   });
 });
