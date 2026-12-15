@@ -4,6 +4,7 @@ import { competitions, seasons } from '../schema/competitions.ts';
 import { poolLogos } from '../schema/pool-logos.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { users } from '../schema/users.ts';
+import { isSeasonFinished } from './season-end.ts';
 
 import type { Database } from '../database.ts';
 
@@ -29,6 +30,8 @@ export interface PoolInvite {
   readonly competitionSlug: string;
   /** The version of the pool's uploaded logo, or null when it shows the default. */
   readonly logoVersion: string | null;
+  /** The pool's season is over, so nobody new can join. */
+  readonly seasonOver: boolean;
 }
 
 /**
@@ -42,6 +45,7 @@ export const findPoolInvite = async (
   const [pool] = await db
     .select({
       id: pools.id,
+      seasonId: pools.seasonId,
       poolName: pools.name,
       prizeNote: pools.prizeNote,
       competitionName: competitions.name,
@@ -61,7 +65,7 @@ export const findPoolInvite = async (
   if (!pool) return null;
 
   const active = and(eq(memberships.poolId, pool.id), eq(memberships.status, 'active'));
-  const [[players], [admin]] = await Promise.all([
+  const [[players], [admin], seasonOver] = await Promise.all([
     db.select({ total: count() }).from(memberships).where(active),
     db
       .select({ name: users.name })
@@ -71,6 +75,7 @@ export const findPoolInvite = async (
       // The longest-serving admin speaks for the pool if there is ever more than one.
       .orderBy(asc(memberships.joinedAt), asc(memberships.id))
       .limit(1),
+    isSeasonFinished(db, pool.seasonId),
   ]);
 
   return {
@@ -86,6 +91,7 @@ export const findPoolInvite = async (
     prizeNote: pool.prizeNote,
     competitionSlug: pool.competitionSlug,
     logoVersion: pool.logoUpdatedAt === null ? null : String(pool.logoUpdatedAt.getTime()),
+    seasonOver,
   };
 };
 

@@ -1,8 +1,8 @@
 import {
+  countMyRoundPicks,
   findCurrentRound,
   listMyPendingPools,
   listMyPlaces,
-  listMyRoundPicks,
   listPoolSummaries,
   listRoundMatches,
 } from '@kickoff/db';
@@ -67,36 +67,43 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
     ),
   );
 
-  const overviews = await Promise.all(
-    pools.map(async (pool): Promise<PoolOverview | undefined> => {
-      const summary = summaries.find((candidate) => candidate.poolId === pool.poolId);
-      if (!summary) return undefined;
+  // The player's picks in every pool's current round, in one query (#415).
+  const pickCounts = await countMyRoundPicks(
+    db,
+    pools.flatMap((pool) => {
       const round = roundOf.get(pool.seasonId);
-      const place = places.find((candidate) => candidate.poolId === pool.poolId);
-      const picked = round ? (await listMyRoundPicks(db, pool.membershipId, round.id)).length : 0;
-      return {
-        poolId: pool.poolId,
-        poolName: pool.poolName,
-        role: pool.role,
-        competitionName: summary.competitionName,
-        seasonName: summary.seasonName,
-        playerCount: summary.playerCount,
-        logo: poolLogo({
-          poolId: pool.poolId,
-          competitionSlug: summary.competitionSlug,
-          logoVersion: summary.logoVersion,
-        }),
-        ...(place && { place }),
-        ...(round && {
-          round: {
-            window: round.window,
-            picked,
-            total: matchCount.get(round.id) ?? 0,
-          },
-        }),
-      };
+      return round ? [{ membershipId: pool.membershipId, roundId: round.id }] : [];
     }),
   );
+
+  const overviews = pools.map((pool): PoolOverview | undefined => {
+    const summary = summaries.find((candidate) => candidate.poolId === pool.poolId);
+    if (!summary) return undefined;
+    const round = roundOf.get(pool.seasonId);
+    const place = places.find((candidate) => candidate.poolId === pool.poolId);
+    const picked = round ? (pickCounts.get(`${pool.membershipId}:${round.id}`) ?? 0) : 0;
+    return {
+      poolId: pool.poolId,
+      poolName: pool.poolName,
+      role: pool.role,
+      competitionName: summary.competitionName,
+      seasonName: summary.seasonName,
+      playerCount: summary.playerCount,
+      logo: poolLogo({
+        poolId: pool.poolId,
+        competitionSlug: summary.competitionSlug,
+        logoVersion: summary.logoVersion,
+      }),
+      ...(place && { place }),
+      ...(round && {
+        round: {
+          window: round.window,
+          picked,
+          total: matchCount.get(round.id) ?? 0,
+        },
+      }),
+    };
+  });
   const view = yourPools(
     overviews.filter((overview) => overview !== undefined),
     current?.poolId,
