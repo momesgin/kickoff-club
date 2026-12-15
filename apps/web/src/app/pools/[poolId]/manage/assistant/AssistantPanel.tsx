@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Icon, TextField } from '@kickoff/ui';
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 
 import styles from './assistant.module.css';
 import {
@@ -84,15 +84,40 @@ export function AssistantPanel({
   const [conversation, setConversation] = useState<Conversation>(emptyConversation);
   const [text, setText] = useState('');
 
-  // A layout effect, so the dialog is open by the time a view transition takes its picture.
-  useLayoutEffect(() => {
+  useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) {
       dialog.showModal();
-      inputRef.current?.focus();
+      // Straight into the ask box with a mouse or trackpad. On a phone that would open the
+      // keyboard over the suggestions, so the dialog keeps its own first focus there.
+      if (matchMedia('(pointer: fine)').matches) inputRef.current?.focus();
     }
     if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  // A phone's keyboard covers the bottom of the screen without resizing the page, so the sheet
+  // follows the part that is still visible: it sits right above the keyboard and fits above it.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const viewport = window.visualViewport;
+    if (!open || !dialog || !viewport) return;
+    const fit = () => {
+      const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      dialog.style.setProperty('--keyboard', `${String(covered)}px`);
+      dialog.style.setProperty('--visible', `${String(viewport.height)}px`);
+      dialog.toggleAttribute('data-keyboard', covered > 0);
+    };
+    fit();
+    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('scroll', fit);
+    return () => {
+      viewport.removeEventListener('resize', fit);
+      viewport.removeEventListener('scroll', fit);
+      dialog.style.removeProperty('--keyboard');
+      dialog.style.removeProperty('--visible');
+      dialog.removeAttribute('data-keyboard');
+    };
   }, [open]);
 
   // Every way of closing goes through `onClose`, like the shared Sheet: Escape, other close

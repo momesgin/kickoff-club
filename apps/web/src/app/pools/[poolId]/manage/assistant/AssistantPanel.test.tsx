@@ -15,6 +15,8 @@ beforeAll(() => {
   HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
     this.removeAttribute('open');
   };
+  // jsdom has no matchMedia: answer like a phone, with no fine pointer.
+  window.matchMedia = (query: string) => ({ matches: false, media: query }) as MediaQueryList;
 });
 
 afterEach(cleanup);
@@ -142,5 +144,21 @@ describe('AssistantPanel', () => {
     ask('Hi');
 
     expect(await panel.findByText('Too many asks. Try again in an hour.')).toBeTruthy();
+  });
+
+  it('sits above the phone keyboard and fits in what is still visible', () => {
+    const viewport = Object.assign(new EventTarget(), { height: 800, offsetTop: 0 });
+    vi.stubGlobal('visualViewport', viewport);
+    vi.stubGlobal('innerHeight', 800);
+    setUp(() => Promise.resolve(renameStream()));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.hasAttribute('data-keyboard')).toBe(false);
+
+    viewport.height = 450;
+    viewport.dispatchEvent(new Event('resize'));
+    expect(dialog.style.getPropertyValue('--keyboard')).toBe('350px');
+    expect(dialog.style.getPropertyValue('--visible')).toBe('450px');
+    expect(dialog.hasAttribute('data-keyboard')).toBe(true);
+    vi.unstubAllGlobals();
   });
 });
