@@ -33,6 +33,7 @@ const invite: PoolInvite = {
   prizeNote: '£10 each, winner takes all',
   competitionSlug: 'premier-league',
   logoVersion: null,
+  seasonOver: false,
 };
 
 afterEach(() => {

@@ -19,6 +19,8 @@ export type JoinState =
   | { readonly kind: 'gone' }
   | { readonly kind: 'member'; readonly invite: PoolInvite }
   | { readonly kind: 'pending'; readonly invite: PoolInvite }
+  /** The pool's season is over, so nobody new can join. */
+  | { readonly kind: 'closed'; readonly invite: PoolInvite }
   /** Invited by email: joining needs no approval. */
   | { readonly kind: 'invited'; readonly invite: PoolInvite }
   | { readonly kind: 'open'; readonly invite: PoolInvite };
@@ -32,6 +34,7 @@ export const loadJoinState = async (code: string, userId: string): Promise<JoinS
     findEmailInviteFor(db, invite.poolId, userId),
   ]);
   if (status === 'active') return { kind: 'member', invite };
+  if (invite.seasonOver) return { kind: 'closed', invite };
   if (emailInvite !== undefined) return { kind: 'invited', invite };
   if (status === 'pending') return { kind: 'pending', invite };
   return { kind: 'open', invite };

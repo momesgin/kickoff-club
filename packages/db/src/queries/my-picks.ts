@@ -25,6 +25,7 @@ export const listPlayerPools = async (db: Database, userId: string) => {
       poolName: pools.name,
       prizeNote: pools.prizeNote,
       seasonId: pools.seasonId,
+      seasonName: seasons.name,
       roundLabel: competitions.roundLabel,
       competitionSlug: competitions.slug,
       pickStyle: poolRules.pickStyle,
