@@ -127,7 +127,10 @@ export function Sheet({
   return (
     <dialog
       ref={dialogRef}
-      tabIndex={-1}
+      // In the tab order so a long list with nothing to press (who picked what) can still be
+      // scrolled from the keyboard, as axe asks of a scrolling region.
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the dialog is the scroller
+      tabIndex={0}
       className={classes}
       style={anchored ? { positionAnchor: anchorName } : undefined}
       aria-labelledby={titleId}

@@ -72,6 +72,15 @@ describe('Sheet', () => {
     expect(dialog.hasAttribute('open')).toBe(true);
   });
 
+  it('can be reached from the keyboard, so a long list can be scrolled', () => {
+    render(
+      <Sheet open onClose={vi.fn()} title="Arsenal 2 – 1 Chelsea">
+        <p>rows</p>
+      </Sheet>,
+    );
+    expect(screen.getByRole('dialog').tabIndex).toBe(0);
+  });
+
   it('is centred on wide screens only when asked and not anchored', () => {
     const { rerender } = render(
       <Sheet open onClose={vi.fn()} title="Arsenal 2 – 1 Chelsea" centred>
