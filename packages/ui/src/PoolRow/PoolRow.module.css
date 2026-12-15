@@ -27,3 +27,12 @@
   background: var(--color-bg-tile);
   border-radius: var(--radius-md);
 }
+
+/* A pool whose season is over (#412): still a link, but quieter than the live pools. */
+.finished {
+  color: var(--color-text-secondary);
+}
+
+.finished .tile {
+  opacity: var(--opacity-disabled);
+}

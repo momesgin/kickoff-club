@@ -22,6 +22,8 @@ export interface PoolOverview {
     readonly totalPoints: number;
     readonly shared: boolean;
   };
+  /** The pool's season is over (#411), so the pool is read-only (#412). */
+  readonly finished?: boolean;
   /** The round to pick now and how many of its matches the player has picked. */
   readonly round?: {
     readonly window: RoundWindow;
@@ -38,6 +40,8 @@ export interface YourPoolsView {
   readonly rows: readonly Omit<PoolRowProps, 'linkAs' | 'className'>[];
   /** How many rows show before "Show all": all of them, or the first few when there are many. */
   readonly shown: number;
+  /** Pools whose season is over (#412), dimmed, in the order given (A to Z). */
+  readonly finished: YourPoolsView['rows'];
 }
 
 /** With more pools than this, only the first few show (#414). */
@@ -80,16 +84,33 @@ const rowFor = (pool: PoolOverview, now: Date): YourPoolsView['rows'][number] =>
   };
 };
 
+/** "Premier League 2026/27 · Finished 3rd of 12", or the player count before any round counted. */
+const finishedRowFor = (pool: PoolOverview): YourPoolsView['rows'][number] => ({
+  name: pool.poolName,
+  meta: [
+    `${pool.competitionName} ${pool.seasonName}`,
+    pool.place
+      ? `Finished ${placeLabel(pool.place.rank, pool.place.shared)} of ${String(pool.playerCount)}`
+      : `Finished · ${players(pool.playerCount)}`,
+  ].join(' · '),
+  href: poolHref(pool.poolId),
+  admin: isAdmin(pool),
+  finished: true,
+  ...(pool.logo && { logo: pool.logo }),
+});
+
 /**
  * The Your pools page: every pool as a small row of the same size, so no pool looks more
  * important than the others. The pool the player last opened comes first, then the pools that
- * still owe picks. With many pools only those and the first few show (#414).
+ * still owe picks. With many pools only those and the first few show (#414). Pools whose season
+ * is over go to a list of their own (#412).
  */
 export const yourPools = (
-  pools: readonly PoolOverview[],
+  overviews: readonly PoolOverview[],
   currentId: string | undefined,
   now: Date,
 ): YourPoolsView => {
+  const pools = overviews.filter((pool) => !pool.finished);
   const current = pools.find((pool) => pool.poolId === currentId) ?? pools[0];
   const others = pools.filter((pool) => pool !== current);
   const owing = others
@@ -105,5 +126,9 @@ export const yourPools = (
     ordered.length <= ALL_UP_TO
       ? ordered.length
       : Math.max(FIRST_FEW, ordered.length - rest.length);
-  return { rows: ordered.map((pool) => rowFor(pool, now)), shown };
+  return {
+    rows: ordered.map((pool) => rowFor(pool, now)),
+    shown,
+    finished: overviews.filter((pool) => pool.finished).map(finishedRowFor),
+  };
 };

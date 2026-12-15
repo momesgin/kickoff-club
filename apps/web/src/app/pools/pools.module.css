@@ -50,6 +50,12 @@
   padding: var(--space-16);
 }
 
+/* This season and Finished, once some pools are finished (#412). */
+.section {
+  display: grid;
+  gap: var(--space-8);
+}
+
 .list {
   display: grid;
   gap: var(--space-12);

@@ -1,4 +1,4 @@
-import { listPlayerPools, listPoolMembers } from '@kickoff/db';
+import { isPoolSeasonFinished, listPlayerPools, listPoolMembers } from '@kickoff/db';
 
 import { ActionError } from './context.ts';
 
@@ -14,6 +14,16 @@ export const requirePoolAdmin = async (
   const pool = (await listPlayerPools(db, userId)).find((entry) => entry.poolId === poolId);
   if (pool?.role === 'admin' || pool?.role === 'co_admin') return pool.role;
   throw new ActionError('Only the pool’s admins can do this.');
+};
+
+/**
+ * Refuses a change to a pool whose season is over: it stays as a record to look back on (#412).
+ * Reading it still works.
+ */
+export const requireOpenPool = async ({ db }: ActionContext, poolId: string): Promise<void> => {
+  if (await isPoolSeasonFinished(db, poolId)) {
+    throw new ActionError('This pool’s season is over, so it can’t be changed.');
+  }
 };
 
 /** Everyone in the pool, for its admins. An imported member is a name from the pool's history. */

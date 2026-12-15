@@ -17,6 +17,8 @@ export interface PoolRowProps {
   logo?: PoolLogoProps;
   /** Shows the Admin badge (Penpot `Role=admin`). */
   admin?: boolean;
+  /** Dimmed, for a pool whose season is over (#412). */
+  finished?: boolean;
   linkAs?: LinkComponent;
   className?: string;
 }
@@ -27,6 +29,7 @@ export function PoolRow({
   meta,
   href,
   admin = false,
+  finished = false,
   logo,
   linkAs: Link = PlainLink,
   className,
@@ -35,7 +38,12 @@ export function PoolRow({
   const initial = (Array.from(name.trim())[0] ?? '').toLocaleUpperCase();
 
   return (
-    <Link href={href} className={[row.row, styles.poolRow, className].filter(Boolean).join(' ')}>
+    <Link
+      href={href}
+      className={[row.row, styles.poolRow, finished && styles.finished, className]
+        .filter(Boolean)
+        .join(' ')}
+    >
       <span className={styles.tile} aria-hidden="true">
         {logo ? <PoolLogo {...logo} /> : initial}
       </span>

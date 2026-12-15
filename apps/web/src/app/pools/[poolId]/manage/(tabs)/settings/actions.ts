@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 
 import { getCurrentUser } from '../../../../../../lib/auth/server.ts';
 import { database } from '../../../../../../lib/db.ts';
+import { finishedMessage, isPoolFinished } from '../../../../../../lib/pools/finished.ts';
 import { logActivity } from '../../../../../../lib/pools/log-activity.ts';
 import { poolNameSchema, prizeNoteSchema } from '../../../../../../lib/pools/settings.ts';
 
@@ -35,6 +36,7 @@ export async function savePoolName(
 ): Promise<DetailState> {
   const admin = await adminOf(poolId);
   if (!admin) return { error: 'Only the admin can rename the pool.' };
+  if (await isPoolFinished(poolId)) return { error: finishedMessage };
   const name = poolNameSchema.safeParse(form.get('name') ?? '');
   if (!name.success) return { error: name.error.issues[0]?.message ?? 'Check the name.' };
   await updatePoolDetails(database().db, { poolId, name: name.data, now: new Date() });
@@ -50,6 +52,7 @@ export async function savePrizeNote(
 ): Promise<DetailState> {
   const admin = await adminOf(poolId);
   if (!admin) return { error: 'Only the admin can change the prize note.' };
+  if (await isPoolFinished(poolId)) return { error: finishedMessage };
   const note = prizeNoteSchema.safeParse(form.get('prizeNote') ?? '');
   if (!note.success) return { error: 'Keep the prize note to 120 characters.' };
   await updatePoolDetails(database().db, {

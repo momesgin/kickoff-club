@@ -1,5 +1,6 @@
 import {
   findCurrentRound,
+  isSeasonFinished,
   listMyPendingPools,
   listMyPlaces,
   listMyRoundPicks,
@@ -36,8 +37,8 @@ export const metadata: Metadata = { title: 'Your pools' };
 /**
  * Your pools (Penpot `phone / your-pools`): every pool the player is in, as rows of the same size,
  * the one they last opened first, then those still owing picks, each with where they stand and
- * the picks still owed. With many pools only the first few show (#414). The logo in the pool
- * header comes here.
+ * the picks still owed. With many pools only the first few show (#414). Pools whose season is
+ * over show under them as Finished (#412). The logo in the pool header comes here.
  */
 export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'>) {
   const user = await requireUser();
@@ -53,11 +54,14 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
 
   // One look at the fixtures per season and per round, however many pools share them.
   const seasonIds = [...new Set(pools.map((pool) => pool.seasonId))];
-  const roundOf = new Map(
-    await Promise.all(
+  const [roundOf, finishedOf] = await Promise.all([
+    Promise.all(
       seasonIds.map(async (id) => [id, await findCurrentRound(db, id, now)] as const),
+    ).then((entries) => new Map(entries)),
+    Promise.all(seasonIds.map(async (id) => [id, await isSeasonFinished(db, id)] as const)).then(
+      (entries) => new Map(entries),
     ),
-  );
+  ]);
   const roundIds = [
     ...new Set([...roundOf.values()].flatMap((round) => (round ? [round.id] : []))),
   ];
@@ -87,6 +91,7 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
           logoVersion: summary.logoVersion,
         }),
         ...(place && { place }),
+        ...(finishedOf.get(pool.seasonId) && { finished: true }),
         ...(round && {
           round: {
             window: round.window,
@@ -102,7 +107,7 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
     current?.poolId,
     now,
   );
-  const hasPools = view.rows.length > 0;
+  const hasPools = view.rows.length > 0 || view.finished.length > 0;
 
   const main = (
     <main className={styles.main}>
@@ -112,14 +117,23 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
           Pool deleted. Each player gets an email with where they finished.
         </Notice>
       )}
-      {hasPools ? (
-        <PoolList rows={view.rows} shown={view.shown} open={all !== undefined} />
-      ) : pending.length === 0 ? (
+      {view.rows.length > 0 &&
+        (view.finished.length > 0 ? (
+          <section className={styles.section} aria-labelledby="this-season">
+            <h2 id="this-season" className={styles.overline}>
+              This season
+            </h2>
+            <PoolList rows={view.rows} shown={view.shown} open={all !== undefined} />
+          </section>
+        ) : (
+          <PoolList rows={view.rows} shown={view.shown} open={all !== undefined} />
+        ))}
+      {!hasPools && pending.length === 0 && (
         <EmptyState
           heading="You’re not in a pool yet"
           body="Ask a friend for their pool’s invite link, or start your own and invite them."
         />
-      ) : null}
+      )}
       {pending.length > 0 && (
         <ul className={styles.list} aria-label="Waiting to join">
           {pending.map((row) => (
@@ -133,6 +147,20 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
             </li>
           ))}
         </ul>
+      )}
+      {view.finished.length > 0 && (
+        <section className={styles.section} aria-labelledby="finished">
+          <h2 id="finished" className={styles.overline}>
+            Finished
+          </h2>
+          <ul className={styles.list} aria-label="Finished pools">
+            {view.finished.map((row) => (
+              <li key={row.href}>
+                <PoolRow {...row} linkAs={AppLink} />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       <Link href="/pools/new" className={buttonClassName({ fullWidth: true })}>
         <Icon name="plus" />

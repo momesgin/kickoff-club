@@ -24,18 +24,22 @@ import {
   resolvePicks,
 } from '../../../../../lib/import/review.ts';
 import { csvSheetReader, importCaps, screenshotReader } from '../../../../../lib/import/server.ts';
+import { isPoolFinished } from '../../../../../lib/pools/finished.ts';
 import { logActivity } from '../../../../../lib/pools/log-activity.ts';
 import { rescorePool } from '../../../../../lib/pools/rescore.ts';
 
 import type { CsvOutcome } from '../../../../../lib/import/csv.ts';
 import type { ReadOutcome } from '../../../../../lib/import/read.ts';
 
-/** The admin of this pool, or null. Importing is the admin's alone (Mo, Dec 10). */
+/**
+ * The admin of this pool, or null. Importing is the admin's alone (Mo, Dec 10), and a finished
+ * pool takes no import (#412).
+ */
 const adminOf = async (poolId: string) => {
   const user = await getCurrentUser();
   if (!user) redirect('/sign-in');
   const pool = (await listPlayerPools(database().db, user.id)).find((p) => p.poolId === poolId);
-  return pool?.role === 'admin' ? user : null;
+  return pool?.role === 'admin' && !(await isPoolFinished(poolId)) ? user : null;
 };
 
 /** Reads one screenshot (`image`) for the pool's history import. One image per call. */
