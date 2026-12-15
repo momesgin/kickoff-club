@@ -331,15 +331,18 @@
 }
 
 /* The floating button: a circle in fixed palette colours, so it looks the same in both themes.
-   It sits just above the bottom bar on phones, and near the bottom on wide screens, where the bar
-   is hidden. Either way it is centred under the profile avatar, which sits in a tap-sized box at
-   the header's inner edge. */
+   On phones it sits just above the bottom bar, centred over the Manage tab: the last of the bar's
+   four tabs, which share its width after its padding and the gaps between them. On wide screens,
+   where the bar is hidden, it sits near the bottom, centred under the profile avatar, which is in
+   a tap-sized box at the header's inner edge. */
 .fab {
   --fab-size: calc(var(--size-tap) + var(--space-12));
 
   position: absolute;
   inset-block-end: calc(100% + var(--space-24));
-  inset-inline-end: calc(var(--space-16) + var(--size-tap) / 2 - var(--fab-size) / 2);
+  inset-inline-end: calc(
+    var(--space-12) + (100% - var(--space-12) * 2 - var(--space-6) * 3) / 8 - var(--fab-size) / 2
+  );
   display: grid;
   place-items: center;
   inline-size: var(--fab-size);
