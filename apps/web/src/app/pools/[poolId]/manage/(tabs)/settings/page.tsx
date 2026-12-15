@@ -169,6 +169,21 @@ export default async function SettingsPage({
           ]}
         />
       </section>
+
+      <section className={styles.section} aria-labelledby="delete">
+        <h2 id="delete" className={styles.overline}>
+          Delete
+        </h2>
+        <div className={styles.list}>
+          {/* It asks for the pool's name first, so it has its own page, like Delete my account. */}
+          <SettingsLink
+            label="Delete this pool"
+            hint="Removes it for every player, with all picks"
+            value=""
+            href={`/pools/${poolId}/manage/delete`}
+          />
+        </div>
+      </section>
     </>
   );
 }

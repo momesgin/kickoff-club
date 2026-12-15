@@ -12,6 +12,7 @@ import {
   EmptyState,
   headerBandClassName,
   Icon,
+  Notice,
   PoolRow,
 } from '@kickoff/ui';
 import Link from 'next/link';
@@ -37,7 +38,7 @@ export const metadata: Metadata = { title: 'Your pools' };
  */
 export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'>) {
   const user = await requireUser();
-  const { join } = await searchParams;
+  const { join, deleted } = await searchParams;
   const { db } = database();
   const now = new Date();
   const [{ pools, pool: current }, summaries, places, pending] = await Promise.all([
@@ -102,6 +103,12 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
 
   const main = (
     <main className={styles.main}>
+      {/* After a delete (#404). It names no pool, so a link someone sends can't show a made-up one. */}
+      {deleted !== undefined && (
+        <Notice kind="info" icon="check" live>
+          Pool deleted. Each player gets an email with where they finished.
+        </Notice>
+      )}
       {hasPools ? (
         <ul className={styles.list} aria-label="Your pools">
           {view.rows.map((row) => (
