@@ -187,3 +187,34 @@ it out and the import is hidden.
 
 Set `ANTHROPIC_API_KEY` in `.env`, as for the import, then open **Manage** in a pool you admin
 and press the button in the bottom corner. Leave the key out and the button is hidden.
+
+## Evals
+
+Unit tests check the loop and the tools with a scripted model. The evals (#397) check the other
+half: that the real model picks the right tools for what admins ask, and proposes only the changes
+they ask for. They live in `apps/web/src/lib/assistant/evals/`:
+
+- `pool.ts` seeds one pool in a test database: a played matchweek, the next one, an admin, a
+  co-admin, a player and two imported players.
+- `cases.ts` lists the asks, with the tool calls and renames each one should lead to. A case
+  checks what the assistant did, never the wording of its answer.
+- `recordings/` holds the model's replies to each case, as JSON.
+
+The evals run in three ways:
+
+| Command                                  | Model                      | API key |
+| ---------------------------------------- | -------------------------- | ------- |
+| `pnpm test` (and CI)                     | replays the recordings     | no      |
+| `pnpm --filter @kickoff/web eval:record` | asks it, saves its replies | yes     |
+| `pnpm --filter @kickoff/web eval`        | asks it, saves nothing     | yes     |
+
+A replay sends the recorded replies through the real loop, with the real tools on the seeded
+pool, so CI checks the tools and the checks for free. Each recording keeps a fingerprint of the
+instructions, the tool definitions and the ask. When any of them changes, the replay fails and
+says to record again, since the model may now answer differently. A new recording costs a few
+cents. Commit the changed files in `recordings/`, and read their diff: it shows how the model's
+answers changed.
+
+`eval:record` and `eval` use `ANTHROPIC_API_KEY` from the root `.env`. They work with any model
+adapter, so trying another model or another AI company means changing the adapter in
+`evals.test.ts`, then running `eval`.

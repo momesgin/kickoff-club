@@ -16,6 +16,9 @@ import type { Proposal } from '@kickoff/pool-actions';
 /** Asks each person can make on each pool: about one a minute, with the spend cap behind it. */
 export const ASSISTANT_LIMIT = { limit: 60, windowMs: 60 * 60 * 1000 };
 
+/** The model behind the assistant: the one the import readers use. */
+export const ASSISTANT_MODEL = 'claude-haiku-5-5';
+
 /** The most model calls for one ask, and the most each reply may be. */
 export const MAX_TURNS = 8;
 export const MAX_OUTPUT_TOKENS = 1024;
@@ -79,7 +82,8 @@ export type AssistantEvent =
   | { readonly type: 'proposal'; readonly proposal: Proposal }
   | { readonly type: 'error'; readonly message: string };
 
-const systemPrompt = (today: Date) =>
+/** What the model is told before every ask. The evals check it with the tools. */
+export const systemPrompt = (today: Date) =>
   [
     'You help the admin of one Kickoff Club pool, a football prediction game.',
     `Today is ${today.toISOString().slice(0, 10)}.`,
@@ -101,8 +105,8 @@ const problem = (status: number, message: string, headers?: HeadersInit) =>
   Response.json({ error: message }, { status, headers });
 
 /** The tools for the person's role. Throws NotPoolAdminError for players and outsiders. */
-const toolsFor = async (
-  options: AskOptions,
+export const assistantTools = async (
+  options: Pick<AskOptions, 'db' | 'userId' | 'poolId' | 'now'>,
   propose: (proposal: Proposal) => Promise<void>,
 ): Promise<AgentTool[]> => [
   ...(await createPoolReadTools(options)),
@@ -123,7 +127,7 @@ export const answerAsk = async (request: Request, options: AskOptions): Promise<
   const proposals: Proposal[] = [];
   let tools: AgentTool[];
   try {
-    tools = await toolsFor(options, (proposal) => {
+    tools = await assistantTools(options, (proposal) => {
       proposals.push(proposal);
       return Promise.resolve();
     });
