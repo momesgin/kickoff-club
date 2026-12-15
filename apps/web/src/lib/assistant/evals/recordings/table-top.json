@@ -1,28 +1,28 @@
 {
   "case": "table-top",
   "model": "claude-haiku-5-5",
-  "fingerprint": "0d3a101ef08937ea",
+  "fingerprint": "cb25fcb5693bc302",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_015uDAWXWv2Hj9b5a6veTrAp",
+          "id": "toolu_01JdFyF6gsgwCJxbheKaXs1g",
           "name": "standings",
           "input": {}
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1085,
+        "inputTokens": 1111,
         "outputTokens": 25
       }
     },
     {
-      "text": "Ana is top of the table with 3 points after Matchweek 1. Dev and Cleo are tied for second on 2 points.",
+      "text": "Ana is top of the Friday Five-a-side pool with 3 points after Matchweek 1. Cleo and Dev are joint second on 2 points each.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1411,
-        "outputTokens": 43
+        "inputTokens": 1437,
+        "outputTokens": 53
       }
     }
   ]

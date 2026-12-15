@@ -1,28 +1,28 @@
 {
   "case": "members",
   "model": "claude-haiku-5-5",
-  "fingerprint": "2afb37ce6a55a976",
+  "fingerprint": "1315c1ce19186ac4",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_019jLKkdWT2y6rd2DK5AG6j5",
+          "id": "toolu_01FpxrkMXnteNVPX9WvYaneH",
           "name": "members",
           "input": {}
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1085,
+        "inputTokens": 1111,
         "outputTokens": 24
       }
     },
     {
-      "text": "The pool has 5 members:\n\n- **Ana** (admin): 3 points\n- **Cleo** (co-admin): 2 points\n- **Ben** (player): 1 point\n- **Dev** (player, imported from history): 2 points\n- **Eve** (player, imported from history): 0 points\n\nNone have left the pool.",
+      "text": "The pool has 5 members:\n\n- **Ana**, admin, 3 points\n- **Cleo**, co-admin, 2 points\n- **Ben**, player, 1 point\n- **Dev**, player, 2 points (imported from history, not yet joined the app)\n- **Eve**, player, 0 points (imported from history, not yet joined the app)\n\nNone have left the pool.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1266,
-        "outputTokens": 134
+        "inputTokens": 1292,
+        "outputTokens": 146
       }
     }
   ]

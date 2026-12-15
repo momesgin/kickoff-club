@@ -1,40 +1,35 @@
 {
   "case": "missed-picks",
   "model": "claude-haiku-5-5",
-  "fingerprint": "7f1e6a7bf613d01d",
+  "fingerprint": "a037eb5ef3dbe4f3",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_011g3U7dSLa1zYsosWGe6yro",
+          "id": "toolu_01JrWwWRUoeBqk7w9EyjQpKr",
           "name": "everyones_picks",
           "input": {
             "round": 1
           }
         },
         {
-          "id": "toolu_016YKgiYqoRYb41y1Zckd7Jd",
+          "id": "toolu_01YSiyiQPrsMsb3FBsdkrNFY",
           "name": "members",
-          "input": {}
-        },
-        {
-          "id": "toolu_016QTPLxyFqrJZcR2WJvbKeY",
-          "name": "pool_rules",
           "input": {}
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1095,
+        "inputTokens": 1121,
         "outputTokens": 164
       }
     },
     {
-      "text": "Yes, Eve. She has no pick in any of the three Matchweek 1 matches. Ana, Ben, Cleo and Dev all made picks for every match.\n\nEve is an imported player who hasn't joined the app, so her picks may need to be entered manually. Missed picks score 0 under the pool rules, so this doesn't change anyone's points.",
+      "text": "Yes, Eve. She has no picks recorded for any of the three Matchweek 1 matches. She's an imported player who hasn't joined the app yet, so she may not have had a way to make picks.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1929,
-        "outputTokens": 219
+        "inputTokens": 1749,
+        "outputTokens": 185
       }
     }
   ]
