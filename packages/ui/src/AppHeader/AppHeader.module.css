@@ -34,6 +34,11 @@
   border-end-end-radius: var(--radius-xl);
 }
 
+/* A band whose own content already ends it in lime keeps the corners only (#402). */
+.bandNoEdge {
+  border-block-end: none;
+}
+
 .header.bandBelow {
   border-block-end: none;
   border-radius: 0;

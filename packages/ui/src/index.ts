@@ -59,6 +59,7 @@ export type {
   AppHeaderProps,
   AppHeaderUser,
   BackHeaderProps,
+  HeaderBandOptions,
   HeaderBandWidths,
   HomeHeaderProps,
   PoolHeaderProps,

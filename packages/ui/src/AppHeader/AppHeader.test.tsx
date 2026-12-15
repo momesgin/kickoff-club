@@ -138,4 +138,10 @@ describe('headerBandClassName', () => {
     expect(headerBandClassName()).not.toMatch(/bandPhone/);
     expect(headerBandClassName('phone')).toMatch(/bandPhone/);
   });
+
+  it('can leave out the lime edge', () => {
+    expect(headerBandClassName()).not.toMatch(/bandNoEdge/);
+    expect(headerBandClassName('always', { edge: false })).toMatch(/bandNoEdge/);
+    expect(headerBandClassName('phone', { edge: false })).toMatch(/bandPhone/);
+  });
 });

@@ -75,13 +75,26 @@ export type AppHeaderProps = PoolHeaderProps | HomeHeaderProps | BackHeaderProps
 /** At and above this width the header carries the tabs. Matches `BottomNav`. */
 export const WIDE_FROM = '48rem';
 
+export interface HeaderBandOptions {
+  /**
+   * Set to `false` to end the band with the rounded corners only, for a band whose own content
+   * already ends it in lime, like the step progress on Create a pool (#402).
+   */
+  edge?: boolean;
+}
+
 /**
  * Ends a dark band under the header with the header's lime edge and rounded corners, so the
  * header and the band read as one block. Pass `phone` for a band that only shows as dark on
  * phones, and give the header the same `bandBelow`.
  */
-export function headerBandClassName(widths: HeaderBandWidths = 'always'): string {
-  return [styles.band, widths === 'phone' && styles.bandPhone].filter(Boolean).join(' ');
+export function headerBandClassName(
+  widths: HeaderBandWidths = 'always',
+  { edge = true }: HeaderBandOptions = {},
+): string {
+  return [styles.band, widths === 'phone' && styles.bandPhone, !edge && styles.bandNoEdge]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /**
