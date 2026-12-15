@@ -143,6 +143,7 @@ export default async function ProfilePage() {
       backHref={current.pool ? poolHref(current.pool.poolId) : '/pools'}
       backLabel={current.pool ? 'Back to My picks' : 'Back to Your pools'}
       headerExtra={identity}
+      topLevel
     >
       <div className={styles.columns}>
         <div className={styles.settings}>
