@@ -81,6 +81,7 @@ export type {
   SeasonFixtures,
 } from './fixtures.ts';
 export {
+  countMyRoundPicks,
   findCurrentRound,
   findReceiptContext,
   listMyRoundPicks,
