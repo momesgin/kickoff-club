@@ -94,10 +94,11 @@ describe('PicksForm', () => {
   });
   afterEach(cleanup);
 
-  it('shows the kickoff headings and counts only matches that can be picked', () => {
+  it('shows the matchweek, its kickoff times, and counts only matches that can be picked', () => {
     render(<PicksForm {...props()} />);
 
-    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual([
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Matchweek 15');
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       'Sat 13 Dec · 12:30',
       'Sat 13 Dec · 15:00',
     ]);
