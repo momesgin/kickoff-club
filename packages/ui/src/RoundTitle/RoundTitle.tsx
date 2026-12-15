@@ -7,12 +7,16 @@ import styles from './RoundTitle.module.css';
 import type { LinkComponent } from '../shared/link.tsx';
 import type { ReactNode, Ref } from 'react';
 
-/** `sealed`: picks still hidden (before the deadline). `live`: matches being played. */
-export type RoundState = 'sealed' | 'live' | 'final';
+/**
+ * `sealed`: picks still hidden (before the deadline). `live`: a match being played. `ongoing`: no
+ * match on now, but some still to come.
+ */
+export type RoundState = 'sealed' | 'live' | 'ongoing' | 'final';
 
 const states = {
   sealed: { kind: 'warning', label: 'Sealed' },
   live: { kind: 'danger', label: 'Live' },
+  ongoing: { kind: 'strong', label: 'In progress' },
   final: { kind: 'neutral', label: 'Finished' },
 } as const;
 

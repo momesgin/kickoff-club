@@ -43,6 +43,9 @@ export const LiveWithInfo: Story = {
   },
 };
 
+/** No match on now, but some still to come that week. */
+export const InProgress: Story = { args: { state: 'ongoing' } };
+
 /** The round still being picked: the latest one, so there is no next arrow. */
 export const Sealed: Story = { args: { state: 'sealed', next: undefined } };
 
