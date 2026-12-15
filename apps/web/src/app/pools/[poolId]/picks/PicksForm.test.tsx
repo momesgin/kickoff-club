@@ -100,7 +100,6 @@ const savedResult = (heldMatchIds: string[]) => ({
   status: 'saved',
   saved: heldMatchIds.length,
   heldMatchIds,
-  complete: heldMatchIds.length === 2,
 });
 
 const sentPicks = (call: number) =>

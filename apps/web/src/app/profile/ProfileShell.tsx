@@ -18,12 +18,18 @@ interface ProfileShellProps {
   readonly backLabel: string;
   /** Extra content inside the phone header, under the back row (the identity card). */
   readonly headerExtra?: ReactNode;
+  /**
+   * The Profile page itself. Wide screens reach it from the avatar in the header, so it gets no
+   * back link there; its sub-pages do, as under Manage.
+   */
+  readonly topLevel?: boolean;
   readonly children: ReactNode;
 }
 
 /**
  * The frame of the profile pages. Phones get a back header (Penpot `Device=phone-back`); wide
- * screens keep the pool header with the avatar ringed, as on the desktop board.
+ * screens keep the pool header with the avatar ringed, as on the desktop board, and a back link
+ * over the title on the sub-pages.
  */
 export function ProfileShell({
   user,
@@ -32,6 +38,7 @@ export function ProfileShell({
   backHref,
   backLabel,
   headerExtra,
+  topLevel = false,
   children,
 }: ProfileShellProps) {
   const avatar = { name: user.name, href: '/profile' };
@@ -56,6 +63,11 @@ export function ProfileShell({
         )}
       </div>
       <main className={styles.main}>
+        {!topLevel && (
+          <AppLink href={backHref} className={[styles.backLink, styles.wideOnly].join(' ')}>
+            {backLabel}
+          </AppLink>
+        )}
         <h1 className={[styles.pageTitle, styles.wideOnly].join(' ')}>{title}</h1>
         {children}
       </main>

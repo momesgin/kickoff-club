@@ -1,12 +1,11 @@
 import { roundWindow, type MatchStatus, type RoundWindow } from '@kickoff/core';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
 import { poolLogos } from '../schema/pool-logos.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
-import { users } from '../schema/users.ts';
 
 import type { Database } from '../database.ts';
 
@@ -47,41 +46,6 @@ export const listPlayerPools = async (db: Database, userId: string) => {
 };
 
 export type PlayerPool = Awaited<ReturnType<typeof listPlayerPools>>[number];
-
-/**
- * Who a pick receipt goes to and what it is about: the player's address, time zone and receipt
- * setting, the pool's name and the round's label and number. Null unless the membership is the
- * person's own, still active, and the round belongs to the pool's season.
- */
-export const findReceiptContext = async (
-  db: Database,
-  { userId, membershipId, roundId }: { userId: string; membershipId: string; roundId: string },
-) => {
-  const [row] = await db
-    .select({
-      email: users.email,
-      timeZone: users.timeZone,
-      receiptEmails: users.receiptEmails,
-      poolId: pools.id,
-      poolName: pools.name,
-      roundLabel: competitions.roundLabel,
-      roundNumber: rounds.number,
-    })
-    .from(memberships)
-    .innerJoin(users, eq(users.id, memberships.userId))
-    .innerJoin(pools, eq(pools.id, memberships.poolId))
-    .innerJoin(seasons, eq(seasons.id, pools.seasonId))
-    .innerJoin(competitions, eq(competitions.id, seasons.competitionId))
-    .innerJoin(rounds, and(eq(rounds.id, roundId), eq(rounds.seasonId, seasons.id)))
-    .where(
-      and(
-        eq(memberships.id, membershipId),
-        eq(memberships.userId, userId),
-        eq(memberships.status, 'active'),
-      ),
-    );
-  return row ?? null;
-};
 
 /**
  * The round to pick now: the open round with the earliest deadline. Between rounds, when none is
@@ -157,6 +121,35 @@ export const listMyRoundPicks = (db: Database, membershipId: string, roundId: st
     .innerJoin(matches, eq(matches.id, picks.matchId))
     .where(and(eq(picks.membershipId, membershipId), eq(matches.roundId, roundId)));
 
+/**
+ * How many matches a player has picked in each of several rounds, one membership and round per
+ * pool, in one query for Your pools (#415). Keyed by `membershipId:roundId`; a pair with no
+ * picks is left out.
+ */
+export const countMyRoundPicks = async (
+  db: Database,
+  pairs: readonly { membershipId: string; roundId: string }[],
+): Promise<ReadonlyMap<string, number>> => {
+  if (pairs.length === 0) return new Map();
+  const wanted = new Set(pairs.map(({ membershipId, roundId }) => `${membershipId}:${roundId}`));
+  const rows = await db
+    .select({ membershipId: picks.membershipId, roundId: matches.roundId, picked: count() })
+    .from(picks)
+    .innerJoin(matches, eq(matches.id, picks.matchId))
+    .where(
+      and(
+        inArray(picks.membershipId, [...new Set(pairs.map((pair) => pair.membershipId))]),
+        inArray(matches.roundId, [...new Set(pairs.map((pair) => pair.roundId))]),
+      ),
+    )
+    .groupBy(picks.membershipId, matches.roundId);
+  return new Map(
+    rows
+      .map(({ membershipId, roundId, picked }) => [`${membershipId}:${roundId}`, picked] as const)
+      .filter(([key]) => wanted.has(key)),
+  );
+};
+
 export interface SealedPicksInput {
   readonly membershipId: string;
   readonly roundId: string;
@@ -169,10 +162,8 @@ export type SavePicksResult =
   | {
       readonly status: 'saved';
       readonly saved: number;
-      /** Matches in the round the player now has a pick for, from any device. */
+      /** Matches that can still be picked that the player now has a pick for, from any device. */
       readonly heldMatchIds: readonly string[];
-      /** Every match that can still be picked has a pick. */
-      readonly complete: boolean;
     }
   | { readonly status: 'locked' }
   | { readonly status: 'invalid'; readonly reason: string };
@@ -182,9 +173,8 @@ export type SavePicksResult =
  * deadline (its first kickoff) has passed, a match that isn't in the round or isn't scheduled,
  * and a membership that isn't active. Never overwrites a revealed pick.
  *
- * Says which matches the player now holds a pick for, from any device, and whether that covers
- * every match that can still be picked, so the page can show "all saved" and the receipt email
- * can wait until then.
+ * Says which matches that can still be picked the player now holds a pick for, from any device,
+ * so the page can show when every pick is saved.
  *
  * The round's matches are read with a share lock, so a kickoff or status change can't land
  * between the deadline check and the write.
@@ -271,11 +261,9 @@ export const saveSealedPicks = async (
                 inArray(picks.matchId, [...pickable]),
               ),
             );
-    const heldMatchIds = held.map((row) => row.matchId);
     return {
       status: 'saved',
       saved: matchIds.length,
-      heldMatchIds,
-      complete: pickable.size > 0 && heldMatchIds.length === pickable.size,
+      heldMatchIds: held.map((row) => row.matchId),
     };
   });

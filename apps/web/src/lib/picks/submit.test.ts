@@ -55,7 +55,6 @@ describe('submitPicks', () => {
       status: 'saved',
       saved: 1,
       heldMatchIds: [match.id],
-      complete: true,
     });
     const [stored] = await listMyRoundPicks(connection.db, membership.id, round.id);
     expect(stored?.side).toBeNull();

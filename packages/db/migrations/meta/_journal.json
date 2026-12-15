@@ -166,8 +166,8 @@
     {
       "idx": 23,
       "version": "7",
-      "when": 1797328237945,
-      "tag": "0023_pick_receipts_sent",
+      "when": 1797327398982,
+      "tag": "0023_season_end_emails",
       "breakpoints": true
     }
   ]

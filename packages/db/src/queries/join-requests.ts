@@ -3,6 +3,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 import { memberships, poolEmailInvites, pools } from '../schema/pools.ts';
 import { users } from '../schema/users.ts';
 import { findEmailInviteFor } from './email-invites.ts';
+import { isPoolSeasonFinished, isSeasonFinished } from './season-end.ts';
 
 import type { Database } from '../database.ts';
 
@@ -15,6 +16,8 @@ export type JoinRequestResult =
   | { readonly status: 'pending'; readonly poolId: string }
   /** Already playing: nothing to ask. */
   | { readonly status: 'member'; readonly poolId: string }
+  /** The pool's season is over, so nobody new can join. */
+  | { readonly status: 'closed'; readonly poolId: string }
   | { readonly status: 'not-found' };
 
 /**
@@ -28,7 +31,7 @@ export const requestToJoin = (
 ): Promise<JoinRequestResult> =>
   db.transaction(async (tx) => {
     const [pool] = await tx
-      .select({ id: pools.id })
+      .select({ id: pools.id, seasonId: pools.seasonId })
       .from(pools)
       .where(eq(pools.inviteCode, inviteCode));
     if (!pool) return { status: 'not-found' };
@@ -38,6 +41,7 @@ export const requestToJoin = (
       .from(memberships)
       .where(and(eq(memberships.poolId, pool.id), eq(memberships.userId, userId)));
     if (existing?.status === 'active') return { status: 'member', poolId: pool.id };
+    if (await isSeasonFinished(tx, pool.seasonId)) return { status: 'closed', poolId: pool.id };
 
     const emailInviteId = await findEmailInviteFor(tx, pool.id, userId);
     if (existing?.status === 'pending' && emailInviteId === undefined) {
@@ -101,7 +105,8 @@ export type JoinRequest = Awaited<ReturnType<typeof listJoinRequests>>[number];
 /**
  * An admin's answer to a join request. Approving makes the player active from now; declining
  * removes the request, so they can ask again later. False when there is no such pending request
- * in this pool (already answered, or someone else's pool).
+ * in this pool (already answered, or someone else's pool), or when approving one after the pool's
+ * season is over.
  */
 export const answerJoinRequest = async (
   db: Database,
@@ -117,6 +122,7 @@ export const answerJoinRequest = async (
     eq(memberships.poolId, poolId),
     eq(memberships.status, 'pending'),
   );
+  if (approve && (await isPoolSeasonFinished(db, poolId))) return false;
   const rows = approve
     ? await db
         .update(memberships)

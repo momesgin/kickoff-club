@@ -28,8 +28,6 @@ erDiagram
     rounds ||--o{ reminders_sent : "for"
     memberships ||--o{ reveal_emails_sent : "was told"
     rounds ||--o{ reveal_emails_sent : "for"
-    memberships ||--o{ pick_receipts_sent : "got a receipt"
-    rounds ||--o{ pick_receipts_sent : "for"
     memberships ||--o{ manual_reminders_sent : "was reminded by an admin"
     rounds ||--o{ manual_reminders_sent : "for"
     pools ||--o{ round_standings : "ranks"
@@ -90,11 +88,6 @@ erDiagram
         uuid membership_id PK, FK
         uuid round_id PK, FK
         timestamptz sent_at "at most one picks-open email per player per round"
-    }
-    pick_receipts_sent {
-        uuid membership_id PK, FK
-        uuid round_id PK, FK
-        timestamptz sent_at "at most one sealed receipt per player per round"
     }
     manual_reminders_sent {
         uuid membership_id PK, FK

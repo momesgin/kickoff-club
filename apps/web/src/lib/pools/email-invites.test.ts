@@ -31,6 +31,7 @@ describe('sendEmailInvites', () => {
       competitionName: 'Premier League',
       seasonName: '2026/27',
       roundLabel: 'Matchweek',
+      seasonOver: false,
     });
     db.consumeRequestLimit.mockResolvedValue(true);
     db.addEmailInvites.mockResolvedValue({
@@ -80,5 +81,18 @@ describe('sendEmailInvites', () => {
     expect(result).toMatchObject({ status: 'sent', sent: 2, failed: 0 });
     expect(db.cancelEmailInvite).not.toHaveBeenCalled();
     expect(log).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing once the season is over', async () => {
+    db.findPoolInvite.mockResolvedValue({ poolName: 'Sunday League', seasonOver: true });
+
+    const result = await sendEmailInvites(admin, 'p-1', 'ana@example.com', now);
+
+    expect(result).toEqual({
+      status: 'invalid',
+      reason: 'The season is over, so the pool can’t take new players.',
+    });
+    expect(db.addEmailInvites).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
   });
 });

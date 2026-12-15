@@ -77,6 +77,11 @@
     color: var(--color-text-secondary);
   }
 
+  /* The list below has 16px inside its column, so the title does too and they line up. */
+  .bandInner {
+    padding-inline: var(--space-16);
+  }
+
   .main {
     padding-block-start: var(--space-24);
   }
@@ -155,8 +160,10 @@
 }
 
 @media (width >= 56rem) {
+  /* How it works and the empty state fill their columns edge to edge, so no inner space. */
   .bandInner.wide {
     max-width: 64rem;
+    padding-inline: 0;
   }
 
   .columns {

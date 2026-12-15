@@ -24,6 +24,14 @@
   letter-spacing: var(--text-title-letter-spacing);
 }
 
+/* Wide screens: "Back to Profile" over a sub-page's title, like the Manage sub-pages. */
+.backLink {
+  justify-self: start;
+  color: var(--color-text-primary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}
+
 .columns,
 .settings,
 .side {
@@ -96,36 +104,6 @@
   color: var(--color-text-on-header-muted);
   font: var(--text-caption);
   overflow-wrap: anywhere;
-}
-
-/* Season numbers under the name: Rank, Points, Correct, Best round. */
-.stats {
-  display: grid;
-  flex: 1 0 100%;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-8);
-  margin: var(--space-8) 0 0;
-}
-
-.stat {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: var(--space-4);
-
-  /* Values line up at the top even when a label wraps. */
-  justify-content: flex-end;
-}
-
-.stat dd {
-  margin: 0;
-  font: var(--text-heading);
-  letter-spacing: var(--text-heading-letter-spacing);
-  font-variant-numeric: tabular-nums;
-}
-
-.stat dt {
-  color: var(--color-text-on-header-muted);
-  font: var(--text-caption);
 }
 
 /* The running version, under Sign out. */

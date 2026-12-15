@@ -81,14 +81,13 @@ export type {
   SeasonFixtures,
 } from './fixtures.ts';
 export {
+  countMyRoundPicks,
   findCurrentRound,
-  findReceiptContext,
   listMyRoundPicks,
   listPlayerPools,
   saveSealedPicks,
 } from './my-picks.ts';
 export type { PlayerPool, SavePicksResult, SealedPicksInput } from './my-picks.ts';
-export { claimPickReceipt, releasePickReceipt } from './pick-receipts.ts';
 export { consumeRequestLimit } from './request-limits.ts';
 export type { RequestLimit } from './request-limits.ts';
 export { seedPool } from './seed-pool.ts';
@@ -116,6 +115,15 @@ export {
   releaseRevealEmail,
 } from './reveal-emails.ts';
 export type { RevealEmailCandidate } from './reveal-emails.ts';
+export {
+  claimSeasonEndEmail,
+  isPoolSeasonFinished,
+  isSeasonFinished,
+  listRecapRows,
+  listSeasonEndPools,
+  releaseSeasonEndEmail,
+} from './season-end.ts';
+export type { SeasonEndPool } from './season-end.ts';
 export {
   deleteImportReading,
   findImportReading,
