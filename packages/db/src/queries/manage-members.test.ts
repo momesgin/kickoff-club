@@ -8,6 +8,7 @@ import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
   deletePlaceholder,
   handOverAdmin,
+  leavePool,
   listPoolMembers,
   mergePlaceholder,
   removeImportedPicks,
@@ -255,5 +256,51 @@ describe('manage members queries', () => {
     expect(
       await connection.db.select().from(picks).where(eq(picks.membershipId, rows.kim.id)),
     ).toHaveLength(1);
+  });
+  describe('leavePool', () => {
+    it('marks a player left and keeps their row', async () => {
+      const { pool, rows } = await setup();
+      const kim = rows.kim.userId;
+      if (!kim) throw new Error('No user');
+
+      expect(await leavePool(connection.db, { poolId: pool.id, userId: kim, now })).toBe('left');
+      expect(await roleOf(rows.kim.id)).toEqual({ role: 'player', status: 'left' });
+      expect(await leavePool(connection.db, { poolId: pool.id, userId: kim, now })).toBe(
+        'not-member',
+      );
+    });
+
+    it('makes a co-admin a player as they leave', async () => {
+      const { pool, rows } = await setup();
+      await setCoAdmin(connection.db, {
+        poolId: pool.id,
+        membershipId: rows.lee.id,
+        coAdmin: true,
+        now,
+      });
+      const lee = rows.lee.userId;
+      if (!lee) throw new Error('No user');
+
+      expect(await leavePool(connection.db, { poolId: pool.id, userId: lee, now })).toBe('left');
+      expect(await roleOf(rows.lee.id)).toEqual({ role: 'player', status: 'left' });
+    });
+
+    it('keeps the admin in', async () => {
+      const { pool, admin, rows } = await setup();
+
+      expect(await leavePool(connection.db, { poolId: pool.id, userId: admin.id, now })).toBe(
+        'admin',
+      );
+      expect(await roleOf(rows.admin.id)).toEqual({ role: 'admin', status: 'active' });
+    });
+
+    it('does nothing for someone outside the pool', async () => {
+      const { pool } = await setup();
+      const stranger = await make.user('Stranger');
+
+      expect(await leavePool(connection.db, { poolId: pool.id, userId: stranger.id, now })).toBe(
+        'not-member',
+      );
+    });
   });
 });

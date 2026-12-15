@@ -32,12 +32,17 @@ export interface PoolOverview {
   };
 }
 
+/** A row of Your pools, with where its menu's Leave pool goes (#438). */
+export type PoolListRow = Omit<PoolRowProps, 'linkAs' | 'className' | 'onOptions'> & {
+  readonly leaveHref: string;
+};
+
 export interface YourPoolsView {
   /**
    * Every pool as a one-line row: the one the player last opened, then those still owing picks
    * (soonest deadline first), then the rest in the order given (A to Z).
    */
-  readonly rows: readonly Omit<PoolRowProps, 'linkAs' | 'className'>[];
+  readonly rows: readonly PoolListRow[];
   /** How many rows show before "Show all": all of them, or the first few when there are many. */
   readonly shown: number;
   /** Pools whose season is over (#412), in the order given (A to Z). */
@@ -57,6 +62,8 @@ const shownOf = (count: number, mustShow = 0) =>
 const players = (count: number) => `${String(count)} ${count === 1 ? 'player' : 'players'}`;
 
 const isAdmin = (pool: PoolOverview) => pool.role !== 'player';
+
+const leaveHref = (poolId: string) => `/pools/${poolId}/leave`;
 
 /** The deadline of the round the player still owes picks for, if any. */
 const owedBy = ({ round }: PoolOverview) =>
@@ -85,6 +92,7 @@ const rowFor = (pool: PoolOverview, now: Date): YourPoolsView['rows'][number] =>
     name: pool.poolName,
     meta: parts.join(' · '),
     href: poolHref(pool.poolId),
+    leaveHref: leaveHref(pool.poolId),
     admin: isAdmin(pool),
     ...(pool.logo && { logo: pool.logo }),
   };
@@ -100,6 +108,7 @@ const finishedRowFor = (pool: PoolOverview): YourPoolsView['rows'][number] => ({
       : `Finished · ${players(pool.playerCount)}`,
   ].join(' · '),
   href: poolHref(pool.poolId),
+  leaveHref: leaveHref(pool.poolId),
   admin: isAdmin(pool),
   ...(pool.logo && { logo: pool.logo }),
 });

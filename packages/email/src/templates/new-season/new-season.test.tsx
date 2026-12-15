@@ -10,6 +10,7 @@ describe('newSeasonEmail', () => {
       poolName: 'Office League',
       seasonName: '2027/28',
       poolUrl: 'https://kickoff.test/pools/p2',
+      leaveUrl: 'https://kickoff.test/pools/p2/leave',
     });
 
     expect(email.subject).toBe('Office League is back for 2027/28');
@@ -19,12 +20,13 @@ describe('newSeasonEmail', () => {
         '',
         'Open Office League: https://kickoff.test/pools/p2',
         '',
-        'Not playing this season? Ask Mo to take you out of the pool.',
+        'Not playing this season? Leave the pool: https://kickoff.test/pools/p2/leave',
         '',
         'You got this email because you played in Office League last season.',
       ].join('\n'),
     );
     expect(email.html).toContain('href="https://kickoff.test/pools/p2"');
+    expect(email.html).toContain('href="https://kickoff.test/pools/p2/leave"');
     await expect(email.html).toMatchFileSnapshot('__snapshots__/new-season.html');
   });
 });

@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { PoolRow } from './PoolRow.tsx';
 
@@ -26,5 +26,24 @@ describe('PoolRow', () => {
   it('shows the Admin badge for admins', () => {
     render(<PoolRow name="Sunday" meta="" href="#" admin />);
     expect(screen.getByText('Admin')).toBeTruthy();
+  });
+
+  it('has a chevron and no button without onOptions', () => {
+    render(<PoolRow name="Sunday" meta="" href="#" />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('with onOptions, keeps the pool one link and adds a menu button beside it', () => {
+    const onOptions = vi.fn();
+    render(<PoolRow name="Sunday" meta="2nd of 6" href="/pools/s" onOptions={onOptions} />);
+
+    const link = screen.getByRole('link', { name: /^Sunday/ });
+    expect(link.getAttribute('href')).toBe('/pools/s');
+    const button = screen.getByRole('button', { name: 'Options for Sunday' });
+    expect(link.contains(button)).toBe(false);
+    expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+
+    fireEvent.click(button);
+    expect(onOptions).toHaveBeenCalledOnce();
   });
 });

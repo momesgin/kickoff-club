@@ -43,7 +43,7 @@ export const metadata: Metadata = { title: 'Your pools' };
  */
 export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'>) {
   const user = await requireUser();
-  const { join, deleted, all, finished } = await searchParams;
+  const { join, deleted, left, all, finished } = await searchParams;
   const { db } = database();
   const now = new Date();
   const [{ pools, pool: current }, summaries, places, pending] = await Promise.all([
@@ -123,6 +123,12 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
       {deleted !== undefined && (
         <Notice kind="info" icon="check" live>
           Pool deleted. Each player gets an email with where they finished.
+        </Notice>
+      )}
+      {/* After leaving a pool (#438), naming no pool for the same reason. */}
+      {left !== undefined && (
+        <Notice kind="info" icon="check" live>
+          You left the pool. Your points stay on its table.
         </Notice>
       )}
       {view.rows.length > 0 &&

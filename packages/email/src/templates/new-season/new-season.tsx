@@ -4,7 +4,8 @@ import {
   NewSeason,
   newSeasonFooter,
   newSeasonLead,
-  newSeasonLeave,
+  newSeasonLeaveLink,
+  newSeasonLeaveQuestion,
   newSeasonTitle,
 } from './NewSeason.tsx';
 
@@ -26,7 +27,7 @@ export const newSeasonEmail = async (input: NewSeasonInput): Promise<EmailMessag
       '',
       `Open ${props.poolName}: ${props.poolUrl}`,
       '',
-      newSeasonLeave(props),
+      `${newSeasonLeaveQuestion} ${newSeasonLeaveLink}: ${props.leaveUrl}`,
       '',
       newSeasonFooter(props),
     ].join('\n'),

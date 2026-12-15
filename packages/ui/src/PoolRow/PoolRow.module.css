@@ -27,3 +27,62 @@
   background: var(--color-bg-tile);
   border-radius: var(--radius-md);
 }
+
+/* With the menu: the link fills the row, and its ::after makes the whole card one tap target. */
+.withOptions {
+  position: relative;
+}
+
+.link {
+  display: flex;
+  flex: 1;
+  gap: var(--space-12);
+  align-items: center;
+  min-inline-size: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  border-radius: var(--radius-lg);
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.link:focus-visible::after {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
+}
+
+/* A 44px tap target around the 20px icon, above the link; negative margin keeps the 16px edge. */
+.options {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-tap);
+  block-size: var(--size-tap);
+  padding: 0;
+  margin-block: calc(var(--space-12) * -1);
+  margin-inline-end: calc(var(--space-12) * -1);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-full);
+}
+
+.options:hover {
+  color: var(--color-text-primary);
+  background: var(--color-bg-page);
+}
+
+.options:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: calc(var(--border-width-ring) * -1);
+}

@@ -1,13 +1,13 @@
 'use client';
 
-import { buttonClassName, PoolRow } from '@kickoff/ui';
+import { buttonClassName, PoolRow, Sheet, SheetItem } from '@kickoff/ui';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { AppLink } from '../../lib/nav.tsx';
 import styles from './pools.module.css';
 
-import type { YourPoolsView } from '../../lib/pools/view.ts';
+import type { PoolListRow, YourPoolsView } from '../../lib/pools/view.ts';
 import type { Route } from 'next';
 
 interface PoolListProps {
@@ -24,9 +24,12 @@ interface PoolListProps {
   readonly noun?: string;
 }
 
+const withoutLeave = ({ leaveHref: _leaveHref, ...row }: PoolListRow) => row;
+
 /**
  * The player's pools on Your pools. With many pools only the first few show, with a button for
- * the rest (#414). Without JavaScript the button loads the page with every pool showing.
+ * the rest (#414). Without JavaScript the button loads the page with every pool showing. Each row
+ * has a menu with Open pool and Leave pool (#438).
  */
 export function PoolList({
   rows,
@@ -37,6 +40,7 @@ export function PoolList({
   noun = 'pools',
 }: PoolListProps) {
   const [open, setOpen] = useState(openAtStart);
+  const [menu, setMenu] = useState<PoolListRow | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const pressedRef = useRef(false);
   const visible = open ? rows : rows.slice(0, shown);
@@ -53,7 +57,13 @@ export function PoolList({
       <ul ref={listRef} className={styles.list} aria-label={label}>
         {visible.map((row) => (
           <li key={row.href}>
-            <PoolRow {...row} linkAs={AppLink} />
+            <PoolRow
+              {...withoutLeave(row)}
+              linkAs={AppLink}
+              onOptions={() => {
+                setMenu(row);
+              }}
+            />
           </li>
         ))}
       </ul>
@@ -71,6 +81,24 @@ export function PoolList({
           {`Show all ${String(rows.length)} ${noun}`}
         </Link>
       )}
+      <Sheet
+        open={menu !== null}
+        onClose={() => {
+          setMenu(null);
+        }}
+        title={menu?.name ?? ''}
+      >
+        {menu && (
+          <>
+            <SheetItem href={menu.href} linkAs={AppLink}>
+              Open pool
+            </SheetItem>
+            <SheetItem href={menu.leaveHref} linkAs={AppLink} kind="danger">
+              Leave pool
+            </SheetItem>
+          </>
+        )}
+      </Sheet>
     </>
   );
 }

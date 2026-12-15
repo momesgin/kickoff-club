@@ -22,6 +22,7 @@ const meta = {
         ...args,
         seasonName: '2027/28',
         poolUrl: 'https://kickoff.example/pools/p2',
+        leaveUrl: 'https://kickoff.example/pools/p2/leave',
       }),
     }),
   ],

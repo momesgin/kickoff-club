@@ -87,6 +87,7 @@ describe('startNextSeasonAndTellPlayers', () => {
       ['kim@example.com', 'Office League is back for 2027/28'],
     ]);
     expect(sent[0]?.text).toContain('Open Office League: https://kickoff.example/pools/pool-2');
+    expect(sent[0]?.text).toContain('Leave the pool: https://kickoff.example/pools/pool-2/leave');
   });
 
   it('sends nothing when the season was not started', async () => {

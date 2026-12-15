@@ -1,4 +1,4 @@
-import { expect } from 'storybook/test';
+import { expect, fn, userEvent } from 'storybook/test';
 
 import { PoolRow } from './PoolRow.tsx';
 
@@ -33,6 +33,15 @@ export const WithPoolLogo: Story = {
   },
 };
 
+/** On Your pools each row has a menu with Open pool and Leave pool (#438). */
+export const WithOptions: Story = {
+  args: { onOptions: fn() },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Options for Work pool' }));
+    await expect(args.onOptions).toHaveBeenCalledOnce();
+  },
+};
+
 export const Stress: Story = {
   args: {
     name: 'The Thursday Night Five-a-Side Prophets',
@@ -43,6 +52,7 @@ export const Stress: Story = {
   render: (args) => (
     <div style={{ display: 'grid', gap: '0.5rem' }}>
       <PoolRow {...args} />
+      <PoolRow {...args} onOptions={fn()} />
       <PoolRow name="دوری یکشنبه‌ها" meta="Premier League · 2nd of 6" href="#" />
       <PoolRow name="Échecs FC" meta="Premier League · 4th of 9" href="#" />
     </div>
