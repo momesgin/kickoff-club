@@ -83,7 +83,6 @@ export type {
 export {
   countMyRoundPicks,
   findCurrentRound,
-  findReceiptContext,
   listMyRoundPicks,
   listPlayerPools,
   saveSealedPicks,

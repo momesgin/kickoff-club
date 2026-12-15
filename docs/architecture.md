@@ -82,9 +82,8 @@ sequenceDiagram
   F->>D: Sync fixtures and kickoff times (scheduled job)
   P->>P: Pick a side for each match
   P->>P: Encrypt picks to the drand round at the deadline
-  P->>W: Submit sealed picks
+  P->>W: Save sealed picks
   W->>D: Store ciphertext only
-  W-->>P: Receipt email with your own picks
   Note over D,R: Deadline (first kickoff) passes
   R-->>W: drand publishes the round's signature
   W->>D: Decrypt and store everyone's picks
