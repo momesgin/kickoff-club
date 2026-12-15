@@ -190,3 +190,41 @@
     clip-path: inset(50%);
   }
 }
+
+/* Wide screens, centred: a dialog in the middle of the dimmed page. */
+@media (width >= 48rem) {
+  .centred {
+    inset: 0;
+    inline-size: min(calc(var(--space-64) * 7), calc(100vi - var(--space-32)));
+    max-block-size: min(calc(var(--space-64) * 10), 80dvb);
+    margin: auto;
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-overlay);
+    translate: 0 0;
+    opacity: 1;
+    transition:
+      opacity 120ms ease-out,
+      display 120ms allow-discrete,
+      overlay 120ms allow-discrete;
+  }
+
+  .centred:not([open]) {
+    translate: 0 0;
+    opacity: 0;
+  }
+
+  @starting-style {
+    .centred[open] {
+      translate: 0 0;
+      opacity: 0;
+    }
+  }
+
+  .centred .grabber {
+    display: none;
+  }
+
+  .centred .content {
+    padding-block: var(--space-16);
+  }
+}

@@ -37,6 +37,13 @@ export interface ResultsCardProps {
   outcome?: 'right' | 'wrong';
   /** Who changed the result and why, for `corrected`. */
   correction?: ReactNode;
+  /**
+   * Makes the whole card a button, e.g. to open who picked what. Leave it out while picks are
+   * sealed.
+   */
+  onSelect?: () => void;
+  /** What the button says to screen readers, e.g. "See who picked what in Arsenal 2–1 Chelsea". */
+  selectLabel?: string;
   className?: string;
 }
 
@@ -55,7 +62,8 @@ function splitSentence(
 
 /**
  * One match on the Results page (Penpot `results / results-card`): teams and score, then how the
- * pool split and whether your pick was right. Picks stay sealed until kickoff.
+ * pool split. The team you picked (or the score, for a draw) is in the picked colour, then green
+ * with a tick or red with a cross at full time. Picks stay sealed until kickoff.
  */
 export function ResultsCard({
   home,
@@ -68,6 +76,8 @@ export function ResultsCard({
   yourPick,
   outcome,
   correction,
+  onSelect,
+  selectLabel,
   className,
 }: ResultsCardProps) {
   const sealed = status === 'sealed';
@@ -85,33 +95,50 @@ export function ResultsCard({
     : score === undefined
       ? '–'
       : `${String(score.home)} – ${String(score.away)}`;
-  const pickedName =
-    yourPick === 'home'
-      ? home.name
-      : yourPick === 'away'
-        ? away.name
-        : yourPick === 'draw'
-          ? 'Draw'
-          : undefined;
+  const picks = !sealed;
+  const mark = (side: Pick) =>
+    picks && yourPick === side
+      ? [styles.picked, outcome && styles[outcome]].filter(Boolean).join(' ')
+      : undefined;
+  const markText = (side: Pick) =>
+    picks &&
+    yourPick === side && (
+      <>
+        {outcome === 'right' && <Icon name="check" size="sm" className={styles.markIcon} />}
+        {outcome === 'wrong' && <Icon name="close" size="sm" className={styles.markIcon} />}
+        <span className={a11y.visuallyHidden}>
+          {outcome === undefined ? ', your pick' : `, your pick, ${outcome}`}
+        </span>
+      </>
+    );
+  const teamName = (team: SplitTeam, side: 'home' | 'away') => (
+    <span className={[styles.nameRow, mark(side)].filter(Boolean).join(' ')}>
+      <span className={styles.name} dir="auto">
+        {team.name}
+      </span>
+      {markText(side)}
+    </span>
+  );
 
   return (
-    <article className={[styles.card, className].filter(Boolean).join(' ')}>
+    <article
+      className={[styles.card, onSelect && styles.selectable, className].filter(Boolean).join(' ')}
+    >
       <div className={styles.scoreRow}>
         <div className={styles.team}>
           <Shirt colour={home.colour} logo={home.logo} />
-          <span className={styles.name} dir="auto">
-            {home.name}
-          </span>
+          {teamName(home, 'home')}
         </div>
         <div className={styles.centre}>
-          <span className={styles.score}>{centre}</span>
+          <span className={[styles.scoreLine, mark('draw')].filter(Boolean).join(' ')}>
+            <span className={styles.score}>{centre}</span>
+            {markText('draw')}
+          </span>
           {badge}
         </div>
         <div className={styles.team}>
           <Shirt colour={away.colour} logo={away.logo} />
-          <span className={styles.name} dir="auto">
-            {away.name}
-          </span>
+          {teamName(away, 'away')}
         </div>
       </div>
 
@@ -129,31 +156,10 @@ export function ResultsCard({
               homeCount={split.home}
               awayCount={split.away}
               drawCount={split.draw}
+              label={splitSentence(home.name, away.name, split)}
             />
           )}
-          <p className={styles.pickLine}>
-            {split !== undefined && <span>{splitSentence(home.name, away.name, split)}</span>}
-            {yourPick !== undefined && (
-              <span
-                className={[
-                  styles.yourPick,
-                  outcome === 'right' && styles.right,
-                  (outcome === 'wrong' || yourPick === null) && styles.wrong,
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-              >
-                {outcome === 'right' && <Icon name="check" size="sm" />}
-                {outcome === 'wrong' && <Icon name="close" size="sm" />}
-                {pickedName === undefined ? 'You: no pick' : `You: ${pickedName}`}
-                {outcome !== undefined && (
-                  <span className={a11y.visuallyHidden}>
-                    {outcome === 'right' ? ', right' : ', wrong'}
-                  </span>
-                )}
-              </span>
-            )}
-          </p>
+          {yourPick === null && <p className={a11y.visuallyHidden}>You didn’t pick</p>}
           {status === 'corrected' && (
             <p className={styles.correction}>
               <Badge kind="warning" className={styles.correctionBadge}>
@@ -163,6 +169,15 @@ export function ResultsCard({
             </p>
           )}
         </>
+      )}
+      {onSelect !== undefined && (
+        <button
+          type="button"
+          className={styles.select}
+          aria-haspopup="dialog"
+          aria-label={selectLabel}
+          onClick={onSelect}
+        />
       )}
     </article>
   );

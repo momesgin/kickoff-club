@@ -215,6 +215,26 @@ export const MatchOptionsDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
 };
 
+/** Desktop, not tied to one button: a dialog in the middle of the screen. */
+export const CentredDesktop: Story = {
+  args: {
+    initiallyOpen: true,
+    centred: true,
+    title: 'Fulham 0 – 2 Brentford',
+    subtitle: 'Full time · 12 picks',
+    trigger: 'Fulham v Brentford',
+  },
+  globals: { viewport: { value: 'desktop' } },
+  play: async () => {
+    const sheet = within(document.body).getByRole('dialog', { name: 'Fulham 0 – 2 Brentford' });
+    const box = sheet.getBoundingClientRect();
+    // Centred, not a full-width sheet on the bottom edge.
+    await expect(box.left).toBeGreaterThan(0);
+    await expect(Math.abs(box.left - (window.innerWidth - box.right))).toBeLessThan(2);
+    await expect(box.bottom).toBeLessThan(window.innerHeight);
+  },
+};
+
 /** 320px, long names and many pools: rows wrap, the list scrolls inside the sheet. */
 export const Stress: Story = {
   args: {

@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ResultsCard } from './ResultsCard.tsx';
 
@@ -13,34 +13,54 @@ const base: ResultsCardProps = {
   split: { home: 7, away: 3 },
 };
 
+/** The element that carries the pick mark for a team name or the score. */
+const markOf = (text: string) => screen.getByText(text).parentElement;
+
 describe('ResultsCard', () => {
-  it('shows the full-time score and how the pool split', () => {
+  it('shows the full-time score and reads the split to screen readers only', () => {
     render(<ResultsCard {...base} />);
     expect(screen.getByText('2 – 1')).toBeTruthy();
     expect(screen.getByText('FT')).toBeTruthy();
-    expect(screen.getByText('7 backed Arsenal, 3 Chelsea')).toBeTruthy();
+    expect(screen.getByRole('img', { name: '7 backed Arsenal, 3 Chelsea' })).toBeTruthy();
+    expect(screen.queryByText('7 backed Arsenal, 3 Chelsea')).toBeNull();
   });
 
-  it('marks your pick right or wrong in words, not just colour', () => {
+  it('marks your team right or wrong with an icon and words, not just colour', () => {
     const { rerender } = render(<ResultsCard {...base} yourPick="home" outcome="right" />);
-    expect(screen.getByText(/You: Arsenal/).textContent).toBe('You: Arsenal, right');
+    expect(markOf('Arsenal')?.className).toMatch(/picked.*right/);
+    expect(markOf('Arsenal')?.textContent).toBe('Arsenal, your pick, right');
+    expect(markOf('Arsenal')?.querySelector('svg')).toBeTruthy();
+    expect(markOf('Chelsea')?.className).not.toMatch(/picked/);
+
     rerender(<ResultsCard {...base} yourPick="away" outcome="wrong" />);
-    expect(screen.getByText(/You: Chelsea/).textContent).toBe('You: Chelsea, wrong');
+    expect(markOf('Chelsea')?.className).toMatch(/picked.*wrong/);
+    expect(markOf('Chelsea')?.textContent).toBe('Chelsea, your pick, wrong');
+    expect(markOf('Arsenal')?.className).not.toMatch(/picked/);
   });
 
-  it('says when you did not pick', () => {
-    render(<ResultsCard {...base} yourPick={null} outcome="wrong" />);
-    expect(screen.getByText(/You: no pick/).className).toMatch(/wrong/);
+  it('marks the score when you picked a draw', () => {
+    render(<ResultsCard {...base} score={{ home: 1, away: 1 }} yourPick="draw" outcome="right" />);
+    expect(markOf('1 – 1')?.className).toMatch(/picked.*right/);
+    expect(markOf('1 – 1')?.textContent).toBe('1 – 1, your pick, right');
+  });
+
+  it('colours nothing when you did not pick', () => {
+    const { container } = render(<ResultsCard {...base} yourPick={null} outcome="wrong" />);
+    expect(container.querySelector('[class*="picked"]')).toBeNull();
+    expect(screen.getByText('You didn’t pick')).toBeTruthy();
   });
 
   it('shows the live minute and no verdict while playing', () => {
     render(<ResultsCard {...base} status="live" minute="67'" yourPick="home" />);
     expect(screen.getByText("Live 67'")).toBeTruthy();
-    expect(screen.getByText('You: Arsenal').className).not.toMatch(/right|wrong/);
+    expect(markOf('Arsenal')?.className).toMatch(/picked/);
+    expect(markOf('Arsenal')?.className).not.toMatch(/right|wrong/);
+    expect(markOf('Arsenal')?.textContent).toBe('Arsenal, your pick');
+    expect(markOf('Arsenal')?.querySelector('svg')).toBeNull();
   });
 
-  it('keeps picks sealed before kickoff, even if a split is passed', () => {
-    render(
+  it('keeps picks sealed before kickoff, even if a split and a pick are passed', () => {
+    const { container } = render(
       <ResultsCard
         {...base}
         status="sealed"
@@ -51,8 +71,8 @@ describe('ResultsCard', () => {
     expect(screen.getByText('15:00')).toBeTruthy();
     expect(screen.getByText('Sat 13 Dec')).toBeTruthy();
     expect(screen.getByText('Picks sealed until kickoff')).toBeTruthy();
-    expect(screen.queryByText(/backed/)).toBeNull();
-    expect(screen.queryByText(/You:/)).toBeNull();
+    expect(screen.queryByRole('img', { name: /backed/ })).toBeNull();
+    expect(container.querySelector('[class*="picked"]')).toBeNull();
   });
 
   it('explains a corrected result', () => {
@@ -62,14 +82,14 @@ describe('ResultsCard', () => {
     expect(screen.getByText('FT')).toBeTruthy();
   });
 
-  it('counts draws in the split sentence and says when nobody picked', () => {
+  it('counts draws in the split label and says when nobody picked', () => {
     const { rerender } = render(<ResultsCard {...base} split={{ home: 4, draw: 3, away: 3 }} />);
-    expect(screen.getByText('4 backed Arsenal, 3 a draw, 3 Chelsea')).toBeTruthy();
+    expect(screen.getByRole('img', { name: '4 backed Arsenal, 3 a draw, 3 Chelsea' })).toBeTruthy();
     rerender(<ResultsCard {...base} split={{ home: 0, away: 0 }} />);
-    expect(screen.getByText('No picks')).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'No picks' })).toBeTruthy();
   });
 
-  it('shows the kickoff and the picks for a match that hasn’t started after the deadline', () => {
+  it('shows the kickoff and your pick for a match that hasn’t started after the deadline', () => {
     render(
       <ResultsCard
         {...base}
@@ -81,8 +101,19 @@ describe('ResultsCard', () => {
     );
     expect(screen.getByText('16:30')).toBeTruthy();
     expect(screen.getByText('Sun 14 Dec')).toBeTruthy();
-    expect(screen.getByText('7 backed Arsenal, 3 Chelsea')).toBeTruthy();
-    expect(screen.getByText('You: Arsenal')).toBeTruthy();
+    expect(markOf('Arsenal')?.className).toMatch(/picked/);
     expect(screen.queryByText('FT')).toBeNull();
+  });
+
+  it('is a button that opens the picks only when given onSelect', () => {
+    const onSelect = vi.fn();
+    const { rerender } = render(<ResultsCard {...base} />);
+    expect(screen.queryByRole('button')).toBeNull();
+
+    rerender(<ResultsCard {...base} onSelect={onSelect} selectLabel="See who picked what" />);
+    const button = screen.getByRole('button', { name: 'See who picked what' });
+    expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+    fireEvent.click(button);
+    expect(onSelect).toHaveBeenCalledOnce();
   });
 });

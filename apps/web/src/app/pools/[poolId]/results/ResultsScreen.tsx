@@ -7,7 +7,7 @@ import {
   listRoundPicks,
   listSeasonRounds,
 } from '@kickoff/db';
-import { BottomNav, Divider, EmptyState, EveryonesPicks, ResultsCard, StatCard } from '@kickoff/ui';
+import { BottomNav, EmptyState, EveryonesPicks, StatCard } from '@kickoff/ui';
 import { notFound } from 'next/navigation';
 
 import { requireUser } from '../../../../lib/auth/server.ts';
@@ -20,6 +20,7 @@ import { withTeamLogos } from '../../../../lib/pools/team-logos.ts';
 import {
   defaultRound,
   everyonesPicks,
+  matchPicksSheets,
   resultCards,
   roundDetail,
   roundStats,
@@ -29,6 +30,7 @@ import { PageTitle } from '../../../_pool/PageTitle.tsx';
 import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
 import { LiveRefresh } from './LiveRefresh.tsx';
 import styles from './results.module.css';
+import { ResultsMatches } from './ResultsMatches.tsx';
 import { ResultsViews } from './ResultsViews.tsx';
 import { RoundSwitcher } from './RoundSwitcher.tsx';
 
@@ -185,14 +187,14 @@ export async function ResultsScreen({
               </section>
             )
           }
-          matches={groups.map((group) => (
-            <section key={group.label} className={styles.group}>
-              <Divider as="h3" label={group.label} />
-              {group.cards.map(({ id, ...card }) => (
-                <ResultsCard key={id} {...card} />
-              ))}
-            </section>
-          ))}
+          matches={
+            <ResultsMatches
+              groups={groups}
+              {...(everyone && {
+                sheets: matchPicksSheets(groups, everyone.players, pool.pickStyle),
+              })}
+            />
+          }
           everyone={
             everyone && (
               <section className={styles.everyoneSection} aria-labelledby="everyone-heading">

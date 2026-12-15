@@ -1,4 +1,4 @@
-import { expect } from 'storybook/test';
+import { expect, fn, userEvent } from 'storybook/test';
 
 import { ResultsCard } from './ResultsCard.tsx';
 
@@ -31,8 +31,10 @@ type Story = StoryObj<typeof meta>;
 export const FullTimeRight: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText('FT')).toBeVisible();
-    await expect(canvas.getByText('7 backed Arsenal, 3 Chelsea')).toBeVisible();
-    await expect(canvas.getByText(/You: Arsenal/)).toHaveTextContent('You: Arsenal, right');
+    await expect(canvas.getByRole('img', { name: '7 backed Arsenal, 3 Chelsea' })).toBeVisible();
+    await expect(canvas.getByText('Arsenal').parentElement).toHaveTextContent(
+      'Arsenal, your pick, right',
+    );
   },
 };
 
@@ -55,7 +57,7 @@ export const Sealed: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('Picks sealed until kickoff')).toBeVisible();
-    await expect(canvas.queryByText(/backed/)).toBeNull();
+    await expect(canvas.queryByRole('img', { name: /backed/ })).toBeNull();
   },
 };
 
@@ -68,8 +70,18 @@ export const Upcoming: Story = {
     outcome: undefined,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('7 backed Arsenal, 3 Chelsea')).toBeVisible();
+    await expect(canvas.getByRole('img', { name: '7 backed Arsenal, 3 Chelsea' })).toBeVisible();
+    await expect(canvas.getByText('Arsenal').parentElement).toHaveTextContent('Arsenal, your pick');
     await expect(canvas.queryByText('Picks sealed until kickoff')).toBeNull();
+  },
+};
+
+/** After the reveal the whole card opens who picked what. */
+export const Selectable: Story = {
+  args: { onSelect: fn(), selectLabel: 'See who picked what in Arsenal 2–1 Chelsea' },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /See who picked what/ }));
+    await expect(args.onSelect).toHaveBeenCalledOnce();
   },
 };
 
@@ -92,7 +104,7 @@ export const WithDraw: Story = {
   args: { score: { home: 1, away: 1 }, split: { home: 4, draw: 3, away: 3 }, yourPick: 'draw' },
 };
 
-/** Long names truncate and the pick line wraps at 320px. */
+/** Long names truncate and keep the tick at 320px. */
 export const Stress: Story = {
   args: {
     home: { name: 'Wolverhampton Wanderers', colour: '#fdb913' },

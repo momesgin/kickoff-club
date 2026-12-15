@@ -1,0 +1,99 @@
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding-inline: var(--space-16);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.header {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding-block: var(--space-4);
+  border-block-end: var(--border-width-thin) solid var(--color-border-default);
+  font: var(--text-body-strong);
+}
+
+.label {
+  min-width: 0;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.icon {
+  flex: none;
+}
+
+.right {
+  color: var(--color-status-success-text);
+}
+
+.wrong {
+  color: var(--color-status-danger-text);
+}
+
+.none {
+  color: var(--color-text-secondary);
+}
+
+.count {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Stands in for a shirt on the draw group, at the shirt's width. */
+.drawMark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-shirt);
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+  min-width: 0;
+  padding: var(--space-6) var(--space-8);
+  border-radius: var(--radius-md);
+}
+
+.you {
+  background: var(--color-bg-you);
+}
+
+.name {
+  min-width: 0;
+  overflow-x: clip;
+  font: var(--text-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.youTag {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-medium);
+}

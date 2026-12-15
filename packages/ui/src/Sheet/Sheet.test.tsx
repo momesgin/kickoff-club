@@ -72,6 +72,31 @@ describe('Sheet', () => {
     expect(dialog.hasAttribute('open')).toBe(true);
   });
 
+  it('can be reached from the keyboard, so a long list can be scrolled', () => {
+    render(
+      <Sheet open onClose={vi.fn()} title="Arsenal 2 – 1 Chelsea">
+        <p>rows</p>
+      </Sheet>,
+    );
+    expect(screen.getByRole('dialog').tabIndex).toBe(0);
+  });
+
+  it('is centred on wide screens only when asked and not anchored', () => {
+    const { rerender } = render(
+      <Sheet open onClose={vi.fn()} title="Arsenal 2 – 1 Chelsea" centred>
+        <p>rows</p>
+      </Sheet>,
+    );
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.className).toMatch(/centred/);
+    rerender(
+      <Sheet open onClose={vi.fn()} title="Arsenal 2 – 1 Chelsea">
+        <p>rows</p>
+      </Sheet>,
+    );
+    expect(dialog.className).not.toMatch(/centred/);
+  });
+
   it('names the trigger as its CSS anchor while mounted', () => {
     function Anchored() {
       const ref = useRef<HTMLButtonElement>(null);
