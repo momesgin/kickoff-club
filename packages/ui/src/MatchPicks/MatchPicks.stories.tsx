@@ -1,4 +1,4 @@
-import { expect, within } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 
 import { Sheet } from '../Sheet/Sheet.tsx';
 import { MatchPicks } from './MatchPicks.tsx';
@@ -62,9 +62,9 @@ export const InSheet: Story = {
     </Sheet>
   ),
   play: async () => {
-    await expect(
-      within(document.body).getByRole('dialog', { name: 'Fulham 0 – 2 Brentford' }),
-    ).toBeVisible();
+    const sheet = within(document.body).getByRole('dialog', { name: 'Fulham 0 – 2 Brentford' });
+    // On desktop the dialog fades in, so wait for it.
+    await waitFor(() => expect(sheet).toBeVisible());
   },
 };
 
