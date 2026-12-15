@@ -55,8 +55,8 @@ export const useAutoSave = (input: AutoSaveInput) => {
   const { membershipId, roundId, deadline, matchIds, picks, sent, setSent } = input;
   const [phase, setPhase] = useState<SavePhase>({ name: 'ready' });
   const [held, setHeld] = useState(() => new Set(input.heldMatchIds));
-  const tries = useRef(0);
-  const saving = useRef(false);
+  const triesRef = useRef(0);
+  const savingRef = useRef(false);
 
   // Picks on this device that differ from the ones it last saved.
   const pending = matchIds.flatMap((matchId) => {
@@ -67,15 +67,15 @@ export const useAutoSave = (input: AutoSaveInput) => {
   const locked = input.locked || phase.name === 'locked';
 
   // The save reads these when it runs, not when it was scheduled.
-  const latest = useRef({ pending, sent });
+  const latestRef = useRef({ pending, sent });
   useEffect(() => {
-    latest.current = { pending, sent };
+    latestRef.current = { pending, sent };
   });
 
   const save = useCallback(async () => {
-    const batch = latest.current.pending;
-    if (saving.current || batch.length === 0) return;
-    saving.current = true;
+    const batch = latestRef.current.pending;
+    if (savingRef.current || batch.length === 0) return;
+    savingRef.current = true;
     setPhase({ name: 'saving' });
     try {
       const deadlineAt = new Date(deadline);
@@ -95,9 +95,9 @@ export const useAutoSave = (input: AutoSaveInput) => {
       const result = await submitSealedPicks({ membershipId, roundId, picks: sealed });
       switch (result.status) {
         case 'saved':
-          tries.current = 0;
+          triesRef.current = 0;
           setSent({
-            ...latest.current.sent,
+            ...latestRef.current.sent,
             ...Object.fromEntries(batch.map((p) => [p.matchId, p.side])),
           });
           setHeld(new Set(result.heldMatchIds));
@@ -113,14 +113,14 @@ export const useAutoSave = (input: AutoSaveInput) => {
           setPhase({ name: 'stopped', reason: result.status });
       }
     } catch {
-      tries.current += 1;
+      triesRef.current += 1;
       setPhase(
-        tries.current >= MAX_TRIES
+        triesRef.current >= MAX_TRIES
           ? { name: 'failed' }
-          : { name: 'retry', delay: RETRY_DELAY_MS * 2 ** (tries.current - 1), quiet: false },
+          : { name: 'retry', delay: RETRY_DELAY_MS * 2 ** (triesRef.current - 1), quiet: false },
       );
     } finally {
-      saving.current = false;
+      savingRef.current = false;
     }
   }, [deadline, membershipId, roundId, setSent]);
 
@@ -154,14 +154,14 @@ export const useAutoSave = (input: AutoSaveInput) => {
 
   /** After every try failed: start again. */
   const retry = useCallback(() => {
-    tries.current = 0;
+    triesRef.current = 0;
     void save();
   }, [save]);
 
   /** A new tap after every try failed tries again, once the player stops tapping. */
   const resume = useCallback(() => {
     if (phase.name === 'failed') {
-      tries.current = 0;
+      triesRef.current = 0;
       setPhase({ name: 'ready' });
     }
   }, [phase.name]);
