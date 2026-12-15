@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.9.0](https://github.com/momesgin/kickoff-club/compare/v0.8.0...v0.9.0) (2026-12-15)
+
+
+### Features
+
+* **agent:** agent loop with turn and spend limits ([#374](https://github.com/momesgin/kickoff-club/issues/374)) ([a83922e](https://github.com/momesgin/kickoff-club/commit/a83922e4a8e9ddc7511ebe1c8809ef9735ac491c))
+* **agent:** model adapter interface and Claude adapter ([#372](https://github.com/momesgin/kickoff-club/issues/372)) ([e0e8165](https://github.com/momesgin/kickoff-club/commit/e0e81651c60444fde24d5c56b82ce07f8c527593))
+* **agent:** read tools for one pool ([#376](https://github.com/momesgin/kickoff-club/issues/376)) ([19f2b51](https://github.com/momesgin/kickoff-club/commit/19f2b519ea9f6d6db5688cbad2392176a2022b4d))
+* **agent:** write tools that propose, with Approve and Undo ([#378](https://github.com/momesgin/kickoff-club/issues/378)) ([b470482](https://github.com/momesgin/kickoff-club/commit/b470482c1486a2fe9ad075ecb98dd05c20a16997))
+* **web:** approve and undo assistant changes ([#385](https://github.com/momesgin/kickoff-club/issues/385)) ([7091ce7](https://github.com/momesgin/kickoff-club/commit/7091ce78f5b85714a0473faad4e23300129ef139))
+* **web:** pool assistant route ([#383](https://github.com/momesgin/kickoff-club/issues/383)) ([c8a60c6](https://github.com/momesgin/kickoff-club/commit/c8a60c60f602270b0ae668c0deadbb3bf91a6bd8))
+* **web:** pool assistant sheet ([#387](https://github.com/momesgin/kickoff-club/issues/387)) ([c1eed06](https://github.com/momesgin/kickoff-club/commit/c1eed06134ff1a20cca0a62334a125b3957b7182))
+
+
+### Bug fixes
+
+* **agent:** keep the pool assistant to the pool ([#400](https://github.com/momesgin/kickoff-club/issues/400)) ([a2195f9](https://github.com/momesgin/kickoff-club/commit/a2195f933bf672bdbcf01ec58c5b3ace064d2715))
+* **web:** assistant button over the Manage tab on phones ([#391](https://github.com/momesgin/kickoff-club/issues/391)) ([acf9eee](https://github.com/momesgin/kickoff-club/commit/acf9eee942cbf8bed44679e6cac8803b46094c78))
+* **web:** assistant sheet title under the status bar in the Home Screen app ([#393](https://github.com/momesgin/kickoff-club/issues/393)) ([6c21710](https://github.com/momesgin/kickoff-club/commit/6c217107cc38cde85cf2a243b10c1d499dd27ca9))
+* **web:** assistant sheet with the phone keyboard open ([#389](https://github.com/momesgin/kickoff-club/issues/389)) ([72c871a](https://github.com/momesgin/kickoff-club/commit/72c871a66824aed7dd37e07b43656d385b071577))
+
 ## [0.8.0](https://github.com/momesgin/kickoff-club/compare/v0.7.0...v0.8.0) (2026-12-14)
 
 
