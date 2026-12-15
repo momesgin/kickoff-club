@@ -190,10 +190,39 @@ describe('my picks queries', () => {
         now: friday,
       });
 
-      expect(result).toEqual({ status: 'saved', saved: 2 });
+      expect(result).toMatchObject({ status: 'saved', saved: 2, complete: true });
+      const held = result.status === 'saved' ? [...result.heldMatchIds].sort() : [];
+      expect(held).toEqual([early.id, late.id].sort());
       const mine = await listMyRoundPicks(connection.db, membership.id, round.id);
       expect(mine.map((p) => p.side)).toEqual([null, null]);
       expect(mine.map((p) => p.matchId).sort()).toEqual([early.id, late.id].sort());
+    });
+
+    it('is complete only once every match that can be picked has a pick', async () => {
+      const { round, membership, early, late } = await setUp();
+      const postponed = await make.match({ roundId: round.id, kickoffAt: sunday });
+      await connection.db
+        .update(matches)
+        .set({ status: 'postponed' })
+        .where(eq(matches.id, postponed.id));
+      const save = (matchId: string) =>
+        saveSealedPicks(connection.db, {
+          membershipId: membership.id,
+          roundId: round.id,
+          picks: [sealed(matchId)],
+          now: friday,
+        });
+
+      expect(await save(early.id)).toEqual({
+        status: 'saved',
+        saved: 1,
+        heldMatchIds: [early.id],
+        complete: false,
+      });
+      // The postponed match can't be picked, so it doesn't count.
+      expect(await save(late.id)).toMatchObject({ saved: 1, complete: true });
+      // Changing a pick later keeps it complete.
+      expect(await save(early.id)).toMatchObject({ complete: true });
     });
 
     it('replaces picks when the player changes their mind', async () => {
@@ -325,7 +354,7 @@ describe('my picks queries', () => {
           picks: [],
           now: friday,
         }),
-      ).toEqual({ status: 'saved', saved: 0 });
+      ).toEqual({ status: 'saved', saved: 0, heldMatchIds: [], complete: false });
     });
   });
 });

@@ -57,3 +57,22 @@ export const manualRemindersSent = pgTable(
   },
   (t) => [primaryKey({ columns: [t.membershipId, t.roundId] })],
 );
+
+/**
+ * Sealed pick receipts already sent (#419): one row per player and round, claimed before the send
+ * like reminders. Picks save one tap at a time, so the receipt goes out once, when every match
+ * first has a pick, and not after each save or change.
+ */
+export const pickReceiptsSent = pgTable(
+  'pick_receipts_sent',
+  {
+    membershipId: uuid('membership_id')
+      .notNull()
+      .references(() => memberships.id, { onDelete: 'cascade' }),
+    roundId: uuid('round_id')
+      .notNull()
+      .references(() => rounds.id, { onDelete: 'cascade' }),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.membershipId, t.roundId] })],
+);

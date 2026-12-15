@@ -193,7 +193,7 @@ export function PickReceipt(props: PickReceiptProps) {
         </p>
       </Block>
       <p className="kc-muted" style={s.footer}>
-        You get this email when you submit picks.{' '}
+        You get this email because receipts are on.{' '}
         <a href={settingsUrl} style={{ color: 'inherit', textDecoration: 'underline' }}>
           Turn receipts off in Settings
         </a>

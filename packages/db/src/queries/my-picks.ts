@@ -166,7 +166,14 @@ export interface SealedPicksInput {
 }
 
 export type SavePicksResult =
-  | { readonly status: 'saved'; readonly saved: number }
+  | {
+      readonly status: 'saved';
+      readonly saved: number;
+      /** Matches in the round the player now has a pick for, from any device. */
+      readonly heldMatchIds: readonly string[];
+      /** Every match that can still be picked has a pick. */
+      readonly complete: boolean;
+    }
   | { readonly status: 'locked' }
   | { readonly status: 'invalid'; readonly reason: string };
 
@@ -174,6 +181,10 @@ export type SavePicksResult =
  * Stores a player's sealed picks for a round, all or nothing. Refuses them all once the round's
  * deadline (its first kickoff) has passed, a match that isn't in the round or isn't scheduled,
  * and a membership that isn't active. Never overwrites a revealed pick.
+ *
+ * Says which matches the player now holds a pick for, from any device, and whether that covers
+ * every match that can still be picked, so the page can show "all saved" and the receipt email
+ * can wait until then.
  *
  * The round's matches are read with a share lock, so a kickoff or status change can't land
  * between the deadline check and the write.
@@ -212,39 +223,59 @@ export const saveSealedPicks = async (
     if (matchIds.some((id) => !pickable.has(id))) {
       return { status: 'invalid', reason: 'A pick is for a match that can’t be picked.' };
     }
-    if (matchIds.length === 0) return { status: 'saved', saved: 0 };
 
-    const revealed = await tx
-      .select({ matchId: picks.matchId })
-      .from(picks)
-      .where(
-        and(
-          eq(picks.membershipId, input.membershipId),
-          inArray(picks.matchId, matchIds),
-          sql`${picks.revealedAt} is not null`,
-        ),
-      );
-    if (revealed.length > 0) return { status: 'locked' };
+    if (matchIds.length > 0) {
+      const revealed = await tx
+        .select({ matchId: picks.matchId })
+        .from(picks)
+        .where(
+          and(
+            eq(picks.membershipId, input.membershipId),
+            inArray(picks.matchId, matchIds),
+            sql`${picks.revealedAt} is not null`,
+          ),
+        );
+      if (revealed.length > 0) return { status: 'locked' };
 
-    await tx
-      .insert(picks)
-      .values(
-        input.picks.map((p) => ({
-          membershipId: input.membershipId,
-          matchId: p.matchId,
-          ciphertext: p.ciphertext,
-          drandRound: p.drandRound,
-          createdAt: input.now,
-          updatedAt: input.now,
-        })),
-      )
-      .onConflictDoUpdate({
-        target: [picks.membershipId, picks.matchId],
-        set: {
-          ciphertext: sql`excluded.ciphertext`,
-          drandRound: sql`excluded.drand_round`,
-          updatedAt: input.now,
-        },
-      });
-    return { status: 'saved', saved: matchIds.length };
+      await tx
+        .insert(picks)
+        .values(
+          input.picks.map((p) => ({
+            membershipId: input.membershipId,
+            matchId: p.matchId,
+            ciphertext: p.ciphertext,
+            drandRound: p.drandRound,
+            createdAt: input.now,
+            updatedAt: input.now,
+          })),
+        )
+        .onConflictDoUpdate({
+          target: [picks.membershipId, picks.matchId],
+          set: {
+            ciphertext: sql`excluded.ciphertext`,
+            drandRound: sql`excluded.drand_round`,
+            updatedAt: input.now,
+          },
+        });
+    }
+
+    const held =
+      pickable.size === 0
+        ? []
+        : await tx
+            .select({ matchId: picks.matchId })
+            .from(picks)
+            .where(
+              and(
+                eq(picks.membershipId, input.membershipId),
+                inArray(picks.matchId, [...pickable]),
+              ),
+            );
+    const heldMatchIds = held.map((row) => row.matchId);
+    return {
+      status: 'saved',
+      saved: matchIds.length,
+      heldMatchIds,
+      complete: pickable.size > 0 && heldMatchIds.length === pickable.size,
+    };
   });

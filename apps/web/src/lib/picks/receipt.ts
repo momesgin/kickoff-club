@@ -1,17 +1,25 @@
 import { formatKickoff, roundWindow } from '@kickoff/core';
-import { findReceiptContext, listMyRoundPicks, listRoundMatches, type Database } from '@kickoff/db';
+import {
+  claimPickReceipt,
+  findReceiptContext,
+  listMyRoundPicks,
+  listRoundMatches,
+  releasePickReceipt,
+  type Database,
+} from '@kickoff/db';
+import { pickReceiptEmail } from '@kickoff/email';
 
 import { poolHref } from '../pools/current.ts';
 import { groupByKickoff } from './view.ts';
 
-import type { PickReceiptInput, ReceiptGroup } from '@kickoff/email';
+import type { EmailSender, PickReceiptInput, ReceiptGroup } from '@kickoff/email';
 
 const NOTES = { postponed: 'Postponed', cancelled: 'Cancelled' } as const;
 
 /**
- * The receipt sent after a submit, built from what the database holds: which matches have a
- * sealed pick, never which side. Nobody can read the picks until the deadline, including us and
- * the email provider, which keeps a copy of every email. The full receipt with the picks goes
+ * The receipt sent once every match has a pick, built from what the database holds: which matches
+ * have a sealed pick, never which side. Nobody can read the picks until the deadline, including us
+ * and the email provider, which keeps a copy of every email. The full receipt with the picks goes
  * out when the picks open (#35).
  *
  * Null when there is nothing to send: receipts turned off, or not the person's own membership.
@@ -62,4 +70,28 @@ export const sealedReceipt = async (
     picksUrl: new URL(poolHref(context.poolId), input.appUrl).toString(),
     settingsUrl: new URL('/profile', input.appUrl).toString(),
   };
+};
+
+/**
+ * Sends the sealed receipt for a round once (#419). Picks save one tap at a time, so this runs when
+ * a save leaves every match with a pick; a later change, or a second save that finishes at the
+ * same time, sends nothing. A failed send gives the claim back, so the next complete save tries
+ * again.
+ */
+export const sendSealedReceiptOnce = async (
+  db: Database,
+  sender: EmailSender,
+  input: Parameters<typeof sealedReceipt>[1],
+): Promise<'sent' | 'already-sent' | 'nothing-to-send'> => {
+  const ids = { membershipId: input.membershipId, roundId: input.roundId };
+  if (!(await claimPickReceipt(db, { ...ids, now: input.now }))) return 'already-sent';
+  try {
+    const receipt = await sealedReceipt(db, input);
+    if (!receipt) return 'nothing-to-send';
+    await sender.send(await pickReceiptEmail(receipt));
+    return 'sent';
+  } catch (error) {
+    await releasePickReceipt(db, ids);
+    throw error;
+  }
 };

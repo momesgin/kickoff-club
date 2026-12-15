@@ -162,6 +162,13 @@
       "when": 1797238622596,
       "tag": "0022_app_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797328237945,
+      "tag": "0023_pick_receipts_sent",
+      "breakpoints": true
     }
   ]
 }

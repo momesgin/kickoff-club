@@ -42,7 +42,7 @@ const plainText = (input: PickReceiptInput): string =>
     '',
     `Open My picks: ${input.picksUrl}`,
     '',
-    `You get this email when you submit picks. Turn receipts off in Settings: ${input.settingsUrl}`,
+    `You get this email because receipts are on. Turn receipts off in Settings: ${input.settingsUrl}`,
   ].join('\n');
 
 /** The pick receipt as a ready-to-send email (HTML and plain text). */

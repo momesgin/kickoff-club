@@ -3,9 +3,10 @@ import { completeOnboarding, saveSealedPicks, updateEmailPreferences } from '@ki
 import { createTestDatabase, fixtures } from '@kickoff/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { sealedReceipt } from './receipt.ts';
+import { sealedReceipt, sendSealedReceiptOnce } from './receipt.ts';
 
 import type { DatabaseConnection } from '@kickoff/db';
+import type { EmailMessage, EmailSender } from '@kickoff/email';
 
 const saturday = new Date('2026-12-12T12:30:00Z');
 const sunday = new Date('2026-12-13T14:00:00Z');
@@ -110,5 +111,39 @@ describe('sealedReceipt', () => {
     expect(
       await sealedReceipt(connection.db, { ...ids, userId: stranger.id, appUrl, now: friday }),
     ).toBeNull();
+  });
+
+  describe('sendSealedReceiptOnce', () => {
+    const outbox = () => {
+      const sent: EmailMessage[] = [];
+      const sender: EmailSender = {
+        send: (message) => {
+          sent.push(message);
+          return Promise.resolve();
+        },
+      };
+      return { sent, sender };
+    };
+
+    it('sends the receipt once per round, not again after a change', async () => {
+      const { ids, user } = await setUp();
+      const { sent, sender } = outbox();
+      const input = { ...ids, appUrl, now: friday };
+
+      expect(await sendSealedReceiptOnce(connection.db, sender, input)).toBe('sent');
+      expect(await sendSealedReceiptOnce(connection.db, sender, input)).toBe('already-sent');
+      expect(sent.map((message) => message.to)).toEqual([user.email]);
+    });
+
+    it('tries again on the next save when the send failed', async () => {
+      const { ids } = await setUp();
+      const input = { ...ids, appUrl, now: friday };
+      const failing: EmailSender = { send: () => Promise.reject(new Error('down')) };
+      const { sent, sender } = outbox();
+
+      await expect(sendSealedReceiptOnce(connection.db, failing, input)).rejects.toThrow('down');
+      expect(await sendSealedReceiptOnce(connection.db, sender, input)).toBe('sent');
+      expect(sent).toHaveLength(1);
+    });
   });
 });

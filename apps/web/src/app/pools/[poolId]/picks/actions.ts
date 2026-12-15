@@ -1,6 +1,6 @@
 'use server';
 
-import { describeEmailError, pickReceiptEmail } from '@kickoff/email';
+import { describeEmailError } from '@kickoff/email';
 import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
 
@@ -8,7 +8,7 @@ import { env } from '../../../../env.ts';
 import { getCurrentUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
 import { emailSender } from '../../../../lib/email.ts';
-import { sealedReceipt } from '../../../../lib/picks/receipt.ts';
+import { sendSealedReceiptOnce } from '../../../../lib/picks/receipt.ts';
 import { submitPicks } from '../../../../lib/picks/submit.ts';
 import { submitPicksSchema } from '../../../../lib/picks/validate.ts';
 
@@ -27,8 +27,10 @@ export async function submitSealedPicks(input: unknown): Promise<SubmitPicksStat
     revalidatePath('/pools/[poolId]/picks', 'page');
     // submitPicks accepted the input, so it parses.
     const { membershipId, roundId } = submitPicksSchema.parse(input);
-    // After the response, so a slow or failing email never holds up or undoes the submit.
-    if (result.saved > 0) after(() => sendSealedReceipt(user.id, { membershipId, roundId }, now));
+    // One receipt per round, once every match has a pick. After the response, so a slow or
+    // failing email never holds up or undoes the save.
+    if (result.saved > 0 && result.complete)
+      after(() => sendSealedReceipt(user.id, { membershipId, roundId }, now));
   }
   return result;
 }
@@ -39,13 +41,12 @@ const sendSealedReceipt = async (
   now: Date,
 ) => {
   try {
-    const receipt = await sealedReceipt(database().db, {
+    await sendSealedReceiptOnce(database().db, emailSender(), {
       userId,
       ...saved,
       appUrl: env().appUrl,
       now,
     });
-    if (receipt) await emailSender().send(await pickReceiptEmail(receipt));
   } catch (error) {
     // describeEmailError never quotes an address: other errors give their name only.
     console.error('Pick receipt not sent:', describeEmailError(error));
