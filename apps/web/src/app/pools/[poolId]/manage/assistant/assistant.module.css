@@ -1,0 +1,380 @@
+/* The pool assistant (#370): a full-height sheet on phones, a panel on the right on wide screens. */
+.panel {
+  position: fixed;
+  inset: auto 0 0;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  block-size: 92dvb;
+  max-block-size: 92dvb;
+  padding: 0;
+  margin: 0;
+  color: var(--color-text-primary);
+  background: var(--color-bg-page);
+  border: 0;
+  border-start-start-radius: var(--radius-2xl);
+  border-start-end-radius: var(--radius-2xl);
+
+  /* Slides up from the bottom on phones and in from the right on wide screens, like the shared
+     Sheet. `display` and `overlay` keep it visible while it leaves. */
+  --panel-speed: 250ms;
+  --panel-away: 0 100%;
+
+  translate: 0 0;
+  transition:
+    translate var(--panel-speed) cubic-bezier(0.32, 0.72, 0, 1),
+    display var(--panel-speed) allow-discrete,
+    overlay var(--panel-speed) allow-discrete;
+}
+
+.panel:not([open]) {
+  translate: var(--panel-away);
+}
+
+@starting-style {
+  .panel[open] {
+    translate: var(--panel-away);
+  }
+}
+
+.panel::backdrop {
+  background: var(--color-bg-scrim);
+  opacity: 1;
+  transition:
+    opacity var(--panel-speed),
+    display var(--panel-speed) allow-discrete,
+    overlay var(--panel-speed) allow-discrete;
+}
+
+.panel:not([open])::backdrop {
+  opacity: 0;
+}
+
+@starting-style {
+  .panel[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    --panel-speed: 0s;
+  }
+}
+
+:global(html):has(.panel[open]) {
+  overflow: hidden;
+}
+
+.frame {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+}
+
+.header {
+  display: flex;
+  gap: var(--space-12);
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: var(--space-20) var(--space-16) var(--space-16);
+  border-block-end: var(--border-width-thin) solid var(--color-border-default);
+}
+
+.title {
+  margin: 0;
+  font: var(--text-heading);
+  letter-spacing: var(--text-heading-letter-spacing);
+}
+
+.subtitle {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--size-tap);
+  min-block-size: var(--size-tap);
+  margin: calc(var(--space-8) * -1);
+  padding: 0;
+  color: var(--color-text-primary);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.log {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.intro,
+.reply {
+  margin: 0;
+  font: var(--text-body);
+  letter-spacing: var(--text-body-letter-spacing);
+  white-space: pre-wrap;
+}
+
+.suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  align-items: flex-start;
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggestion {
+  min-block-size: var(--size-tap);
+  padding: var(--space-8) var(--space-16);
+  color: var(--color-text-primary);
+  font: var(--text-body);
+  text-align: start;
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.ask {
+  align-self: flex-end;
+  max-inline-size: 85%;
+  margin: 0;
+  padding: var(--space-12) var(--space-16);
+  font: var(--text-body);
+  white-space: pre-wrap;
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.step {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}
+
+.step[data-status='failed'] {
+  color: var(--color-status-danger-text);
+}
+
+.dot {
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
+  margin-inline: var(--space-6);
+  background: currentcolor;
+  border-radius: var(--radius-full);
+}
+
+.thinking,
+.notice {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-xl);
+}
+
+.cardTitle {
+  margin: 0;
+  font: var(--text-body-strong);
+  letter-spacing: var(--text-body-strong-letter-spacing);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+  padding: var(--space-12) var(--space-16);
+  background: var(--color-bg-sunken);
+  border-radius: var(--radius-md);
+}
+
+.row {
+  display: flex;
+  gap: var(--space-16);
+  justify-content: space-between;
+  font: var(--text-body);
+}
+
+.row dt {
+  color: var(--color-text-secondary);
+}
+
+.row dd {
+  margin: 0;
+  text-align: end;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-8);
+}
+
+.outcome {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-12);
+  align-items: center;
+  padding: var(--space-12) var(--space-16);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-xl);
+}
+
+.outcome[data-status='rejected'],
+.outcome[data-status='undone'] {
+  color: var(--color-text-secondary);
+}
+
+.outcomeText {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  margin: 0;
+  font: var(--text-body);
+}
+
+.outcomeLabel {
+  font: var(--text-body-strong);
+}
+
+.undo {
+  flex: none;
+  min-block-size: var(--size-tap);
+  padding: 0;
+  color: var(--color-text-primary);
+  font: var(--text-body-strong);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.problem {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-status-danger-text);
+  font: var(--text-small);
+}
+
+.composer {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+  padding: var(--space-12) var(--space-16) calc(var(--space-12) + env(safe-area-inset-bottom));
+  border-block-start: var(--border-width-thin) solid var(--color-border-default);
+}
+
+.field {
+  flex: 1 1 auto;
+}
+
+/* The shared Button with only its icon: a square as tall as the field beside it. */
+.send {
+  flex: none;
+  align-self: stretch;
+  gap: 0;
+  aspect-ratio: 1;
+  padding-inline: 0;
+}
+
+@media (width >= 48rem) {
+  .panel {
+    inset: 0 0 0 auto;
+    inline-size: 100%;
+    max-inline-size: 26rem;
+    block-size: 100dvb;
+    max-block-size: 100dvb;
+    border-radius: 0;
+    border-inline-start: var(--border-width-thin) solid var(--color-border-default);
+
+    --panel-away: 100% 0;
+  }
+}
+
+/* The floating button: a circle in fixed palette colours, so it looks the same in both themes.
+   It sits just above the bottom bar on phones, and near the bottom on wide screens, where the bar
+   is hidden. Either way it is centred under the profile avatar, which sits in a tap-sized box at
+   the header's inner edge. */
+.fab {
+  --fab-size: calc(var(--size-tap) + var(--space-12));
+
+  position: absolute;
+  inset-block-end: calc(100% + var(--space-24));
+  inset-inline-end: calc(var(--space-16) + var(--size-tap) / 2 - var(--fab-size) / 2);
+  display: grid;
+  place-items: center;
+  inline-size: var(--fab-size);
+  block-size: var(--fab-size);
+  padding: 0;
+  color: var(--color-gray-950);
+  background: linear-gradient(135deg, var(--color-lime-400), var(--color-green-700));
+  border: 0;
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-overlay);
+  cursor: pointer;
+
+  /* Back in once the sheet has slid away. */
+  transition:
+    opacity 200ms ease-out 250ms,
+    visibility 0s linear 250ms;
+}
+
+.fab:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
+}
+
+.fab[aria-expanded='true'] {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 150ms ease-in,
+    visibility 0s linear 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fab,
+  .fab[aria-expanded='true'] {
+    transition: none;
+  }
+}
+
+@media (width >= 48rem) {
+  .fab {
+    inset-block-end: calc(100% + var(--space-40));
+    inset-inline-end: calc(var(--space-24) + var(--size-tap) / 2 - var(--fab-size) / 2);
+  }
+}
+
+.fab .fabIcon {
+  inline-size: calc(var(--size-icon) + var(--space-6));
+  block-size: calc(var(--size-icon) + var(--space-6));
+}

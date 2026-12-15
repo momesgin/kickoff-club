@@ -8,7 +8,7 @@ Kickoff Club uses Claude in two directions:
   CSV files (history import) and to find team logos in an image. These calls have a spend cap.
 
 A third part, a pool assistant that makes admin changes after the admin approves them (#370), is
-being built. Its loop, tools and route are in; its sheet in the app is not yet.
+being built. Its loop, tools, route and sheet are in; its evals are not yet.
 
 ## Connect Claude to Kickoff Club
 
@@ -147,6 +147,12 @@ The assistant (#370) is a small agent loop in `packages/agent`, built in parts:
    `assistant/actions.ts`): one server action applies the change on a card and returns the change
    that undoes it, which Undo sends back. Each one goes into the pool's Activity under the admin's
    name. Reject calls nothing, since nothing was written.
+7. **The sheet** (the Manage page's `assistant/`): `conversation.ts` turns the route's events into
+   what the sheet shows (asks, steps, text and cards) and is plain state with no React, so its
+   tests need no browser. `AssistantPanel.tsx` is a native modal `<dialog>`: a sheet on phones and
+   a panel on the right on wide screens. A floating button in the bottom corner of the Manage
+   pages opens it, and fades out while the sheet is open. The next ask starts with a note of what the admin
+   approved, rejected or undid, so the model knows what happened to its cards.
 
 ## Run it locally
 
@@ -179,4 +185,5 @@ it out and the import is hidden.
 
 ### The pool assistant
 
-Comes with the assistant's sheet (#370). The route needs `ANTHROPIC_API_KEY`, as the import does.
+Set `ANTHROPIC_API_KEY` in `.env`, as for the import, then open **Manage** in a pool you admin
+and press the button in the bottom corner. Leave the key out and the button is hidden.

@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 
+import { assistantEnabled } from '../../../../../lib/assistant/server.ts';
 import { requireUser } from '../../../../../lib/auth/server.ts';
 import { loadPool } from '../../../../../lib/pools/server.ts';
 import { ManageShell } from '../ManageShell.tsx';
@@ -16,7 +17,7 @@ export default async function ManageTabsLayout({
   const loaded = await loadPool(user.id, poolId);
   if (loaded.pool.role === 'player') notFound();
   return (
-    <ManageShell user={user} {...loaded}>
+    <ManageShell user={user} {...loaded} assistant={assistantEnabled()}>
       {children}
     </ManageShell>
   );

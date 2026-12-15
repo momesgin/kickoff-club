@@ -4,6 +4,7 @@ import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
 import { switcherOf } from '../../../../lib/pools/current.ts';
 import { PageTitle } from '../../../_pool/PageTitle.tsx';
 import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
+import { AssistantButton } from './assistant/AssistantButton.tsx';
 import styles from './manage.module.css';
 import { ManageTabs } from './ManageTabs.tsx';
 
@@ -33,10 +34,13 @@ export function ManageShell({
   pools,
   pool,
   back,
+  assistant = false,
   children,
 }: PlayerPools & {
   readonly user: CurrentUser;
   readonly back?: ManageBack;
+  /** Offer the pool assistant (#370), when it is switched on. */
+  readonly assistant?: boolean;
   readonly children: ReactNode;
 }) {
   const header = (bandBelow?: 'phone') => (
@@ -78,13 +82,13 @@ export function ManageShell({
       <div className={styles.subTabs}>
         <ManageTabs poolId={pool.poolId} admin={pool.role === 'admin'} />
       </div>
-      <main className={styles.main}>{children}</main>
-      <BottomNav
-        className={styles.bottomNav}
-        items={playerTabs(pool.poolId, true)}
-        active="manage"
-        linkAs={AppLink}
-      />
+      <main className={[styles.main, assistant && styles.withAssistant].filter(Boolean).join(' ')}>
+        {children}
+      </main>
+      <div className={styles.bottomBar}>
+        {assistant && <AssistantButton poolId={pool.poolId} poolName={pool.poolName} />}
+        <BottomNav items={playerTabs(pool.poolId, true)} active="manage" linkAs={AppLink} />
+      </div>
     </div>
   );
 }

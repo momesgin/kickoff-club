@@ -34,7 +34,20 @@
   margin-inline: auto;
 }
 
-.bottomNav {
+/* With the assistant's floating button, room under the last row so it can scroll clear of the
+   button: the button, the gap under it, then the usual space. */
+.main.withAssistant {
+  padding-block-end: calc(var(--size-tap) + var(--space-12) + var(--space-24) * 2);
+}
+
+@media (width >= 48rem) {
+  .main.withAssistant {
+    padding-block-end: calc(var(--size-tap) + var(--space-12) + var(--space-40) + var(--space-24));
+  }
+}
+
+/* The bottom bar, and the assistant's floating button just above it (#370). */
+.bottomBar {
   position: sticky;
   inset-block-end: 0;
   z-index: 1;
