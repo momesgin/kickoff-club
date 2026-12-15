@@ -5,12 +5,12 @@ import {
   listRoundMatches,
   saveSealedPicks,
   type Database,
+  type SavePicksResult,
 } from '@kickoff/db';
 
 import { submitPicksSchema } from './validate.ts';
 
 import type { DrandChain } from '@kickoff/core';
-import type { SavePicksResult } from '@kickoff/db';
 
 export type SubmitPicksResult = SavePicksResult | { readonly status: 'rate-limited' };
 
