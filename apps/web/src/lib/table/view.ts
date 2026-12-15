@@ -1,4 +1,4 @@
-import { movement, placeLabel } from '@kickoff/core';
+import { movement } from '@kickoff/core';
 
 import type { RoundSummary } from '../results/view.ts';
 import type { StandingRow } from '@kickoff/ui';
@@ -112,7 +112,7 @@ export interface SeasonFact {
 }
 
 /**
- * The "Season so far" card and the profile's headline numbers, from the viewer's point of view.
+ * The "Season so far" card, from the viewer's point of view.
  * `matchesPlayed` gives each round's finished matches, the "of 10" in "9 of 10".
  */
 export const seasonSoFar = ({
@@ -151,28 +151,16 @@ export const seasonSoFar = ({
   let yourBest: StandingInput | undefined;
   for (const row of mine)
     if (yourBest === undefined || row.correct > yourBest.correct) yourBest = row;
-  const now = latest.rows.find((row) => row.membershipId === you);
-  let yours: { rank: string; points: string; correct: string; bestRound: string } | undefined;
-  if (yourBest !== undefined && now !== undefined) {
-    const bestRound = of(yourBest.roundId, yourBest.correct);
+  if (yourBest !== undefined) {
     const average = mine.reduce((sum, row) => sum + row.roundPoints, 0) / mine.length;
     facts.push(
-      { label: 'Your best round', value: bestRound },
+      { label: 'Your best round', value: of(yourBest.roundId, yourBest.correct) },
       { label: 'Average per round', value: average.toFixed(1) },
     );
-    const correct = mine.reduce((sum, row) => sum + row.correct, 0);
-    const picked = mine.reduce((sum, row) => sum + row.correct + row.wrong + row.missed, 0);
-    yours = {
-      rank: placeLabel(now.rank, latest.rows.filter((row) => row.rank === now.rank).length > 1),
-      points: String(now.totalPoints),
-      correct: picked === 0 ? '–' : `${String(Math.round((100 * correct) / picked))}%`,
-      bestRound,
-    };
   }
 
   return {
     facts,
     toGo: rounds.filter((round) => round.state === 'sealed').length,
-    you: yours,
   };
 };
