@@ -47,12 +47,41 @@ describe('summariseRounds', () => {
     expect(rounds[2]?.deadline).toEqual(at('2026-12-20T15:00:00Z'));
   });
 
-  it('keeps a round live while a match later that week is still to come', () => {
+  it('calls a round in progress, not live, while no match is on but some are to come', () => {
     const [summary] = summariseRounds(
-      [round(1, ['finished', 'scheduled'], ['2026-12-13T12:30:00Z', '2026-12-15T20:00:00Z'])],
+      [
+        round(
+          1,
+          ['finished', 'scheduled', 'scheduled'],
+          ['2026-12-13T12:30:00Z', '2026-12-15T20:00:00Z', '2026-12-14T20:00:00Z'],
+        ),
+      ],
       now,
     );
-    expect(summary?.state).toBe('live');
+    expect(summary?.state).toBe('ongoing');
+    expect(summary?.nextKickoff).toEqual(at('2026-12-14T20:00:00Z'));
+  });
+
+  it('waits for the feed to say a match has started before calling the round live', () => {
+    const [summary] = summariseRounds(
+      [round(1, ['finished', 'scheduled'], ['2026-12-13T12:30:00Z', '2026-12-13T15:00:00Z'])],
+      now,
+    );
+    expect(summary?.state).toBe('ongoing');
+    expect(summary?.nextKickoff).toEqual(at('2026-12-13T15:00:00Z'));
+  });
+
+  it('calls a round live while a match is on, even with more to come', () => {
+    const [summary] = summariseRounds(
+      [round(1, ['live', 'scheduled'], ['2026-12-13T15:00:00Z', '2026-12-15T20:00:00Z'])],
+      now,
+    );
+    expect(summary).toEqual({
+      id: 'r1',
+      number: 1,
+      state: 'live',
+      deadline: at('2026-12-13T15:00:00Z'),
+    });
   });
 
   it('calls a round final when only a rearranged match is left', () => {
@@ -309,6 +338,12 @@ describe('roundStats', () => {
     ).toBe('You and Ana');
   });
 
+  it('says who is leading while the round is in progress', () => {
+    expect(
+      roundStats({ state: 'ongoing', standings: [row('a', 'Ana', 3)], you: 'x', counted: 4 }),
+    ).toEqual({ winner: { value: 'Ana', label: 'Leading · 3 of 4' } });
+  });
+
   it('has nothing to say before a match has finished or the picks are open', () => {
     const standings = [row('a', 'Ana', 0)];
     expect(roundStats({ state: 'live', standings, you: 'a', counted: 0 })).toEqual({});
@@ -334,11 +369,15 @@ describe('roundDetail', () => {
     expect(
       roundDetail(round('live'), { winner: { ...winner, value: 'Ana' } }, 'Europe/London'),
     ).toBe('Live · Ana leading');
+    expect(
+      roundDetail(round('ongoing'), { winner: { ...winner, value: 'Ana' } }, 'Europe/London'),
+    ).toBe('Ana leading');
   });
 
   it('falls back to the date and state', () => {
     expect(roundDetail(round('sealed'), {}, 'Europe/London')).toBe('Sun 6 Dec · Sealed');
     expect(roundDetail(round('final'), {}, 'Europe/London')).toBe('Sun 6 Dec · Finished');
+    expect(roundDetail(round('ongoing'), {}, 'Europe/London')).toBe('Sun 6 Dec · In progress');
   });
 });
 
