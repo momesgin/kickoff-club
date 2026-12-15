@@ -3,12 +3,15 @@
   position: fixed;
 
   /* With the keyboard open, AssistantPanel sets how much of the screen it covers (--keyboard) and
-     how much is still visible (--visible), so the sheet sits above it and fits. */
+     how much is still visible (--visible), so the sheet sits above it and fits. The gap at the top
+     also clears the status bar, which covers the page in the Home Screen app. */
+  --panel-gap: max(var(--space-24), calc(env(safe-area-inset-top) + var(--space-8)));
+
   inset: auto 0 var(--keyboard, 0);
   inline-size: 100%;
   max-inline-size: 100%;
-  block-size: min(92dvb, calc(var(--visible, 100dvb) - var(--space-24)));
-  max-block-size: min(92dvb, calc(var(--visible, 100dvb) - var(--space-24)));
+  block-size: min(92dvb, calc(var(--visible, 100dvb) - var(--panel-gap)));
+  max-block-size: min(92dvb, calc(var(--visible, 100dvb) - var(--panel-gap)));
   padding: 0;
   margin: 0;
   color: var(--color-text-primary);
