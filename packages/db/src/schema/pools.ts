@@ -15,6 +15,8 @@ import { id, timestamps } from './columns.ts';
 import { rounds, seasons } from './competitions.ts';
 import { users } from './users.ts';
 
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
+
 /** A group of players picking one season together. No money is held; the prize is a note. */
 export const pools = pgTable(
   'pools',
@@ -30,6 +32,14 @@ export const pools = pgTable(
     inviteCode: text('invite_code').notNull().unique(),
     /** Who created the pool. Kept as null if that person deletes their account. */
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    /**
+     * The pool of last season that this one was started from (#413). At most one pool per pool
+     * before it, so the next season can only be started once. Kept as null if that pool is
+     * deleted.
+     */
+    previousPoolId: uuid('previous_pool_id')
+      .unique()
+      .references((): AnyPgColumn => pools.id, { onDelete: 'set null' }),
     ...timestamps,
   },
   (t) => [

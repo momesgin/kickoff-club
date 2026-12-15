@@ -3,6 +3,10 @@ export { DeadlineReminder } from './deadline-reminder/DeadlineReminder.tsx';
 export type { DeadlineReminderProps } from './deadline-reminder/DeadlineReminder.tsx';
 export { deadlineReminderEmail } from './deadline-reminder/deadline-reminder.tsx';
 export type { DeadlineReminderInput } from './deadline-reminder/deadline-reminder.tsx';
+export { NewSeason } from './new-season/NewSeason.tsx';
+export type { NewSeasonProps } from './new-season/NewSeason.tsx';
+export { newSeasonEmail } from './new-season/new-season.tsx';
+export type { NewSeasonInput } from './new-season/new-season.tsx';
 export { PickReceipt } from './pick-receipt/PickReceipt.tsx';
 export type {
   PickReceiptProps,
