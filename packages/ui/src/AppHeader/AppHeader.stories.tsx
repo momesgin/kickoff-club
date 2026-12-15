@@ -118,6 +118,31 @@ export const WithBand: Story = {
   },
 };
 
+/** A band whose content already ends in lime, like the steps on Create a pool: corners, no edge. */
+export const WithBandNoEdge: Story = {
+  render: (args) => (
+    <>
+      <AppHeader {...args} bandBelow="always" />
+      <div
+        className={headerBandClassName('always', { edge: false })}
+        style={{
+          padding: 'var(--space-16)',
+          color: 'var(--color-text-on-header)',
+          background: 'var(--color-bg-header-start)',
+          font: 'var(--text-body)',
+        }}
+      >
+        Step 1 of 3 · Competition
+      </div>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const band = getComputedStyle(canvas.getByText('Step 1 of 3 · Competition'));
+    await expect(band.borderBottomWidth).toBe('0px');
+    await expect(band.borderBottomLeftRadius).not.toBe('0px');
+  },
+};
+
 /** A flow you leave rather than go back from: a close (X) in place of the arrow. */
 export const Close: Story = {
   render: () => (
