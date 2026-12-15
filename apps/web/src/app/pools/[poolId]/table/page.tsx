@@ -1,3 +1,4 @@
+import { isSeasonOver } from '@kickoff/core';
 import { listPoolActivity, listPoolStandings, listSeasonRounds } from '@kickoff/db';
 import { Badge, BottomNav, EmptyState, SeasonTable } from '@kickoff/ui';
 
@@ -52,7 +53,11 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
   const maxPerWeek = Math.max(1, ...seasonRounds.map((round) => round.matches.length));
   const latest = table.latest;
   const roundName = latest && `${pool.roundLabel} ${String(latest.number)}`;
-  const caption = roundName ? `Season table after ${roundName}` : 'Season table';
+  const caption = isSeasonOver(seasonRounds)
+    ? 'Final table'
+    : roundName
+      ? `Season table after ${roundName}`
+      : 'Season table';
 
   return (
     <div className={styles.screen}>

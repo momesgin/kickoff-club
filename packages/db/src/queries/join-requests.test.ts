@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { rounds } from '../schema/competitions.ts';
 import { memberships } from '../schema/pools.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
@@ -177,5 +178,43 @@ describe('join request queries', () => {
     expect(await listMyPendingPools(connection.db, max.id)).toEqual([
       { poolId: pool.id, poolName: pool.name, inviteCode: pool.inviteCode },
     ]);
+  });
+
+  it('lets nobody new join once the season is over, but keeps the players it has', async () => {
+    const round = await make.round();
+    const admin = await make.user('Admin');
+    const pool = await make.pool(round.seasonId, admin.id);
+    await make.membership({ poolId: pool.id, userId: admin.id, role: 'admin' });
+    const [early, late, member] = [
+      await make.user('Early'),
+      await make.user('Late'),
+      await make.user('In'),
+    ];
+    const now = at('2027-05-25T12:00:00Z');
+    await requestToJoin(connection.db, { inviteCode: pool.inviteCode, userId: early.id, now });
+    await make.membership({ poolId: pool.id, userId: member.id });
+    const [request] = await listJoinRequests(connection.db, pool.id);
+    if (!request) throw new Error('request missing');
+    // The season's only round is played and locked: the season is over.
+    await make.match({
+      roundId: round.id,
+      kickoffAt: at('2027-05-23T15:00:00Z'),
+      status: 'finished',
+    });
+    await connection.db
+      .update(rounds)
+      .set({ lockedAt: at('2027-05-23T15:00:00Z') })
+      .where(eq(rounds.id, round.id));
+
+    expect(
+      await requestToJoin(connection.db, { inviteCode: pool.inviteCode, userId: late.id, now }),
+    ).toEqual({ status: 'closed', poolId: pool.id });
+    expect(await statusOf(pool.id, late.id)).toBeUndefined();
+    expect(
+      await requestToJoin(connection.db, { inviteCode: pool.inviteCode, userId: member.id, now }),
+    ).toEqual({ status: 'member', poolId: pool.id });
+    const answer = { poolId: pool.id, membershipId: request.membershipId, now };
+    expect(await answerJoinRequest(connection.db, { ...answer, approve: true })).toBe(false);
+    expect(await answerJoinRequest(connection.db, { ...answer, approve: false })).toBe(true);
   });
 });

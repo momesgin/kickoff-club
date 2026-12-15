@@ -1,8 +1,10 @@
-import { deadlineLabel } from '@kickoff/core';
+import { deadlineLabel, poolRecap } from '@kickoff/core';
 import {
   findCurrentRound,
+  isSeasonFinished,
   listMyRoundPicks,
   listPoolLogoVersions,
+  listRecapRows,
   listRoundMatches,
 } from '@kickoff/db';
 import { BottomNav, EmptyState } from '@kickoff/ui';
@@ -12,15 +14,17 @@ import { database } from '../../../../lib/db.ts';
 import { scheduleLiveRefresh } from '../../../../lib/live/index.ts';
 import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
 import { groupByKickoff } from '../../../../lib/picks/view.ts';
-import { switcherOf } from '../../../../lib/pools/current.ts';
+import { poolHref, switcherOf } from '../../../../lib/pools/current.ts';
 import { scoringRules } from '../../../../lib/pools/rules.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { withTeamLogos } from '../../../../lib/pools/team-logos.ts';
+import { seasonOverView } from '../../../../lib/season-end/view.ts';
 import { PageTitle } from '../../../_pool/PageTitle.tsx';
 import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
 import styles from './picks.module.css';
 import { PicksForm } from './PicksForm.tsx';
 import { RulesButton } from './RulesButton.tsx';
+import { SeasonOver } from './SeasonOver.tsx';
 
 import type { Side } from '@kickoff/core';
 import type { Metadata } from 'next';
@@ -34,7 +38,10 @@ export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]
   const { db } = database();
   const now = new Date();
   const { pools, pool } = await loadPool(user.id, (await params).poolId);
-  const round = await findCurrentRound(db, pool.seasonId, now);
+  const [round, seasonOver] = await Promise.all([
+    findCurrentRound(db, pool.seasonId, now),
+    isSeasonFinished(db, pool.seasonId),
+  ]);
 
   const header = (
     <PoolHeader
@@ -56,7 +63,12 @@ export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]
   );
   let nav: typeof tabBar | undefined = tabBar;
   let content;
-  if (!round || round.window.state === 'empty') {
+  if (seasonOver) {
+    const recap = poolRecap(await listRecapRows(db, pool.poolId));
+    content = (
+      <SeasonOver view={seasonOverView(recap, pool)} tableHref={poolHref(pool.poolId, 'table')} />
+    );
+  } else if (!round || round.window.state === 'empty') {
     content = (
       <EmptyState
         className={styles.empty}
@@ -100,11 +112,6 @@ export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]
         <PageTitle
           title="My picks"
           badge={<RulesButton poolName={pool.poolName} rules={scoringRules(pool)} />}
-          aside={
-            round && round.window.state !== 'empty'
-              ? `${pool.roundLabel} ${String(round.number)}`
-              : undefined
-          }
           sameOnWide
         />
         {content}

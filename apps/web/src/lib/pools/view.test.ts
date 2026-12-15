@@ -92,6 +92,55 @@ describe('yourPools', () => {
   });
 
   it('is empty for a player with no pool', () => {
-    expect(yourPools([], undefined, now)).toEqual({ rows: [] });
+    expect(yourPools([], undefined, now)).toEqual({ rows: [], shown: 0 });
+  });
+
+  const pool = (name: string, overview: Partial<PoolOverview> = {}): PoolOverview => ({
+    ...work,
+    poolId: name.toLowerCase(),
+    poolName: name,
+    ...overview,
+  });
+  const owing = (name: string, hoursLeft: number) =>
+    pool(name, {
+      round: {
+        window: { state: 'open', deadline: new Date(now.getTime() + hoursLeft * 3_600_000) },
+        picked: 0,
+        total: 10,
+      },
+    });
+  const names = (view: ReturnType<typeof yourPools>) => view.rows.map((row) => row.name);
+
+  it('puts the pools that owe picks after the last opened one, soonest deadline first', () => {
+    const view = yourPools(
+      [pool('Alpha'), owing('Bravo', 30), pool('Charlie'), owing('Delta', 2)],
+      'charlie',
+      now,
+    );
+    expect(names(view)).toEqual(['Charlie', 'Delta', 'Bravo', 'Alpha']);
+  });
+
+  it('shows every pool when there are 8 or fewer', () => {
+    const pools = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((name) => pool(name));
+    expect(yourPools(pools, 'a', now).shown).toBe(8);
+  });
+
+  it('shows the first 6 of many pools', () => {
+    const pools = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map((name) => pool(name));
+    const view = yourPools(pools, 'a', now);
+    expect(view.rows).toHaveLength(9);
+    expect(view.shown).toBe(6);
+  });
+
+  it('never hides a pool that owes picks', () => {
+    const pools = [
+      pool('Home'),
+      ...['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((name, index) => owing(name, index + 1)),
+      pool('Z'),
+      pool('Y'),
+    ];
+    const view = yourPools(pools, 'home', now);
+    expect(view.shown).toBe(8);
+    expect(names(view).slice(view.shown)).toEqual(['Z', 'Y']);
   });
 });
