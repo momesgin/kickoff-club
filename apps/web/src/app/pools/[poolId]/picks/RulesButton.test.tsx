@@ -36,4 +36,13 @@ describe('RulesButton', () => {
     expect(sheet.getByText('Correct pick').nextElementSibling?.textContent).toBe('1 point');
     expect(sheet.getByText('You pick').nextElementSibling?.textContent).toBe('Home or away');
   });
+
+  it('ends with how picks are kept private (#407)', () => {
+    render(<RulesButton poolName="Sunday Picks" rules={rules} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Scoring rules' }));
+
+    const sheet = within(screen.getByRole('dialog', { name: 'Scoring rules' }));
+    expect(sheet.getByText(/encrypted on this device before they’re sent/)).toBeTruthy();
+  });
 });

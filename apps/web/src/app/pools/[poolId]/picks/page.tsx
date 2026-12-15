@@ -8,13 +8,11 @@ import {
   listRoundMatches,
 } from '@kickoff/db';
 import { BottomNav, EmptyState } from '@kickoff/ui';
-import { cookies } from 'next/headers';
 
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
 import { scheduleLiveRefresh } from '../../../../lib/live/index.ts';
 import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
-import { sealedNoticeCookie } from '../../../../lib/picks/notice.ts';
 import { groupByKickoff } from '../../../../lib/picks/view.ts';
 import { poolHref, switcherOf } from '../../../../lib/pools/current.ts';
 import { scoringRules } from '../../../../lib/pools/rules.ts';
@@ -81,11 +79,10 @@ export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]
     );
   } else {
     nav = undefined;
-    const [roundMatches, logos, mine, cookieStore] = await Promise.all([
+    const [roundMatches, logos, mine] = await Promise.all([
       listRoundMatches(db, round.id),
       listPoolLogoVersions(db, pool.poolId),
       listMyRoundPicks(db, pool.membershipId, round.id),
-      cookies(),
     ]);
     const matches = withTeamLogos(roundMatches, pool.poolId, logos);
     const revealed: Record<string, Side> = {};
@@ -103,7 +100,6 @@ export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]
         groups={groupByKickoff(matches, user.timeZone)}
         sealedMatchIds={mine.map((pick) => pick.matchId)}
         revealed={revealed}
-        showSealedNotice={cookieStore.get(sealedNoticeCookie)?.value !== 'hidden'}
         nav={tabBar}
       />
     );
@@ -116,13 +112,6 @@ export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]
         <PageTitle
           title="My picks"
           badge={<RulesButton poolName={pool.poolName} rules={scoringRules(pool)} />}
-          aside={
-            seasonOver
-              ? `Season ${pool.seasonName}`
-              : round && round.window.state !== 'empty'
-                ? `${pool.roundLabel} ${String(round.number)}`
-                : undefined
-          }
           sameOnWide
         />
         {content}

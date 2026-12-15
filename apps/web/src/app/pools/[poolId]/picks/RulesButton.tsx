@@ -14,7 +14,8 @@ export interface RulesButtonProps {
 
 /**
  * The info button next to the My picks title (#261). It opens the pool's scoring rules in the
- * bottom sheet on phones, and in a dropdown under the button on wide screens.
+ * bottom sheet on phones, and in a dropdown under the button on wide screens. A note on how picks
+ * are kept private ends the sheet (#407).
  */
 export function RulesButton({ poolName, rules }: RulesButtonProps) {
   const [open, setOpen] = useState(false);
@@ -52,6 +53,10 @@ export function RulesButton({ poolName, rules }: RulesButtonProps) {
             </div>
           ))}
         </dl>
+        <p className={styles.privacy}>
+          Your picks are encrypted on this device before they’re sent. Nobody can read them, not
+          even the pool admin, until the first kickoff. Until then, only this device can show them.
+        </p>
       </Sheet>
     </>
   );

@@ -61,7 +61,6 @@ describe('my picks queries', () => {
           poolName: pool.name,
           prizeNote: null,
           seasonId: pool.seasonId,
-          seasonName: '2026/27',
           roundLabel: 'Matchweek',
           competitionSlug: expect.any(String) as string,
           pickStyle: 'home_away',
