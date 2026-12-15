@@ -169,13 +169,6 @@
       "when": 1797327398982,
       "tag": "0023_season_end_emails",
       "breakpoints": true
-    },
-    {
-      "idx": 24,
-      "version": "7",
-      "when": 1797328237945,
-      "tag": "0024_pick_receipts_sent",
-      "breakpoints": true
     }
   ]
 }

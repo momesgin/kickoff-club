@@ -9,7 +9,6 @@ import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
   countMyRoundPicks,
   findCurrentRound,
-  findReceiptContext,
   listMyRoundPicks,
   listPlayerPools,
   saveSealedPicks,
@@ -83,49 +82,6 @@ describe('my picks queries', () => {
     });
   });
 
-  describe('findReceiptContext', () => {
-    it('gives the address, setting, pool and round for the player’s own membership', async () => {
-      const { user, pool, membership, round } = await setUp();
-
-      expect(
-        await findReceiptContext(connection.db, {
-          userId: user.id,
-          membershipId: membership.id,
-          roundId: round.id,
-        }),
-      ).toEqual({
-        email: user.email,
-        timeZone: 'UTC',
-        receiptEmails: true,
-        poolId: pool.id,
-        poolName: pool.name,
-        roundLabel: 'Matchweek',
-        roundNumber: 15,
-      });
-    });
-
-    it('is null for someone else’s membership or a round from another season', async () => {
-      const { user, membership, round } = await setUp();
-      const stranger = await make.user();
-      const otherRound = await make.round(16);
-
-      expect(
-        await findReceiptContext(connection.db, {
-          userId: stranger.id,
-          membershipId: membership.id,
-          roundId: round.id,
-        }),
-      ).toBeNull();
-      expect(
-        await findReceiptContext(connection.db, {
-          userId: user.id,
-          membershipId: membership.id,
-          roundId: otherRound.id,
-        }),
-      ).toBeNull();
-    });
-  });
-
   describe('findCurrentRound', () => {
     const addRound = async (seasonId: string, number: number, kickoffAt: Date) => {
       const [round] = await connection.db.insert(rounds).values({ seasonId, number }).returning();
@@ -191,7 +147,7 @@ describe('my picks queries', () => {
         now: friday,
       });
 
-      expect(result).toMatchObject({ status: 'saved', saved: 2, complete: true });
+      expect(result).toMatchObject({ status: 'saved', saved: 2 });
       const held = result.status === 'saved' ? [...result.heldMatchIds].sort() : [];
       expect(held).toEqual([early.id, late.id].sort());
       const mine = await listMyRoundPicks(connection.db, membership.id, round.id);
@@ -199,7 +155,7 @@ describe('my picks queries', () => {
       expect(mine.map((p) => p.matchId).sort()).toEqual([early.id, late.id].sort());
     });
 
-    it('is complete only once every match that can be picked has a pick', async () => {
+    it('says which matches that can be picked have a pick', async () => {
       const { round, membership, early, late } = await setUp();
       const postponed = await make.match({ roundId: round.id, kickoffAt: sunday });
       await connection.db
@@ -218,12 +174,11 @@ describe('my picks queries', () => {
         status: 'saved',
         saved: 1,
         heldMatchIds: [early.id],
-        complete: false,
       });
-      // The postponed match can't be picked, so it doesn't count.
-      expect(await save(late.id)).toMatchObject({ saved: 1, complete: true });
-      // Changing a pick later keeps it complete.
-      expect(await save(early.id)).toMatchObject({ complete: true });
+      // The postponed match can't be picked, so it isn't listed.
+      const second = await save(late.id);
+      const held = second.status === 'saved' ? [...second.heldMatchIds].sort() : [];
+      expect(held).toEqual([early.id, late.id].sort());
     });
 
     it('replaces picks when the player changes their mind', async () => {
@@ -355,7 +310,7 @@ describe('my picks queries', () => {
           picks: [],
           now: friday,
         }),
-      ).toEqual({ status: 'saved', saved: 0, heldMatchIds: [], complete: false });
+      ).toEqual({ status: 'saved', saved: 0, heldMatchIds: [] });
     });
   });
 

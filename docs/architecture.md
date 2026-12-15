@@ -84,7 +84,6 @@ sequenceDiagram
   P->>P: Encrypt picks to the drand round at the deadline
   P->>W: Save sealed picks
   W->>D: Store ciphertext only
-  W-->>P: Receipt email once every match has a pick
   Note over D,R: Deadline (first kickoff) passes
   R-->>W: drand publishes the round's signature
   W->>D: Decrypt and store everyone's picks
