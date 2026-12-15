@@ -4,13 +4,15 @@ import {
   defaultRound,
   everyonesPicks,
   liveMinute,
+  matchPicksSheets,
   resultCards,
   roundDetail,
   roundStats,
   summariseRounds,
 } from './view.ts';
 
-import type { ResultCardsInput, ResultMatch, RoundSummary } from './view.ts';
+import type { ResultCardsInput, ResultGroup, ResultMatch, RoundSummary } from './view.ts';
+import type { PlayerPicks } from '@kickoff/ui';
 
 const at = (iso: string) => new Date(iso);
 const now = at('2026-12-13T16:00:00Z');
@@ -403,5 +405,100 @@ describe('everyonesPicks', () => {
     });
     expect(players[2]?.picks).toEqual({ first: { side: 'home', outcome: 'wrong' } });
     expect(players[1]?.picks).toEqual({});
+  });
+});
+
+describe('matchPicksSheets', () => {
+  const ful = { name: 'Fulham', colour: '#FFFFFF' };
+  const bre = { name: 'Brentford', colour: '#E30613' };
+  const groups: ResultGroup[] = [
+    {
+      label: 'Sat 13 Dec · 12:30',
+      cards: [
+        { id: 'ft', home: ful, away: bre, status: 'final', score: { home: 0, away: 2 } },
+        {
+          id: 'live',
+          home: bre,
+          away: ful,
+          status: 'live',
+          score: { home: 1, away: 1 },
+          minute: "67'",
+        },
+        {
+          id: 'later',
+          home: ful,
+          away: bre,
+          status: 'upcoming',
+          kickoff: { date: 'Sun 14 Dec', time: '16:30' },
+        },
+        {
+          id: 'off',
+          home: bre,
+          away: ful,
+          status: 'upcoming',
+          kickoff: { date: 'Postponed', time: '–' },
+        },
+      ],
+    },
+  ];
+  const player = (id: string, name: string, picks: PlayerPicks['picks'], you = false) => ({
+    id,
+    name,
+    rank: 1,
+    correct: 0,
+    points: 0,
+    you,
+    picks,
+  });
+  const players = [
+    player(
+      'm1',
+      'Mo',
+      { ft: { side: 'away' as const, outcome: 'right' as const }, live: { side: 'home' as const } },
+      true,
+    ),
+    player('m2', 'Sara', { ft: { side: 'home' as const, outcome: 'wrong' as const } }),
+  ];
+
+  it('names each match and says where it stands and how many picked', () => {
+    const sheets = matchPicksSheets(groups, players, 'home_draw_away');
+    expect(sheets.ft).toMatchObject({
+      title: 'Fulham 0 – 2 Brentford',
+      subtitle: 'Full time · 2 picks',
+    });
+    expect(sheets.live).toMatchObject({
+      title: 'Brentford 1 – 1 Fulham',
+      subtitle: "Live 67' · 1 pick",
+    });
+    expect(sheets.later).toMatchObject({
+      title: 'Fulham v Brentford',
+      subtitle: 'Sun 14 Dec · 16:30 · 0 picks',
+    });
+    expect(sheets.off?.subtitle).toBe('Postponed · 0 picks');
+  });
+
+  it('gives each player their pick for the match, and the winner only at full time', () => {
+    const sheets = matchPicksSheets(groups, players, 'home_draw_away');
+    expect(sheets.ft?.winner).toBe('away');
+    expect(sheets.ft?.players).toEqual([
+      { id: 'm1', name: 'Mo', you: true, pick: 'away' },
+      { id: 'm2', name: 'Sara', pick: 'home' },
+    ]);
+    expect(sheets.live?.winner).toBeUndefined();
+    expect(sheets.live?.players).toEqual([
+      { id: 'm1', name: 'Mo', you: true, pick: 'home' },
+      { id: 'm2', name: 'Sara' },
+    ]);
+  });
+
+  it('counts a draw as an away win where draws can’t be picked', () => {
+    const drawn: ResultGroup[] = [
+      {
+        label: 'x',
+        cards: [{ id: 'd', home: ful, away: bre, status: 'final', score: { home: 1, away: 1 } }],
+      },
+    ];
+    expect(matchPicksSheets(drawn, players, 'home_away').d?.winner).toBe('away');
+    expect(matchPicksSheets(drawn, players, 'home_draw_away').d?.winner).toBe('draw');
   });
 });

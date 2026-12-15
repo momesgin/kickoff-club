@@ -1,0 +1,122 @@
+import { Avatar } from '../Avatar/Avatar.tsx';
+import { Icon } from '../Icon/Icon.tsx';
+import a11y from '../shared/a11y.module.css';
+import { Shirt } from '../Shirt/Shirt.tsx';
+import styles from './MatchPicks.module.css';
+
+import type { Pick } from '../PickToggle/PickToggle.tsx';
+import type { SplitTeam } from '../SplitBar/split-colours.ts';
+
+export interface MatchPicker {
+  /** Stable id for the row (the membership id). */
+  id: string;
+  name: string;
+  /** The signed-in player: first in their group and tinted. */
+  you?: boolean;
+  /** Left out if they didn't pick this match. */
+  pick?: Pick;
+}
+
+export interface MatchPicksProps {
+  home: SplitTeam;
+  away: SplitTeam;
+  players: readonly MatchPicker[];
+  /** The side that won, at full time. Its group goes first with a tick, the others get a cross. */
+  winner?: Pick;
+  className?: string;
+}
+
+const sideOrder: readonly Pick[] = ['home', 'draw', 'away'];
+
+/**
+ * Who picked what in one match, grouped by side (not in Penpot yet), for the sheet
+ * that opens from a result card. At full time the winning side comes first; players who didn't
+ * pick come last.
+ */
+export function MatchPicks({ home, away, players, winner, className }: MatchPicksProps) {
+  const sides =
+    winner === undefined ? sideOrder : [winner, ...sideOrder.filter((s) => s !== winner)];
+  const byName = (a: MatchPicker, b: MatchPicker) =>
+    Number(b.you === true) - Number(a.you === true) || a.name.localeCompare(b.name);
+  const groups = [
+    ...sides.map((side) => ({ side, players: players.filter((p) => p.pick === side) })),
+    { side: undefined, players: players.filter((p) => p.pick === undefined) },
+  ].filter((group) => group.players.length > 0);
+
+  const heading = (side: Pick | undefined) => {
+    if (side === undefined) return { label: 'No pick', mark: null };
+    if (side === 'draw') {
+      return {
+        label: 'Draw',
+        mark: (
+          <span className={styles.drawMark} aria-hidden="true">
+            D
+          </span>
+        ),
+      };
+    }
+    const team = side === 'home' ? home : away;
+    return {
+      label: team.name,
+      mark: <Shirt colour={team.colour} logo={team.logo} />,
+    };
+  };
+
+  return (
+    <div className={[styles.groups, className].filter(Boolean).join(' ')}>
+      {groups.map(({ side, players: group }) => {
+        const { label, mark } = heading(side);
+        const result =
+          winner === undefined || side === undefined
+            ? undefined
+            : side === winner
+              ? 'right'
+              : 'wrong';
+        return (
+          <section key={side ?? 'none'} className={styles.group}>
+            <h3
+              className={[
+                styles.header,
+                result && styles[result],
+                side === undefined && styles.none,
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              {mark}
+              <span className={styles.label} dir="auto">
+                {label}
+              </span>
+              {result === 'right' && <Icon name="check" size="sm" className={styles.icon} />}
+              {result === 'wrong' && <Icon name="close" size="sm" className={styles.icon} />}
+              {result !== undefined && <span className={a11y.visuallyHidden}>, {result}</span>}
+              <span className={styles.count}>
+                <span className={a11y.visuallyHidden}>, </span>
+                {group.length}
+                <span className={a11y.visuallyHidden}>
+                  {group.length === 1 ? ' player' : ' players'}
+                </span>
+              </span>
+            </h3>
+            <ul className={styles.rows}>
+              {[...group].sort(byName).map((player) => (
+                <li
+                  key={player.id}
+                  className={[styles.row, player.you === true && styles.you]
+                    .filter(Boolean)
+                    .join(' ')}
+                >
+                  <Avatar name={player.name} size="sm" you={player.you} />
+                  <span className={styles.name} dir="auto">
+                    {player.name}
+                    {player.you === true && <span className={styles.youTag}> (you)</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}

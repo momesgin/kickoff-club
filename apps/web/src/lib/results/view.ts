@@ -4,6 +4,7 @@ import { logoOf, shirtColours } from '../picks/view.ts';
 
 import type { MatchStatus, PickStyle, Side } from '@kickoff/core';
 import type {
+  MatchPicker,
   PicksMatch,
   PlayerPick,
   PlayerPicks,
@@ -375,4 +376,63 @@ export const everyonesPicks = (
     };
   });
   return { matches, players };
+};
+
+/** The sheet a result card opens: who picked what in that match. */
+export interface MatchPicksView {
+  /** "Fulham 0 – 2 Brentford", or "Fulham v Brentford" before kickoff. */
+  readonly title: string;
+  /** "Full time · 12 picks", "Live 67' · 12 picks", "Sun 14 Dec · 16:30 · 12 picks". */
+  readonly subtitle: string;
+  readonly players: readonly MatchPicker[];
+  /** The side that won, at full time. */
+  readonly winner?: Side;
+}
+
+/**
+ * One picks sheet per match card, by match id, from everyone's revealed picks. Only for revealed
+ * rounds, like `everyonesPicks`: before that, nobody's picks may show.
+ */
+export const matchPicksSheets = (
+  groups: readonly ResultGroup[],
+  players: readonly PlayerPicks[],
+  pickStyle: PickStyle,
+): Record<string, MatchPicksView> => {
+  const sheets: Record<string, MatchPicksView> = {};
+  for (const card of groups.flatMap((group) => group.cards)) {
+    const pickers = players.map((player): MatchPicker => {
+      const side = player.picks[card.id]?.side;
+      return {
+        id: player.id,
+        name: player.name,
+        ...(player.you === true && { you: true }),
+        ...(side !== undefined && { pick: side }),
+      };
+    });
+    const picked = pickers.filter((player) => player.pick !== undefined).length;
+    const count = `${String(picked)} ${picked === 1 ? 'pick' : 'picks'}`;
+    const { score, kickoff } = card;
+    const title =
+      score === undefined || card.status === 'upcoming'
+        ? `${card.home.name} v ${card.away.name}`
+        : `${card.home.name} ${String(score.home)} – ${String(score.away)} ${card.away.name}`;
+    const when =
+      card.status === 'live'
+        ? card.minute === undefined
+          ? 'Live'
+          : `Live ${card.minute}`
+        : card.status === 'final' || card.status === 'corrected'
+          ? 'Full time'
+          : kickoff === undefined || kickoff.time === '–'
+            ? kickoff?.date
+            : `${kickoff.date} · ${kickoff.time}`;
+    const finished = (card.status === 'final' || card.status === 'corrected') && score;
+    sheets[card.id] = {
+      title,
+      subtitle: [when, count].filter(Boolean).join(' · '),
+      players: pickers,
+      ...(finished && { winner: winningSide(pickStyle, score) }),
+    };
+  }
+  return sheets;
 };
