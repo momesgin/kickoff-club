@@ -6,6 +6,8 @@ export {
 } from './activity.ts';
 export type { ActivityDetails, ActivityEntry, RecordActivityInput } from './activity.ts';
 export { createPool, listOpenSeasons } from './create-pool.ts';
+export { deletePool } from './delete-pool.ts';
+export type { DeletePoolResult, PlayerRecap } from './delete-pool.ts';
 export type { CreatePoolInput, CreatePoolResult, OpenSeason } from './create-pool.ts';
 export { findPoolInvite, isPoolInviteCode } from './invites.ts';
 export type { PoolInvite } from './invites.ts';
