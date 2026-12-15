@@ -1,5 +1,5 @@
 import { roundWindow, type MatchStatus, type RoundWindow } from '@kickoff/core';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
@@ -156,6 +156,35 @@ export const listMyRoundPicks = (db: Database, membershipId: string, roundId: st
     .from(picks)
     .innerJoin(matches, eq(matches.id, picks.matchId))
     .where(and(eq(picks.membershipId, membershipId), eq(matches.roundId, roundId)));
+
+/**
+ * How many matches a player has picked in each of several rounds, one membership and round per
+ * pool, in one query for Your pools (#415). Keyed by `membershipId:roundId`; a pair with no
+ * picks is left out.
+ */
+export const countMyRoundPicks = async (
+  db: Database,
+  pairs: readonly { membershipId: string; roundId: string }[],
+): Promise<ReadonlyMap<string, number>> => {
+  if (pairs.length === 0) return new Map();
+  const wanted = new Set(pairs.map(({ membershipId, roundId }) => `${membershipId}:${roundId}`));
+  const rows = await db
+    .select({ membershipId: picks.membershipId, roundId: matches.roundId, picked: count() })
+    .from(picks)
+    .innerJoin(matches, eq(matches.id, picks.matchId))
+    .where(
+      and(
+        inArray(picks.membershipId, [...new Set(pairs.map((pair) => pair.membershipId))]),
+        inArray(matches.roundId, [...new Set(pairs.map((pair) => pair.roundId))]),
+      ),
+    )
+    .groupBy(picks.membershipId, matches.roundId);
+  return new Map(
+    rows
+      .map(({ membershipId, roundId, picked }) => [`${membershipId}:${roundId}`, picked] as const)
+      .filter(([key]) => wanted.has(key)),
+  );
+};
 
 export interface SealedPicksInput {
   readonly membershipId: string;
