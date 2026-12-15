@@ -1,11 +1,13 @@
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { poolRecap } from '@kickoff/core';
+import { and, asc, eq } from 'drizzle-orm';
 
-import { competitions, rounds, seasons } from '../schema/competitions.ts';
+import { competitions, seasons } from '../schema/competitions.ts';
 import { memberships, pools } from '../schema/pools.ts';
-import { roundStandings } from '../schema/standings.ts';
 import { users } from '../schema/users.ts';
+import { listRecapRows } from './season-end.ts';
 
 import type { Database } from '../database.ts';
+import type { RecapStanding } from '@kickoff/core';
 
 /** How one player's season in the pool ended, from the last revealed round's table. */
 export interface PlayerRecap {
@@ -13,16 +15,7 @@ export interface PlayerRecap {
   readonly name: string;
   readonly email: string;
   /** Null when no round of the pool had been revealed with this player in it. */
-  readonly standing: {
-    readonly rank: number;
-    /** Another player had the same place. */
-    readonly shared: boolean;
-    readonly points: number;
-    readonly correct: number;
-    /** Every pick that counted: correct, wrong and missed. */
-    readonly picks: number;
-    readonly rounds: number;
-  } | null;
+  readonly standing: RecapStanding | null;
 }
 
 export type DeletePoolResult =
@@ -85,48 +78,11 @@ export const deletePool = (
       .where(and(eq(memberships.poolId, poolId), eq(memberships.status, 'active')))
       .orderBy(asc(users.name));
 
-    // Newest round first, so the first row for each player is where they ended.
-    const rows = await tx
-      .select({
-        membershipId: roundStandings.membershipId,
-        roundId: roundStandings.roundId,
-        rank: roundStandings.rank,
-        totalPoints: roundStandings.totalPoints,
-        correct: roundStandings.correct,
-        wrong: roundStandings.wrong,
-        missed: roundStandings.missed,
-        name: users.name,
-        placeholderName: memberships.placeholderName,
-      })
-      .from(roundStandings)
-      .innerJoin(rounds, eq(rounds.id, roundStandings.roundId))
-      .innerJoin(memberships, eq(memberships.id, roundStandings.membershipId))
-      .leftJoin(users, eq(users.id, memberships.userId))
-      .where(eq(roundStandings.poolId, poolId))
-      .orderBy(desc(rounds.number));
-
-    const lastRoundId = rows[0]?.roundId;
-    const lastTable = rows.filter((row) => row.roundId === lastRoundId);
-    const firsts = lastTable.filter((row) => row.rank === 1);
-    const rankCounts = new Map<number, number>();
-    for (const row of lastTable) rankCounts.set(row.rank, (rankCounts.get(row.rank) ?? 0) + 1);
-
-    const players = people.map(({ membershipId, ...person }): PlayerRecap => {
-      const mine = rows.filter((row) => row.membershipId === membershipId);
-      const last = mine[0];
-      if (!last) return { ...person, standing: null };
-      return {
-        ...person,
-        standing: {
-          rank: last.rank,
-          shared: (rankCounts.get(last.rank) ?? 0) > 1 && last.roundId === lastRoundId,
-          points: last.totalPoints,
-          correct: mine.reduce((sum, row) => sum + row.correct, 0),
-          picks: mine.reduce((sum, row) => sum + row.correct + row.wrong + row.missed, 0),
-          rounds: mine.length,
-        },
-      };
-    });
+    const recap = poolRecap(await listRecapRows(tx, poolId));
+    const players = people.map(({ membershipId, ...person }): PlayerRecap => ({
+      ...person,
+      standing: recap.standings.get(membershipId) ?? null,
+    }));
 
     await tx.delete(pools).where(eq(pools.id, poolId));
 
@@ -136,16 +92,8 @@ export const deletePool = (
       competitionName: pool.competitionName,
       seasonName: pool.seasonName,
       roundLabel: pool.roundLabel,
-      tableSize: lastTable.length,
-      leaders:
-        firsts.length === 0
-          ? null
-          : {
-              names: firsts
-                .map((row) => row.name ?? row.placeholderName ?? 'A player')
-                .sort((a, b) => a.localeCompare(b, 'en-GB')),
-              points: firsts[0]?.totalPoints ?? 0,
-            },
+      tableSize: recap.tableSize,
+      leaders: recap.leaders,
       players,
     };
   });

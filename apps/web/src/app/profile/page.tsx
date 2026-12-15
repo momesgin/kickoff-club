@@ -1,4 +1,4 @@
-import { findProfile, listConnectedApps, listPoolStandings, listSeasonRounds } from '@kickoff/db';
+import { findProfile, listConnectedApps } from '@kickoff/db';
 import { Avatar, Button, Divider, SettingsDisclosure } from '@kickoff/ui';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -10,8 +10,6 @@ import { supportedTimeZones } from '../../lib/onboarding/validate.ts';
 import { poolHref, switcherOf } from '../../lib/pools/current.ts';
 import { loadLastPool } from '../../lib/pools/server.ts';
 import { connectedAppsValue } from '../../lib/profile/connected-apps.ts';
-import { summariseRounds } from '../../lib/results/view.ts';
-import { seasonSoFar } from '../../lib/table/view.ts';
 import { parseTheme, themeCookie } from '../../lib/theme/theme.ts';
 import { appVersion } from '../../lib/version/server.ts';
 import { formatVersion } from '../../lib/version/version.ts';
@@ -23,7 +21,6 @@ import { ProfileShell } from './ProfileShell.tsx';
 import { SettingsLink } from './SettingsLink.tsx';
 import { TimeZoneForm } from './TimeZoneForm.tsx';
 
-import type { PlayerPool } from '@kickoff/db';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
@@ -32,22 +29,7 @@ export const metadata: Metadata = { title: 'Profile' };
 /** Only one of Your details is open at a time. */
 const GROUP = 'profile-details';
 
-interface SeasonNumbers {
-  readonly rank: string;
-  readonly points: string;
-  readonly correct: string;
-  readonly bestRound: string;
-}
-
-function Identity({
-  name,
-  email,
-  season,
-}: {
-  name: string;
-  email: string;
-  season: SeasonNumbers | undefined;
-}) {
+function Identity({ name, email }: { name: string; email: string }) {
   return (
     <section className={styles.identity} aria-label="You">
       <Avatar name={name} size="lg" you />
@@ -57,49 +39,8 @@ function Identity({
         </p>
         <p className={styles.whoLine}>{email}</p>
       </div>
-      {season && (
-        <dl className={styles.stats}>
-          {(
-            [
-              ['Rank', season.rank],
-              ['Points', season.points],
-              ['Correct', season.correct],
-              ['Best round', season.bestRound],
-            ] as const
-          ).map(([label, value]) => (
-            <div key={label} className={styles.stat}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
     </section>
   );
-}
-
-/** Your numbers this season in the pool you last opened, once a round has been scored. */
-async function seasonNumbers(
-  db: ReturnType<typeof database>['db'],
-  pool: PlayerPool | undefined,
-): Promise<SeasonNumbers | undefined> {
-  if (!pool) return undefined;
-  const [seasonRounds, standings] = await Promise.all([
-    listSeasonRounds(db, pool.seasonId),
-    listPoolStandings(db, pool.poolId),
-  ]);
-  return seasonSoFar({
-    standings,
-    rounds: summariseRounds(seasonRounds, new Date()),
-    matchesPlayed: new Map(
-      seasonRounds.map((round) => [
-        round.id,
-        round.matches.filter((match) => match.status === 'finished').length,
-      ]),
-    ),
-    you: pool.membershipId,
-    roundLabel: pool.roundLabel,
-  }).you;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -123,8 +64,7 @@ export default async function ProfilePage() {
   // The session outlived the account (deleted in another browser): start again.
   if (!profile) redirect('/sign-in');
 
-  const season = await seasonNumbers(db, current.pool);
-  const identity = <Identity name={profile.name} email={profile.email} season={season} />;
+  const identity = <Identity name={profile.name} email={profile.email} />;
   const signOutForm = (
     <form action={signOut} className={styles.signOut}>
       <Button type="submit" kind="outline" fullWidth iconStart="sign-out">
