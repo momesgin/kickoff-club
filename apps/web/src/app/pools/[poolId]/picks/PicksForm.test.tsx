@@ -1,8 +1,9 @@
 import { decodePick, roundAt, QUICKNET } from '@kickoff/core';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PicksForm } from './PicksForm.tsx';
+import { SAVE_DELAY_MS } from './use-auto-save.ts';
 
 import type { PicksFormProps } from './PicksForm.tsx';
 import type * as Core from '@kickoff/core';
@@ -83,12 +84,43 @@ const props = (overrides: Partial<PicksFormProps> = {}): PicksFormProps => ({
   ...overrides,
 });
 
+const picksKey = `kickoff:picks:${membershipId}:${roundId}`;
+const sentKey = `kickoff:sent:${membershipId}:${roundId}`;
+const stored = (key: string): unknown => JSON.parse(window.localStorage.getItem(key) ?? '{}');
+
+/** Moves the clock on and lets the save that it starts finish. */
+const wait = async (ms: number) => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+    for (let i = 0; i < 10; i += 1) await Promise.resolve();
+  });
+};
+
+const savedResult = (heldMatchIds: string[]) => ({
+  status: 'saved',
+  saved: heldMatchIds.length,
+  heldMatchIds,
+  complete: heldMatchIds.length === 2,
+});
+
+const sentPicks = (call: number) =>
+  (
+    actions.submitSealedPicks.mock.calls[call] as [
+      { picks: { matchId: string; ciphertext: string }[] },
+    ]
+  )[0].picks;
+
 describe('PicksForm', () => {
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-12T10:00:00.000Z'));
     window.localStorage.clear();
     actions.submitSealedPicks.mockReset();
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   it('shows the matchweek, its kickoff times, and counts only matches that can be picked', () => {
     render(<PicksForm {...props()} />);
@@ -100,6 +132,7 @@ describe('PicksForm', () => {
     ]);
     expect(screen.getByText('0 of 2 picked')).toBeDefined();
     expect(screen.getByText(/New date to be confirmed/)).toBeDefined();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('keeps picks on this device', () => {
@@ -107,90 +140,162 @@ describe('PicksForm', () => {
 
     fireEvent.click(screen.getByLabelText('Everton'));
 
-    expect(
-      JSON.parse(window.localStorage.getItem(`kickoff:picks:${membershipId}:${roundId}`) ?? '{}'),
-    ).toEqual({
-      [chelseaEverton]: 'away',
-    });
+    expect(stored(picksKey)).toEqual({ [chelseaEverton]: 'away' });
     expect(screen.getByText('1 of 2 picked')).toBeDefined();
   });
 
-  it('seals every pick to the deadline’s round before sending it', async () => {
-    actions.submitSealedPicks.mockResolvedValue({ status: 'saved', saved: 2 });
+  it('saves a pick a moment after the tap, sealed to the deadline’s round', async () => {
+    actions.submitSealedPicks.mockResolvedValue(savedResult([chelseaEverton]));
     render(<PicksForm {...props()} />);
 
     fireEvent.click(screen.getByLabelText('Everton'));
-    fireEvent.click(screen.getByLabelText('Arsenal'));
-    fireEvent.click(screen.getByRole('button', { name: 'Submit picks' }));
+    expect(screen.getByText('Saving…')).toBeDefined();
+    await wait(SAVE_DELAY_MS - 1);
+    expect(actions.submitSealedPicks).not.toHaveBeenCalled();
+    await wait(1);
 
-    await waitFor(() => {
-      expect(screen.getByText(/Saved and sealed/)).toBeDefined();
-    });
-    const [sent] = actions.submitSealedPicks.mock.calls[0] as [
-      { picks: { matchId: string; ciphertext: string }[] },
-    ];
-    expect(sent.picks.map((p) => p.matchId)).toEqual([chelseaEverton, arsenalWolves]);
-    expect(sent.picks.map((p) => unseal(p.ciphertext))).toEqual([
+    expect(sentPicks(0).map((p) => unseal(p.ciphertext))).toEqual([
       {
         round: roundAt(QUICKNET, new Date(deadline)),
         pick: { membershipId, matchId: chelseaEverton, side: 'away' },
       },
-      {
-        round: roundAt(QUICKNET, new Date(deadline)),
-        pick: { membershipId, matchId: arsenalWolves, side: 'home' },
-      },
     ]);
+    expect(screen.getByText('Saved · Locks in 1d 16h')).toBeDefined();
+    expect(stored(sentKey)).toEqual({ [chelseaEverton]: 'away' });
   });
 
-  it('says when the deadline passed before the picks arrived', async () => {
+  it('sends quick taps as one save, and says when every match is saved', async () => {
+    actions.submitSealedPicks.mockResolvedValue(savedResult([chelseaEverton, arsenalWolves]));
+    render(<PicksForm {...props()} />);
+
+    fireEvent.click(screen.getByLabelText('Everton'));
+    await wait(SAVE_DELAY_MS / 2);
+    fireEvent.click(screen.getByLabelText('Arsenal'));
+    await wait(SAVE_DELAY_MS);
+
+    expect(actions.submitSealedPicks).toHaveBeenCalledTimes(1);
+    expect(sentPicks(0).map((p) => p.matchId)).toEqual([chelseaEverton, arsenalWolves]);
+    expect(screen.getByRole('status').textContent).toBe('All 2 saved');
+  });
+
+  it('sends only the pick that changed', async () => {
+    actions.submitSealedPicks.mockResolvedValue(savedResult([chelseaEverton, arsenalWolves]));
+    const saved = JSON.stringify({ [chelseaEverton]: 'home', [arsenalWolves]: 'home' });
+    window.localStorage.setItem(picksKey, saved);
+    window.localStorage.setItem(sentKey, saved);
+    render(<PicksForm {...props({ sealedMatchIds: [chelseaEverton, arsenalWolves] })} />);
+
+    await wait(SAVE_DELAY_MS);
+    expect(actions.submitSealedPicks).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByLabelText('Wolves'));
+    expect(screen.getByText('Saving your change…')).toBeDefined();
+    await wait(SAVE_DELAY_MS);
+
+    expect(sentPicks(0).map((p) => p.matchId)).toEqual([arsenalWolves]);
+    expect(stored(sentKey)).toEqual({ [chelseaEverton]: 'home', [arsenalWolves]: 'away' });
+  });
+
+  it('saves picks that weren’t saved last time when the page opens', async () => {
+    actions.submitSealedPicks.mockResolvedValue(savedResult([chelseaEverton]));
+    window.localStorage.setItem(picksKey, JSON.stringify({ [chelseaEverton]: 'home' }));
+    render(<PicksForm {...props()} />);
+
+    await wait(SAVE_DELAY_MS);
+
+    expect(sentPicks(0).map((p) => p.matchId)).toEqual([chelseaEverton]);
+  });
+
+  it('saves at once when the player leaves the page', async () => {
+    actions.submitSealedPicks.mockResolvedValue(savedResult([chelseaEverton]));
+    render(<PicksForm {...props()} />);
+
+    fireEvent.click(screen.getByLabelText('Everton'));
+    fireEvent(window, new Event('pagehide'));
+    await wait(0);
+
+    expect(actions.submitSealedPicks).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries a failed save again, then asks the player to try again', async () => {
+    actions.submitSealedPicks.mockRejectedValue(new Error('offline'));
+    render(<PicksForm {...props()} />);
+
+    fireEvent.click(screen.getByLabelText('Everton'));
+    await wait(SAVE_DELAY_MS);
+    expect(screen.getByText('Not saved yet. Trying again.')).toBeDefined();
+    expect(screen.getByText('1 pick not saved yet')).toBeDefined();
+
+    await wait(2000);
+    expect(actions.submitSealedPicks).toHaveBeenCalledTimes(2);
+    await wait(4000);
+    expect(actions.submitSealedPicks).toHaveBeenCalledTimes(3);
+    expect(screen.getByRole('alert').textContent).toMatch(/Your last pick isn’t saved/);
+    expect(screen.getByText('Not saved yet.')).toBeDefined();
+
+    // No more tries on its own.
+    await wait(60_000);
+    expect(actions.submitSealedPicks).toHaveBeenCalledTimes(3);
+
+    actions.submitSealedPicks.mockResolvedValue(savedResult([chelseaEverton]));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await wait(0);
+    expect(actions.submitSealedPicks).toHaveBeenCalledTimes(4);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText('Saved · Locks in 1d 16h')).toBeDefined();
+  });
+
+  it('waits a minute when there were too many saves in a row', async () => {
+    actions.submitSealedPicks.mockResolvedValueOnce({ status: 'rate-limited' });
+    actions.submitSealedPicks.mockResolvedValueOnce(savedResult([chelseaEverton]));
+    render(<PicksForm {...props()} />);
+
+    fireEvent.click(screen.getByLabelText('Everton'));
+    await wait(SAVE_DELAY_MS);
+    expect(screen.getByText('Saving…')).toBeDefined();
+    await wait(59_000);
+    expect(actions.submitSealedPicks).toHaveBeenCalledTimes(1);
+    await wait(1000);
+
+    expect(actions.submitSealedPicks).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('Saved · Locks in 1d 16h')).toBeDefined();
+  });
+
+  it('says when the deadline passed before a pick was saved', async () => {
     actions.submitSealedPicks.mockResolvedValue({ status: 'locked' });
     render(<PicksForm {...props({ sealedMatchIds: [chelseaEverton] })} />);
 
     fireEvent.click(screen.getByLabelText('Arsenal'));
-    fireEvent.click(screen.getByRole('button', { name: 'Update picks' }));
+    await wait(SAVE_DELAY_MS);
 
-    await waitFor(() => {
-      expect(screen.getByRole('alert').textContent).toMatch(/deadline has passed/);
-    });
+    expect(screen.getByText(/The deadline passed before 1 pick was saved/).textContent).toBe(
+      'The deadline passed before 1 pick was saved, so it doesn’t count. Your other pick is in.',
+    );
+    expect(screen.getByText('Locked. Not saved in time.')).toBeDefined();
+    expect(screen.getByText('Locked. Your pick is sealed until kickoff.')).toBeDefined();
   });
 
-  it('keeps Update picks off until a pick changes, and again once it is saved', async () => {
-    actions.submitSealedPicks.mockResolvedValue({ status: 'saved', saved: 2 });
-    const saved = JSON.stringify({ [chelseaEverton]: 'home', [arsenalWolves]: 'home' });
-    window.localStorage.setItem(`kickoff:picks:${membershipId}:${roundId}`, saved);
-    window.localStorage.setItem(`kickoff:sent:${membershipId}:${roundId}`, saved);
-    render(<PicksForm {...props({ sealedMatchIds: [chelseaEverton, arsenalWolves] })} />);
+  it('doesn’t send a pick once the deadline has passed', async () => {
+    render(<PicksForm {...props()} />);
 
-    const update = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Update picks' });
-    expect(update().disabled).toBe(true);
+    vi.setSystemTime(new Date(deadline));
+    fireEvent.click(screen.getByLabelText('Everton'));
+    await wait(SAVE_DELAY_MS);
 
-    fireEvent.click(screen.getByLabelText('Wolves'));
-    expect(update().disabled).toBe(false);
-
-    // Choosing the saved pick again means nothing changed.
-    fireEvent.click(screen.getByLabelText('Arsenal'));
-    expect(update().disabled).toBe(true);
-
-    fireEvent.click(screen.getByLabelText('Wolves'));
-    fireEvent.click(update());
-    await waitFor(() => {
-      expect(update().disabled).toBe(true);
-    });
-    expect(
-      JSON.parse(window.localStorage.getItem(`kickoff:sent:${membershipId}:${roundId}`) ?? '{}'),
-    ).toEqual({ [chelseaEverton]: 'home', [arsenalWolves]: 'away' });
+    expect(actions.submitSealedPicks).not.toHaveBeenCalled();
+    expect(screen.getByText('Locked. Not saved in time.')).toBeDefined();
   });
 
-  it('offers to update picks saved before this device kept a sent copy', () => {
-    window.localStorage.setItem(
-      `kickoff:picks:${membershipId}:${roundId}`,
-      JSON.stringify({ [chelseaEverton]: 'home', [arsenalWolves]: 'home' }),
-    );
-    render(<PicksForm {...props({ sealedMatchIds: [chelseaEverton, arsenalWolves] })} />);
+  it('stops when the player was signed out', async () => {
+    actions.submitSealedPicks.mockResolvedValue({ status: 'signed-out' });
+    render(<PicksForm {...props()} />);
 
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Update picks' }).disabled).toBe(
-      false,
-    );
+    fireEvent.click(screen.getByLabelText('Everton'));
+    await wait(SAVE_DELAY_MS);
+    await wait(60_000);
+
+    expect(actions.submitSealedPicks).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('alert').textContent).toMatch(/You were signed out/);
   });
 
   it('counts a pick sealed on another device', () => {
@@ -200,10 +305,13 @@ describe('PicksForm', () => {
     expect(screen.getByText(/Picked on another device/)).toBeDefined();
   });
 
-  it('locks every match after the deadline', () => {
+  it('locks every match after the deadline, and sends nothing', async () => {
+    window.localStorage.setItem(picksKey, JSON.stringify({ [chelseaEverton]: 'home' }));
     render(<PicksForm {...props({ locked: true, deadlineLabel: 'Locked at 12:30 Sat' })} />);
+    await wait(SAVE_DELAY_MS);
 
-    expect(screen.queryByRole('button', { name: /picks/ })).toBeNull();
-    expect(screen.getAllByText('Locked. No pick.')).toHaveLength(2);
+    expect(actions.submitSealedPicks).not.toHaveBeenCalled();
+    expect(screen.getByText('Locked. Not saved in time.')).toBeDefined();
+    expect(screen.getByText('Locked. No pick.')).toBeDefined();
   });
 });

@@ -80,9 +80,9 @@ sequenceDiagram
   participant F as football-data.org
 
   F->>D: Sync fixtures and kickoff times (scheduled job)
-  P->>P: Pick a side for each match
-  P->>P: Encrypt picks to the drand round at the deadline
-  P->>W: Save sealed picks
+  P->>P: Pick a side for a match
+  P->>P: Encrypt the pick to the drand round at the deadline
+  P->>W: Save it a moment later (no Submit button)
   W->>D: Store ciphertext only
   W-->>P: Receipt email once every match has a pick
   Note over D,R: Deadline (first kickoff) passes

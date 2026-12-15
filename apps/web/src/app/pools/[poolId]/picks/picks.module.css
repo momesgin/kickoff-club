@@ -26,6 +26,10 @@
   margin-inline: var(--space-16);
 }
 
+.noticeText {
+  margin: 0 0 var(--space-8);
+}
+
 /* "Matchweek 16", centred above the first kickoff time (#408). */
 .roundTitle {
   margin: 0;

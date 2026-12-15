@@ -38,4 +38,9 @@ describe('MatchRow', () => {
     expect(screen.getByText('Kicks off 17:30')).toBeTruthy();
     expect(radiosDisabled()).toBe(false);
   });
+
+  it('can colour a note about a problem', () => {
+    render(<MatchRow {...teams} note="Not saved yet" noteTone="warning" />);
+    expect(screen.getByText('Not saved yet').className).toMatch(/noteWarning/);
+  });
 });
