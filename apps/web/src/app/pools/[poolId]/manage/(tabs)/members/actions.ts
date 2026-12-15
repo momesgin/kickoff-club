@@ -19,6 +19,7 @@ import { z } from 'zod';
 import { getCurrentUser } from '../../../../../../lib/auth/server.ts';
 import { database } from '../../../../../../lib/db.ts';
 import { parseName } from '../../../../../../lib/onboarding/validate.ts';
+import { finishedMessage, isPoolFinished } from '../../../../../../lib/pools/finished.ts';
 import { logActivity } from '../../../../../../lib/pools/log-activity.ts';
 import { rescorePool } from '../../../../../../lib/pools/rescore.ts';
 
@@ -78,7 +79,7 @@ export async function runMemberAction(
 ): Promise<boolean> {
   const viewer = await roleIn(poolId);
   const parsed = memberActions.safeParse(action);
-  if (!viewer || !parsed.success) return false;
+  if (!viewer || !parsed.success || (await isPoolFinished(poolId))) return false;
   const { db } = database();
   const now = new Date();
   const input = { poolId, membershipId, now };
@@ -147,7 +148,7 @@ export async function mergePlaceholderAction(
   intoMembershipId: string,
 ): Promise<boolean> {
   const viewer = await roleIn(poolId);
-  if (viewer?.role !== 'admin') return false;
+  if (viewer?.role !== 'admin' || (await isPoolFinished(poolId))) return false;
   const { db } = database();
   const [from, into] = await Promise.all([
     findMemberName(db, poolId, placeholderId),
@@ -175,6 +176,7 @@ export async function renamePlaceholderAction(
 ): Promise<RenameState> {
   const viewer = await roleIn(poolId);
   if (viewer?.role !== 'admin') return { error: 'Only the admin can rename imported players.' };
+  if (await isPoolFinished(poolId)) return { error: finishedMessage };
   const name = parseName(form.get('name'));
   if (!name.ok) return { error: name.error };
   const { db } = database();

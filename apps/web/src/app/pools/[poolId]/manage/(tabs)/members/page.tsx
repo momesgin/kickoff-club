@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 
 import { requireUser } from '../../../../../../lib/auth/server.ts';
 import { database } from '../../../../../../lib/db.ts';
+import { isPoolFinished } from '../../../../../../lib/pools/finished.ts';
 import { maskEmail } from '../../../../../../lib/pools/invite.ts';
 import { membersView } from '../../../../../../lib/pools/members.ts';
 import { loadPool } from '../../../../../../lib/pools/server.ts';
@@ -18,7 +19,8 @@ export const metadata: Metadata = { title: 'Members' };
 
 /**
  * Manage › Members (Penpot `phone / manage-members`): join requests, then everyone in the pool,
- * with a button to add players.
+ * with a button to add players. Once the season is over the pool is read-only: requests can only
+ * be declined, and nobody can be added or changed (#412).
  */
 export default async function MembersPage({ params }: PageProps<'/pools/[poolId]/manage/members'>) {
   const [{ poolId }, user] = await Promise.all([params, requireUser()]);
@@ -26,11 +28,12 @@ export default async function MembersPage({ params }: PageProps<'/pools/[poolId]
   if (pool.role === 'player') notFound();
 
   const { db } = database();
-  const [requests, members] = await Promise.all([
+  const [requests, members, finished] = await Promise.all([
     listJoinRequests(db, pool.poolId),
     listPoolMembers(db, pool.poolId),
+    isPoolFinished(pool.poolId),
   ]);
-  const rows = membersView(members, { userId: user.id, role: pool.role });
+  const rows = membersView(members, { userId: user.id, role: pool.role }, { readOnly: finished });
   const playing = members.filter((member) => member.status === 'active').length;
 
   return (
@@ -66,24 +69,26 @@ export default async function MembersPage({ params }: PageProps<'/pools/[poolId]
                           Decline
                         </Button>
                       </form>
-                      <form
-                        action={answerRequestAction.bind(
-                          null,
-                          pool.poolId,
-                          request.membershipId,
-                          true,
-                        )}
-                      >
-                        <Button
-                          type="submit"
-                          kind="secondary"
-                          iconStart="check"
-                          className={styles.roomyIcon}
-                          aria-label={`Approve ${request.name}`}
+                      {!finished && (
+                        <form
+                          action={answerRequestAction.bind(
+                            null,
+                            pool.poolId,
+                            request.membershipId,
+                            true,
+                          )}
                         >
-                          Approve
-                        </Button>
-                      </form>
+                          <Button
+                            type="submit"
+                            kind="secondary"
+                            iconStart="check"
+                            className={styles.roomyIcon}
+                            aria-label={`Approve ${request.name}`}
+                          >
+                            Approve
+                          </Button>
+                        </form>
+                      )}
                     </>
                   }
                 />
@@ -98,16 +103,18 @@ export default async function MembersPage({ params }: PageProps<'/pools/[poolId]
           {`${String(playing)} ${playing === 1 ? 'player' : 'players'}`}
         </h2>
         {/* The way to add people, easy to find: the invite page has the link, QR code and email. */}
-        <Link
-          href={`/pools/${pool.poolId}/invite`}
-          className={[
-            buttonClassName({ kind: 'secondary', fullWidth: true }),
-            styles.addPlayers,
-          ].join(' ')}
-        >
-          <Icon name="plus" />
-          Add players
-        </Link>
+        {!finished && (
+          <Link
+            href={`/pools/${pool.poolId}/invite`}
+            className={[
+              buttonClassName({ kind: 'secondary', fullWidth: true }),
+              styles.addPlayers,
+            ].join(' ')}
+          >
+            <Icon name="plus" />
+            Add players
+          </Link>
+        )}
         <MembersList poolId={pool.poolId} members={rows} />
       </section>
     </>

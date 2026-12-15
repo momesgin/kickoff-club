@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 
 import { assistantEnabled } from '../../../../../lib/assistant/server.ts';
 import { requireUser } from '../../../../../lib/auth/server.ts';
+import { isPoolFinished } from '../../../../../lib/pools/finished.ts';
 import { loadPool } from '../../../../../lib/pools/server.ts';
 import { ManageShell } from '../ManageShell.tsx';
 
@@ -16,8 +17,9 @@ export default async function ManageTabsLayout({
   const [{ poolId }, user] = await Promise.all([params, requireUser()]);
   const loaded = await loadPool(user.id, poolId);
   if (loaded.pool.role === 'player') notFound();
+  const finished = await isPoolFinished(loaded.pool.poolId);
   return (
-    <ManageShell user={user} {...loaded} assistant={assistantEnabled()}>
+    <ManageShell user={user} {...loaded} assistant={assistantEnabled()} finished={finished}>
       {children}
     </ManageShell>
   );

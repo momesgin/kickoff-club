@@ -1,6 +1,6 @@
 // @kickoff/pool-actions: what can be read and done in a pool, defined once. The MCP server, the
 // pool assistant and the app are thin layers over these.
-export { poolMembers, requirePoolAdmin } from './admin.ts';
+export { poolMembers, requireOpenPool, requirePoolAdmin } from './admin.ts';
 export type { AdminRole } from './admin.ts';
 export { applyChange, changeSchema } from './changes.ts';
 export type { AppliedChange, Change, Proposal } from './changes.ts';

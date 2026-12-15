@@ -1,4 +1,4 @@
-import { findMemberName } from '@kickoff/db';
+import { findMemberName, schema } from '@kickoff/db';
 import { createTestDatabase, fixtures } from '@kickoff/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -89,5 +89,30 @@ describe('renaming an imported player', () => {
       applyChange(as(ids.ana), ids.pool, { ...change, kind: 'delete_pool' }),
     ).rejects.toThrow(new ActionError('That change is not valid.'));
     expect(await nameOf(ids.eve)).toBe('Eve');
+  });
+
+  it('refuses any change once the pool’s season is over (#412)', async () => {
+    const { db } = connection;
+    const make = fixtures(db);
+    // A season whose only match is played and whose round is locked.
+    const playedAt = new Date('2027-05-23T15:00:00Z');
+    const first = await make.round(37);
+    const [last] = await db
+      .insert(schema.rounds)
+      .values({ seasonId: first.seasonId, number: 38, lockedAt: playedAt })
+      .returning();
+    if (!last) throw new Error('inserted');
+    await make.match({ roundId: last.id, kickoffAt: playedAt, status: 'finished' });
+    const pool = await make.pool(first.seasonId, ids.ana);
+    await make.membership({ poolId: pool.id, userId: ids.ana, role: 'admin' });
+    const kai = await make.membership({ poolId: pool.id, placeholderName: 'Kai' });
+    const finished = new ActionError('This pool’s season is over, so it can’t be changed.');
+
+    await expect(
+      proposeRenamePlayer(as(ids.ana), pool.id, { player: 'Kai', newName: 'Kai Lee' }),
+    ).rejects.toThrow(finished);
+    const change = { kind: 'rename_player', membershipId: kai.id, from: 'Kai', to: 'Kai Lee' };
+    await expect(applyChange(as(ids.ana), pool.id, change)).rejects.toThrow(finished);
+    expect(await findMemberName(db, pool.id, kai.id)).toBe('Kai');
   });
 });

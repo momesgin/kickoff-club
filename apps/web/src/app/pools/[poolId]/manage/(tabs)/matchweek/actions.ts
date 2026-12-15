@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { getCurrentUser } from '../../../../../../lib/auth/server.ts';
 import { database } from '../../../../../../lib/db.ts';
+import { isPoolFinished } from '../../../../../../lib/pools/finished.ts';
 import { logActivity } from '../../../../../../lib/pools/log-activity.ts';
 import { remindPlayers } from '../../../../../../lib/pools/remind.ts';
 
@@ -32,6 +33,7 @@ export async function remindAction(
   const { db } = database();
   const pool = (await listPlayerPools(db, user.id)).find((p) => p.poolId === poolId);
   if (!parsed.success || !pool || pool.role === 'player') return { sent: 0, failed: 0 };
+  if (await isPoolFinished(poolId)) return { sent: 0, failed: 0 };
 
   const now = new Date();
   if (!(await consumeRequestLimit(db, `manual-reminders:${user.id}`, REMIND_LIMIT, now))) {
