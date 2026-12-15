@@ -150,6 +150,7 @@ export async function ResultsScreen({
         <PageTitle title="Results" className={styles.band}>
           <div className={styles.switcher}>
             <RoundSwitcher
+              className={styles.roundTitle}
               title={name(round)}
               state={round.state}
               currentId={round.id}
@@ -215,6 +216,7 @@ export async function ResultsScreen({
       </main>
       <BottomNav className={styles.bottomNav} items={tabs} active="results" linkAs={AppLink} />
       {round.state === 'live' && <LiveRefresh />}
+      {round.nextKickoff && <LiveRefresh from={round.nextKickoff.getTime()} />}
     </div>
   );
 }

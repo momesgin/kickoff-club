@@ -14,7 +14,7 @@ import type {
 const DAY = 24 * 60 * 60 * 1000;
 /**
  * A match more than a week after the round's deadline has been moved (a rearranged fixture). It
- * still counts when it is played, but it doesn't keep the round "live" until then.
+ * still counts when it is played, but it doesn't keep the round going until then.
  */
 const REARRANGED_AFTER = 7 * DAY;
 
@@ -24,12 +24,14 @@ export interface RoundSummary {
   readonly number: number;
   readonly state: RoundState;
   readonly deadline: Date;
+  /** While the round is `ongoing`: the next kickoff, when the page starts checking for Live. */
+  readonly nextKickoff?: Date;
 }
 
 /**
- * Where each round stands at `now`: `sealed` until its deadline, `live` while any of its matches
- * is being played or still to come that week, `final` once they are all done. Rounds with no
- * match to play are left out.
+ * Where each round stands at `now`: `sealed` until its deadline, `live` while the fixtures feed
+ * says one of its matches is being played, `ongoing` while no match is on but some are still to
+ * come that week, `final` once they are all done. Rounds with no match to play are left out.
  */
 export const summariseRounds = (
   rounds: readonly {
@@ -40,18 +42,28 @@ export const summariseRounds = (
   }[],
   now: Date,
 ): RoundSummary[] =>
-  rounds.flatMap((round) => {
+  rounds.flatMap((round): RoundSummary[] => {
     const window = roundWindow(round.matches, now, round.lockedAt);
     if (window.state === 'empty') return [];
     const deadline = window.deadline;
-    const underway = round.matches.some(
-      (match) =>
-        match.status === 'live' ||
-        (match.status === 'scheduled' &&
-          match.kickoffAt.getTime() < deadline.getTime() + REARRANGED_AFTER),
-    );
-    const state: RoundState = window.state === 'open' ? 'sealed' : underway ? 'live' : 'final';
-    return [{ id: round.id, number: round.number, state, deadline }];
+    if (window.state === 'open') {
+      return [{ id: round.id, number: round.number, state: 'sealed', deadline }];
+    }
+    if (round.matches.some((match) => match.status === 'live')) {
+      return [{ id: round.id, number: round.number, state: 'live', deadline }];
+    }
+    const toCome = round.matches
+      .filter(
+        (match) =>
+          match.status === 'scheduled' &&
+          match.kickoffAt.getTime() < deadline.getTime() + REARRANGED_AFTER,
+      )
+      .map((match) => match.kickoffAt.getTime());
+    if (toCome.length === 0) {
+      return [{ id: round.id, number: round.number, state: 'final', deadline }];
+    }
+    const nextKickoff = new Date(Math.min(...toCome));
+    return [{ id: round.id, number: round.number, state: 'ongoing', deadline, nextKickoff }];
   });
 
 /**
@@ -228,7 +240,7 @@ const namesOf = (names: readonly string[]): string => {
 };
 
 /**
- * The stat cards above the results: who won the round (or leads it while it's live), how many
+ * The stat cards above the results: who won the round (or leads it until it's finished), how many
  * the viewer got right, and where that puts them in the round. Empty until the round's picks are
  * open and a match has finished.
  */
@@ -260,7 +272,7 @@ export const roundStats = ({
           .toSorted((a, b) => Number(b.membershipId === you) - Number(a.membershipId === you))
           .map((row) => (row.membershipId === you ? 'You' : nameOf(row))),
       ),
-      label: `${state === 'live' ? 'Leading' : 'Round winner'} · ${of(topCorrect)}`,
+      label: `${state === 'final' ? 'Round winner' : 'Leading'} · ${of(topCorrect)}`,
     },
   };
 
@@ -278,7 +290,12 @@ export const roundStats = ({
   return stats;
 };
 
-const stateWords = { sealed: 'Sealed', live: 'Live', final: 'Finished' } as const;
+const stateWords = {
+  sealed: 'Sealed',
+  live: 'Live',
+  ongoing: 'In progress',
+  final: 'Finished',
+} as const;
 
 /**
  * The second line of a round in the round list: who won it and how the viewer did once it has
@@ -287,7 +304,10 @@ const stateWords = { sealed: 'Sealed', live: 'Live', final: 'Finished' } as cons
 export const roundDetail = (round: RoundSummary, stats: RoundStats, timeZone: string): string => {
   if (stats.winner !== undefined) {
     const winner = stats.winner.value.replace(/^You\b/, 'you');
-    const lead = round.state === 'live' ? `Live · ${winner} leading` : `Won by ${winner}`;
+    const lead =
+      round.state === 'final'
+        ? `Won by ${winner}`
+        : `${round.state === 'live' ? 'Live · ' : ''}${winner} leading`;
     return stats.yourCorrect === undefined ? lead : `${lead} · you ${stats.yourCorrect.value}`;
   }
   const [day = ''] = formatKickoff(round.deadline, timeZone).split(', ');
