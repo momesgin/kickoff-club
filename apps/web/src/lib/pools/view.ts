@@ -40,7 +40,7 @@ export interface YourPoolsView {
   readonly rows: readonly Omit<PoolRowProps, 'linkAs' | 'className'>[];
   /** How many rows show before "Show all": all of them, or the first few when there are many. */
   readonly shown: number;
-  /** Pools whose season is over (#412), dimmed, in the order given (A to Z). */
+  /** Pools whose season is over (#412), in the order given (A to Z). */
   readonly finished: YourPoolsView['rows'];
 }
 
@@ -95,7 +95,6 @@ const finishedRowFor = (pool: PoolOverview): YourPoolsView['rows'][number] => ({
   ].join(' · '),
   href: poolHref(pool.poolId),
   admin: isAdmin(pool),
-  finished: true,
   ...(pool.logo && { logo: pool.logo }),
 });
 

@@ -91,7 +91,7 @@ describe('yourPools', () => {
     expect(yourPools([fresh], undefined, now).rows[0]?.meta).toBe('Premier League · 1 player');
   });
 
-  it('moves a pool whose season is over to the finished list, dimmed (#412)', () => {
+  it('moves a pool whose season is over to the finished list (#412)', () => {
     const last = { ...work, finished: true, round: undefined } satisfies PoolOverview;
     const view = yourPools([last, sunday], 'work', now);
     expect(view.rows.map((row) => row.name)).toEqual(['Sunday Picks']);
@@ -102,7 +102,6 @@ describe('yourPools', () => {
         meta: 'Premier League 2026/27 · Finished =3rd of 8',
         href: '/pools/work/picks',
         admin: false,
-        finished: true,
       },
     ]);
   });

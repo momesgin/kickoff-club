@@ -27,9 +27,4 @@ describe('PoolRow', () => {
     render(<PoolRow name="Sunday" meta="" href="#" admin />);
     expect(screen.getByText('Admin')).toBeTruthy();
   });
-
-  it('stays a link when dimmed for a finished season', () => {
-    render(<PoolRow name="Sunday" meta="2026/27 · Finished 3rd of 12" href="/pools/s" finished />);
-    expect(screen.getByRole('link', { name: /^Sunday/ }).getAttribute('href')).toBe('/pools/s');
-  });
 });

@@ -33,16 +33,6 @@ export const WithPoolLogo: Story = {
   },
 };
 
-/** A pool whose season is over (#412): dimmed, with where you finished. */
-export const Finished: Story = {
-  args: {
-    name: 'Sunday Picks',
-    meta: 'Premier League 2026/27 · Finished 3rd of 12',
-    logo: { fallback: 'premier-league' },
-    finished: true,
-  },
-};
-
 export const Stress: Story = {
   args: {
     name: 'The Thursday Night Five-a-Side Prophets',
