@@ -24,13 +24,13 @@ interface PoolListProps {
 export function PoolList({ rows, shown, open: openAtStart = false }: PoolListProps) {
   const [open, setOpen] = useState(openAtStart);
   const listRef = useRef<HTMLUListElement>(null);
-  const pressed = useRef(false);
+  const pressedRef = useRef(false);
   const visible = open ? rows : rows.slice(0, shown);
 
-  // The button goes away when pressed, so keyboard focus moves to the first pool it showed.
+  // The button goes away when pressedRef, so keyboard focus moves to the first pool it showed.
   useEffect(() => {
-    if (!open || !pressed.current) return;
-    pressed.current = false;
+    if (!open || !pressedRef.current) return;
+    pressedRef.current = false;
     listRef.current?.children[shown]?.querySelector('a')?.focus();
   }, [open, shown]);
 
@@ -50,7 +50,7 @@ export function PoolList({ rows, shown, open: openAtStart = false }: PoolListPro
           className={buttonClassName({ kind: 'outline', fullWidth: true })}
           onClick={(event) => {
             event.preventDefault();
-            pressed.current = true;
+            pressedRef.current = true;
             setOpen(true);
           }}
         >
