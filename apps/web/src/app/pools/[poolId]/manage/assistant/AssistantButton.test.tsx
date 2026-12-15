@@ -12,6 +12,8 @@ beforeAll(() => {
   HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
     this.removeAttribute('open');
   };
+  // jsdom has no matchMedia: answer like a phone, with no fine pointer.
+  window.matchMedia = (query: string) => ({ matches: false, media: query }) as MediaQueryList;
 });
 
 afterEach(cleanup);
