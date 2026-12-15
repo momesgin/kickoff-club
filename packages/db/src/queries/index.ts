@@ -117,6 +117,15 @@ export {
 } from './reveal-emails.ts';
 export type { RevealEmailCandidate } from './reveal-emails.ts';
 export {
+  claimSeasonEndEmail,
+  isPoolSeasonFinished,
+  isSeasonFinished,
+  listRecapRows,
+  listSeasonEndPools,
+  releaseSeasonEndEmail,
+} from './season-end.ts';
+export type { SeasonEndPool } from './season-end.ts';
+export {
   deleteImportReading,
   findImportReading,
   findReadingByFingerprint,

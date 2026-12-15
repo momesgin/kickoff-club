@@ -11,6 +11,7 @@ import type { AskToJoinState } from './actions.ts';
 const messages: Record<NonNullable<AskToJoinState>['status'], string> = {
   'not-found': 'This invite link doesn’t work anymore. Ask the pool admin for a new one.',
   'rate-limited': 'That’s a lot of requests in a short time. Try again in an hour.',
+  closed: 'This pool’s season is over, so it can’t take new players.',
 };
 
 /**
