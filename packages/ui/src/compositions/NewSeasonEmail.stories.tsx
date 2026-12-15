@@ -51,7 +51,7 @@ export const Default: Story = {
   args: { adminName: 'Mo', poolName: 'Office League' },
   play: async ({ canvasElement }) => {
     const frame = canvasElement.querySelector('iframe');
-    await expect(frame?.srcdoc).toContain('Ask Mo to take you out of the pool.');
+    await expect(frame?.srcdoc).toContain('href="https://kickoff.example/pools/p2/leave"');
   },
 };
 
