@@ -18,3 +18,11 @@
   color: var(--color-text-secondary);
   font: var(--text-caption);
 }
+
+.noteWarning {
+  color: var(--color-status-warning-text);
+}
+
+.noteDanger {
+  color: var(--color-status-danger-text);
+}

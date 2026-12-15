@@ -47,6 +47,11 @@ export const Postponed: Story = {
   args: { status: 'postponed', note: 'New date to be confirmed' },
 };
 
+/** A pick that couldn't be saved yet: the note takes the warning colour. */
+export const NotSaved: Story = {
+  args: { defaultValue: 'home', note: 'Not saved yet. Trying again.', noteTone: 'warning' },
+};
+
 /** Long names and a long note wrap under the toggle at 320px. */
 export const Stress: Story = {
   args: {
