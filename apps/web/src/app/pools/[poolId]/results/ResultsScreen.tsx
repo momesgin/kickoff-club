@@ -80,6 +80,7 @@ export async function ResultsScreen({
         <main className={styles.main}>
           <PageTitle title="Results" />
           <EmptyState
+            className={styles.empty}
             icon="clock"
             heading="No results yet"
             body="Results show up here once the fixtures are out and the first round kicks off."
