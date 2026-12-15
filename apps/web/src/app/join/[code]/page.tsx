@@ -72,6 +72,12 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
         ) : (
           <>
             <PoolPreview invite={state.invite} code={code} />
+            {state.kind === 'closed' && (
+              <Notice kind="info" icon="info">
+                The {state.invite.seasonName} season of this pool is over, so it can’t take new
+                players. Ask {approver(state.invite)} about the next season.
+              </Notice>
+            )}
             {state.kind === 'invited' && (
               <Notice kind="info" icon="check">
                 You were invited by email, so you’re in as soon as you join.
@@ -96,7 +102,7 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
       {(state.kind === 'open' || state.kind === 'invited') && (
         <AskToJoin code={code} invited={state.kind === 'invited'} />
       )}
-      {state.kind === 'pending' && (
+      {(state.kind === 'pending' || state.kind === 'closed') && (
         <div className={styles.actions}>
           <Link href="/pools" className={buttonClassName({ kind: 'outline', fullWidth: true })}>
             Back to your pools

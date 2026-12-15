@@ -59,6 +59,18 @@ export const manualRemindersSent = pgTable(
 );
 
 /**
+ * Season-end recap emails already sent (#411): one row per player, since a membership belongs to
+ * one pool and so to one season. Claimed before the send like reminders, so overlapping runs
+ * never send twice.
+ */
+export const seasonEndEmailsSent = pgTable('season_end_emails_sent', {
+  membershipId: uuid('membership_id')
+    .primaryKey()
+    .references(() => memberships.id, { onDelete: 'cascade' }),
+  sentAt: timestamp('sent_at', { withTimezone: true }).notNull(),
+});
+
+/**
  * Sealed pick receipts already sent (#419): one row per player and round, claimed before the send
  * like reminders. Picks save one tap at a time, so the receipt goes out once, when every match
  * first has a pick, and not after each save or change.

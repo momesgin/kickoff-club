@@ -250,11 +250,15 @@
 }
 
 @media (width >= 48rem) {
-  .pool {
-    gap: var(--space-24);
+  /* Every header is 64 tall with 24 at the sides, so the logo and avatar stay put between pages. */
+  .header {
     min-block-size: var(--space-64);
     padding-block: 0;
     padding-inline: var(--space-24);
+  }
+
+  .pool {
+    gap: var(--space-24);
   }
 
   .narrowOnly {

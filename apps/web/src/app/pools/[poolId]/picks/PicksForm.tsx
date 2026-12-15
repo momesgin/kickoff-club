@@ -17,7 +17,7 @@ import type { ReactNode } from 'react';
 export interface PicksFormProps {
   readonly membershipId: string;
   readonly roundId: string;
-  /** "Matchweek 15". */
+  /** "Matchweek 15": the heading above the list, and the submit bar's title. */
   readonly title: string;
   /** "Locks in 1d 16h" or "Locked at 12:30 Sat". */
   readonly deadlineLabel: string;
@@ -128,9 +128,10 @@ export function PicksForm(props: PicksFormProps) {
         </Notice>
       )}
       <div className={styles.list}>
+        <h2 className={styles.roundTitle}>{props.title}</h2>
         {groups.map((group) => (
           <Fragment key={group.label}>
-            <Divider label={group.label} as="h2" />
+            <Divider label={group.label} as="h3" />
             {group.matches.map((match) => (
               <MatchRow
                 key={match.id}

@@ -1,5 +1,5 @@
 {
-  "id": "7b0562c1-1991-42ea-9894-743598891522",
+  "id": "b1a86b99-2751-40a5-a035-a5995967bdd5",
   "prevId": "69d2ce3a-bfa7-4770-96db-a14a72399b85",
   "version": "7",
   "dialect": "postgresql",
@@ -3153,20 +3153,14 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.pick_receipts_sent": {
-      "name": "pick_receipts_sent",
+    "public.season_end_emails_sent": {
+      "name": "season_end_emails_sent",
       "schema": "",
       "columns": {
         "membership_id": {
           "name": "membership_id",
           "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "round_id": {
-          "name": "round_id",
-          "type": "uuid",
-          "primaryKey": false,
+          "primaryKey": true,
           "notNull": true
         },
         "sent_at": {
@@ -3178,31 +3172,17 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "pick_receipts_sent_membership_id_memberships_id_fk": {
-          "name": "pick_receipts_sent_membership_id_memberships_id_fk",
-          "tableFrom": "pick_receipts_sent",
+        "season_end_emails_sent_membership_id_memberships_id_fk": {
+          "name": "season_end_emails_sent_membership_id_memberships_id_fk",
+          "tableFrom": "season_end_emails_sent",
           "tableTo": "memberships",
           "columnsFrom": ["membership_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "pick_receipts_sent_round_id_rounds_id_fk": {
-          "name": "pick_receipts_sent_round_id_rounds_id_fk",
-          "tableFrom": "pick_receipts_sent",
-          "tableTo": "rounds",
-          "columnsFrom": ["round_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {
-        "pick_receipts_sent_membership_id_round_id_pk": {
-          "name": "pick_receipts_sent_membership_id_round_id_pk",
-          "columns": ["membership_id", "round_id"]
-        }
-      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

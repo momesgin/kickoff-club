@@ -45,6 +45,7 @@ describe('findPoolInvite', () => {
       prizeNote: null,
       competitionSlug: expect.any(String) as string,
       logoVersion: null,
+      seasonOver: false,
     });
   });
 

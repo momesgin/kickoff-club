@@ -61,6 +61,9 @@ export const sendEmailInvites = async (
   const code = await findInviteCode(db, poolId);
   const pool = code === undefined ? null : await findPoolInvite(db, code);
   if (code === undefined || !pool) return { status: 'invalid', reason: 'This pool is gone.' };
+  if (pool.seasonOver) {
+    return { status: 'invalid', reason: 'The season is over, so the pool can’t take new players.' };
+  }
   if (!(await consumeRequestLimit(db, `email-invites:${admin.id}`, SEND_LIMIT, now))) {
     return { status: 'rate-limited' };
   }
