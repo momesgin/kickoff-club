@@ -7,6 +7,7 @@ import { picks } from '../schema/picks.ts';
 import { memberships } from '../schema/pools.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
+  countMyRoundPicks,
   findCurrentRound,
   findReceiptContext,
   listMyRoundPicks,
@@ -326,6 +327,41 @@ describe('my picks queries', () => {
           now: friday,
         }),
       ).toEqual({ status: 'saved', saved: 0 });
+    });
+  });
+
+  describe('countMyRoundPicks', () => {
+    it('counts the picks of each membership in its round, in one go', async () => {
+      const first = await setUp();
+      const second = await setUp();
+      const extra = await make.match({ roundId: second.round.id, kickoffAt: sunday });
+      await saveSealedPicks(connection.db, {
+        membershipId: first.membership.id,
+        roundId: first.round.id,
+        picks: [sealed(first.early.id), sealed(first.late.id)],
+        now: friday,
+      });
+      await saveSealedPicks(connection.db, {
+        membershipId: second.membership.id,
+        roundId: second.round.id,
+        picks: [sealed(extra.id)],
+        now: friday,
+      });
+
+      const counts = await countMyRoundPicks(connection.db, [
+        { membershipId: first.membership.id, roundId: first.round.id },
+        { membershipId: second.membership.id, roundId: second.round.id },
+        // No picks there, so it is left out.
+        { membershipId: first.membership.id, roundId: second.round.id },
+      ]);
+
+      expect(counts.get(`${first.membership.id}:${first.round.id}`)).toBe(2);
+      expect(counts.get(`${second.membership.id}:${second.round.id}`)).toBe(1);
+      expect(counts.get(`${first.membership.id}:${second.round.id}`)).toBeUndefined();
+    });
+
+    it('asks nothing for no pools', async () => {
+      expect(await countMyRoundPicks(connection.db, [])).toEqual(new Map());
     });
   });
 });
