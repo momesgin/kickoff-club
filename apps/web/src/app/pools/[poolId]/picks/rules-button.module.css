@@ -66,6 +66,14 @@
   text-align: end;
 }
 
+.privacy {
+  margin: 0 var(--space-16);
+  padding-block-start: var(--space-12);
+  color: var(--color-text-primary);
+  font: var(--text-body);
+  border-block-start: var(--border-width-thin) solid var(--color-border-default);
+}
+
 @media (width >= 48rem) {
   /* On wide screens the title sits on the page, not in the dark band. */
   .button {
