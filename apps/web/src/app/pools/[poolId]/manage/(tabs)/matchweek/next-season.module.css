@@ -1,0 +1,83 @@
+/* Start the next season (#413). Edged like a pick box: near-black in light mode, lime in dark. */
+.card {
+  display: grid;
+  gap: var(--space-20);
+  padding: var(--space-20);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-pick-box-edge);
+  border-radius: var(--radius-lg);
+}
+
+.head {
+  display: grid;
+  gap: var(--space-8);
+  padding-block-end: var(--space-16);
+  border-block-end: var(--border-width-thin) solid var(--color-border-default);
+}
+
+.title,
+.lead,
+.groupTitle,
+.note,
+.error,
+.after {
+  margin: 0;
+}
+
+.title {
+  font: var(--text-title);
+  letter-spacing: var(--text-title-letter-spacing);
+}
+
+.lead,
+.note,
+.after {
+  color: var(--color-text-secondary);
+  font: var(--text-body);
+}
+
+.group {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.groupTitle {
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  font: var(--text-body);
+  list-style: none;
+}
+
+.list > li {
+  display: grid;
+  grid-template-columns: var(--space-20) 1fr;
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.list svg {
+  color: var(--color-pick-box-edge);
+}
+
+.dash {
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.error {
+  color: var(--color-status-danger-text);
+  font: var(--text-small);
+}
+
+.after {
+  margin-block-start: var(--space-16);
+  text-align: center;
+}

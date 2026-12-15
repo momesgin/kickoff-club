@@ -43,6 +43,13 @@ describe('RoundTitle', () => {
     expect(screen.getByText('Live').nextElementSibling?.textContent).toBe('About live scores');
   });
 
+  it('says a round is in progress when no match is on but some are to come', () => {
+    render(<RoundTitle title="Matchweek 14" state="ongoing" />);
+
+    expect(screen.getByText('In progress')).toBeTruthy();
+    expect(screen.queryByText('Live')).toBeNull();
+  });
+
   it('leaves out an arrow at the first or last round', () => {
     render(
       <RoundTitle title="Matchweek 1" state="sealed" next={{ href: '/r/2', label: 'MW 2' }} />,

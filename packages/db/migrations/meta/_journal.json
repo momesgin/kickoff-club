@@ -169,6 +169,13 @@
       "when": 1797327398982,
       "tag": "0023_season_end_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797359690627,
+      "tag": "0024_next_season",
+      "breakpoints": true
     }
   ]
 }

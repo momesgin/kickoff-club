@@ -18,6 +18,16 @@
   padding: 0 var(--space-8) var(--space-16);
 }
 
+/* The band is dark in both themes, so the white "In progress" badge (Badge kind strong) keeps its
+   dark-theme colours there. On wide screens the title sits on the page and the badge follows the
+   theme. */
+@media (width < 48rem) {
+  .roundTitle {
+    --color-action-secondary-bg: var(--color-text-on-header);
+    --color-action-secondary-text: var(--color-bg-header-start);
+  }
+}
+
 .columns {
   display: flex;
   flex-direction: column;
