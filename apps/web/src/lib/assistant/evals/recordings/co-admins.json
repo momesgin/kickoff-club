@@ -1,28 +1,28 @@
 {
   "case": "co-admins",
   "model": "claude-haiku-5-5",
-  "fingerprint": "5068e6de2f62f989",
+  "fingerprint": "3e7678e7d0698398",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_01Afep89sRAYXLvZTQajESCP",
+          "id": "toolu_01BvVMX9RTkuQh3ETwcntgEg",
           "name": "members",
           "input": {}
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1086,
+        "inputTokens": 1112,
         "outputTokens": 55
       }
     },
     {
-      "text": "Cleo is the only co-admin. Ana is the admin.",
+      "text": "The pool has one co-admin: **Cleo**. Ana is the admin.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1267,
-        "outputTokens": 22
+        "inputTokens": 1293,
+        "outputTokens": 55
       }
     }
   ]

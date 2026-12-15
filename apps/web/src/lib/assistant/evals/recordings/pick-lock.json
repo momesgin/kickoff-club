@@ -1,28 +1,28 @@
 {
   "case": "pick-lock",
   "model": "claude-haiku-5-5",
-  "fingerprint": "e22089fa1e2376f4",
+  "fingerprint": "382d4476078a5337",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_018GNq4z88E5B5ZhEoxS3iXA",
+          "id": "toolu_01P2X4kbqyEfQMpwr8xxPtxb",
           "name": "pool_rules",
           "input": {}
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1084,
+        "inputTokens": 1110,
         "outputTokens": 28
       }
     },
     {
-      "text": "Picks lock at the first kickoff of each matchweek. Once that match starts, no picks can be changed for that week.",
+      "text": "Picks lock at the first kickoff of each matchweek.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1271,
-        "outputTokens": 39
+        "inputTokens": 1297,
+        "outputTokens": 21
       }
     }
   ]
