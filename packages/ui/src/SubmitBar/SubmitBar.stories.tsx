@@ -1,4 +1,4 @@
-import { expect, fn, userEvent } from 'storybook/test';
+import { expect } from 'storybook/test';
 
 import { SubmitBar } from './SubmitBar.tsx';
 
@@ -9,10 +9,10 @@ const meta = {
   component: SubmitBar,
   args: {
     title: 'Matchweek 15',
-    deadline: 'Locks in 1d 16h',
+    detail: 'Saved · Locks in 1d 16h',
     picked: 6,
+    saved: 6,
     total: 10,
-    onSubmit: fn(),
   },
   decorators: [
     (Story) => (
@@ -26,8 +26,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Empty: Story = { args: { picked: 0 } };
+export const Empty: Story = { args: { picked: 0, saved: 0, detail: 'Locks in 1d 16h' } };
 
+/** Some picks made and saved: the count, and no button. */
 export const Partial: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('status')).toHaveTextContent('6 of 10 picked');
@@ -35,42 +36,40 @@ export const Partial: Story = {
   },
 };
 
-export const Complete: Story = {
-  args: { picked: 10 },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Submit picks' }));
-    await expect(args.onSubmit).toHaveBeenCalledOnce();
-  },
-};
+/** A save is on its way. */
+export const Saving: Story = { args: { picked: 7, detail: 'Saving…' } };
 
-export const Submitting: Story = { args: { picked: 10, submitting: true } };
-
-/** Picks already saved and nothing changed since: Update picks shows but is off. */
-export const NothingToUpdate: Story = {
-  args: { picked: 10, submitLabel: 'Update picks', submitDisabled: true },
-  play: async ({ args, canvas }) => {
-    const button = canvas.getByRole('button', { name: 'Update picks' });
-    await expect(button).toBeDisabled();
-    await userEvent.click(button);
-    await expect(args.onSubmit).not.toHaveBeenCalled();
-  },
-};
-
-/** After the first kickoff: the count stays and nothing can be submitted. */
-export const DeadlinePassed: Story = {
-  args: { picked: 9, locked: true, deadline: 'Locked at 15:00 Sat' },
+/** The server holds a pick for every match. */
+export const AllSaved: Story = {
+  args: { picked: 10, saved: 10, allSaved: true, detail: 'Locks in 1d 16h' },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole('button')).toBeNull();
+    await expect(canvas.getByRole('status')).toHaveTextContent('All 10 saved');
   },
 };
 
-/** A long pool title truncates; the count never does. */
+/** One save failed and is being tried again. */
+export const NotSavedYet: Story = {
+  args: { picked: 10, saved: 9, tone: 'warning', detail: '1 pick not saved yet' },
+};
+
+/** Saving keeps failing. */
+export const SaveFailed: Story = {
+  args: { picked: 10, saved: 8, tone: 'danger', detail: '2 picks not saved' },
+};
+
+/** After the first kickoff: the count stays as it was. */
+export const DeadlinePassed: Story = {
+  args: { picked: 9, saved: 9, locked: true, detail: 'Locked at 15:00 Sat' },
+};
+
+/** A long title and line truncate; the count never does. */
 export const Stress: Story = {
   args: {
     title: 'Matchweek 15 · The Sunday League of Extraordinary Gentlemen',
-    deadline: 'Locks in 1d 16h, at the first kickoff on Saturday',
+    detail: 'Saved · Locks in 1d 16h, at the first kickoff on Saturday',
     picked: 10,
-    submitLabel: 'Submit all picks now',
+    saved: 10,
+    allSaved: true,
   },
   globals: { viewport: { value: 'narrow' } },
 };

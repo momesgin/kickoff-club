@@ -16,7 +16,7 @@
 }
 
 .title,
-.deadline {
+.detail {
   overflow: hidden;
   margin: 0;
   text-overflow: ellipsis;
@@ -28,15 +28,15 @@
   font: var(--text-body-strong);
 }
 
-.deadline {
+.detail {
   color: var(--color-text-secondary);
   font: var(--text-caption);
 }
 
-/* Same box as a button, so nothing jumps when the count turns into "Submit picks". */
 .count {
   display: flex;
   flex: none;
+  gap: var(--space-6);
   align-items: center;
   min-height: var(--size-tap);
   padding: var(--space-12) var(--space-16);
@@ -48,6 +48,25 @@
   white-space: nowrap;
 }
 
-.submit {
-  flex: none;
+.done {
+  background: var(--color-status-success-bg);
+  color: var(--color-status-success-text);
+}
+
+.detail.warning {
+  color: var(--color-status-warning-text);
+}
+
+.detail.danger {
+  color: var(--color-status-danger-text);
+}
+
+.count.warning {
+  background: var(--color-status-warning-bg);
+  color: var(--color-status-warning-text);
+}
+
+.count.danger {
+  background: var(--color-status-danger-bg);
+  color: var(--color-status-danger-text);
 }

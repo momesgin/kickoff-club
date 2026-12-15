@@ -49,11 +49,12 @@ describe('submitPicks', () => {
   };
 
   it('stores picks sealed to the deadline’s drand round', async () => {
-    const { user, membership, round, input } = await setUp();
+    const { user, membership, round, match, input } = await setUp();
 
     expect(await submitPicks(connection.db, user.id, await input(), friday)).toEqual({
       status: 'saved',
       saved: 1,
+      heldMatchIds: [match.id],
     });
     const [stored] = await listMyRoundPicks(connection.db, membership.id, round.id);
     expect(stored?.side).toBeNull();
