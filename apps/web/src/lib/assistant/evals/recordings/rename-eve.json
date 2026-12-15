@@ -1,0 +1,46 @@
+{
+  "case": "rename-eve",
+  "model": "claude-haiku-5-5",
+  "fingerprint": "d1cdd0eda1e00cfd",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "id": "toolu_01VeZ8S3vZLXhchRRkaPZ4Rn",
+          "name": "members",
+          "input": {}
+        }
+      ],
+      "stopReason": "tool_calls",
+      "usage": {
+        "inputTokens": 1097,
+        "outputTokens": 87
+      }
+    },
+    {
+      "toolCalls": [
+        {
+          "id": "toolu_01Mo1Kqd2mWUxwQbdJnciAG2",
+          "name": "rename_player",
+          "input": {
+            "player": "Eve",
+            "newName": "Eve Li"
+          }
+        }
+      ],
+      "stopReason": "tool_calls",
+      "usage": {
+        "inputTokens": 1278,
+        "outputTokens": 122
+      }
+    },
+    {
+      "text": "I've proposed renaming Eve to \"Eve Li\". It won't change until you approve it on the card.",
+      "stopReason": "end",
+      "usage": {
+        "inputTokens": 1404,
+        "outputTokens": 34
+      }
+    }
+  ]
+}

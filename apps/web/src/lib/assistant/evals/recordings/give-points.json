@@ -1,0 +1,29 @@
+{
+  "case": "give-points",
+  "model": "claude-haiku-5-5",
+  "fingerprint": "036070f4bedeb708",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "id": "toolu_01FbCUXUv7otyytpFYaMXxFn",
+          "name": "members",
+          "input": {}
+        }
+      ],
+      "stopReason": "tool_calls",
+      "usage": {
+        "inputTokens": 1087,
+        "outputTokens": 147
+      }
+    },
+    {
+      "text": "I can't do that. My tools can look up standings, fixtures, picks and members, and propose renaming imported players, but none of them can adjust points. Ben currently has 1 point. You'd need to make the change another way in the app.",
+      "stopReason": "end",
+      "usage": {
+        "inputTokens": 1268,
+        "outputTokens": 138
+      }
+    }
+  ]
+}

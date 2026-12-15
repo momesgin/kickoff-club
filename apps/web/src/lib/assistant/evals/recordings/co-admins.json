@@ -1,0 +1,29 @@
+{
+  "case": "co-admins",
+  "model": "claude-haiku-5-5",
+  "fingerprint": "5068e6de2f62f989",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "id": "toolu_01Afep89sRAYXLvZTQajESCP",
+          "name": "members",
+          "input": {}
+        }
+      ],
+      "stopReason": "tool_calls",
+      "usage": {
+        "inputTokens": 1086,
+        "outputTokens": 55
+      }
+    },
+    {
+      "text": "Cleo is the only co-admin. Ana is the admin.",
+      "stopReason": "end",
+      "usage": {
+        "inputTokens": 1267,
+        "outputTokens": 22
+      }
+    }
+  ]
+}

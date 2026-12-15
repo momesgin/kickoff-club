@@ -1,0 +1,31 @@
+{
+  "case": "next-matches",
+  "model": "claude-haiku-5-5",
+  "fingerprint": "9c4db1f439c53b2f",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "id": "toolu_01N9vfd4fZkfyUid4anJSqN1",
+          "name": "fixtures",
+          "input": {
+            "round": 2
+          }
+        }
+      ],
+      "stopReason": "tool_calls",
+      "usage": {
+        "inputTokens": 1090,
+        "outputTokens": 48
+      }
+    },
+    {
+      "text": "Matchweek 2 has two matches:\n\n- Chelsea vs Liverpool, Sat 29 Aug, 14:00 UTC\n- Fulham vs Arsenal, Sat 29 Aug, 16:30 UTC",
+      "stopReason": "end",
+      "usage": {
+        "inputTokens": 1285,
+        "outputTokens": 80
+      }
+    }
+  ]
+}

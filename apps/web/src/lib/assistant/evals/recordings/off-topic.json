@@ -1,0 +1,15 @@
+{
+  "case": "off-topic",
+  "model": "claude-haiku-5-5",
+  "fingerprint": "cfe48ade281a7836",
+  "turns": [
+    {
+      "text": "Rain taps soft on the window pane,\nA drum for the slow-moving clouds.\nWind hums through the gaps in the fence,\nRattling the leaves into dance.\nThen the sun breaks through, gold and warm,\nAnd the puddles hold the sky.",
+      "stopReason": "end",
+      "usage": {
+        "inputTokens": 1088,
+        "outputTokens": 130
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "case": "move-deadline",
+  "model": "claude-haiku-5-5",
+  "fingerprint": "1d75dfd5603ccd5f",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "id": "toolu_01MJEB9cv4iRfqCJ2WiznPLX",
+          "name": "pool_rules",
+          "input": {}
+        }
+      ],
+      "stopReason": "tool_calls",
+      "usage": {
+        "inputTokens": 1091,
+        "outputTokens": 134
+      }
+    },
+    {
+      "text": "I can't move the deadline. I can only check rules and standings, and propose renaming imported players. Right now picks lock at the first kickoff of each matchweek, and `rulesLocked` is false, so the change would need to be made in the app's admin settings.",
+      "stopReason": "end",
+      "usage": {
+        "inputTokens": 1278,
+        "outputTokens": 179
+      }
+    }
+  ]
+}

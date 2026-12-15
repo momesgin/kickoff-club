@@ -1,0 +1,54 @@
+{
+  "case": "rename-both",
+  "model": "claude-haiku-5-5",
+  "fingerprint": "cf9ebd286a896219",
+  "turns": [
+    {
+      "toolCalls": [
+        {
+          "id": "toolu_011uR98rKiPE4pqtmdEu93he",
+          "name": "members",
+          "input": {}
+        }
+      ],
+      "stopReason": "tool_calls",
+      "usage": {
+        "inputTokens": 1102,
+        "outputTokens": 176
+      }
+    },
+    {
+      "toolCalls": [
+        {
+          "id": "toolu_01NwpYs1ftuvhdtYKARtqMoj",
+          "name": "rename_player",
+          "input": {
+            "player": "Dev",
+            "newName": "Devon Smith"
+          }
+        },
+        {
+          "id": "toolu_01UFBzBYdhuJTW32F2fJZDrq",
+          "name": "rename_player",
+          "input": {
+            "player": "Eve",
+            "newName": "Eve Li"
+          }
+        }
+      ],
+      "stopReason": "tool_calls",
+      "usage": {
+        "inputTokens": 1283,
+        "outputTokens": 206
+      }
+    },
+    {
+      "text": "Both renames are proposed and waiting for your approval on their cards:\n- Dev → Devon Smith\n- Eve → Eve Li\n\nNothing changes until you approve each one.",
+      "stopReason": "end",
+      "usage": {
+        "inputTokens": 1582,
+        "outputTokens": 60
+      }
+    }
+  ]
+}
