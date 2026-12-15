@@ -57,3 +57,15 @@ export const manualRemindersSent = pgTable(
   },
   (t) => [primaryKey({ columns: [t.membershipId, t.roundId] })],
 );
+
+/**
+ * Season-end recap emails already sent (#411): one row per player, since a membership belongs to
+ * one pool and so to one season. Claimed before the send like reminders, so overlapping runs
+ * never send twice.
+ */
+export const seasonEndEmailsSent = pgTable('season_end_emails_sent', {
+  membershipId: uuid('membership_id')
+    .primaryKey()
+    .references(() => memberships.id, { onDelete: 'cascade' }),
+  sentAt: timestamp('sent_at', { withTimezone: true }).notNull(),
+});

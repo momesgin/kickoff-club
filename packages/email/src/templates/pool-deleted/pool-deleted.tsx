@@ -1,10 +1,10 @@
 import { render } from '@react-email/render';
 
+import { seasonRecapLines } from '../season-recap.ts';
 import {
   PoolDeleted,
   poolDeletedFooter,
   poolDeletedLead,
-  poolDeletedRecap,
   poolDeletedTitle,
 } from './PoolDeleted.tsx';
 
@@ -18,7 +18,7 @@ export interface PoolDeletedInput extends PoolDeletedProps {
 /** The pool-deleted recap as a ready-to-send email (HTML and plain text). */
 export const poolDeletedEmail = async (input: PoolDeletedInput): Promise<EmailMessage> => {
   const { to, ...props } = input;
-  const recap = poolDeletedRecap(props);
+  const recap = seasonRecapLines(props);
   return {
     to,
     subject: poolDeletedTitle(props),

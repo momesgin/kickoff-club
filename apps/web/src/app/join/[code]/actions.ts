@@ -8,7 +8,7 @@ import { poolHref } from '../../../lib/pools/current.ts';
 import { inviteCookie } from '../../../lib/pools/invite.ts';
 import { askToJoin } from '../../../lib/pools/join.ts';
 
-export type AskToJoinState = { readonly status: 'not-found' | 'rate-limited' } | null;
+export type AskToJoinState = { readonly status: 'not-found' | 'rate-limited' | 'closed' } | null;
 
 /**
  * Asks to join the pool behind the invite code. Succeeding reloads the invite page, which then
@@ -20,6 +20,7 @@ export async function askToJoinAction(code: string): Promise<AskToJoinState> {
 
   const result = await askToJoin(code, user.id, new Date());
   if (result.status === 'not-found' || result.status === 'rate-limited') return result;
+  if (result.status === 'closed') return { status: 'closed' };
 
   // Answered: `/` stops sending them back here.
   (await cookies()).delete(inviteCookie);
