@@ -22,7 +22,7 @@ const plural = (count: number, word: string) =>
   `${String(count)} ${count === 1 ? word : `${word}s`}`;
 
 /** "Sara", "Sara and Kim", "Sara, Kim and Ali". */
-const joinNames = (names: readonly string[]) =>
+export const joinNames = (names: readonly string[]) =>
   names.length <= 1
     ? (names[0] ?? '')
     : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;

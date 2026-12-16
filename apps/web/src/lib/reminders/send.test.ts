@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { completeOnboarding, updateEmailPreferences } from '@kickoff/db';
+import { completeOnboarding, schema, updateEmailPreferences } from '@kickoff/db';
 import { createTestDatabase, fixtures } from '@kickoff/db/testing';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -42,7 +42,7 @@ describe('sendDeadlineReminders', () => {
     reminderTime?: string,
   ) => {
     const round = await make.round(15);
-    await make.match({ roundId: round.id, kickoffAt: kickoff });
+    const match = await make.match({ roundId: round.id, kickoffAt: kickoff });
     const user = await make.user('Sam');
     await completeOnboarding(connection.db, {
       userId: user.id,
@@ -57,7 +57,21 @@ describe('sendDeadlineReminders', () => {
     });
     const pool = await make.pool(round.seasonId, user.id);
     await make.membership({ poolId: pool.id, userId: user.id });
-    return { user };
+    return { user, round, match };
+  };
+
+  /** Puts the player in a second league, "Work league", in the same season. */
+  const joinSecondLeague = async (userId: string, seasonId: string) => {
+    const [pool] = await connection.db
+      .insert(schema.pools)
+      .values({
+        seasonId,
+        name: 'Work league',
+        inviteCode: `work-${userId}`,
+        createdBy: (await make.user('Kim')).id,
+      })
+      .returning();
+    await make.membership({ poolId: pool?.id ?? '', userId });
   };
 
   const run = (sender: EmailSender, now: Date) =>
@@ -76,6 +90,35 @@ describe('sendDeadlineReminders', () => {
     expect(mine()).toHaveLength(1);
     expect(mine()[0]?.subject).toBe('Matchweek 15 locks in 2 hours: 1 pick to make');
     expect(mine()[0]?.text).toContain('Picks lock at Sun 13 Dec · 12:30.');
+  });
+
+  it('sends one reminder to a player in two leagues, naming both (#448)', async () => {
+    const { user, round } = await setUp('two_hours');
+    await joinSecondLeague(user.id, round.seasonId);
+    const mail = inbox();
+    const mine = () => mail.sent.filter((message) => message.to === user.email);
+
+    await run(mail.sender, hoursBefore(1.5));
+    await run(mail.sender, hoursBefore(1));
+
+    expect(mine()).toHaveLength(1);
+    expect(mine()[0]?.text).toContain(
+      'Each pick counts in all your leagues: Friday Five-a-side and Work league.',
+    );
+    expect(mine()[0]?.text).toContain('Make my picks: https://kickoff.test/picks');
+  });
+
+  it('sends nothing to a player in two leagues who has picked every match', async () => {
+    const { user, round, match } = await setUp('two_hours');
+    await joinSecondLeague(user.id, round.seasonId);
+    await connection.db
+      .insert(schema.picks)
+      .values({ userId: user.id, matchId: match.id, ciphertext: 'sealed', drandRound: 1 });
+    const mail = inbox();
+
+    await run(mail.sender, hoursBefore(1));
+
+    expect(mail.sent.filter((message) => message.to === user.email)).toEqual([]);
   });
 
   it('sends a custom reminder at the player’s own time (#146)', async () => {

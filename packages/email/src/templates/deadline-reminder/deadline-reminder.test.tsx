@@ -6,7 +6,7 @@ import type { DeadlineReminderInput } from './deadline-reminder.tsx';
 
 const reminder = (missing: number, total = 10): DeadlineReminderInput => ({
   to: 'sam@example.com',
-  poolName: 'Friday Five-a-side',
+  leagueNames: ['Friday Five-a-side'],
   roundTitle: 'Matchweek 15',
   deadline: 'Sat 13 Dec · 12:30',
   timeLeft: '2 hours',
@@ -37,6 +37,21 @@ describe('deadlineReminderEmail', () => {
     const one = await deadlineReminderEmail(reminder(1, 1));
     expect(one.subject).toBe('Matchweek 15 locks in 2 hours: 1 pick to make');
     expect(one.text).toContain("You haven't picked any of the 1 match");
+  });
+
+  it('names every league the picks count in when there are two or more (#448)', async () => {
+    const email = await deadlineReminderEmail({
+      ...reminder(4),
+      leagueNames: ['EPL', 'Friday Five-a-side', 'Work league'],
+    });
+
+    expect(email.text).toContain(
+      '4 of 10 matches still need a pick. Picks lock at Sat 13 Dec · 12:30.\nEach pick counts in all your leagues: EPL, Friday Five-a-side and Work league.',
+    );
+    expect(email.html).toContain(
+      'Each pick counts in all your leagues: EPL, Friday Five-a-side and Work league.',
+    );
+    expect((await deadlineReminderEmail(reminder(4))).text).not.toContain('all your leagues');
   });
 
   it('links to Settings to turn reminders off', async () => {
