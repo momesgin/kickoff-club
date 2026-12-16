@@ -25,14 +25,6 @@ import { rescoreChangedPools } from '../pools/rescore.ts';
  */
 export const REVEAL_BATCH = 2_000;
 
-/**
- * The most picks one run opens. Opening a pick takes about 17 ms once its round's beacon is
- * checked (measured on a 2.3 GHz Xeon for #441), so a full batch takes about 35 seconds. That
- * leaves room for saving the picks, the tables and the emails within the 120 seconds the workflow
- * waits, even on a machine half as fast. Later runs open the rest.
- */
-export const REVEAL_BATCH = 2_000;
-
 export interface RevealRun {
   /** Rounds whose deadline was recorded in this run. */
   readonly locked: number;
