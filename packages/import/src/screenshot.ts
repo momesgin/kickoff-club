@@ -24,8 +24,9 @@ export const screenshotSchema = z.object({
     z.object({
       rank: z.int().nullable(),
       name: z.string(),
-      won: z.int(),
-      lost: z.int(),
+      /** Null when the table shows no won-lost record. */
+      won: z.int().nullable(),
+      lost: z.int().nullable(),
       points: z.int(),
     }),
   ),

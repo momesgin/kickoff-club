@@ -46,21 +46,15 @@ const options: Record<
   },
   merge: {
     label: 'Merge with a player who joined',
-    description: 'Their imported picks and starting points move to that player.',
+    description: 'Their starting points move to that player.',
   },
   rename: {
     label: 'Rename',
     description: 'Only changes the name on the table.',
   },
-  'remove-imports': {
-    label: 'Remove imported picks',
-    description: 'To import them again. Picks they made in the app stay.',
-    danger: true,
-    confirm: 'Remove imported picks',
-  },
   delete: {
     label: 'Delete',
-    description: 'Their imported picks and points go for good.',
+    description: 'Their starting points go for good.',
     danger: true,
     confirm: 'Delete',
   },
@@ -79,10 +73,8 @@ const confirmNote = (action: MemberAction, member: MemberView) => {
   const { name } = member;
   if (action === 'make-admin')
     return `${name} becomes the admin and you a co-admin. Only they can hand it back.`;
-  if (action === 'remove-imports')
-    return `${name}’s ${String(member.importedPicks)} imported ${member.importedPicks === 1 ? 'pick is' : 'picks are'} deleted, and the table is worked out again. Picks they made in the app stay. Then you can import the right picks from Settings › Import old results. Everyone sees this change on the Table.`;
   if (action === 'delete')
-    return `${name}’s imported picks and points are deleted, and the table is worked out again. This can’t be undone.`;
+    return `${name} and their starting points are deleted, and the table is worked out again. This can’t be undone.`;
   return `${name} leaves the pool. Their past points stay on the table.`;
 };
 
@@ -188,9 +180,7 @@ export function MembersList({
                 finish(() => runMemberAction(poolId, open.membershipId, step.action));
               }}
             >
-              {step.action === 'remove-imports'
-                ? `Remove ${open.name}’s imported picks`
-                : `${options[step.action].confirm ?? ''} ${open.name}`.trim()}
+              {`${options[step.action].confirm ?? ''} ${open.name}`.trim()}
             </Button>
             <Button kind="outline" fullWidth disabled={pending} onClick={back}>
               Back
@@ -221,7 +211,7 @@ export function MembersList({
         {open && step.kind === 'merge-confirm' && (
           <div className={styles.confirm}>
             <p className={styles.note}>
-              {`${open.name}’s imported picks${open.startingPoints > 0 ? ` and ${String(open.startingPoints)} starting points` : ''} move to ${step.into.name}, and the table is worked out again. Where ${step.into.name} already has a pick for a match, theirs stays. ${open.name}’s row goes.`}
+              {`${open.startingPoints > 0 ? `${open.name}’s ${String(open.startingPoints)} starting points move to ${step.into.name}, and the table is worked out again.` : `${step.into.name} keeps their own starting points.`} ${open.name}’s row goes.`}
             </p>
             <Button
               kind="secondary"

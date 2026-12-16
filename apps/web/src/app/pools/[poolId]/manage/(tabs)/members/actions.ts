@@ -8,7 +8,6 @@ import {
   handOverAdmin,
   listPlayerPools,
   mergePlaceholder,
-  removeImportedPicks,
   removeMember,
   renamePlaceholder,
   setCoAdmin,
@@ -67,7 +66,6 @@ const memberActions = z.enum([
   'remove-co-admin',
   'make-admin',
   'remove',
-  'remove-imports',
   'delete',
 ]);
 
@@ -86,32 +84,16 @@ export async function runMemberAction(
   const { db } = database();
   const now = new Date();
   const input = { poolId, membershipId, now };
-  // Read before the action: a deleted imported player has no name afterwards.
+  // Read before the action: a deleted placeholder has no name afterwards.
   const name = await findMemberName(db, poolId, membershipId);
 
   let done = false;
   if (parsed.data === 'remove') {
     done = await removeMember(db, { ...input, by: viewer.role === 'admin' ? 'admin' : 'co_admin' });
   } else if (parsed.data === 'delete') {
-    // Imported rows are the admin's alone; everyone's rank can move once one goes.
+    // Placeholders are the admin's alone; everyone's rank can move once one goes.
     done = viewer.role === 'admin' && (await deletePlaceholder(db, { poolId, membershipId }));
     if (done) await rescorePool(db, poolId);
-  } else if (parsed.data === 'remove-imports') {
-    // The admin's alone, like importing: everyone's rank can move (#301).
-    const removed =
-      viewer.role === 'admin' ? await removeImportedPicks(db, { poolId, membershipId }) : null;
-    if (removed) {
-      await rescorePool(db, poolId);
-      if (name) {
-        await logActivity(poolId, viewer.user.id, {
-          kind: 'imported_picks_removed',
-          name,
-          ...removed,
-        });
-      }
-    }
-    revalidatePath(membersPath(poolId));
-    return removed !== null;
   } else if (viewer.role === 'admin') {
     done =
       parsed.data === 'make-admin'
@@ -142,8 +124,8 @@ export async function runMemberAction(
 }
 
 /**
- * Merges an imported row into a player who joined (the admin only): their imported picks move
- * over and the table is worked out again.
+ * Merges a placeholder into a player who joined (the admin only): its starting points move over
+ * and the table is worked out again.
  */
 export async function mergePlaceholderAction(
   poolId: string,
@@ -157,21 +139,21 @@ export async function mergePlaceholderAction(
     findMemberName(db, poolId, placeholderId),
     findMemberName(db, poolId, intoMembershipId),
   ]);
-  const moved = await mergePlaceholder(db, { poolId, placeholderId, intoMembershipId });
-  if (moved !== null) {
+  const merged = await mergePlaceholder(db, { poolId, placeholderId, intoMembershipId });
+  if (merged) {
     await rescorePool(db, poolId);
     if (from && into) {
       await logActivity(poolId, viewer.user.id, { kind: 'placeholder_merged', from, into });
     }
   }
   revalidatePath(membersPath(poolId));
-  return moved !== null;
+  return merged;
 }
 
 /** The answer to a form in a member's sheet: an error to show under the field, or done. */
 export type FormState = { error: string } | { done: true } | null;
 
-/** Renames an imported row (the admin only). Bound to the pool and row; reads `name`. */
+/** Renames a placeholder (the admin only). Bound to the pool and row; reads `name`. */
 export async function renamePlaceholderAction(
   poolId: string,
   membershipId: string,
@@ -179,7 +161,8 @@ export async function renamePlaceholderAction(
   form: FormData,
 ): Promise<FormState> {
   const viewer = await roleIn(poolId);
-  if (viewer?.role !== 'admin') return { error: 'Only the admin can rename imported players.' };
+  if (viewer?.role !== 'admin')
+    return { error: 'Only the admin can rename players who aren’t on the app yet.' };
   if (await isPoolFinished(poolId)) return { error: finishedMessage };
   const name = parseName(form.get('name'));
   if (!name.ok) return { error: name.error };

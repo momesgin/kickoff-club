@@ -53,11 +53,13 @@ export const readingRow = (
     };
   }
   const first = screenshot.standings[0];
-  const games = first ? first.won + first.lost : 0;
+  const won = first?.won ?? null;
+  const lost = first?.lost ?? null;
+  const games = won !== null && lost !== null ? [`After ${count(won + lost, 'game')}`] : [];
   return {
     id,
     title: `Table · ${count(screenshot.standings.length, 'player')}`,
-    detail: [`After ${count(games, 'game')}`, ...toCheck(issues)].join(' · '),
+    detail: [...(fromCsv ? ['From a CSV file'] : []), ...games, ...toCheck(issues)].join(' · '),
     status,
   };
 };
@@ -178,7 +180,10 @@ export const readingDetail = (
         key: String(r),
         rank: standing.rank === null ? '' : String(standing.rank),
         name: standing.name,
-        record: `${String(standing.won)}-${String(standing.lost)}`,
+        record:
+          standing.won === null || standing.lost === null
+            ? ''
+            : `${String(standing.won)}-${String(standing.lost)}`,
         points: standing.points,
         flagged: flaggedRows.has(r),
       })),

@@ -182,9 +182,9 @@ workflows skip it while nothing is on, so the database can sleep.
 
 ### 10. History import (optional)
 
-Admins can import their league's old weeks from screenshots of their old sheet (Manage ›
-Settings › Import old results). Claude Haiku reads each one, for about 0.2¢. Without a key the
-option is hidden.
+Admins can turn their league's old table or picks into starting points, from screenshots or a CSV
+of their old sheet (Manage › Settings › Import old results). Claude Haiku reads each one, for about
+0.2¢. Without a key the option is hidden.
 
 1. In the [Claude Console](https://console.anthropic.com), make a workspace for Kickoff Club and
    set its **spend limit** (a few dollars is plenty). This is the hard backstop.

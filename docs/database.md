@@ -147,7 +147,6 @@ erDiagram
         bigint drand_round
         match_side side "null until revealed"
         timestamptz revealed_at
-        pick_source source
     }
 ```
 
@@ -164,8 +163,8 @@ uses them.
   fixtures API (`external_id` columns), whichever pools use it.
 - **Pools hold no money.** The prize is a note. Rules live in their own table and lock when the
   pool's first round kicks off.
-- **Placeholders.** An import can create a membership with only a name. When that person joins, the
-  membership gets their `user_id`, and their imported picks come with it.
+- **Placeholders.** An import, or the admin, can create a membership with only a name and starting
+  points. When that person joins, the admin merges it into theirs and the starting points move.
 - **Email invites.** `pool_email_invites` holds an address an admin invited until it is used or
   cancelled. Signing in with that address, verified, joins the pool without approval.
 - **Sealed picks.** A pick arrives as timelock ciphertext. `side` stays null until the reveal at the

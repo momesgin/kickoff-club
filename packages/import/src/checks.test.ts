@@ -47,6 +47,22 @@ describe('checkReading', () => {
     ]);
   });
 
+  it('checks a table with no won-lost record by its order only (#444)', async () => {
+    const clean = await recorded('standings');
+    const table = (points: number[]): Screenshot => ({
+      ...clean,
+      standings: points.map((value, index) => ({
+        rank: null,
+        name: `Player ${String(index)}`,
+        won: null,
+        lost: null,
+        points: value,
+      })),
+    });
+    expect(checkReading(table([40, 31, 31]))).toEqual([]);
+    expect(checkReading(table([31, 40])).map((issue) => issue.code)).toEqual(['not-sorted']);
+  });
+
   it('flags unreadable cells and screenshots that are neither', async () => {
     const grid = await recorded('picks-grid');
     const unreadable: Screenshot = {

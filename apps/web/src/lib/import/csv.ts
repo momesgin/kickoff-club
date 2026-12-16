@@ -14,7 +14,7 @@ import {
   parseCsv,
   readingCost,
   ScreenshotReadError,
-  sheetToGrids,
+  sheetToReadings,
   tidyCsv,
 } from '@kickoff/import';
 
@@ -24,7 +24,13 @@ import { READ_LIMIT } from './read.ts';
 import type { CsvSheetReader } from '@kickoff/import';
 
 export type CsvOutcome =
-  | { readonly status: 'read'; readonly grids: number; readonly players: number }
+  | {
+      readonly status: 'read';
+      /** A standings table, or picks grids (one per round). */
+      readonly kind: 'table' | 'picks';
+      readonly readings: number;
+      readonly players: number;
+    }
   /** The same file was added before. */
   | { readonly status: 'duplicate' }
   | { readonly status: 'error'; readonly message: string };
@@ -61,9 +67,9 @@ const readError = (cause: unknown): CsvOutcome => {
 };
 
 /**
- * Reads an uploaded CSV of picks for a pool's history import (#45), whatever its layout. Claude
- * reads its text into one shape, and one picks grid per round is saved, as if each were a
- * screenshot, so the review places, checks and saves them the same way. In order, the cheap
+ * Reads an uploaded CSV of picks or a table for a pool's history import (#45, #444), whatever its
+ * layout. Claude reads its text into one shape, and a table or one picks grid per round is saved,
+ * as if each were a screenshot, so the review places, checks and saves them the same way. In order, the cheap
  * checks first: size, text, rows and columns, whether it was added before, the daily limit, then
  * the monthly spend caps, booked before the paid call. The caller has checked that the user is
  * the pool's admin.
@@ -121,20 +127,22 @@ export const readCsv = async (
   }
   await settleAiSpend(db, booked.id, readingCost(result.model, result.usage));
 
-  const grids = sheetToGrids(result.sheet, context);
-  if (!grids.ok) return error(grids.error);
-  for (const [index, grid] of grids.grids.entries()) {
+  const read = sheetToReadings(result.sheet, context);
+  if (!read.ok) return error(read.error);
+  for (const [index, reading] of read.readings.entries()) {
     await saveImportReading(db, {
       poolId,
       uploadedBy: userId,
       fingerprint: `${fingerprint}:${String(index)}`,
-      reading: grid,
+      reading,
       model: result.model,
     });
   }
+  const [first] = read.readings;
   return {
     status: 'read',
-    grids: grids.grids.length,
-    players: grids.grids[0]?.picks.length ?? 0,
+    kind: first?.kind === 'standings' ? 'table' : 'picks',
+    readings: read.readings.length,
+    players: first?.kind === 'standings' ? first.standings.length : (first?.picks.length ?? 0),
   };
 };

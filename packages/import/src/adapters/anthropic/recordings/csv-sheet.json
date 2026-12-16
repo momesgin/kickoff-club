@@ -6,7 +6,7 @@
   "content": [
     {
       "type": "text",
-      "text": "{\"kind\": \"picks\", \"matches\": [{\"home\": \"Arsenal\", \"away\": \"Chelsea\"}], \"players\": [{\"name\": \"Dara\", \"picks\": [\"H\"]}, {\"name\": \"Priya\", \"picks\": [\"D\"]}], \"doubts\": []}"
+      "text": "{\"kind\": \"picks\", \"matches\": [{\"home\": \"Arsenal\", \"away\": \"Chelsea\"}], \"players\": [{\"name\": \"Dara\", \"picks\": [\"H\"]}, {\"name\": \"Priya\", \"picks\": [\"D\"]}], \"standings\": [], \"doubts\": []}"
     }
   ],
   "stop_reason": "end_turn",

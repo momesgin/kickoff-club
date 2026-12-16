@@ -11,8 +11,8 @@ export {
   CSV_MODEL_ID,
 } from './adapters/anthropic/csv-reader.ts';
 export { checkReading, imageFingerprint } from './checks.ts';
-export { CSV_LIMITS, csvSheetSchema, parseCsv, sheetToGrids, tidyCsv } from './csv.ts';
-export type { CsvGrids, CsvSheet } from './csv.ts';
+export { CSV_LIMITS, csvSheetSchema, parseCsv, sheetToReadings, tidyCsv } from './csv.ts';
+export type { CsvReadings, CsvSheet } from './csv.ts';
 export type { ReadingIssue } from './checks.ts';
 export { formatDollars, readingCost } from './cost.ts';
 export { ScreenshotReadError } from './reader.ts';
@@ -35,7 +35,6 @@ export type {
   ImportPlan,
   PlanInput,
   PlannedName,
-  PlannedPick,
   PlannedRound,
   PoolPlayer,
   SeasonMatch,

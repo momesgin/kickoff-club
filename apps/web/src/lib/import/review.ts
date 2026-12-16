@@ -1,164 +1,171 @@
 import { planImport } from '@kickoff/import';
 
+import { parseStartingPoints } from '../pools/members.ts';
 import { parseReading } from './view.ts';
 
 import type { ImportContext, ImportPlayer, SaveImportInput } from '@kickoff/db';
 import type { ImportPlan, PoolPlayer } from '@kickoff/import';
 
-/** What a name in the screenshots becomes: a member, a new imported player, the same as another name, or left out. */
+/** What a name in the import becomes: a member, a new player who isn't on the app yet, or left out. */
 export type NameChoice =
   | { readonly kind: 'member'; readonly membershipId: string }
   | { readonly kind: 'new' }
-  | { readonly kind: 'same'; readonly key: string }
   | { readonly kind: 'skip' };
 
 const NEW = 'new';
 const SKIP = 'skip';
 
-export const choiceValue = (choice: NameChoice): string => {
-  if (choice.kind === 'member') return `member:${choice.membershipId}`;
-  if (choice.kind === 'same') return `same:${choice.key}`;
-  return choice.kind;
-};
+export const choiceValue = (choice: NameChoice): string =>
+  choice.kind === 'member' ? `member:${choice.membershipId}` : choice.kind;
 
 /** A choice as the form sent it; anything unknown is left out rather than guessed. */
 export const parseChoice = (value: unknown): NameChoice => {
   if (typeof value !== 'string') return { kind: 'skip' };
   if (value === NEW) return { kind: 'new' };
   if (value.startsWith('member:')) return { kind: 'member', membershipId: value.slice(7) };
-  if (value.startsWith('same:')) return { kind: 'same', key: value.slice(5) };
   return { kind: 'skip' };
 };
 
-/** The form field for a name. Keys are normalised names, so they're safe in a field name. */
+/** The form fields for a name. Keys are normalised names, so they're safe in a field name. */
 export const nameField = (key: string) => `name:${key}`;
+export const pointsField = (key: string) => `points:${key}`;
+
+export interface ReviewName {
+  readonly key: string;
+  readonly written: string;
+  /** "From the table" or "12 correct picks". */
+  readonly detail: string;
+  readonly field: string;
+  readonly pointsField: string;
+  readonly options: readonly { readonly value: string; readonly label: string }[];
+  readonly chosen: string;
+  readonly points: number;
+}
 
 export interface ReviewView {
+  /** The picks grids' rounds, shown only when the points come from them. */
   readonly rounds: readonly {
     readonly key: number;
     readonly label: string;
     readonly hint: string;
   }[];
-  readonly names: readonly {
-    readonly key: string;
-    readonly written: string;
-    readonly detail: string;
-    readonly field: string;
-    readonly options: readonly { readonly value: string; readonly label: string }[];
-    readonly chosen: string;
-  }[];
+  readonly names: readonly ReviewName[];
   readonly notes: readonly string[];
-  /** "Save Matchweeks 1 to 14", or null when there's nothing to save. */
+  /** "Save starting points for 12 players", or null when there's nothing to save. */
   readonly save: string | null;
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${String(n)} ${n === 1 ? one : many}`;
 
-const roundRange = (label: string, numbers: readonly number[]) => {
-  const [first] = numbers;
-  const last = numbers.at(-1);
-  if (first === undefined || last === undefined) return '';
-  if (first === last) return `${label} ${String(first)}`;
-  const contiguous = numbers.every((n, i) => n === first + i);
-  return contiguous
-    ? `${label}s ${String(first)} to ${String(last)}`
-    : plural(numbers.length, label.toLocaleLowerCase('en-GB'));
-};
-
-/** The "Check the import" page (Penpot `phone / import-review`): rounds found, then names to confirm. */
+/** The "Check the import" page: one row per name, with who it is and their starting points. */
 export const reviewView = (
   plan: ImportPlan,
   players: readonly PoolPlayer[],
   roundLabel: string,
 ): ReviewView => {
-  const saving = plan.rounds.filter((round) => !round.skipped).map((round) => round.number);
   const memberOptions = [...players]
     .sort((a, b) => a.name.localeCompare(b.name, 'en-GB'))
     .map((player) => ({ value: `member:${player.membershipId}`, label: player.name }));
+  const fromPicks = plan.source === 'picks';
+  const label = roundLabel.toLocaleLowerCase('en-GB');
 
   const notes = [
-    ...(plan.unplaced > 0
+    ...(plan.gridsSetAside > 0
+      ? [
+          `The points come from the table, so ${plural(plan.gridsSetAside, 'picks grid')} ${plan.gridsSetAside === 1 ? 'isn’t' : 'aren’t'} used.`,
+        ]
+      : []),
+    ...(fromPicks && plan.unplaced > 0
       ? [
           `${plural(plan.unplaced, 'picks grid')} matched no fixtures this season, so ${plan.unplaced === 1 ? 'it’s' : 'they’re'} left out.`,
         ]
       : []),
-    ...(plan.unreadable > 0
-      ? [`${plural(plan.unreadable, 'pick')} couldn’t be read and will count as missed.`]
+    ...(fromPicks && plan.unreadable > 0
+      ? [`${plural(plan.unreadable, 'pick')} couldn’t be read and count as missed.`]
+      : []),
+    ...(fromPicks && plan.noResult > 0
+      ? [
+          `${plural(plan.noResult, 'pick')} ${plan.noResult === 1 ? 'is' : 'are'} for matches with no result yet, so they add nothing.`,
+        ]
       : []),
   ];
 
   return {
-    rounds: plan.rounds.map((round) => ({
-      key: round.number,
-      label: `${roundLabel} ${String(round.number)}`,
-      hint: round.skipped
-        ? 'Not saved: picks for it aren’t closed yet'
-        : [
-            `${String(round.found)} of ${plural(round.columns, 'match', 'matches')} found`,
-            ...(round.notFound.length > 0 ? [`not found: ${round.notFound.join(', ')}`] : []),
-            ...(round.screenshots > 1
-              ? [`${String(round.screenshots)} picks grids, the last one used`]
-              : []),
-          ].join(' · '),
+    rounds: fromPicks
+      ? plan.rounds.map((round) => ({
+          key: round.number,
+          label: `${roundLabel} ${String(round.number)}`,
+          hint: round.skipped
+            ? `Not used: the app counts this ${label} itself`
+            : [
+                `${String(round.found)} of ${plural(round.columns, 'match', 'matches')} found`,
+                ...(round.notFound.length > 0 ? [`not found: ${round.notFound.join(', ')}`] : []),
+                ...(round.screenshots > 1
+                  ? [`${String(round.screenshots)} picks grids, the last one used`]
+                  : []),
+              ].join(' · '),
+        }))
+      : [],
+    names: plan.names.map((name) => ({
+      key: name.key,
+      written: name.written,
+      detail: name.correct === null ? 'From the table' : plural(name.correct, 'correct pick'),
+      field: nameField(name.key),
+      pointsField: pointsField(name.key),
+      options: [
+        ...memberOptions,
+        { value: NEW, label: `New player, not on the app yet: ${name.written}` },
+        { value: SKIP, label: 'Leave out' },
+      ],
+      chosen: name.suggestion ? `member:${name.suggestion}` : NEW,
+      points: name.points,
     })),
-    names: plan.names.map((name) => {
-      // "Same as" only points at names that aren't a member already (for those, pick the member).
-      const others = plan.names.filter(
-        (other) => other.key !== name.key && other.suggestion === null,
-      );
-      return {
-        key: name.key,
-        written: name.written,
-        detail: plural(name.picks, 'pick'),
-        field: nameField(name.key),
-        options: [
-          ...memberOptions,
-          { value: NEW, label: `New imported player: ${name.written}` },
-          ...others.map((other) => ({
-            value: `same:${other.key}`,
-            label: `Same as ${other.written}`,
-          })),
-          { value: SKIP, label: 'Leave out' },
-        ],
-        chosen: name.suggestion ? `member:${name.suggestion}` : NEW,
-      };
-    }),
     notes,
     save:
-      saving.length > 0 && plan.picks.length > 0 ? `Save ${roundRange(roundLabel, saving)}` : null,
+      plan.names.length > 0
+        ? `Save starting points for ${plural(plan.names.length, 'player')}`
+        : null,
   };
 };
 
-/**
- * Turns the plan and the admin's choices into picks to save. "Same as" follows one step only: to
- * a member or a new player, never to another "same as", so a loop can't form.
- */
-export const resolvePicks = (
-  plan: ImportPlan,
-  choose: (key: string) => NameChoice,
-): SaveImportInput['picks'] => {
-  const written = new Map(plan.names.map((name) => [name.key, name.written]));
-  const playerFor = (key: string, follow: boolean): ImportPlayer | null => {
-    const choice = choose(key);
-    if (choice.kind === 'member') return { membershipId: choice.membershipId };
-    if (choice.kind === 'new') return { newName: written.get(key) ?? key };
-    if (choice.kind === 'same' && follow && written.has(choice.key)) {
-      return playerFor(choice.key, false);
-    }
-    return null;
-  };
-  const players = new Map(plan.names.map((name) => [name.key, playerFor(name.key, true)]));
+export type ResolvedPlayers =
+  | { readonly ok: true; readonly players: SaveImportInput['players'] }
+  | { readonly ok: false; readonly error: string };
 
-  // Two names for one player (merged by "same as") may both have picked a match: keep the first.
-  const seen = new Set<string>();
-  return plan.picks.flatMap((pick) => {
-    const player = players.get(pick.name);
-    if (!player) return [];
-    const who = 'membershipId' in player ? player.membershipId : `new:${player.newName}`;
-    if (seen.has(`${who}:${pick.matchId}`)) return [];
-    seen.add(`${who}:${pick.matchId}`);
-    return [{ player, matchId: pick.matchId, side: pick.side }];
-  });
+/**
+ * Turns the admin's choices into starting points to save. Two names can't go to one member: one
+ * total would be lost without a word, so the admin picks again.
+ */
+export const resolvePlayers = (
+  plan: ImportPlan,
+  players: readonly PoolPlayer[],
+  choose: (key: string) => NameChoice,
+  pointsOf: (key: string) => FormDataEntryValue | null,
+): ResolvedPlayers => {
+  const memberName = new Map(players.map((player) => [player.membershipId, player.name]));
+  const taken = new Map<string, string>();
+  const saving: { player: ImportPlayer; points: number }[] = [];
+  for (const name of plan.names) {
+    const choice = choose(name.key);
+    if (choice.kind === 'skip') continue;
+    const points = parseStartingPoints(pointsOf(name.key));
+    if (!points.ok) return { ok: false, error: `${name.written}: ${points.error}` };
+    if (choice.kind === 'new') {
+      saving.push({ player: { newName: name.written }, points: points.value });
+      continue;
+    }
+    const before = taken.get(choice.membershipId);
+    if (before !== undefined) {
+      const member = memberName.get(choice.membershipId) ?? 'the same player';
+      return {
+        ok: false,
+        error: `${before} and ${name.written} both go to ${member}. Pick another player for one of them, or leave one out.`,
+      };
+    }
+    taken.set(choice.membershipId, name.written);
+    saving.push({ player: { membershipId: choice.membershipId }, points: points.value });
+  }
+  return { ok: true, players: saving };
 };
 
 /** The plan for a pool's saved readings against its season. */
@@ -171,5 +178,6 @@ export const poolPlan = (
     teams: context.teams,
     matches: context.matches,
     players: context.players,
-    importable: new Set(context.importable),
+    firstRound: context.firstRound,
+    scoring: context.scoring,
   });

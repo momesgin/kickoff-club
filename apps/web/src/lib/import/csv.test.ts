@@ -20,8 +20,8 @@ const context = {
     { id: 'che', name: 'Chelsea FC', shortName: 'Chelsea', code: 'CHE' },
   ],
   matches: [
-    { id: 'm1', roundNumber: 1, homeTeamId: 'ars', awayTeamId: 'che' },
-    { id: 'm2', roundNumber: 2, homeTeamId: 'che', awayTeamId: 'ars' },
+    { id: 'm1', roundNumber: 1, homeTeamId: 'ars', awayTeamId: 'che', winner: null },
+    { id: 'm2', roundNumber: 2, homeTeamId: 'che', awayTeamId: 'ars', winner: null },
   ],
 };
 const sheet: CsvSheet = {
@@ -34,6 +34,7 @@ const sheet: CsvSheet = {
     { name: 'Kim', picks: ['H', 'D'] },
     { name: 'Sal', picks: ['A', 'H'] },
   ],
+  standings: [],
   doubts: [],
 };
 
@@ -69,7 +70,8 @@ describe('readCsv (#45)', () => {
     const data = bytes(text);
     expect(await readCsv(deps, { ...input, data })).toEqual({
       status: 'read',
-      grids: 2,
+      kind: 'picks',
+      readings: 2,
       players: 2,
     });
     expect(await readCsv(deps, { ...input, data })).toEqual({ status: 'duplicate' });
@@ -103,14 +105,47 @@ describe('readCsv (#45)', () => {
     expect(read).not.toHaveBeenCalled();
   });
 
-  it('says so when the file isn’t a list of picks, and saves nothing', async () => {
-    const other: CsvSheet = { kind: 'other', matches: [], players: [], doubts: [] };
+  it('saves a table of names and points as one reading (#444)', async () => {
+    const table: CsvSheet = {
+      kind: 'standings',
+      matches: [],
+      players: [],
+      standings: [
+        { name: 'Kim', points: 20 },
+        { name: 'Sal', points: 14 },
+      ],
+      doubts: [],
+    };
+    const { deps, input } = await setUp(() =>
+      Promise.resolve({ sheet: table, model: CSV_MODEL_ID, usage }),
+    );
+    expect(
+      await readCsv(deps, { ...input, data: bytes('Rank,Name,Points\n1,Kim,20\n2,Sal,14') }),
+    ).toEqual({ status: 'read', kind: 'table', readings: 1, players: 2 });
+    const [saved] = await listImportReadings(connection.db, input.poolId);
+    expect(saved?.reading).toMatchObject({
+      kind: 'standings',
+      standings: [
+        { name: 'Kim', points: 20, won: null, lost: null },
+        { name: 'Sal', points: 14, won: null, lost: null },
+      ],
+    });
+  });
+
+  it('says so when the file isn’t a list of picks or a table, and saves nothing', async () => {
+    const other: CsvSheet = {
+      kind: 'other',
+      matches: [],
+      players: [],
+      standings: [],
+      doubts: [],
+    };
     const { deps, input } = await setUp(() =>
       Promise.resolve({ sheet: other, model: CSV_MODEL_ID, usage }),
     );
-    expect(await readCsv(deps, { ...input, data: bytes('Rank,Name,Points\n1,Kim,20') })).toEqual({
+    expect(await readCsv(deps, { ...input, data: bytes('Date,Note\n1 Dec,Paid') })).toEqual({
       status: 'error',
-      message: 'This file doesn’t look like a list of picks.',
+      message: 'This file doesn’t look like a list of picks or a table.',
     });
     expect(await listImportReadings(connection.db, input.poolId)).toHaveLength(0);
   });

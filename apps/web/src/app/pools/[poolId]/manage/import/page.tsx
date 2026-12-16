@@ -1,4 +1,4 @@
-import { listImportReadings } from '@kickoff/db';
+import { isFirstRoundLocked, listImportReadings } from '@kickoff/db';
 import { buttonClassName, FileRow, Notice } from '@kickoff/ui';
 import Link from 'next/link';
 
@@ -19,33 +19,39 @@ export const metadata: Metadata = { title: 'Import old results' };
 const count = (value: string | string[] | undefined) =>
   typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : null;
 
-/** "Saved 140 picks and 2 imported players." after a save, from the redirect's query. */
+/** "Saved starting points for 12 players. 2 of them aren't on the app yet." after a save. */
 const savedNote = (
-  picks: string | string[] | undefined,
   players: string | string[] | undefined,
+  added: string | string[] | undefined,
 ) => {
-  const saved = count(picks);
+  const saved = count(players);
   if (saved === null) return null;
-  const added = count(players) ?? 0;
-  const pickText = `${String(saved)} ${saved === 1 ? 'pick' : 'picks'}`;
-  return added > 0
-    ? `Saved ${pickText} and ${String(added)} imported ${added === 1 ? 'player' : 'players'}.`
-    : `Saved ${pickText}.`;
+  const newOnes = count(added) ?? 0;
+  const text = `Saved starting points for ${String(saved)} ${saved === 1 ? 'player' : 'players'}.`;
+  if (newOnes === 0) return text;
+  if (newOnes === saved)
+    return `${text} ${saved === 1 ? 'They aren’t' : 'None of them are'} on the app yet.`;
+  return `${text} ${String(newOnes)} of them ${newOnes === 1 ? 'isn’t' : 'aren’t'} on the app yet.`;
 };
 
 /**
- * Import old results (Penpot `phone / import-screenshots`): upload screenshots of the old sheet,
- * or a CSV export of it (#45), and see each one read. Admin only, and only with a Claude API key set.
+ * Import old results (Penpot `phone / import-screenshots`): upload screenshots of the old sheet's
+ * table or picks, or a CSV export of it (#45), and see each one read. The review turns them into
+ * starting points (#444). Admin only, only with a Claude API key set, and only until the pool's
+ * first counted round locks.
  */
 export default async function ImportPage({
   params,
   searchParams,
 }: PageProps<'/pools/[poolId]/manage/import'>) {
   const { poolId } = await params;
-  const { saved: savedPicks, added } = await searchParams;
+  const { players, added } = await searchParams;
   const { user, loaded } = await loadImport(poolId);
   const { db } = database();
-  const saved = await listImportReadings(db, poolId);
+  const [saved, locked] = await Promise.all([
+    listImportReadings(db, poolId),
+    isFirstRoundLocked(db, poolId),
+  ]);
   // Newest first, as they were added.
   const rows = saved
     .map((row) =>
@@ -55,8 +61,11 @@ export default async function ImportPage({
     )
     .reverse();
   const toCheck = rows.filter((row) => row.status === 'check').length;
-  const grids = saved.filter((row) => parseReading(row.reading)?.kind === 'picks_grid').length;
-  const done = savedNote(savedPicks, added);
+  const usable = saved.some((row) => {
+    const kind = parseReading(row.reading)?.kind;
+    return kind === 'picks_grid' || kind === 'standings';
+  });
+  const done = savedNote(players, added);
 
   return (
     <ManageShell
@@ -80,10 +89,22 @@ export default async function ImportPage({
         <h2 id="import" className={styles.heading}>
           Import old results
         </h2>
-        <Uploader
-          readImage={readScreenshotAction.bind(null, poolId)}
-          readCsv={readCsvAction.bind(null, poolId)}
-        />
+        {locked ? (
+          <Notice kind="info">
+            {`Picks for this pool’s first ${loaded.pool.roundLabel.toLocaleLowerCase('en-GB')} have closed, so the app counts the points from here. You can still change starting points in Manage › Members.`}
+          </Notice>
+        ) : (
+          <>
+            <p className={manage.note}>
+              Add your old table, or the picks grids for the rounds before this pool starts on the
+              app. They become starting points.
+            </p>
+            <Uploader
+              readImage={readScreenshotAction.bind(null, poolId)}
+              readCsv={readCsvAction.bind(null, poolId)}
+            />
+          </>
+        )}
       </section>
 
       {rows.length > 0 && (
@@ -103,7 +124,7 @@ export default async function ImportPage({
               </li>
             ))}
           </ul>
-          {grids > 0 && (
+          {usable && !locked && (
             <Link
               href={`/pools/${poolId}/manage/import/review`}
               className={buttonClassName({ kind: 'secondary', fullWidth: true })}

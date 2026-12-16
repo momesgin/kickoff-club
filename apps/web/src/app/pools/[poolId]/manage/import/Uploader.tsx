@@ -43,10 +43,13 @@ const rowOf = (name: string, result: Outcome | null): Omit<FileRowProps, 'thumbn
     };
   }
   if (result.kind === 'csv' && result.outcome.status === 'read') {
-    const { grids, players } = result.outcome;
+    const { kind, readings, players } = result.outcome;
     return {
       title: name,
-      detail: `Added ${count(grids, 'picks grid')} for ${count(players, 'player')}`,
+      detail:
+        kind === 'table'
+          ? `Added a table of ${count(players, 'player')}`
+          : `Added ${count(readings, 'picks grid')} for ${count(players, 'player')}`,
       status: 'read',
     };
   }

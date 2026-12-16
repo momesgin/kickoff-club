@@ -1,8 +1,6 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 
 import { rounds } from '../schema/competitions.ts';
-import { matches } from '../schema/matches.ts';
-import { picks } from '../schema/picks.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { users } from '../schema/users.ts';
@@ -25,12 +23,6 @@ export const listPoolMembers = async (db: Database, poolId: string) => {
     .where(eq(roundStandings.poolId, poolId))
     .orderBy(roundStandings.membershipId, desc(rounds.number))
     .as('latest_points');
-  const imported = db
-    .select({ membershipId: picks.membershipId, count: sql<number>`count(*)`.as('count') })
-    .from(picks)
-    .where(eq(picks.source, 'import'))
-    .groupBy(picks.membershipId)
-    .as('imported');
 
   return db
     .select({
@@ -46,12 +38,10 @@ export const listPoolMembers = async (db: Database, poolId: string) => {
           Number,
         ),
       startingPoints: memberships.startingPoints,
-      importedPicks: sql<number>`coalesce(${imported.count}, 0)`.mapWith(Number),
     })
     .from(memberships)
     .leftJoin(users, eq(users.id, memberships.userId))
     .leftJoin(latestPoints, eq(latestPoints.membershipId, memberships.id))
-    .leftJoin(imported, eq(imported.membershipId, memberships.id))
     .where(and(eq(memberships.poolId, poolId), ne(memberships.status, 'pending')))
     .orderBy(
       asc(sql`${memberships.status} = 'left'`),
@@ -76,6 +66,18 @@ const firstRoundLocked = (poolId: string) => sql<boolean>`exists (
     and r.locked_at is not null
     and r.number >= coalesce(first_round.number, 1)
 )`;
+
+/**
+ * Whether the pool's first counted round has locked, so starting points can't change any more:
+ * the import (#444) is closed then too.
+ */
+export const isFirstRoundLocked = async (db: Database, poolId: string): Promise<boolean> => {
+  const [row] = await db
+    .select({ locked: firstRoundLocked(poolId) })
+    .from(pools)
+    .where(eq(pools.id, poolId));
+  return row?.locked ?? true;
+};
 
 /** What `setStartingPoints` did: the points before and after, or why nothing changed. */
 export type SetStartingPointsResult =
@@ -281,11 +283,11 @@ export const handOverAdmin = (
     return true;
   });
 
-/** An imported row of this pool that nobody has been merged into yet. */
+/** A placeholder of this pool (a player not on the app yet) that nobody has been merged into. */
 const placeholderOf = (poolId: string, membershipId: string) =>
   and(eq(memberships.id, membershipId), eq(memberships.poolId, poolId), isNull(memberships.userId));
 
-/** Renames an imported row, for example to match how the player is known now. */
+/** Renames a placeholder, for example to match how the player is known now. */
 export const renamePlaceholder = async (
   db: Database,
   {
@@ -304,8 +306,8 @@ export const renamePlaceholder = async (
 };
 
 /**
- * Deletes an imported row with its picks and points, for a name that was read wrongly or a player
- * who never really played. The caller rescores the pool, because everyone's rank can move.
+ * Deletes a placeholder with its points, for a name that was read wrongly or a player who never
+ * really played. The caller rescores the pool, because everyone's rank can move.
  */
 export const deletePlaceholder = async (
   db: Database,
@@ -319,11 +321,10 @@ export const deletePlaceholder = async (
 };
 
 /**
- * Merges an imported row into a player who joined: the imported picks and the row's starting
- * points (when it has some) move to the player's own row and the imported row goes. Only imported picks move. They were never sealed, so nothing ties
- * them to a row; a sealed pick names its row inside the seal and has to stay where it is. Where
- * the player already has a pick for the same match, theirs wins. Returns how many picks moved, or
- * null when either row isn't what it should be. The caller rescores the pool.
+ * Merges a placeholder into a player who joined: the placeholder's starting points (when it has
+ * some) move to the player's row, and the placeholder goes. Placeholders have no picks since the
+ * import makes starting points (#444). False when either row isn't what it should be. The caller
+ * rescores the pool.
  */
 export const mergePlaceholder = (
   db: Database,
@@ -332,7 +333,7 @@ export const mergePlaceholder = (
     placeholderId,
     intoMembershipId,
   }: { poolId: string; placeholderId: string; intoMembershipId: string },
-): Promise<number | null> =>
+): Promise<boolean> =>
   db.transaction(async (tx) => {
     const [placeholder] = await tx
       .select({ id: memberships.id, startingPoints: memberships.startingPoints })
@@ -344,19 +345,8 @@ export const mergePlaceholder = (
       .from(memberships)
       .where(activePerson(poolId, intoMembershipId))
       .for('update');
-    if (!placeholder || !into) return null;
+    if (!placeholder || !into) return false;
 
-    const moved = await tx
-      .update(picks)
-      .set({ membershipId: into.id, updatedAt: sql`now()` })
-      .where(
-        and(
-          eq(picks.membershipId, placeholder.id),
-          isNull(picks.ciphertext),
-          sql`not exists (select 1 from picks as own where own.membership_id = ${into.id} and own.match_id = ${sql.identifier('picks')}.${sql.identifier('match_id')})`,
-        ),
-      )
-      .returning({ id: picks.id });
     // The person carries on from the placeholder's starting points (#443), if it had any.
     if (placeholder.startingPoints > 0) {
       await tx
@@ -364,44 +354,7 @@ export const mergePlaceholder = (
         .set({ startingPoints: placeholder.startingPoints, updatedAt: sql`now()` })
         .where(eq(memberships.id, into.id));
     }
-    // Its standings rows and any picks left behind go with it.
+    // Its standings rows go with it.
     await tx.delete(memberships).where(eq(memberships.id, placeholder.id));
-    return moved.length;
-  });
-
-/**
- * Removes a member's imported picks, so the admin can import the right ones again (#301). Picks
- * the player made in the app stay. Returns how many went and their round numbers, or null when
- * the row isn't in this pool or has no imported picks. The caller rescores the pool.
- */
-export const removeImportedPicks = (
-  db: Database,
-  { poolId, membershipId }: { poolId: string; membershipId: string },
-): Promise<{ picks: number; rounds: number[] } | null> =>
-  db.transaction(async (tx) => {
-    const [member] = await tx
-      .select({ id: memberships.id })
-      .from(memberships)
-      .where(and(eq(memberships.id, membershipId), eq(memberships.poolId, poolId)))
-      .for('update');
-    if (!member) return null;
-    const removed = await tx
-      .delete(picks)
-      .where(and(eq(picks.membershipId, member.id), eq(picks.source, 'import')))
-      .returning({ matchId: picks.matchId });
-    if (removed.length === 0) return null;
-    const numbers = await tx
-      .selectDistinct({ number: rounds.number })
-      .from(matches)
-      .innerJoin(rounds, eq(rounds.id, matches.roundId))
-      .where(
-        inArray(
-          matches.id,
-          removed.map((pick) => pick.matchId),
-        ),
-      );
-    return {
-      picks: removed.length,
-      rounds: numbers.map((row) => row.number).sort((a, b) => a - b),
-    };
+    return true;
   });

@@ -1,21 +1,9 @@
 import { sql } from 'drizzle-orm';
-import {
-  bigint,
-  check,
-  index,
-  pgEnum,
-  pgTable,
-  text,
-  timestamp,
-  uuid,
-  unique,
-} from 'drizzle-orm/pg-core';
+import { bigint, check, index, pgTable, text, timestamp, uuid, unique } from 'drizzle-orm/pg-core';
 
 import { id, timestamps } from './columns.ts';
 import { matches, matchSide } from './matches.ts';
 import { memberships } from './pools.ts';
-
-export const pickSource = pgEnum('pick_source', ['app', 'import']);
 
 /**
  * One player's pick for one match. Until the deadline only the timelock ciphertext exists: the
@@ -32,13 +20,12 @@ export const picks = pgTable(
     matchId: uuid('match_id')
       .notNull()
       .references(() => matches.id, { onDelete: 'cascade' }),
-    /** Timelock-encrypted pick. Null only for imported history, which was never sealed. */
+    /** Timelock-encrypted pick. Every pick made in the app has one. */
     ciphertext: text('ciphertext'),
     /** The drand round whose randomness opens the ciphertext. */
     drandRound: bigint('drand_round', { mode: 'number' }),
     side: matchSide('side'),
     revealedAt: timestamp('revealed_at', { withTimezone: true }),
-    source: pickSource('source').notNull().default('app'),
     ...timestamps,
   },
   (t) => [

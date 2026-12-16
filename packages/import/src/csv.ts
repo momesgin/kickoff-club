@@ -89,15 +89,18 @@ export const tidyCsv = (rows: readonly (readonly string[])[]): string => {
 const letterSchema = z.enum(['H', 'D', 'A', '-', '?']);
 
 /**
- * A CSV of picks as read by Claude (#45), in one shape whatever the file's layout: the matches,
- * and a row per player with a letter per match. Letters keep a season's worth of picks short.
+ * A CSV as read by Claude (#45), in one shape whatever the file's layout: a list of picks (the
+ * matches, and a row per player with a letter per match; letters keep a season's worth short),
+ * or a standings table (a row per player with their points, #444).
  */
 export const csvSheetSchema = z.object({
-  kind: z.enum(['picks', 'other']),
-  /** Every match in the file, in the file's order, team names as written. */
+  kind: z.enum(['picks', 'standings', 'other']),
+  /** Picks only: every match in the file, in the file's order, team names as written. */
   matches: z.array(z.object({ home: z.string(), away: z.string() })),
-  /** A row per player: one letter per match, in the same order as matches. */
+  /** Picks only: a row per player, one letter per match, in the same order as matches. */
   players: z.array(z.object({ name: z.string(), picks: z.array(letterSchema) })),
+  /** Standings only: a row per player, top to bottom, with their total points. */
+  standings: z.array(z.object({ name: z.string(), points: z.int() })),
   /** Anything odd: picks it couldn't read, players listed twice, columns it skipped. */
   doubts: z.array(z.string()),
 });
@@ -112,21 +115,46 @@ const pickOf: Readonly<Record<z.infer<typeof letterSchema>, PicksCell['pick']>> 
   '?': 'unreadable',
 };
 
-export type CsvGrids =
-  | { readonly ok: true; readonly grids: readonly Screenshot[] }
+export type CsvReadings =
+  | { readonly ok: true; readonly readings: readonly Screenshot[] }
   | { readonly ok: false; readonly error: string };
 
 /**
- * Turns a read CSV into picks grids, one per round, so the import checks and saves it like
- * screenshots. Each match goes to its fixture's round; a match that matches no fixture stays
- * with the one before it, so the review can show it as not found.
+ * Turns a read CSV into readings the import checks and saves like screenshots: a standings table
+ * as one table, or picks as one picks grid per round. Each match goes to its fixture's round; a
+ * match that matches no fixture stays with the one before it, so the review can show it as not
+ * found.
  */
-export const sheetToGrids = (
+export const sheetToReadings = (
   sheet: CsvSheet,
-  season: { readonly teams: readonly SeasonTeam[]; readonly matches: readonly SeasonMatch[] },
-): CsvGrids => {
+  season: {
+    readonly teams: readonly SeasonTeam[];
+    readonly matches: readonly Pick<SeasonMatch, 'roundNumber' | 'homeTeamId' | 'awayTeamId'>[];
+  },
+): CsvReadings => {
+  if (sheet.kind === 'standings' && sheet.standings.length > 0) {
+    return {
+      ok: true,
+      readings: [
+        {
+          kind: 'standings',
+          matches: [],
+          has_result_colours: false,
+          picks: [],
+          standings: sheet.standings.map(({ name, points }) => ({
+            rank: null,
+            name: name.trim(),
+            won: null,
+            lost: null,
+            points,
+          })),
+          doubts: sheet.doubts.slice(0, 20),
+        },
+      ],
+    };
+  }
   if (sheet.kind !== 'picks' || sheet.matches.length === 0 || sheet.players.length === 0) {
-    return { ok: false, error: 'This file doesn’t look like a list of picks.' };
+    return { ok: false, error: 'This file doesn’t look like a list of picks or a table.' };
   }
 
   const roundOf = new Map(
@@ -169,5 +197,5 @@ export const sheetToGrids = (
     standings: [],
     doubts: doubts.slice(0, 20),
   }));
-  return { ok: true, grids };
+  return { ok: true, readings: grids };
 };

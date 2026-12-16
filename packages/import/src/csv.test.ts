@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseCsv, sheetToGrids, tidyCsv } from './csv.ts';
+import { parseCsv, sheetToReadings, tidyCsv } from './csv.ts';
 import { planImport } from './plan.ts';
 
 const teams = [
@@ -13,11 +13,11 @@ const teams = [
 ];
 
 const matches = [
-  { id: 'm1', roundNumber: 1, homeTeamId: 'ars', awayTeamId: 'che' },
-  { id: 'm2', roundNumber: 1, homeTeamId: 'tot', awayTeamId: 'mun' },
-  { id: 'm3', roundNumber: 2, homeTeamId: 'che', awayTeamId: 'ars' },
-  { id: 'm4', roundNumber: 2, homeTeamId: 'mci', awayTeamId: 'nfo' },
-];
+  { id: 'm1', roundNumber: 1, homeTeamId: 'ars', awayTeamId: 'che', winner: 'home' },
+  { id: 'm2', roundNumber: 1, homeTeamId: 'tot', awayTeamId: 'mun', winner: 'away' },
+  { id: 'm3', roundNumber: 2, homeTeamId: 'che', awayTeamId: 'ars', winner: 'away' },
+  { id: 'm4', roundNumber: 2, homeTeamId: 'mci', awayTeamId: 'nfo', winner: 'home' },
+] as const;
 
 describe('parseCsv (#45)', () => {
   it('reads quoted cells, quotes inside quotes and both line endings', () => {
@@ -44,11 +44,11 @@ describe('tidyCsv', () => {
   });
 });
 
-describe('sheetToGrids', () => {
+describe('sheetToReadings', () => {
   const season = { teams, matches };
 
   it('makes one picks grid per round', () => {
-    const result = sheetToGrids(
+    const result = sheetToReadings(
       {
         kind: 'picks',
         matches: [
@@ -61,40 +61,45 @@ describe('sheetToGrids', () => {
           { name: 'Kim', picks: ['H', 'D', 'H', 'H'] },
           { name: 'Sal', picks: ['H', 'A', 'D', '-'] },
         ],
+        standings: [],
         doubts: [],
       },
       season,
     );
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.grids).toHaveLength(2);
-    expect(result.grids[0]?.matches).toEqual([
+    expect(result.readings).toHaveLength(2);
+    expect(result.readings[0]?.matches).toEqual([
       { home: 'Arsenal', away: 'Chelsea' },
       { home: 'Spurs', away: 'Man Utd' },
     ]);
-    expect(result.grids[0]?.picks.map((row) => row.cells.map((cell) => cell.pick))).toEqual([
+    expect(result.readings[0]?.picks.map((row) => row.cells.map((cell) => cell.pick))).toEqual([
       ['Home', 'Draw'],
       ['Home', 'Away'],
     ]);
-    expect(result.grids[1]?.picks.map((row) => row.cells.map((cell) => cell.pick))).toEqual([
+    expect(result.readings[1]?.picks.map((row) => row.cells.map((cell) => cell.pick))).toEqual([
       ['Home', 'Home'],
       ['Draw', 'blank'],
     ]);
 
     // The grids go through the same plan as screenshots.
     const plan = planImport({
-      readings: result.grids.map((screenshot, index) => ({ id: String(index), screenshot })),
+      readings: result.readings.map((screenshot, index) => ({ id: String(index), screenshot })),
       teams,
       matches,
       players: [],
-      importable: new Set([1, 2]),
+      firstRound: 3,
+      scoring: { pointsPerCorrectPick: 1, missedPickPoints: 0 },
     });
     expect(plan.rounds.map((round) => round.number)).toEqual([1, 2]);
-    expect(plan.picks).toHaveLength(7);
+    expect(plan.names.map(({ key, correct }) => [key, correct])).toEqual([
+      ['kim', 2],
+      ['sal', 2],
+    ]);
   });
 
   it('keeps a player’s last row and passes on the reader’s doubts', () => {
-    const result = sheetToGrids(
+    const result = sheetToReadings(
       {
         kind: 'picks',
         matches: [{ home: 'Arsenal', away: 'Chelsea' }],
@@ -102,22 +107,23 @@ describe('sheetToGrids', () => {
           { name: 'Kim', picks: ['H'] },
           { name: 'kim', picks: ['?'] },
         ],
+        standings: [],
         doubts: ['kim wrote “maybe” for Arsenal v Chelsea.'],
       },
       season,
     );
     if (!result.ok) throw new Error(result.error);
-    expect(result.grids[0]?.picks).toEqual([
+    expect(result.readings[0]?.picks).toEqual([
       { name: 'kim', cells: [{ pick: 'unreadable', highlighted: false }] },
     ]);
-    expect(result.grids[0]?.doubts).toEqual([
+    expect(result.readings[0]?.doubts).toEqual([
       'kim wrote “maybe” for Arsenal v Chelsea.',
       'kim has more than one row. The last one is used.',
     ]);
   });
 
   it('keeps a match that matches no fixture with the one before it', () => {
-    const result = sheetToGrids(
+    const result = sheetToReadings(
       {
         kind: 'picks',
         matches: [
@@ -125,17 +131,47 @@ describe('sheetToGrids', () => {
           { home: 'Leeds', away: 'Burnley' },
         ],
         players: [{ name: 'Kim', picks: ['H', 'A'] }],
+        standings: [],
         doubts: [],
       },
       season,
     );
     if (!result.ok) throw new Error(result.error);
-    expect(result.grids).toHaveLength(1);
-    expect(result.grids[0]?.matches).toHaveLength(2);
+    expect(result.readings).toHaveLength(1);
+    expect(result.readings[0]?.matches).toHaveLength(2);
   });
 
-  it('turns away a file that isn’t a list of picks', () => {
-    const result = sheetToGrids({ kind: 'other', matches: [], players: [], doubts: [] }, season);
-    expect(result).toEqual({ ok: false, error: 'This file doesn’t look like a list of picks.' });
+  it('makes one table from a standings file (#444)', () => {
+    const result = sheetToReadings(
+      {
+        kind: 'standings',
+        matches: [],
+        players: [],
+        standings: [
+          { name: ' Kim ', points: 42 },
+          { name: 'Sal', points: 38 },
+        ],
+        doubts: [],
+      },
+      season,
+    );
+    if (!result.ok) throw new Error(result.error);
+    expect(result.readings).toHaveLength(1);
+    expect(result.readings[0]?.kind).toBe('standings');
+    expect(result.readings[0]?.standings).toEqual([
+      { rank: null, name: 'Kim', won: null, lost: null, points: 42 },
+      { rank: null, name: 'Sal', won: null, lost: null, points: 38 },
+    ]);
+  });
+
+  it('turns away a file that isn’t a list of picks or a table', () => {
+    const result = sheetToReadings(
+      { kind: 'other', matches: [], players: [], standings: [], doubts: [] },
+      season,
+    );
+    expect(result).toEqual({
+      ok: false,
+      error: 'This file doesn’t look like a list of picks or a table.',
+    });
   });
 });

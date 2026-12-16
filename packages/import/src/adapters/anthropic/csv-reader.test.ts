@@ -37,6 +37,7 @@ describe('createAnthropicCsvReader (#45)', () => {
         { name: 'Dara', picks: ['H'] },
         { name: 'Priya', picks: ['D'] },
       ],
+      standings: [],
       doubts: [],
     });
 
@@ -50,6 +51,18 @@ describe('createAnthropicCsvReader (#45)', () => {
         },
       ],
     });
+  });
+
+  it('reads a standings table (#444)', async () => {
+    const { fetch } = replay('csv-standings');
+    const { sheet } = await createAnthropicCsvReader({ apiKey: 'test', fetch }).read(
+      'Player,Points\nPriya,42\nDara,38',
+    );
+    expect(sheet.kind).toBe('standings');
+    expect(sheet.standings).toEqual([
+      { name: 'Priya', points: 42 },
+      { name: 'Dara', points: 38 },
+    ]);
   });
 
   it('turns a refusal into an error, never a half reading', async () => {
