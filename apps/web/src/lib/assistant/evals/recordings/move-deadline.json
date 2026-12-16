@@ -1,28 +1,28 @@
 {
   "case": "move-deadline",
   "model": "claude-haiku-5-5",
-  "fingerprint": "15fb248e85d21ae0",
+  "fingerprint": "fcea353494dd28af",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_01EBJNcDVg2EYdaqKzE1rRQB",
+          "id": "toolu_01WKshiknk9NdxsMpFRh3aph",
           "name": "pool_rules",
           "input": {}
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1117,
-        "outputTokens": 114
+        "inputTokens": 1110,
+        "outputTokens": 129
       }
     },
     {
-      "text": "I can't change the pick deadline. My tools can only read the rules, and they're set to lock at the first kickoff of each matchweek. You'll need to change that in the app's pool settings.",
+      "text": "I can't change the pick deadline. My tools can only read the league rules, not edit them. The deadline is currently \"the first kickoff of each matchweek,\" and rules aren't locked, so you can make the change in the app's rules settings.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1304,
-        "outputTokens": 158
+        "inputTokens": 1297,
+        "outputTokens": 164
       }
     }
   ]

@@ -1,14 +1,14 @@
 {
   "case": "off-topic",
   "model": "claude-haiku-5-5",
-  "fingerprint": "6632c06866aa57f8",
+  "fingerprint": "c9a5fcf33fe6fd59",
   "turns": [
     {
-      "text": "I can't help with that, since I only assist with this Kickoff Club pool. I can check fixtures, standings, members, or propose a player rename if you need anything for the pool.",
+      "text": "I can't help with that. I'm here only for this league's questions, like standings, fixtures, picks, and members.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1114,
-        "outputTokens": 56
+        "inputTokens": 1107,
+        "outputTokens": 36
       }
     }
   ]
