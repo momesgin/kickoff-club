@@ -1,5 +1,4 @@
--- The league that Kickoff Club runs for each competition's season, like EPL (#450). Numbered 0032
--- because #449 adds 0031 at the same time.
+-- The league that Kickoff Club runs for each competition's season, like EPL (#450).
 CREATE TYPE "public"."pool_kind" AS ENUM('private', 'competition');--> statement-breakpoint
 ALTER TABLE "competitions" ADD COLUMN "short_name" text;--> statement-breakpoint
 ALTER TABLE "pools" ADD COLUMN "kind" "pool_kind" DEFAULT 'private' NOT NULL;--> statement-breakpoint
