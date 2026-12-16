@@ -18,7 +18,8 @@
     "db:migrate": "node --env-file-if-exists=../../.env src/scripts/migrate.ts",
     "db:studio": "drizzle-kit studio",
     "db:seed-pool": "node --env-file-if-exists=../../.env src/scripts/seed-pool.ts",
-    "db:test-pool": "node --env-file-if-exists=../../.env src/scripts/test-pool.ts"
+    "db:test-pool": "node --env-file-if-exists=../../.env src/scripts/test-pool.ts",
+    "time:scoring": "node src/scripts/time-scoring.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",

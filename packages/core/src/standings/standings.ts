@@ -21,6 +21,11 @@ export interface StandingsInput {
   readonly players: readonly string[];
   /** Revealed picks, by membership id, then match id. A missing entry is no pick. */
   readonly picks: ReadonlyMap<string, ReadonlyMap<string, Side>>;
+  /**
+   * Each player's total before the first of `rounds`, when the table is worked out from a later
+   * round on. A missing entry is 0.
+   */
+  readonly startTotals?: ReadonlyMap<string, number>;
 }
 
 /** One player's line in the table after one round. */
@@ -43,7 +48,9 @@ export interface StandingRow {
  * results come in.
  */
 export function computeStandings(input: StandingsInput): StandingRow[] {
-  const totals = new Map(input.players.map((player) => [player, 0]));
+  const totals = new Map(
+    input.players.map((player) => [player, input.startTotals?.get(player) ?? 0]),
+  );
   const rows: StandingRow[] = [];
 
   for (const round of input.rounds) {
@@ -75,7 +82,13 @@ export function computeStandings(input: StandingsInput): StandingRow[] {
  * 10, 8, 8 and 5 place 1, 2, 2 and 4.
  */
 export function rankByPoints(totals: readonly number[]): number[] {
-  return totals.map((points) => 1 + totals.filter((other) => other > points).length);
+  // Sorted from the top, a total's place is one more than where it first appears.
+  const sorted = [...totals].sort((a, b) => b - a);
+  const places = new Map<number, number>();
+  sorted.forEach((points, i) => {
+    if (!places.has(points)) places.set(points, i + 1);
+  });
+  return totals.map((points) => places.get(points) ?? 1);
 }
 
 /**

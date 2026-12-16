@@ -8,7 +8,7 @@ import { picks } from '../schema/picks.ts';
 import { poolRules } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
-import { listPoolsToScore, loadPoolScoring, saveStandings } from './standings.ts';
+import { listPoolsToRescore, loadPoolScoring, saveStandings } from './standings.ts';
 
 import type { DatabaseConnection } from '../database.ts';
 
@@ -60,7 +60,6 @@ describe('standings queries', () => {
   it('has nothing to score before a round locks', async () => {
     const { pool } = await setUp();
 
-    expect(await listPoolsToScore(connection.db)).not.toContain(pool.id);
     expect(await loadPoolScoring(connection.db, pool.id)).toMatchObject({ rounds: [] });
   });
 
@@ -68,7 +67,7 @@ describe('standings queries', () => {
     const { first, pool, anaIn, benIn, m1 } = await setUp();
     await lock(first.id, at('2026-08-22T14:00:00Z'));
 
-    expect(await listPoolsToScore(connection.db)).toContain(pool.id);
+    expect((await listPoolsToRescore(connection.db)).map((p) => p.poolId)).toContain(pool.id);
     const input = await loadPoolScoring(connection.db, pool.id);
     expect(input).toEqual({
       rules: { pickStyle: 'home_away', pointsPerCorrectPick: 1, missedPickPoints: 0 },

@@ -40,6 +40,15 @@ export const pools = pgTable(
     previousPoolId: uuid('previous_pool_id')
       .unique()
       .references((): AnyPgColumn => pools.id, { onDelete: 'set null' }),
+    /**
+     * The earliest round number whose table rows need working out again, or null when the table
+     * is up to date. Database triggers set it when a pick opens, a round locks, a result or match
+     * status changes, or a player joins or leaves (migration 0026). The reveal job clears it once
+     * it has scored the pool.
+     */
+    rescoreFromRound: integer('rescore_from_round'),
+    /** Goes up with every change above, so the job only clears what it has scored. */
+    rescoreVersion: integer('rescore_version').notNull().default(0),
     ...timestamps,
   },
   (t) => [

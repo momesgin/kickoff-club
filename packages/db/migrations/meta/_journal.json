@@ -183,6 +183,13 @@
       "when": 1797386555556,
       "tag": "0025_reveal_queue_index",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797387123038,
+      "tag": "0026_rescore_changed_pools",
+      "breakpoints": true
     }
   ]
 }
