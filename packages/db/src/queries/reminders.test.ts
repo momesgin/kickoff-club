@@ -42,10 +42,8 @@ describe('deadline reminders', () => {
     return { user, membership };
   };
 
-  const pick = (membershipId: string, matchId: string) =>
-    connection.db
-      .insert(picks)
-      .values({ membershipId, matchId, ciphertext: 'sealed', drandRound: 1 });
+  const pick = (userId: string, matchId: string) =>
+    connection.db.insert(picks).values({ userId, matchId, ciphertext: 'sealed', drandRound: 1 });
 
   const forRound = async (roundId: string) =>
     (await listReminderCandidates(connection.db, now)).filter((c) => c.roundId === roundId);
@@ -56,8 +54,8 @@ describe('deadline reminders', () => {
     const lazy = await player(pool.id);
     const half = await player(pool.id);
     const done = await player(pool.id);
-    await pick(half.membership.id, first?.id ?? '');
-    for (const match of matches) await pick(done.membership.id, match.id);
+    await pick(half.user.id, first?.id ?? '');
+    for (const match of matches) await pick(done.user.id, match.id);
 
     const candidates = await forRound(round.id);
 
@@ -108,7 +106,7 @@ describe('deadline reminders', () => {
       status: 'postponed',
     });
     const someone = await player(pool.id);
-    for (const match of matches) await pick(someone.membership.id, match.id);
+    for (const match of matches) await pick(someone.user.id, match.id);
     expect(postponed).toBeDefined();
 
     expect(await forRound(round.id)).toEqual([]);

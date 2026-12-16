@@ -1,3 +1,4 @@
+import { readPick } from '@kickoff/core';
 import {
   listMyRoundPicks,
   listPoolStandings,
@@ -99,7 +100,7 @@ export async function ResultsScreen({
     listPoolLogoVersions(db, pool.poolId),
     sealed ? [] : listRoundPickSplits(db, pool.poolId, round.id),
     listPoolStandings(db, pool.poolId),
-    sealed ? [] : listMyRoundPicks(db, pool.membershipId, round.id),
+    sealed ? [] : listMyRoundPicks(db, user.id, round.id),
     sealed ? [] : listRoundPicks(db, pool.poolId, round.id),
   ]);
   const matches = withTeamLogos(roundMatches, pool.poolId, logos);
@@ -117,7 +118,8 @@ export async function ResultsScreen({
   // The reveal job writes the round's table once every pick in it is open.
   const revealed = standings.length > 0;
   const myPicks = new Map<string, Side>();
-  for (const pick of mine) if (pick.side) myPicks.set(pick.matchId, pick.side);
+  for (const pick of mine)
+    if (pick.side) myPicks.set(pick.matchId, readPick(pool.pickStyle, pick.side));
 
   const groups = resultCards({
     round,

@@ -38,7 +38,8 @@ describe('standings queries', () => {
     const ana = await make.user('Ana');
     const pool = await make.pool(first.seasonId, ana.id);
     const anaIn = await make.membership({ poolId: pool.id, userId: ana.id });
-    const benIn = await make.membership({ poolId: pool.id, userId: (await make.user('Ben')).id });
+    const ben = await make.user('Ben');
+    const benIn = await make.membership({ poolId: pool.id, userId: ben.id });
     const m1 = await make.match({
       roundId: first.id,
       kickoffAt: at('2026-08-22T14:00:00Z'),
@@ -48,10 +49,10 @@ describe('standings queries', () => {
     await connection.db.insert(results).values({ matchId: m1.id, homeScore: 2, awayScore: 0 });
     const reveal = { revealedAt: at('2026-08-22T14:00:00Z') };
     await connection.db.insert(picks).values([
-      { membershipId: anaIn.id, matchId: m1.id, side: 'home', ...reveal },
-      { membershipId: benIn.id, matchId: m1.id, side: 'away', ...reveal },
+      { userId: ana.id, matchId: m1.id, side: 'home', ...reveal },
+      { userId: ben.id, matchId: m1.id, side: 'away', ...reveal },
     ]);
-    return { first, second, pool, anaIn, benIn, m1, m2 };
+    return { first, second, pool, ana, anaIn, benIn, m1, m2 };
   };
 
   const lock = (roundId: string, lockedAt: Date) =>
@@ -83,12 +84,12 @@ describe('standings queries', () => {
   });
 
   it('stops before a round that still has a sealed pick', async () => {
-    const { first, second, pool, anaIn, m2 } = await setUp();
+    const { first, second, pool, ana, m2 } = await setUp();
     await lock(first.id, at('2026-08-22T14:00:00Z'));
     await lock(second.id, at('2026-08-29T14:00:00Z'));
     await connection.db
       .insert(picks)
-      .values({ membershipId: anaIn.id, matchId: m2.id, ciphertext: 'c', drandRound: 1 });
+      .values({ userId: ana.id, matchId: m2.id, ciphertext: 'c', drandRound: 1 });
 
     const input = await loadPoolScoring(connection.db, pool.id);
 

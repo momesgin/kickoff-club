@@ -31,6 +31,7 @@ const unseal = (ciphertext: string) => {
   };
 };
 
+const userId = '2a9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a12';
 const membershipId = '0b9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a10';
 const roundId = '1c9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a11';
 const chelseaEverton = '7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f';
@@ -39,6 +40,7 @@ const burnleyFulham = '9e4a6b12-3c5d-4f70-a182-bc3d4e5f6071';
 const deadline = '2026-12-13T12:30:00.000Z';
 
 const props = (overrides: Partial<PicksFormProps> = {}): PicksFormProps => ({
+  userId,
   membershipId,
   roundId,
   title: 'Matchweek 15',
@@ -84,8 +86,8 @@ const props = (overrides: Partial<PicksFormProps> = {}): PicksFormProps => ({
   ...overrides,
 });
 
-const picksKey = `kickoff:picks:${membershipId}:${roundId}`;
-const sentKey = `kickoff:sent:${membershipId}:${roundId}`;
+const picksKey = `kickoff:picks:${userId}:${roundId}`;
+const sentKey = `kickoff:sent:${userId}:${roundId}`;
 const stored = (key: string): unknown => JSON.parse(window.localStorage.getItem(key) ?? '{}');
 
 /** Moves the clock on and lets the save that it starts finish. */
@@ -156,7 +158,7 @@ describe('PicksForm', () => {
     expect(sentPicks(0).map((p) => unseal(p.ciphertext))).toEqual([
       {
         round: roundAt(QUICKNET, new Date(deadline)),
-        pick: { membershipId, matchId: chelseaEverton, side: 'away' },
+        pick: { userId, matchId: chelseaEverton, side: 'away' },
       },
     ]);
     expect(screen.getByText('Saved · Locks in 1d 16h')).toBeDefined();
@@ -312,5 +314,47 @@ describe('PicksForm', () => {
     expect(actions.submitSealedPicks).not.toHaveBeenCalled();
     expect(screen.getByText('Locked. Not saved in time.')).toBeDefined();
     expect(screen.getByText('Locked. No pick.')).toBeDefined();
+  });
+  it('names the home-or-away pools where a Draw pick counts as Away', () => {
+    render(
+      <PicksForm {...props({ format: 'home-draw-away', drawAsAwayPools: ['Office', 'Family'] })} />,
+    );
+
+    expect(screen.getByText(/In Office and Family, a Draw pick counts as Away/)).toBeDefined();
+  });
+
+  it('asks the player to check an Away pick made before Draw was a choice', () => {
+    window.localStorage.setItem(picksKey, JSON.stringify({ [chelseaEverton]: 'away' }));
+    window.localStorage.setItem(sentKey, JSON.stringify({ [chelseaEverton]: 'away' }));
+    render(
+      <PicksForm
+        {...props({
+          format: 'home-draw-away',
+          sealedMatchIds: [chelseaEverton],
+          checkMatchIds: [chelseaEverton],
+        })}
+      />,
+    );
+    expect(screen.getByText(/before Draw was a choice/)).toBeDefined();
+
+    fireEvent.click(screen.getAllByLabelText('Draw')[0] ?? document.body);
+
+    expect(screen.queryByText(/before Draw was a choice/)).toBeNull();
+  });
+
+  it('doesn’t ask about a Home pick', () => {
+    window.localStorage.setItem(picksKey, JSON.stringify({ [chelseaEverton]: 'home' }));
+    window.localStorage.setItem(sentKey, JSON.stringify({ [chelseaEverton]: 'home' }));
+    render(
+      <PicksForm
+        {...props({
+          format: 'home-draw-away',
+          sealedMatchIds: [chelseaEverton],
+          checkMatchIds: [chelseaEverton],
+        })}
+      />,
+    );
+
+    expect(screen.queryByText(/before Draw was a choice/)).toBeNull();
   });
 });

@@ -1,8 +1,9 @@
 export {
-  isPickable,
   outcomeOf,
   pickableSides,
+  readPick,
   scorePick,
+  sidesToOffer,
   totalScores,
   winningSide,
 } from './scoring.ts';

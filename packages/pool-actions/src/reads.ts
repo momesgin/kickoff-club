@@ -73,21 +73,26 @@ export const myPicks = async (context: ActionContext, poolId: string, round?: nu
   const chosen = await pickRound(context, pool, round);
   const [matches, picks] = await Promise.all([
     listRoundMatches(context.db, chosen.id),
-    listMyRoundPicks(context.db, pool.membershipId, chosen.id),
+    listMyRoundPicks(context.db, context.userId, chosen.id),
   ]);
   const byMatch = new Map(picks.map((pick) => [pick.matchId, pick]));
   return {
     pool: pool.poolName,
     round: chosen.label,
     // Picks are sealed in the browser, so even the server can't read a side before the deadline.
-    note: 'A pick’s side shows only after the deadline, when it is revealed.',
+    note:
+      pool.pickStyle === 'home_away'
+        ? 'A pick’s side shows only after the deadline, when it is revealed. One pick counts in every pool, and in this home-or-away pool a Draw pick counts as Away.'
+        : 'A pick’s side shows only after the deadline, when it is revealed. One pick counts in every pool.',
     picks: matches.map((match) => {
       const pick = byMatch.get(match.id);
       return {
         match: `${match.home.name} v ${match.away.name}`,
         kickoff: match.kickoffAt.toISOString(),
         picked: pick !== undefined,
-        side: pick?.side ?? null,
+        // As it counts in this pool.
+        side:
+          pool.pickStyle === 'home_away' && pick?.side === 'draw' ? 'away' : (pick?.side ?? null),
       };
     }),
   };

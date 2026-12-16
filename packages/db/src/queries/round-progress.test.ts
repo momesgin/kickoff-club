@@ -48,10 +48,10 @@ describe('round progress queries', () => {
     await connection.db.update(users).set({ reminder: 'off' }).where(eq(users.id, lee.id));
     const sealed = { ciphertext: 'sealed', drandRound: 1 } as const;
     await connection.db.insert(picks).values([
-      { ...sealed, membershipId: rows.kim.id, matchId: first.id },
-      { ...sealed, membershipId: rows.kim.id, matchId: second.id },
-      { ...sealed, membershipId: rows.kim.id, matchId: postponed.id },
-      { ...sealed, membershipId: rows.lee.id, matchId: first.id },
+      { ...sealed, userId: kim.id, matchId: first.id },
+      { ...sealed, userId: kim.id, matchId: second.id },
+      { ...sealed, userId: kim.id, matchId: postponed.id },
+      { ...sealed, userId: lee.id, matchId: first.id },
     ]);
     return { pool, round, rows };
   };

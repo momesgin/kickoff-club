@@ -58,7 +58,7 @@ describe('sendRevealEmails', () => {
     const pool = await make.pool(round.seasonId, user.id);
     const membership = await make.membership({ poolId: pool.id, userId: user.id });
     await connection.db.insert(schema.picks).values({
-      membershipId: membership.id,
+      userId: user.id,
       matchId: match.id,
       side: 'home',
       revealedAt: kickoff,

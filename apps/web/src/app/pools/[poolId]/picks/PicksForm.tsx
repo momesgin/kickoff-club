@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Divider, MatchRow, Notice, SubmitBar } from '@kickoff/ui';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 
 import { InstallBanner } from '../../../_install/InstallBanner.tsx';
 import styles from './picks.module.css';
@@ -14,6 +14,7 @@ import type { Side } from '@kickoff/core';
 import type { ReactNode } from 'react';
 
 export interface PicksFormProps {
+  readonly userId: string;
   readonly membershipId: string;
   readonly roundId: string;
   /** "Matchweek 15": the heading above the list, and the bar's title. */
@@ -24,6 +25,15 @@ export interface PicksFormProps {
   readonly deadline: string;
   readonly locked: boolean;
   readonly format: 'home-away' | 'home-draw-away';
+  /**
+   * With three buttons, the player's home-or-away pools, where a Draw pick counts as Away (#445).
+   */
+  readonly drawAsAwayPools?: readonly string[];
+  /**
+   * Picks saved before the player joined a home-draw-away pool, so Draw wasn't a choice then.
+   * The player is asked to check them while they read Away (#445).
+   */
+  readonly checkMatchIds?: readonly string[];
   readonly groups: readonly KickoffGroup[];
   /** Matches the server holds a sealed pick for (from any device). */
   readonly sealedMatchIds: readonly string[];
@@ -35,6 +45,10 @@ export interface PicksFormProps {
 
 const plural = (count: number, one: string, many: string) =>
   `${String(count)} ${count === 1 ? one : many}`;
+
+/** "A", "A and B", "A, B and C". */
+const listNames = (names: readonly string[]) =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
 
 type Tone = 'default' | 'warning' | 'danger';
 
@@ -69,13 +83,16 @@ const barDetail = (
  * no Submit button. A copy stays on this device so the page can show your picks again.
  */
 export function PicksForm(props: PicksFormProps) {
-  const { membershipId, roundId, groups, revealed } = props;
-  const [picks, setPicks] = useLocalPicks(membershipId, roundId);
+  const { userId, membershipId, roundId, groups, revealed } = props;
+  const [picks, setPicks] = useLocalPicks(userId, roundId);
   // What this device last saved. Picks saved before this copy existed count as changed, so they
   // are saved once more.
-  const [sent, setSent] = useLocalPicks(membershipId, roundId, 'sent');
+  const [sent, setSent] = useLocalPicks(userId, roundId, 'sent');
+  // Matches picked again since the page loaded: they no longer need checking.
+  const [checked, setChecked] = useState<ReadonlySet<string>>(() => new Set());
   const pickable = groups.flatMap((g) => g.matches).filter((m) => m.pickable);
   const { phase, locked, held, pendingIds, retry, resume } = useAutoSave({
+    userId,
     membershipId,
     roundId,
     deadline: props.deadline,
@@ -100,6 +117,7 @@ export function PicksForm(props: PicksFormProps) {
 
   const choose = (matchId: string, side: Side) => {
     setPicks({ ...picks, [matchId]: side });
+    setChecked(new Set(checked).add(matchId));
     resume();
   };
 
@@ -127,6 +145,16 @@ export function PicksForm(props: PicksFormProps) {
     }
     if (locked)
       return { text: onServer ? 'Locked. Your pick is sealed until kickoff.' : 'Locked. No pick.' };
+    if (
+      onServer &&
+      props.checkMatchIds?.includes(matchId) &&
+      !checked.has(matchId) &&
+      (picks[matchId] ?? 'away') === 'away'
+    )
+      return {
+        text: 'You picked this before Draw was a choice. Check your pick.',
+        tone: 'warning',
+      };
     if (onServer && picks[matchId] === undefined)
       return { text: 'Picked on another device. Sealed until kickoff.' };
     return undefined;
@@ -173,9 +201,17 @@ export function PicksForm(props: PicksFormProps) {
     );
   }
 
+  const drawAsAway = props.format === 'home-draw-away' ? (props.drawAsAwayPools ?? []) : [];
+
   return (
     <div className={styles.form}>
       {notice}
+      {drawAsAway.length > 0 && (
+        <Notice className={styles.notice} icon="info">
+          Your picks count in all your pools. In {listNames(drawAsAway)}, a Draw pick counts as
+          Away.
+        </Notice>
+      )}
       <div className={styles.list}>
         <h2 className={styles.roundTitle}>{props.title}</h2>
         {groups.map((group) => (

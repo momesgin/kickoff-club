@@ -172,10 +172,10 @@ describe('deleteAccount', () => {
     const player = await make.user();
     const pool = await make.pool(round.seasonId, player.id);
     await make.membership({ poolId: pool.id, userId: owner.id, role: 'admin' });
-    const membership = await make.membership({ poolId: pool.id, userId: player.id });
+    await make.membership({ poolId: pool.id, userId: player.id });
     const match = await make.match({ roundId: round.id, kickoffAt: new Date('2026-12-12T15:00Z') });
     await connection.db.insert(picks).values({
-      membershipId: membership.id,
+      userId: player.id,
       matchId: match.id,
       ciphertext: 'sealed',
       drandRound: 1,

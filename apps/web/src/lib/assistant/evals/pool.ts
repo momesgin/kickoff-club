@@ -75,9 +75,9 @@ export const seedEvalPool = async (db: Database): Promise<EvalPool> => {
   const eveIn = await make.membership({ poolId: pool.id, placeholderName: 'Eve' });
 
   const revealedAt = at('2026-08-22T12:01:00Z');
-  const picks = (membershipId: string, sides: readonly ('home' | 'away')[]) =>
+  const picks = (userId: string, sides: readonly ('home' | 'away')[]) =>
     sides.map((side, index) => ({
-      membershipId,
+      userId,
       matchId: must(week1[index]),
       side,
       revealedAt,
@@ -85,10 +85,9 @@ export const seedEvalPool = async (db: Database): Promise<EvalPool> => {
   await db
     .insert(schema.picks)
     .values([
-      ...picks(anaIn.id, ['home', 'home', 'away']),
-      ...picks(benIn.id, ['away', 'home', 'home']),
-      ...picks(cleoIn.id, ['home', 'away', 'away']),
-      ...picks(devIn.id, ['home', 'home', 'home']),
+      ...picks(ana.id, ['home', 'home', 'away']),
+      ...picks(ben.id, ['away', 'home', 'home']),
+      ...picks(cleo.id, ['home', 'away', 'away']),
     ]);
   const standing = (membershipId: string, correct: number, missed: number, rank: number) => ({
     poolId: pool.id,

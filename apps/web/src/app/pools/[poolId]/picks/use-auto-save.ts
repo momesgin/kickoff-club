@@ -30,6 +30,9 @@ export type SavePhase =
   | { readonly name: 'stopped'; readonly reason: 'signed-out' | 'invalid' };
 
 export interface AutoSaveInput {
+  /** The sealed pick names the player, so it counts in every pool they're in (#445). */
+  readonly userId: string;
+  /** The pool the page is for: the server checks it's the player's. */
   readonly membershipId: string;
   readonly roundId: string;
   /** ISO time of the deadline: picks are sealed to the drand round at this moment. */
@@ -52,7 +55,7 @@ export interface AutoSaveInput {
  * save holds it, so picks left unsaved last time go out again when the page opens.
  */
 export const useAutoSave = (input: AutoSaveInput) => {
-  const { membershipId, roundId, deadline, matchIds, picks, sent, setSent } = input;
+  const { userId, membershipId, roundId, deadline, matchIds, picks, sent, setSent } = input;
   const [phase, setPhase] = useState<SavePhase>({ name: 'ready' });
   const [held, setHeld] = useState(() => new Set(input.heldMatchIds));
   const triesRef = useRef(0);
@@ -87,9 +90,8 @@ export const useAutoSave = (input: AutoSaveInput) => {
       const sealed = await Promise.all(
         batch.map(async ({ matchId, side }) => ({
           matchId,
-          ciphertext: (
-            await sealPick(timelock, QUICKNET, { membershipId, matchId, side }, deadlineAt)
-          ).ciphertext,
+          ciphertext: (await sealPick(timelock, QUICKNET, { userId, matchId, side }, deadlineAt))
+            .ciphertext,
         })),
       );
       const result = await submitSealedPicks({ membershipId, roundId, picks: sealed });
@@ -122,7 +124,7 @@ export const useAutoSave = (input: AutoSaveInput) => {
     } finally {
       savingRef.current = false;
     }
-  }, [deadline, membershipId, roundId, setSent]);
+  }, [deadline, membershipId, roundId, setSent, userId]);
 
   // Save once the player stops tapping, or when the next try is due.
   useEffect(() => {

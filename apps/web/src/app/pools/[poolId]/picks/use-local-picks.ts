@@ -49,12 +49,8 @@ const subscribe = (onChange: () => void) => {
  * last saved. The server renders with none (it can't read the device), then the browser fills
  * them in.
  */
-export const useLocalPicks = (
-  membershipId: string,
-  roundId: string,
-  kind: LocalPicksKind = 'picks',
-) => {
-  const key = localPicksKey(membershipId, roundId, kind);
+export const useLocalPicks = (userId: string, roundId: string, kind: LocalPicksKind = 'picks') => {
+  const key = localPicksKey(userId, roundId, kind);
   const picks = useSyncExternalStore(
     subscribe,
     () => read(key),

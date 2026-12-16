@@ -51,10 +51,10 @@ describe('Kickoff Club MCP server', () => {
     });
     const revealed = { side: 'home' as const, revealedAt: at('2026-08-22T14:01:00Z') };
     await db.insert(schema.picks).values([
-      { membershipId: anaIn.id, matchId: played.id, ...revealed },
-      { membershipId: benIn.id, matchId: played.id, side: 'away', revealedAt: revealed.revealedAt },
-      { membershipId: anaIn.id, matchId: open.id, ciphertext: 'sealed', drandRound: 1 },
-      { membershipId: benIn.id, matchId: open.id, ciphertext: 'sealed', drandRound: 1 },
+      { userId: ana.id, matchId: played.id, ...revealed },
+      { userId: ben.id, matchId: played.id, side: 'away', revealedAt: revealed.revealedAt },
+      { userId: ana.id, matchId: open.id, ciphertext: 'sealed', drandRound: 1 },
+      { userId: ben.id, matchId: open.id, ciphertext: 'sealed', drandRound: 1 },
     ]);
     const standing = { poolId: pool.id, roundId: first.id, wrong: 0, missed: 0 };
     await db.insert(schema.roundStandings).values([

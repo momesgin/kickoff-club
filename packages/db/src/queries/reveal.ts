@@ -47,7 +47,7 @@ export const lockDueRounds = async (db: Database, now: Date): Promise<string[]> 
 /** A pick still sealed, whose drand round is already published. */
 export interface SealedPickRow {
   readonly id: string;
-  readonly membershipId: string;
+  readonly userId: string;
   readonly matchId: string;
   readonly ciphertext: string;
   readonly drandRound: number;
@@ -67,7 +67,7 @@ export const listOpenablePicks = async (
   const rows = await db
     .select({
       id: picks.id,
-      membershipId: picks.membershipId,
+      userId: picks.userId,
       matchId: picks.matchId,
       ciphertext: picks.ciphertext,
       drandRound: picks.drandRound,

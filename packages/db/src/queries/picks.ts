@@ -6,7 +6,7 @@ import { picks } from '../schema/picks.ts';
 import type { Database } from '../database.ts';
 
 export interface SealedPickInput {
-  readonly membershipId: string;
+  readonly userId: string;
   readonly matchId: string;
   /** Timelock ciphertext produced in the browser. The plain pick never reaches the server. */
   readonly ciphertext: string;
@@ -26,7 +26,7 @@ export type SavePickResult = 'saved' | 'locked';
  */
 export const saveSealedPick = async (
   db: Database,
-  { membershipId, matchId, ciphertext, drandRound, now }: SealedPickInput,
+  { userId, matchId, ciphertext, drandRound, now }: SealedPickInput,
 ): Promise<SavePickResult> =>
   db.transaction(async (tx) => {
     const [open] = await tx
@@ -40,9 +40,9 @@ export const saveSealedPick = async (
 
     const saved = await tx
       .insert(picks)
-      .values({ membershipId, matchId, ciphertext, drandRound, createdAt: now, updatedAt: now })
+      .values({ userId, matchId, ciphertext, drandRound, createdAt: now, updatedAt: now })
       .onConflictDoUpdate({
-        target: [picks.membershipId, picks.matchId],
+        target: [picks.userId, picks.matchId],
         set: { ciphertext, drandRound, updatedAt: now },
         setWhere: isNull(picks.revealedAt),
       })

@@ -91,6 +91,7 @@ export type {
 export {
   countMyRoundPicks,
   findCurrentRound,
+  findFirstDrawJoin,
   listMyRoundPicks,
   listPlayerPools,
   saveSealedPicks,

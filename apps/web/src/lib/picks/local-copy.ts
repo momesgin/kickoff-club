@@ -12,11 +12,9 @@ import type { Side } from '@kickoff/core';
  */
 export type LocalPicksKind = 'picks' | 'sent';
 
-export const localPicksKey = (
-  membershipId: string,
-  roundId: string,
-  kind: LocalPicksKind = 'picks',
-) => `kickoff:${kind}:${membershipId}:${roundId}`;
+/** Keyed by the player, not the pool: one pick counts in every pool (#445). */
+export const localPicksKey = (userId: string, roundId: string, kind: LocalPicksKind = 'picks') =>
+  `kickoff:${kind}:${userId}:${roundId}`;
 
 const SIDES: ReadonlySet<unknown> = new Set(['home', 'draw', 'away']);
 

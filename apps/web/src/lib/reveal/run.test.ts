@@ -63,22 +63,18 @@ describe('revealAndScore', () => {
     const ana = await make.user('Ana');
     const pool = await make.pool(round.seasonId, ana.id);
     const anaIn = await make.membership({ poolId: pool.id, userId: ana.id });
-    const benIn = await make.membership({ poolId: pool.id, userId: (await make.user('Ben')).id });
-    const seal = async (
-      membershipId: string,
-      matchId: string,
-      side: Side,
-      sealedTo = deadlineRound,
-    ) => ({
-      membershipId,
+    const ben = await make.user('Ben');
+    const benIn = await make.membership({ poolId: pool.id, userId: ben.id });
+    const seal = async (userId: string, matchId: string, side: Side, sealedTo = deadlineRound) => ({
+      userId,
       matchId,
       drandRound: sealedTo,
       ciphertext: await fakeTimelock(() => kickoff).seal(
         sealedTo,
-        encodePick({ membershipId, matchId, side }),
+        encodePick({ userId, matchId, side }),
       ),
     });
-    return { round, first, second, pool, anaIn, benIn, seal };
+    return { round, first, second, pool, ana, ben, anaIn, benIn, seal };
   };
 
   const setScore = (matchId: string, homeScore: number, awayScore: number) =>
@@ -94,8 +90,8 @@ describe('revealAndScore', () => {
     revealAndScore({ db: connection.db, timelock: fakeTimelock(() => now, drandDown), chain, now });
 
   it('does nothing before the deadline', async () => {
-    const { anaIn, first, seal } = await setUp();
-    await connection.db.insert(schema.picks).values(await seal(anaIn.id, first.id, 'home'));
+    const { ana, first, seal } = await setUp();
+    await connection.db.insert(schema.picks).values(await seal(ana.id, first.id, 'home'));
 
     expect(await run(new Date(kickoff.getTime() - 60_000))).toMatchObject({
       locked: 0,
@@ -104,13 +100,13 @@ describe('revealAndScore', () => {
   });
 
   it('locks the round, opens its picks and scores them as results come in', async () => {
-    const { round, first, second, pool, anaIn, benIn, seal } = await setUp();
+    const { round, first, second, pool, ana, ben, anaIn, benIn, seal } = await setUp();
     await connection.db
       .insert(schema.picks)
       .values([
-        await seal(anaIn.id, first.id, 'home'),
-        await seal(anaIn.id, second.id, 'away'),
-        await seal(benIn.id, first.id, 'away'),
+        await seal(ana.id, first.id, 'home'),
+        await seal(ana.id, second.id, 'away'),
+        await seal(ben.id, first.id, 'away'),
       ]);
 
     const opened = await run(afterKickoff);
@@ -120,13 +116,13 @@ describe('revealAndScore', () => {
     });
     expect(locked?.lockedAt).toEqual(kickoff);
     const sides = await connection.db.query.picks.findMany({
-      columns: { membershipId: true, matchId: true, side: true },
-      where: (p, { eq }) => eq(p.membershipId, anaIn.id),
+      columns: { userId: true, matchId: true, side: true },
+      where: (p, { eq }) => eq(p.userId, ana.id),
     });
     expect(sides).toEqual(
       expect.arrayContaining([
-        { membershipId: anaIn.id, matchId: first.id, side: 'home' },
-        { membershipId: anaIn.id, matchId: second.id, side: 'away' },
+        { userId: ana.id, matchId: first.id, side: 'home' },
+        { userId: ana.id, matchId: second.id, side: 'away' },
       ]),
     );
 
@@ -161,13 +157,13 @@ describe('revealAndScore', () => {
   });
 
   it('opens one batch a run, and scores the round only once all its picks are open', async () => {
-    const { first, second, pool, anaIn, benIn, seal } = await setUp();
+    const { first, second, pool, ana, ben, anaIn, benIn, seal } = await setUp();
     await connection.db
       .insert(schema.picks)
       .values([
-        await seal(anaIn.id, first.id, 'home'),
-        await seal(anaIn.id, second.id, 'away'),
-        await seal(benIn.id, first.id, 'away'),
+        await seal(ana.id, first.id, 'home'),
+        await seal(ana.id, second.id, 'away'),
+        await seal(ben.id, first.id, 'away'),
       ]);
     await setScore(first.id, 1, 0);
     const runBatch = (batch: number) =>
@@ -190,37 +186,37 @@ describe('revealAndScore', () => {
   });
 
   it('discards a pick copied from another player', async () => {
-    const { first, anaIn, benIn, seal } = await setUp();
+    const { first, ana, ben, seal } = await setUp();
     // Ben stores a copy of Ana's sealed pick in his own row.
-    const anas = await seal(anaIn.id, first.id, 'home');
-    await connection.db.insert(schema.picks).values([anas, { ...anas, membershipId: benIn.id }]);
+    const anas = await seal(ana.id, first.id, 'home');
+    await connection.db.insert(schema.picks).values([anas, { ...anas, userId: ben.id }]);
 
     expect(await run(afterKickoff)).toMatchObject({ revealed: 1, discarded: 1 });
     expect(
       await connection.db.query.picks.findMany({
-        where: (p, { eq }) => eq(p.membershipId, benIn.id),
+        where: (p, { eq }) => eq(p.userId, ben.id),
       }),
     ).toEqual([]);
   });
 
   it('keeps a pick sealed and reports it when drand can’t be reached', async () => {
-    const { first, anaIn, seal } = await setUp();
-    await connection.db.insert(schema.picks).values(await seal(anaIn.id, first.id, 'home'));
+    const { first, ana, seal } = await setUp();
+    await connection.db.insert(schema.picks).values(await seal(ana.id, first.id, 'home'));
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     expect(await run(afterKickoff, true)).toMatchObject({ revealed: 0, failed: 1 });
     expect(errors).toHaveBeenCalledWith('A sealed pick could not be opened', 'TypeError');
     const still = await connection.db.query.picks.findFirst({
-      where: (p, { eq }) => eq(p.membershipId, anaIn.id),
+      where: (p, { eq }) => eq(p.userId, ana.id),
     });
     expect(still?.side).toBeNull();
     errors.mockRestore();
   });
 
   it('leaves a pick sealed to a later round for a later run', async () => {
-    const { first, anaIn, seal } = await setUp();
+    const { first, ana, seal } = await setUp();
     // The column says it can open, but the ciphertext is sealed further ahead.
-    const late = await seal(anaIn.id, first.id, 'home', deadlineRound + 100);
+    const late = await seal(ana.id, first.id, 'home', deadlineRound + 100);
     await connection.db.insert(schema.picks).values({ ...late, drandRound: deadlineRound });
 
     expect(await run(afterKickoff)).toMatchObject({ revealed: 0, failed: 0, discarded: 0 });

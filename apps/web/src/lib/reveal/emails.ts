@@ -1,3 +1,4 @@
+import { readPick, type PickStyle } from '@kickoff/core';
 import {
   claimRevealEmail,
   listMyRoundPicks,
@@ -20,16 +21,26 @@ export interface RevealEmailRun {
   readonly failed: number;
 }
 
-/** The player's own picks for the email, one row per match like My picks. */
+/**
+ * The player's own picks for the email, one row per match like My picks. A pick counts in all the
+ * player's pools (#445), and this pool reads it by its own pick style.
+ */
 const ownPicks = async (
   db: Database,
-  { membershipId, roundId, timeZone }: { membershipId: string; roundId: string; timeZone: string },
+  {
+    userId,
+    roundId,
+    timeZone,
+    pickStyle,
+  }: { userId: string; roundId: string; timeZone: string; pickStyle: PickStyle },
 ): Promise<ReceiptGroup[]> => {
   const [matches, mine] = await Promise.all([
     listRoundMatches(db, roundId),
-    listMyRoundPicks(db, membershipId, roundId),
+    listMyRoundPicks(db, userId, roundId),
   ]);
-  const sides = new Map(mine.map((pick) => [pick.matchId, pick.side]));
+  const sides = new Map(
+    mine.map((pick) => [pick.matchId, pick.side && readPick(pickStyle, pick.side)]),
+  );
   return groupByKickoff(matches, timeZone).map((group) => ({
     label: group.label,
     matches: group.matches.map((match) => {

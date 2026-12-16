@@ -22,7 +22,7 @@ export const SUBMIT_LIMIT = { limit: 30, windowMs: 60_000 } as const;
 
 /**
  * Checks and stores a player's sealed picks. A server action is a public endpoint, so everything
- * the browser sent is checked again here: the shape, that the membership is the caller's own,
+ * the browser sent is checked again here: the shape, that the membership is the caller’s own,
  * the rate limit, the deadline, and that every pick is sealed to quicknet at the deadline's round.
  */
 export const submitPicks = async (
@@ -60,5 +60,5 @@ export const submitPicks = async (
     }
   }
 
-  return saveSealedPicks(db, { membershipId, roundId, picks: sealed, now });
+  return saveSealedPicks(db, { userId, roundId, picks: sealed, now });
 };

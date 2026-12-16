@@ -18,7 +18,7 @@ const afterDeadline = () => new Date('2026-11-28T15:00:05Z');
 const beforeDeadline = () => new Date('2026-11-28T14:59:59Z');
 
 const pick: PickPayload = {
-  membershipId: '0b9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a10',
+  userId: '0b9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a10',
   matchId: '7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f',
   side: 'away',
 };
@@ -68,15 +68,15 @@ describe('encodePick and decodePick', () => {
 
   it('refuses ids that are not lower-case UUIDs', () => {
     expect(() => encodePick({ ...pick, matchId: 'match-1' })).toThrow(RangeError);
-    expect(() => encodePick({ ...pick, membershipId: pick.membershipId.toUpperCase() })).toThrow(
-      RangeError,
-    );
+    expect(() => encodePick({ ...pick, userId: pick.userId.toUpperCase() })).toThrow(RangeError);
   });
 
   it.each([
-    'v2:0b9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a10:7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f:a',
-    'v1:0b9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a10:7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f:x',
-    'v1:------------------------------------:7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f:h',
+    // Version 1 named the pool membership. Those picks were dropped with #445.
+    'v1:0b9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a10:7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f:a',
+    'v3:0b9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a10:7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f:a',
+    'v2:0b9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a10:7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f:x',
+    'v2:------------------------------------:7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f:h',
     'home',
   ])('rejects %s', (text) => {
     expect(() => decodePick(new TextEncoder().encode(text))).toThrow(SealedPickError);
@@ -138,7 +138,7 @@ describe('sealing and opening a pick', () => {
 
   it('checks a round’s beacon once and reuses it for the round’s other picks', async () => {
     const sealer = createTlockTimelock({ chain: drand.chain });
-    const other = { ...pick, membershipId: '11111111-2222-4333-8444-555555555555' };
+    const other = { ...pick, userId: '11111111-2222-4333-8444-555555555555' };
     const first = await sealPick(sealer, drand.chain, pick, deadline);
     const second = await sealPick(sealer, drand.chain, other, deadline);
     const beacons = drand.beaconsUpTo(round);
@@ -204,7 +204,7 @@ describe('sealing and opening a pick', () => {
       beacons: drand.beaconsUpTo(round),
       now: afterDeadline,
     });
-    const copycat = { ...pick, membershipId: '11111111-2222-4333-8444-555555555555' };
+    const copycat = { ...pick, userId: '11111111-2222-4333-8444-555555555555' };
 
     await expect(openPick(opener, sealed.ciphertext, copycat)).rejects.toThrow(SealedPickError);
   });
