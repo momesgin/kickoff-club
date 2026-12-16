@@ -131,7 +131,7 @@ export function AppHeader(props: AppHeaderProps) {
     props.homeHref === undefined ? (
       logo
     ) : (
-      <Link href={props.homeHref} className={styles.home} aria-label="Kickoff Club, your pools">
+      <Link href={props.homeHref} className={styles.home} aria-label="Kickoff Club, your leagues">
         {logo}
       </Link>
     );

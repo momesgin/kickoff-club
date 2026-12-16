@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { defaultLogoLabel, poolLogo, poolLogoDefault } from './pool-logo.ts';
 
-describe('pool logos', () => {
-  it('gives Premier League pools the trophy on dark purple, and others the plain trophy', () => {
+describe('league logos', () => {
+  it('gives Premier League leagues the trophy on dark purple, and others the plain trophy', () => {
     expect(poolLogoDefault('premier-league')).toBe('premier-league');
     expect(poolLogoDefault('la-liga')).toBe('plain');
   });
@@ -15,18 +15,18 @@ describe('pool logos', () => {
     expect(defaultLogoLabel('la-liga', 'La Liga')).toBe('Trophy (default)');
   });
 
-  it("uses the uploaded picture's versioned address when the pool has one", () => {
+  it("uses the uploaded picture's versioned address when the league has one", () => {
     expect(
       poolLogo({ poolId: 'p1', competitionSlug: 'premier-league', logoVersion: '42' }),
-    ).toEqual({ fallback: 'premier-league', src: '/pools/p1/logo?v=42' });
+    ).toEqual({ fallback: 'premier-league', src: '/leagues/p1/logo?v=42' });
     expect(
       poolLogo({ poolId: 'p1', competitionSlug: 'premier-league', logoVersion: null }),
     ).toEqual({ fallback: 'premier-league' });
   });
 
-  it('adds the invite code for someone who is not in the pool yet', () => {
+  it('adds the invite code for someone who is not in the league yet', () => {
     expect(
       poolLogo({ poolId: 'p1', competitionSlug: 'serie-a', logoVersion: '42' }, 'ab c'),
-    ).toEqual({ fallback: 'plain', src: '/pools/p1/logo?v=42&invite=ab%20c' });
+    ).toEqual({ fallback: 'plain', src: '/leagues/p1/logo?v=42&invite=ab%20c' });
   });
 });

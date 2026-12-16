@@ -135,7 +135,7 @@ export const startNextSeason = (
         createdAt: input.now,
       })
       .returning({ id: pools.id });
-    if (!created) throw new Error('The pool was not created.');
+    if (!created) throw new Error('The league was not created.');
 
     // The rules can change again until the new season's first kickoff, as for a new pool.
     const [rules] = await tx.select().from(poolRules).where(eq(poolRules.poolId, pool.id));

@@ -8,7 +8,7 @@ import type { DatabaseConnection } from '@kickoff/db';
 
 // The MCP server's tests cover each read in full. These check the rule every action shares:
 // a person only reaches the pools they are in.
-describe('pool reads', () => {
+describe('league reads', () => {
   let connection: DatabaseConnection;
   let ana: ActionContext;
   let ben: ActionContext;
@@ -33,14 +33,14 @@ describe('pool reads', () => {
     await connection.close();
   });
 
-  it('lists only the pools the person is in', async () => {
+  it('lists only the leagues the person is in', async () => {
     expect(await myPools(ana)).toMatchObject([{ poolId, role: 'admin' }]);
     expect(await myPools(ben)).toEqual([]);
   });
 
-  it('refuses a pool the person is not in, with a message they can act on', async () => {
+  it('refuses a league the person is not in, with a message they can act on', async () => {
     await expect(fixtures(ben, poolId)).rejects.toThrow(ActionError);
-    await expect(fixtures(ben, poolId)).rejects.toThrow('You are not in a pool with that id');
+    await expect(fixtures(ben, poolId)).rejects.toThrow('You are not in a league with that id');
   });
 
   it('refuses a round that does not exist', async () => {

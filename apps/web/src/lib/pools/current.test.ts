@@ -4,9 +4,9 @@ import { leagueOf, poolHref, resultsHref } from './current.ts';
 
 describe('poolHref', () => {
   it('builds a league tab, the table by default', () => {
-    expect(poolHref('a')).toBe('/pools/a/table');
-    expect(poolHref('a', 'everyone')).toBe('/pools/a/everyone');
-    expect(poolHref('a', 'everyone', '/15')).toBe('/pools/a/everyone/15');
+    expect(poolHref('a')).toBe('/leagues/a/table');
+    expect(poolHref('a', 'everyone')).toBe('/leagues/a/everyone');
+    expect(poolHref('a', 'everyone', '/15')).toBe('/leagues/a/everyone/15');
   });
 });
 

@@ -113,7 +113,7 @@ export const seedPool = (db: Database, input: SeedPoolInput): Promise<SeedPoolRe
           })
           .returning({ id: pools.id, inviteCode: pools.inviteCode })
       )[0];
-    if (!pool) throw new Error('The pool was not created.');
+    if (!pool) throw new Error('The league was not created.');
     await tx
       .insert(poolRules)
       .values({ poolId: pool.id, ...input.rules })

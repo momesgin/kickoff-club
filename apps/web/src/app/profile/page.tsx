@@ -79,8 +79,8 @@ export default async function ProfilePage() {
       user={user}
       inLeague={pools.length > 0}
       title="Profile"
-      backHref={pools.length > 0 ? picksHref : '/pools'}
-      backLabel={pools.length > 0 ? 'Back to My picks' : 'Back to Your pools'}
+      backHref={pools.length > 0 ? picksHref : '/leagues'}
+      backLabel={pools.length > 0 ? 'Back to My picks' : 'Back to Your leagues'}
       headerExtra={identity}
       topLevel
     >
@@ -132,7 +132,7 @@ export default async function ProfilePage() {
             <Divider />
             <SettingsLink
               label="Delete my account"
-              hint="Removes your account, your picks and your place in every pool"
+              hint="Removes your account, your picks and your place in every league"
               value=""
               href="/profile/delete"
             />

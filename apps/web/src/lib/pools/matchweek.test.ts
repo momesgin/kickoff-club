@@ -55,10 +55,10 @@ describe('groupNudgeUrl', () => {
       roundTitle: 'Matchweek 15',
       deadline: 'Sat 13 Dec, 12:30',
       names: ['Michael', 'Lee'],
-      picksUrl: 'https://kickoff.test/pools/p1/picks',
+      picksUrl: 'https://kickoff.test/leagues/p1/picks',
     });
     expect(decodeURIComponent(url.replace('https://wa.me/?text=', ''))).toBe(
-      'Matchweek 15 picks lock Sat 13 Dec, 12:30. Still to pick: Michael, Lee. https://kickoff.test/pools/p1/picks',
+      'Matchweek 15 picks lock Sat 13 Dec, 12:30. Still to pick: Michael, Lee. https://kickoff.test/leagues/p1/picks',
     );
   });
 });

@@ -23,7 +23,7 @@ export const newSeasonLead = ({ adminName, poolName, seasonName }: NewSeasonProp
   `${adminName} started the ${seasonName} season of ${poolName}, and you’re in. Picks, points and the table start fresh.`;
 
 export const newSeasonLeaveQuestion = 'Not playing this season?';
-export const newSeasonLeaveLink = 'Leave the pool';
+export const newSeasonLeaveLink = 'Leave the league';
 
 export const newSeasonFooter = ({ poolName }: NewSeasonProps) =>
   `You got this email because you played in ${poolName} last season.`;

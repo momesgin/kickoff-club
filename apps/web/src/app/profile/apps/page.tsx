@@ -77,8 +77,8 @@ export default async function ConnectedAppsPage() {
             Connect an AI app
           </h2>
           <p className={page.text}>
-            Claude and other AI apps that support MCP can read your pools, picks and the table. They
-            can&apos;t make picks or change anything.
+            Claude and other AI apps that support MCP can read your leagues, picks and the table.
+            They can&apos;t make picks or change anything.
           </p>
           <p className={page.address}>{address}</p>
           <CopyButton text={address} label="Copy address" />

@@ -76,7 +76,7 @@ describe('answerAsk', () => {
     return { pool, ana, cleo, ben, dev, as };
   };
 
-  it('streams a pool admin’s ask, and a rename only as a proposal', async () => {
+  it('streams a league admin’s ask, and a rename only as a proposal', async () => {
     const { pool, ana, dev, as } = await setUp();
     const model = scripted([
       {
@@ -119,7 +119,7 @@ describe('answerAsk', () => {
     expect(tools).not.toContain('rename_player');
   });
 
-  it('turns away players and people outside the pool', async () => {
+  it('turns away players and people outside the league', async () => {
     const { ben, as } = await setUp();
     const outsider = await make.user();
     const model = scripted([]);
@@ -131,7 +131,7 @@ describe('answerAsk', () => {
     expect(model.requests).toHaveLength(0);
   });
 
-  it('answers 404 for a pool id that is not one, 415 for a form and 400 for a bad body', async () => {
+  it('answers 404 for a league id that is not one, 415 for a form and 400 for a bad body', async () => {
     const { ana, as } = await setUp();
     const options = as(ana.id, scripted([]));
 
@@ -170,7 +170,7 @@ describe('answerAsk', () => {
     expect(response.status).toBe(413);
   });
 
-  it(`allows ${String(ASSISTANT_LIMIT.limit)} asks an hour per person and pool`, async () => {
+  it(`allows ${String(ASSISTANT_LIMIT.limit)} asks an hour per person and league`, async () => {
     const { ana, as } = await setUp();
     const model = scripted(Array<ScriptedTurn>(ASSISTANT_LIMIT.limit).fill({ text: 'Hi.' }));
 
@@ -183,7 +183,7 @@ describe('answerAsk', () => {
     expect(limited.headers.get('retry-after')).toBe('3600');
   });
 
-  it('books each call against the pool’s spend cap, and stops at the cap', async () => {
+  it('books each call against the league’s spend cap, and stops at the cap', async () => {
     const { pool, ana, as } = await setUp();
     const model = scripted([{ text: 'Hi.', usage: { inputTokens: 1000, outputTokens: 100 } }]);
 

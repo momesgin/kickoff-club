@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { PoolRow } from './PoolRow.tsx';
 
 describe('PoolRow', () => {
-  it('is one link to the pool, with the name first in its name', () => {
-    render(<PoolRow name="Work pool" meta="3rd of 8" href="/pools/work" />);
-    const link = screen.getByRole('link', { name: /^Work pool/ });
-    expect(link.getAttribute('href')).toBe('/pools/work');
+  it('is one link to the league, with the name first in its name', () => {
+    render(<PoolRow name="Work league" meta="3rd of 8" href="/leagues/work" />);
+    const link = screen.getByRole('link', { name: /^Work league/ });
+    expect(link.getAttribute('href')).toBe('/leagues/work');
   });
 
   it('uses the first letter as the tile, whole even outside the basic plane', () => {
@@ -15,11 +15,11 @@ describe('PoolRow', () => {
     expect(container.querySelector('[aria-hidden="true"]')?.textContent).toBe('𝔸');
   });
 
-  it("shows the pool's logo in place of the letter when it has one", () => {
+  it("shows the league's logo in place of the letter when it has one", () => {
     const { container } = render(
-      <PoolRow name="Sunday" meta="" href="#" logo={{ src: '/pools/p1/logo?v=1' }} />,
+      <PoolRow name="Sunday" meta="" href="#" logo={{ src: '/leagues/p1/logo?v=1' }} />,
     );
-    expect(container.querySelector('img')?.getAttribute('src')).toBe('/pools/p1/logo?v=1');
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('/leagues/p1/logo?v=1');
     expect(container.querySelector('img')?.parentElement?.parentElement?.textContent).toBe('');
   });
 
@@ -33,12 +33,12 @@ describe('PoolRow', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('with onOptions, keeps the pool one link and adds a menu button beside it', () => {
+  it('with onOptions, keeps the league one link and adds a menu button beside it', () => {
     const onOptions = vi.fn();
-    render(<PoolRow name="Sunday" meta="2nd of 6" href="/pools/s" onOptions={onOptions} />);
+    render(<PoolRow name="Sunday" meta="2nd of 6" href="/leagues/s" onOptions={onOptions} />);
 
     const link = screen.getByRole('link', { name: /^Sunday/ });
-    expect(link.getAttribute('href')).toBe('/pools/s');
+    expect(link.getAttribute('href')).toBe('/leagues/s');
     const button = screen.getByRole('button', { name: 'Options for Sunday' });
     expect(link.contains(button)).toBe(false);
     expect(button.getAttribute('aria-haspopup')).toBe('dialog');

@@ -40,7 +40,7 @@ describe('poolDeletedEmails', () => {
   };
 
   it('writes one email per player, in their own words', () => {
-    const emails = poolDeletedEmails(result, { id: 'u-mo', name: 'Mo' }, 'https://k.test/pools');
+    const emails = poolDeletedEmails(result, { id: 'u-mo', name: 'Mo' }, 'https://k.test/leagues');
 
     expect(emails.map((email) => [email.to, email.deletedBy])).toEqual([
       ['mo@example.com', null],
@@ -51,12 +51,12 @@ describe('poolDeletedEmails', () => {
       roundWord: 'matchweek',
       standing: { place: '2nd', tableSize: 3, points: 8, correct: 8, picks: 20, rounds: 2 },
       leaders: { names: ['Sara'], points: 9 },
-      poolsUrl: 'https://k.test/pools',
+      poolsUrl: 'https://k.test/leagues',
     });
   });
 
   it('leaves out the first-place line for whoever is first, and with no table', () => {
-    const emails = poolDeletedEmails(result, { id: 'u-mo', name: 'Mo' }, 'https://k.test/pools');
+    const emails = poolDeletedEmails(result, { id: 'u-mo', name: 'Mo' }, 'https://k.test/leagues');
 
     expect(emails[1]?.leaders).toBeNull();
     expect(emails[2]).toMatchObject({ standing: null, leaders: null });

@@ -14,7 +14,7 @@ const meta = {
     tabs: mainTabs,
     active: 'picks',
     user: { name: 'Mo', href: '#profile' },
-    homeHref: '#pools',
+    homeHref: '#leagues',
   },
   globals: { viewport: { value: 'phone' } },
 } satisfies Meta<HomeHeaderProps>;
@@ -94,7 +94,7 @@ export const Back: Story = {
 /** A wide screen with no tabs: the same size as the header with tabs. */
 export const HomeDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
-  render: ({ user }) => <AppHeader variant="home" user={user} homeHref="#pools" />,
+  render: ({ user }) => <AppHeader variant="home" user={user} homeHref="#leagues" />,
   play: async ({ canvasElement }) => {
     await wideSize(canvasElement);
   },
@@ -169,14 +169,14 @@ export const Close: Story = {
   render: () => (
     <AppHeader
       variant="back"
-      title="Create a pool"
-      backHref="#pools"
-      backLabel="Close, back to Your pools"
+      title="Create a league"
+      backHref="#leagues"
+      backLabel="Close, back to Your leagues"
       backIcon="close"
     />
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('link', { name: 'Close, back to Your pools' })).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'Close, back to Your leagues' })).toBeVisible();
   },
 };
 
@@ -191,7 +191,7 @@ export const StressBack: Story = {
   render: () => (
     <AppHeader
       variant="back"
-      title="Notifications and email preferences for this pool"
+      title="Notifications and email preferences for this league"
       backHref="#"
     />
   ),

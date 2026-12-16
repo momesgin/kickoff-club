@@ -40,7 +40,7 @@ const failing = (status: number) => {
 };
 
 const request: ModelRequest = {
-  system: 'You help a pool admin.',
+  system: 'You help a league admin.',
   messages: [
     {
       role: 'user',
@@ -61,7 +61,7 @@ const request: ModelRequest = {
   tools: [
     {
       name: 'find_player',
-      description: 'Finds a player in the pool by name.',
+      description: 'Finds a player in the league by name.',
       inputSchema: { type: 'object', properties: { name: { type: 'string' } } },
     },
   ],
@@ -83,7 +83,7 @@ describe('createAnthropicModel (#371)', () => {
 
     expect(sent[0]).toEqual({
       model: 'claude-haiku-5-5',
-      system: 'You help a pool admin.',
+      system: 'You help a league admin.',
       max_tokens: 1024,
       stream: true,
       messages: [
@@ -113,7 +113,7 @@ describe('createAnthropicModel (#371)', () => {
       tools: [
         {
           name: 'find_player',
-          description: 'Finds a player in the pool by name.',
+          description: 'Finds a player in the league by name.',
           input_schema: { type: 'object', properties: { name: { type: 'string' } } },
         },
       ],

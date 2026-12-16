@@ -26,7 +26,7 @@ export type RenamePlayerChange = z.infer<typeof renamePlayerChange>;
 /** Only the pool's admin renames players, as on the Members tab, and not once the season is over. */
 const requireAdmin = async (context: ActionContext, poolId: string) => {
   if ((await requirePoolAdmin(context, poolId)) !== 'admin') {
-    throw new ActionError('Only the pool’s admin can rename a player.');
+    throw new ActionError('Only the league’s admin can rename a player.');
   }
   await requireOpenPool(context, poolId);
 };

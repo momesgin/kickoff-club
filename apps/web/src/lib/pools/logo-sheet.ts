@@ -85,7 +85,7 @@ export const findLogos = async (
   if (booked.status === 'over-cap') {
     return error(
       booked.cap === 'pool'
-        ? 'This pool has used its image reading for this month. You can still upload files.'
+        ? 'This league has used its image reading for this month. You can still upload files.'
         : 'Image reading is paused until next month. You can still upload files.',
     );
   }

@@ -73,14 +73,14 @@ describe('readScreenshot', () => {
     expect(read).not.toHaveBeenCalled();
   });
 
-  it('stops at the pool’s monthly cap', async () => {
+  it('stops at the league’s monthly cap', async () => {
     const { deps, read, input } = await setUp();
     const tight = { ...deps, caps: { perPool: MOST_PER_READING, total: caps.total } };
     // Each reading books the most it could cost, then settles to far less.
     expect((await readScreenshot(tight, { ...input, data: png(1) })).status).toBe('read');
     expect(await readScreenshot(tight, { ...input, data: png(2) })).toEqual({
       status: 'error',
-      message: 'This pool has used its screenshot reading for this month.',
+      message: 'This league has used its screenshot reading for this month.',
     });
     expect(read).toHaveBeenCalledTimes(1);
   });

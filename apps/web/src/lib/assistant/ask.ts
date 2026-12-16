@@ -85,9 +85,9 @@ export type AssistantEvent =
 /** What the model is told before every ask. The evals check it with the tools. */
 export const systemPrompt = (today: Date) =>
   [
-    'You help the admin of one Kickoff Club pool, a football prediction game.',
+    'You help the admin of one Kickoff Club league, a football prediction game.',
     `Today is ${today.toISOString().slice(0, 10)}.`,
-    'Help only with this pool. For anything else, say in one sentence that you can’t help.',
+    'Help only with this league. For anything else, say in one sentence that you can’t help.',
     'Look things up with the tools rather than guess.',
     'Changes are only proposed: the admin approves each one on its card.',
     'Keep answers short.',
@@ -120,7 +120,7 @@ export const assistantTools = async (
  * changes here.
  */
 export const answerAsk = async (request: Request, options: AskOptions): Promise<Response> => {
-  if (!z.uuid().safeParse(options.poolId).success) return problem(404, 'No such pool.');
+  if (!z.uuid().safeParse(options.poolId).success) return problem(404, 'No such league.');
   if (!request.headers.get('content-type')?.startsWith('application/json')) {
     return problem(415, 'Send the conversation as JSON.');
   }

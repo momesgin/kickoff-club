@@ -11,12 +11,12 @@ describe('PoolLogo', () => {
   });
 
   it('shows the uploaded picture in place of the trophy', () => {
-    const { container } = render(<PoolLogo src="/pools/p1/logo?v=1" />);
-    expect(container.querySelector('img')?.getAttribute('src')).toBe('/pools/p1/logo?v=1');
+    const { container } = render(<PoolLogo src="/leagues/p1/logo?v=1" />);
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('/leagues/p1/logo?v=1');
     expect(container.querySelector('svg')).toBeNull();
   });
 
-  it('is hidden from screen readers, since the pool name is next to it', () => {
+  it('is hidden from screen readers, since the league name is next to it', () => {
     const { container } = render(<PoolLogo />);
     expect(container.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
   });

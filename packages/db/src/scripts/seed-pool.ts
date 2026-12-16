@@ -61,9 +61,11 @@ try {
   // Counts only: the terminal output may end up in a log.
   process.stdout.write(
     [
-      result.poolCreated ? `Created pool "${file.pool.name}".` : `Pool "${file.pool.name}" exists.`,
+      result.poolCreated
+        ? `Created league "${file.pool.name}".`
+        : `League "${file.pool.name}" exists.`,
       `New accounts: ${String(result.usersCreated.length)}.`,
-      `Joined the pool on this run: ${String(result.membersAdded.length)}.`,
+      `Joined the league on this run: ${String(result.membersAdded.length)}.`,
       'Everyone can now sign in with their email address.',
       '',
     ].join('\n'),

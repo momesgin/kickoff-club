@@ -7,14 +7,14 @@ describe('FixedRules', () => {
   it('shows the note and each rule as a term and its value', () => {
     render(
       <FixedRules
-        note="Same for every pool"
+        note="Same for every league"
         rules={[
           { label: 'Missed pick', value: 'No pick before the deadline scores 0 points.' },
           { label: 'Deadline', value: 'First kickoff of each Matchweek' },
         ]}
       />,
     );
-    expect(screen.getByText('Same for every pool')).toBeTruthy();
+    expect(screen.getByText('Same for every league')).toBeTruthy();
     const terms = screen.getAllByRole('term').map((term) => term.textContent);
     expect(terms).toEqual(['Missed pick', 'Deadline']);
     expect(screen.getAllByRole('definition')[1]?.textContent).toBe(

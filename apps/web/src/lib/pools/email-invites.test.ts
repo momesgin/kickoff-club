@@ -66,7 +66,7 @@ describe('sendEmailInvites', () => {
     expect(db.cancelEmailInvite).toHaveBeenCalledTimes(1);
     expect(db.cancelEmailInvite).toHaveBeenCalledWith({}, { poolId: 'p-1', inviteId: 'i-ben' });
     expect(log).toHaveBeenCalledWith(
-      'Pool invites not sent (1 of 2):',
+      'League invites not sent (1 of 2):',
       'EmailNotSentError: validation_error (HTTP 403). Verify a domain in Resend',
     );
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/@example\.com/);
@@ -90,7 +90,7 @@ describe('sendEmailInvites', () => {
 
     expect(result).toEqual({
       status: 'invalid',
-      reason: 'The season is over, so the pool can’t take new players.',
+      reason: 'The season is over, so the league can’t take new players.',
     });
     expect(db.addEmailInvites).not.toHaveBeenCalled();
     expect(send).not.toHaveBeenCalled();

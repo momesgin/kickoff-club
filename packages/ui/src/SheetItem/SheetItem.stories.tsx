@@ -33,7 +33,7 @@ export const WithLeading: Story = {
   },
 };
 
-export const Danger: Story = { args: { children: 'Remove from pool', kind: 'danger' } };
+export const Danger: Story = { args: { children: 'Remove from league', kind: 'danger' } };
 
 export const Stress: Story = {
   args: {

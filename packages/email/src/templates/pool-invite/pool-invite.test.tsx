@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { poolInviteEmail } from './pool-invite.tsx';
 
 describe('poolInviteEmail', () => {
-  it('says who invited you, to what, and links to the pool', async () => {
+  it('says who invited you, to what, and links to the league', async () => {
     const email = await poolInviteEmail({
       to: 'dan@example.com',
       inviterName: 'Kaveh',
@@ -15,7 +15,7 @@ describe('poolInviteEmail', () => {
 
     expect(email.subject).toBe('Kaveh invited you to Office League');
     expect(email.text).toContain(
-      'Kaveh invited you to Office League, a Premier League 2026/27 picks pool on Kickoff Club.',
+      'Kaveh invited you to Office League, a Premier League 2026/27 picks league on Kickoff Club.',
     );
     expect(email.text).toContain('Join Office League: https://kickoff.test/join/abc');
     expect(email.text).toContain('you’re in straight away');

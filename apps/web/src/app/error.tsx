@@ -14,7 +14,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
     <main className={styles.main}>
       <h1 className={styles.title}>Something went wrong</h1>
       <p className={styles.text}>
-        Please try again. If it keeps happening, share this code with your pool admin:{' '}
+        Please try again. If it keeps happening, share this code with your league admin:{' '}
         <code>{error.digest ?? 'unknown'}</code>
       </p>
       <button type="button" onClick={reset} className={styles.button}>

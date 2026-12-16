@@ -30,7 +30,7 @@ const recap = ({ poolName, deletedBy, revealed }: Args): PoolDeletedInput => ({
       }
     : null,
   leaders: revealed ? { names: ['Sara'], points: 52 } : null,
-  poolsUrl: 'https://kickoff.example/pools',
+  poolsUrl: 'https://kickoff.example/leagues',
 });
 
 /** Emails are whole HTML documents, so the preview shows the rendered email in a frame. */

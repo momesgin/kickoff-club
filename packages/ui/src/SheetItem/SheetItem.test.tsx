@@ -13,18 +13,18 @@ describe('SheetItem', () => {
 
   it('is a link when it navigates, marked as the current page when current', () => {
     render(
-      <SheetItem href="/pools/sunday" current>
+      <SheetItem href="/leagues/sunday" current>
         Sunday League
       </SheetItem>,
     );
     const link = screen.getByRole('link', { name: 'Sunday League' });
-    expect(link.getAttribute('href')).toBe('/pools/sunday');
+    expect(link.getAttribute('href')).toBe('/leagues/sunday');
     expect(link.getAttribute('aria-current')).toBe('page');
   });
 
   it('shows what leads the row without adding to its name', () => {
     render(
-      <SheetItem href="/pools/sunday" leading={<span data-testid="logo" />}>
+      <SheetItem href="/leagues/sunday" leading={<span data-testid="logo" />}>
         Sunday League
       </SheetItem>,
     );

@@ -44,16 +44,16 @@ describe('appActivityLine', () => {
   const line = (action: string, poolName: string | null = null) =>
     appActivityLine({ appName: 'Claude', action, poolName });
 
-  it('says what the app read, and in which pool', () => {
+  it('says what the app read, and in which league', () => {
     expect(line('my_picks', 'Emad league')).toEqual({
       sentence: 'Claude read your picks in Emad league',
       icon: 'picks',
     });
-    expect(line('everyones_picks', 'Office pool').sentence).toBe(
-      'Claude read everyone’s picks in Office pool',
+    expect(line('everyones_picks', 'Office league').sentence).toBe(
+      'Claude read everyone’s picks in Office league',
     );
     expect(line('standings', 'Emad league').sentence).toBe('Claude read the table in Emad league');
-    expect(line('my_pools')).toEqual({ sentence: 'Claude read your pools', icon: 'trophy' });
+    expect(line('my_pools')).toEqual({ sentence: 'Claude read your leagues', icon: 'trophy' });
   });
 
   it('says when the app was connected and disconnected', () => {
@@ -61,7 +61,7 @@ describe('appActivityLine', () => {
     expect(line('disconnected').sentence).toBe('Claude was disconnected');
   });
 
-  it('drops the pool when it was deleted, and names a tool it doesn’t know plainly', () => {
+  it('drops the league when it was deleted, and names a tool it doesn’t know plainly', () => {
     expect(line('pool_rules', null).sentence).toBe('Claude read the rules');
     expect(line('new_tool').sentence).toBe('Claude read your Kickoff Club');
   });

@@ -15,7 +15,7 @@ describe('SeasonOver', () => {
           winner: 'Sara won Local League with 243 points',
           mine: { place: '3rd of 12', points: '229', correct: '229 of 380' },
         }}
-        href={'/pools/p-1/table' as Route}
+        href={'/leagues/p-1/table' as Route}
       />,
     );
 
@@ -24,12 +24,12 @@ describe('SeasonOver', () => {
     expect(screen.getByText('Your place').nextElementSibling?.textContent).toBe('3rd of 12');
     expect(screen.getByText('Right picks').nextElementSibling?.textContent).toBe('229 of 380');
     expect(screen.getByRole('link', { name: 'See the final table' }).getAttribute('href')).toBe(
-      '/pools/p-1/table',
+      '/leagues/p-1/table',
     );
   });
 
   it('leaves the stats out for a player with no place on the table', () => {
-    render(<SeasonOver view={{ winner: null, mine: null }} href={'/pools/p-1/table' as Route} />);
+    render(<SeasonOver view={{ winner: null, mine: null }} href={'/leagues/p-1/table' as Route} />);
 
     expect(screen.queryByText('Your place')).toBeNull();
     expect(screen.getByRole('link', { name: 'See the final table' })).toBeTruthy();
@@ -37,11 +37,15 @@ describe('SeasonOver', () => {
 
   it('can link somewhere else, such as the player’s leagues (#446)', () => {
     render(
-      <SeasonOver view={{ winner: null, mine: null }} href="/pools" linkLabel="See your leagues" />,
+      <SeasonOver
+        view={{ winner: null, mine: null }}
+        href="/leagues"
+        linkLabel="See your leagues"
+      />,
     );
 
     expect(screen.getByRole('link', { name: 'See your leagues' }).getAttribute('href')).toBe(
-      '/pools',
+      '/leagues',
     );
   });
 });

@@ -83,7 +83,7 @@ describe('renaming an imported player', () => {
     const change = { kind: 'rename_player', membershipId: ids.eve, from: 'Eve', to: 'Evie' };
 
     await expect(applyChange(as(ids.cleo), ids.pool, change)).rejects.toThrow(
-      'Only the pool’s admin can rename a player.',
+      'Only the league’s admin can rename a player.',
     );
     await expect(
       applyChange(as(ids.ana), ids.pool, { ...change, kind: 'delete_pool' }),
@@ -91,7 +91,7 @@ describe('renaming an imported player', () => {
     expect(await nameOf(ids.eve)).toBe('Eve');
   });
 
-  it('refuses any change once the pool’s season is over (#412)', async () => {
+  it('refuses any change once the league’s season is over (#412)', async () => {
     const { db } = connection;
     const make = fixtures(db);
     // A season whose only match is played and whose round is locked.
@@ -106,7 +106,7 @@ describe('renaming an imported player', () => {
     const pool = await make.pool(first.seasonId, ids.ana);
     await make.membership({ poolId: pool.id, userId: ids.ana, role: 'admin' });
     const kai = await make.membership({ poolId: pool.id, placeholderName: 'Kai' });
-    const finished = new ActionError('This pool’s season is over, so it can’t be changed.');
+    const finished = new ActionError('This league’s season is over, so it can’t be changed.');
 
     await expect(
       proposeRenamePlayer(as(ids.ana), pool.id, { player: 'Kai', newName: 'Kai Lee' }),

@@ -48,18 +48,18 @@ describe('Button', () => {
   });
 
   it('renders a link when given an href', () => {
-    render(<Button href="/pools">Pools</Button>);
-    expect(screen.getByRole('link', { name: 'Pools' }).getAttribute('href')).toBe('/pools');
+    render(<Button href="/leagues">Leagues</Button>);
+    expect(screen.getByRole('link', { name: 'Leagues' }).getAttribute('href')).toBe('/leagues');
   });
 
   it('drops the href of a disabled link so it cannot be followed', () => {
     const onClick = vi.fn();
     render(
-      <Button href="/pools" disabled onClick={onClick}>
-        Pools
+      <Button href="/leagues" disabled onClick={onClick}>
+        Leagues
       </Button>,
     );
-    const link = screen.getByRole('link', { name: 'Pools' });
+    const link = screen.getByRole('link', { name: 'Leagues' });
     expect(link.hasAttribute('href')).toBe(false);
     expect(link.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(link);

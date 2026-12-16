@@ -17,7 +17,7 @@ export interface PoolToolsOptions {
 /** Thrown when the person may not use the assistant on this pool. */
 export class NotPoolAdminError extends Error {
   constructor() {
-    super('Only the pool’s admins can use the assistant.');
+    super('Only the league’s admins can use the assistant.');
     this.name = 'NotPoolAdminError';
   }
 }

@@ -24,7 +24,7 @@ export function MainHeader({ user, active, bandBelow }: MainHeaderProps) {
       tabs={mainTabs}
       active={active}
       bandBelow={bandBelow}
-      homeHref="/pools"
+      homeHref="/leagues"
       linkAs={AppLink}
     />
   );

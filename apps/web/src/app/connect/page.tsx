@@ -55,8 +55,8 @@ export default async function ConnectPage({ searchParams }: PageProps<'/connect'
       <div className={styles.intro}>
         <h1 className={styles.title}>Let {name} read your Kickoff Club?</h1>
         <p className={styles.text}>
-          It will see your pools, picks, fixtures and standings as {user.email}. It can&apos;t make
-          picks or change anything.
+          It will see your leagues, picks, fixtures and standings as {user.email}. It can&apos;t
+          make picks or change anything.
         </p>
       </div>
       <ConnectForm />

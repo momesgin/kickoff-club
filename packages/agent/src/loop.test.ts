@@ -11,7 +11,7 @@ const ask: Message = { role: 'user', content: [{ type: 'text', text: 'Who is 1st
 
 const standings: AgentTool = {
   name: 'standings',
-  description: 'The pool table.',
+  description: 'The league table.',
   inputSchema: { type: 'object', properties: {} },
   run: () => Promise.resolve('1. Sara 42 pts'),
 };
@@ -21,7 +21,7 @@ const run = async (turns: ScriptedTurn[], options: Partial<AgentOptions> = {}) =
   const events: AgentEvent[] = [];
   for await (const event of runAgent({
     model,
-    system: 'You help a pool admin.',
+    system: 'You help a league admin.',
     tools: [standings],
     messages: [ask],
     maxTurns: 5,

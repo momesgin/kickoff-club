@@ -7,7 +7,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Lists/PoolRow',
   component: PoolRow,
-  args: { name: 'Work pool', meta: 'Premier League · 3rd of 8 · all 10 picked', href: '#work' },
+  args: { name: 'Work league', meta: 'Premier League · 3rd of 8 · all 10 picked', href: '#work' },
   globals: { viewport: { value: 'phone' } },
 } satisfies Meta<typeof PoolRow>;
 
@@ -16,7 +16,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Player: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('link', { name: /^Work pool/ })).toHaveAttribute('href', '#work');
+    await expect(canvas.getByRole('link', { name: /^Work league/ })).toHaveAttribute(
+      'href',
+      '#work',
+    );
   },
 };
 
@@ -37,7 +40,7 @@ export const WithPoolLogo: Story = {
 export const WithOptions: Story = {
   args: { onOptions: fn() },
   play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Options for Work pool' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Options for Work league' }));
     await expect(args.onOptions).toHaveBeenCalledOnce();
   },
 };

@@ -14,7 +14,7 @@ describe('MainHeader', () => {
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/picks',
       '/results',
-      '/pools',
+      '/leagues',
     ]);
     expect(links[1]?.getAttribute('aria-current')).toBe('page');
     expect(screen.queryByRole('button')).toBeNull();

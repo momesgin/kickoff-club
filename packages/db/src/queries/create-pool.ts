@@ -114,7 +114,7 @@ export const createPool = (db: Database, input: CreatePoolInput): Promise<Create
         createdAt: input.now,
       })
       .returning({ id: pools.id });
-    if (!pool) throw new Error('The pool was not created.');
+    if (!pool) throw new Error('The league was not created.');
 
     await tx.insert(poolRules).values({
       poolId: pool.id,

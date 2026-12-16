@@ -27,7 +27,7 @@ function Settings({ open }: { open?: string }) {
         group="settings"
         defaultOpen={open === 'name'}
       >
-        {editor('Pool name', 'Sunday Picks')}
+        {editor('League name', 'Sunday Picks')}
       </SettingsDisclosure>
       <SettingsDisclosure
         label="Prize note"

@@ -18,7 +18,7 @@ import type { PlayerPool } from '@kickoff/db';
 const myPool = async ({ db, userId }: ActionContext, poolId: string): Promise<PlayerPool> => {
   const pool = (await listPlayerPools(db, userId)).find((entry) => entry.poolId === poolId);
   if (!pool)
-    throw new ActionError('You are not in a pool with that id. Use my_pools to list yours.');
+    throw new ActionError('You are not in a league with that id. Use my_pools to list yours.');
   return pool;
 };
 
@@ -82,8 +82,8 @@ export const myPicks = async (context: ActionContext, poolId: string, round?: nu
     // Picks are sealed in the browser, so even the server can't read a side before the deadline.
     note:
       pool.pickStyle === 'home_away'
-        ? 'A pick’s side shows only after the deadline, when it is revealed. One pick counts in every pool, and in this home-or-away pool a Draw pick counts as Away.'
-        : 'A pick’s side shows only after the deadline, when it is revealed. One pick counts in every pool.',
+        ? 'A pick’s side shows only after the deadline, when it is revealed. One pick counts in every league, and in this home-or-away league a Draw pick counts as Away.'
+        : 'A pick’s side shows only after the deadline, when it is revealed. One pick counts in every league.',
     picks: matches.map((match) => {
       const pick = byMatch.get(match.id);
       return {
@@ -168,7 +168,7 @@ export const standings = async (context: ActionContext, poolId: string, round?: 
 export const poolRules = async (context: ActionContext, poolId: string) => {
   const pool = await myPool(context, poolId);
   const settings = await findPoolSettings(context.db, poolId);
-  if (!settings) throw new ActionError('That pool no longer exists.');
+  if (!settings) throw new ActionError('That league no longer exists.');
   const label = settings.roundLabel;
   return {
     pool: settings.name,

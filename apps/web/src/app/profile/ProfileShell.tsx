@@ -58,7 +58,7 @@ export function ProfileShell({
         {inLeague ? (
           <MainHeader user={{ name: user.name }} active="profile" />
         ) : (
-          <AppHeader variant="home" user={avatar} homeHref="/pools" linkAs={AppLink} />
+          <AppHeader variant="home" user={avatar} homeHref="/leagues" linkAs={AppLink} />
         )}
       </div>
       <main className={styles.main}>

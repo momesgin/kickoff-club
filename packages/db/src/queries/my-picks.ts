@@ -232,7 +232,7 @@ export const saveSealedPicks = async (
           )
           .limit(1)
       : [];
-    if (!membership) return { status: 'invalid', reason: 'Not an active member of a pool.' };
+    if (!membership) return { status: 'invalid', reason: 'Not an active member of a league.' };
 
     const roundMatches = await tx
       .select({ id: matches.id, kickoffAt: matches.kickoffAt, status: matches.status })

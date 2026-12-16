@@ -26,7 +26,7 @@ const NAMES = ['Ali', 'Kam', 'Sara', 'Jo', 'Priya', 'Tom', 'Lena', 'Ravi', 'Nina
 
 const { values } = parseArgs({
   options: {
-    name: { type: 'string', default: 'Test pool' },
+    name: { type: 'string', default: 'Test league' },
     admin: { type: 'string' },
     'admin-name': { type: 'string', default: 'Me' },
     players: { type: 'string', default: '8' },
@@ -104,7 +104,7 @@ try {
       }
       say(
         `Wrote ${String(files.length)} CSV files and their expected answers to ${values.csv}. ` +
-          'Import them into another pool, since this one already has these picks.',
+          'Import them into another league, since this one already has these picks.',
       );
     }
   }

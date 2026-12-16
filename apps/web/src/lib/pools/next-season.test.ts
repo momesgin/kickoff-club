@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 describe('nextSeasonOffer', () => {
-  it('links to the next season once it is started, for everyone who runs the pool', async () => {
+  it('links to the next season once it is started, for everyone who runs the league', async () => {
     db.findNextSeasonPool.mockResolvedValue({ poolId: 'pool-2', seasonName: '2027/28' });
 
     expect(await nextSeasonOffer('pool-1', false, now)).toEqual({
@@ -72,7 +72,7 @@ describe('nextSeasonOffer', () => {
 });
 
 describe('startNextSeasonAndTellPlayers', () => {
-  it('emails each player carried over once the new pool is made', async () => {
+  it('emails each player carried over once the new league is made', async () => {
     db.startNextSeason.mockResolvedValue(started);
 
     expect(await startNextSeasonAndTellPlayers(admin, pool)).toBe(started);
@@ -86,8 +86,10 @@ describe('startNextSeasonAndTellPlayers', () => {
       ['sara@example.com', 'Office League is back for 2027/28'],
       ['kim@example.com', 'Office League is back for 2027/28'],
     ]);
-    expect(sent[0]?.text).toContain('Open Office League: https://kickoff.example/pools/pool-2');
-    expect(sent[0]?.text).toContain('Leave the pool: https://kickoff.example/pools/pool-2/leave');
+    expect(sent[0]?.text).toContain('Open Office League: https://kickoff.example/leagues/pool-2');
+    expect(sent[0]?.text).toContain(
+      'Leave the league: https://kickoff.example/leagues/pool-2/leave',
+    );
   });
 
   it('sends nothing when the season was not started', async () => {
@@ -100,7 +102,7 @@ describe('startNextSeasonAndTellPlayers', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('keeps the new pool when an email fails', async () => {
+  it('keeps the new league when an email fails', async () => {
     db.startNextSeason.mockResolvedValue(started);
     send.mockRejectedValueOnce(
       new EmailNotSentError('rate_limit_exceeded', 429, 'Wait and try again.'),

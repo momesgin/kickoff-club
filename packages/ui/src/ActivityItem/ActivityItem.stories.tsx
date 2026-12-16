@@ -38,7 +38,7 @@ export const Log: Story = {
       />
       <ActivityItem
         icon="plus"
-        sentence="Sara joined the pool"
+        sentence="Sara joined the league"
         time="Mon 8 Dec, 18:05"
         dateTime="2026-12-08T18:05:00Z"
       />

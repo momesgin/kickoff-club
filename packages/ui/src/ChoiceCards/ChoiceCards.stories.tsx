@@ -85,7 +85,7 @@ export const Stress: Story = {
         value: 'home_away',
         label: 'Home or Away, with a very long name that has to wrap onto a second line',
         description:
-          'Two choices per match. A draw counts for the away team, which is how most office pools have always played it.',
+          'Two choices per match. A draw counts for the away team, which is how most office leagues have always played it.',
         tile: 'PL',
       },
       pickStyles[1],

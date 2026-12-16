@@ -34,7 +34,7 @@ export const createPoolReadTools = async ({
   return [
     defineTool({
       name: 'pool_rules',
-      description: 'How the pool scores picks, when picks lock and when its season starts.',
+      description: 'How the league scores picks, when picks lock and when its season starts.',
       input: noInput,
       run: () => fromAction(() => poolRules(context, poolId)),
     }),
@@ -46,7 +46,7 @@ export const createPoolReadTools = async ({
     }),
     defineTool({
       name: 'standings',
-      description: 'The pool’s table after a round, the latest scored round by default.',
+      description: 'The league’s table after a round, the latest scored round by default.',
       input: byRound,
       run: (input) => fromAction(() => standings(context, poolId, input.round)),
     }),
@@ -59,7 +59,7 @@ export const createPoolReadTools = async ({
     defineTool({
       name: 'members',
       description:
-        'Everyone in the pool: name, role, total points, and whether they left. An imported player is a name from the pool’s history who has not joined the app.',
+        'Everyone in the league: name, role, total points, and whether they left. An imported player is a name from the league’s history who has not joined the app.',
       input: noInput,
       run: () => fromAction(() => poolMembers(context, poolId)),
     }),
