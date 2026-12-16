@@ -25,33 +25,33 @@ const finished = (home: number, away: number): ScoredMatch => ({
 });
 
 describe('pickableSides', () => {
-  it('offers home and away only in a home/away pool', () => {
+  it('offers home and away only in a home/away league', () => {
     expect(pickableSides('home_away')).toEqual(['home', 'away']);
   });
 
-  it('offers a draw in a home/draw/away pool', () => {
+  it('offers a draw in a home/draw/away league', () => {
     expect(pickableSides('home_draw_away')).toEqual(['home', 'draw', 'away']);
   });
 });
 
 describe('sidesToOffer', () => {
-  it('offers a draw when any pool has one', () => {
+  it('offers a draw when any league has one', () => {
     expect(sidesToOffer(['home_away', 'home_draw_away'])).toEqual(['home', 'draw', 'away']);
   });
 
-  it('offers home and away when every pool is home/away, or there are none', () => {
+  it('offers home and away when every league is home/away, or there are none', () => {
     expect(sidesToOffer(['home_away', 'home_away'])).toEqual(['home', 'away']);
     expect(sidesToOffer([])).toEqual(['home', 'away']);
   });
 });
 
 describe('readPick', () => {
-  it('reads a draw pick as away in a home/away pool', () => {
+  it('reads a draw pick as away in a home/away league', () => {
     expect(readPick('home_away', 'draw')).toBe('away');
     expect(readPick('home_away', 'home')).toBe('home');
   });
 
-  it('keeps every pick as it is in a home/draw/away pool', () => {
+  it('keeps every pick as it is in a home/draw/away league', () => {
     expect(readPick('home_draw_away', 'draw')).toBe('draw');
   });
 });
@@ -76,11 +76,11 @@ describe('outcomeOf', () => {
 });
 
 describe('winningSide', () => {
-  it('gives a draw to the away pick in a home/away pool', () => {
+  it('gives a draw to the away pick in a home/away league', () => {
     expect(winningSide('home_away', { home: 2, away: 2 })).toBe('away');
   });
 
-  it('keeps a draw as a draw in a home/draw/away pool', () => {
+  it('keeps a draw as a draw in a home/draw/away league', () => {
     expect(winningSide('home_draw_away', { home: 2, away: 2 })).toBe('draw');
   });
 
@@ -90,7 +90,7 @@ describe('winningSide', () => {
   });
 });
 
-describe('scorePick in a home/away pool', () => {
+describe('scorePick in a home/away league', () => {
   it.each<[number, number, Side, PickScore['kind']]>([
     [2, 0, 'home', 'correct'],
     [2, 0, 'away', 'wrong'],
@@ -102,13 +102,13 @@ describe('scorePick in a home/away pool', () => {
     expect(scorePick(homeAway, finished(home, away), pick).kind).toBe(kind);
   });
 
-  it('counts a draw pick made for another pool as away', () => {
+  it('counts a draw pick made for another league as away', () => {
     expect(scorePick(homeAway, finished(1, 1), 'draw')).toEqual({ kind: 'correct', points: 1 });
     expect(scorePick(homeAway, finished(0, 2), 'draw').kind).toBe('correct');
     expect(scorePick(homeAway, finished(2, 0), 'draw').kind).toBe('wrong');
   });
 
-  it('scores one draw pick in both kinds of pool', () => {
+  it('scores one draw pick in both kinds of league', () => {
     const draw = finished(1, 1);
     expect(scorePick(homeAway, draw, 'draw').kind).toBe('correct');
     expect(scorePick(homeDrawAway, draw, 'draw').kind).toBe('correct');
@@ -118,7 +118,7 @@ describe('scorePick in a home/away pool', () => {
   });
 });
 
-describe('scorePick in a home/draw/away pool', () => {
+describe('scorePick in a home/draw/away league', () => {
   it('rewards a draw pick on a draw', () => {
     expect(scorePick(homeDrawAway, finished(1, 1), 'draw')).toEqual({ kind: 'correct', points: 1 });
   });
@@ -133,7 +133,7 @@ describe('scorePick in a home/draw/away pool', () => {
 });
 
 describe('scorePick points', () => {
-  it('pays the pool’s points per correct pick', () => {
+  it('pays the league’s points per correct pick', () => {
     const rules = { ...homeAway, pointsPerCorrectPick: 3 };
     expect(scorePick(rules, finished(2, 1), 'home')).toEqual({ kind: 'correct', points: 3 });
     expect(scorePick(rules, finished(2, 1), 'away')).toEqual({ kind: 'wrong', points: 0 });
@@ -143,7 +143,7 @@ describe('scorePick points', () => {
     expect(scorePick(homeAway, finished(2, 1), null)).toEqual({ kind: 'missed', points: 0 });
   });
 
-  it('uses the pool’s points for a missed pick when it sets some', () => {
+  it('uses the league’s points for a missed pick when it sets some', () => {
     const rules = { ...homeAway, missedPickPoints: 1 };
     expect(scorePick(rules, finished(2, 1), null)).toEqual({ kind: 'missed', points: 1 });
   });

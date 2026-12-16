@@ -21,7 +21,7 @@ const input: SeasonOverInput = {
   roundWord: 'matchweek',
   standing,
   leaders: { names: ['Kim'], points: 84 },
-  tableUrl: 'https://kickoff.test/pools/p1/table',
+  tableUrl: 'https://kickoff.test/leagues/p1/table',
   settingsUrl: 'https://kickoff.test/profile',
 };
 
@@ -38,12 +38,12 @@ describe('seasonOverEmail', () => {
         'You got 142 of 380 picks right over 38 matchweeks.',
         'Kim finished first with 84 points.',
         '',
-        'Final table: https://kickoff.test/pools/p1/table',
+        'Final table: https://kickoff.test/leagues/p1/table',
         '',
         'You got this email because Weekly recap is on. Change it in Settings: https://kickoff.test/profile',
       ].join('\n'),
     );
-    expect(email.html).toContain('href="https://kickoff.test/pools/p1/table"');
+    expect(email.html).toContain('href="https://kickoff.test/leagues/p1/table"');
     expect(email.html).toContain('href="https://kickoff.test/profile"');
     await expect(email.html).toMatchFileSnapshot('__snapshots__/season-over.html');
   });

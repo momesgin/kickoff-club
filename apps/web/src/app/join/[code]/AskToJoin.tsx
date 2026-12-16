@@ -9,9 +9,9 @@ import { askToJoinAction } from './actions.ts';
 import type { AskToJoinState } from './actions.ts';
 
 const messages: Record<NonNullable<AskToJoinState>['status'], string> = {
-  'not-found': 'This invite link doesn’t work anymore. Ask the pool admin for a new one.',
+  'not-found': 'This invite link doesn’t work anymore. Ask the league admin for a new one.',
   'rate-limited': 'That’s a lot of requests in a short time. Try again in an hour.',
-  closed: 'This pool’s season is over, so it can’t take new players.',
+  closed: 'This league’s season is over, so it can’t take new players.',
 };
 
 /**
@@ -39,7 +39,7 @@ export function AskToJoin({ code, invited }: { readonly code: string; readonly i
           });
         }}
       >
-        {invited ? 'Join pool' : 'Ask to join'}
+        {invited ? 'Join league' : 'Ask to join'}
       </Button>
     </div>
   );

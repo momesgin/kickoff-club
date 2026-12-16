@@ -23,7 +23,7 @@ export interface KickoffMcpOptions {
   readonly onRead?: (read: { readonly tool: string; readonly poolId?: string }) => Promise<void>;
 }
 
-const poolId = z.uuid().describe('The pool’s id, from my_pools');
+const poolId = z.uuid().describe('The league’s id, from my_pools');
 const round = z
   .number()
   .int()
@@ -65,15 +65,15 @@ export const createKickoffMcpServer = ({
     { name: 'kickoff-club', version: '0.1.0' },
     {
       instructions:
-        'Kickoff Club is a football picks game played in pools. Call my_pools first to get pool ids.',
+        'Kickoff Club is a football picks game played in leagues. Call my_pools first to get league ids.',
     },
   );
 
   server.registerTool(
     'my_pools',
     {
-      title: 'My pools',
-      description: 'The pools you play in, with their ids and your role.',
+      title: 'My leagues',
+      description: 'The leagues you play in, with their ids and your role.',
       annotations: readOnly,
     },
     () => answer('my_pools', () => myPools(context)),
@@ -83,7 +83,7 @@ export const createKickoffMcpServer = ({
     'fixtures',
     {
       title: 'Fixtures',
-      description: 'The matches of a round in a pool’s competition, with scores once played.',
+      description: 'The matches of a round in a league’s competition, with scores once played.',
       inputSchema: { poolId, round },
       annotations: readOnly,
     },
@@ -123,7 +123,7 @@ export const createKickoffMcpServer = ({
     'standings',
     {
       title: 'Standings',
-      description: 'The pool’s table after a round, the latest scored round by default.',
+      description: 'The league’s table after a round, the latest scored round by default.',
       inputSchema: { poolId, round },
       annotations: readOnly,
     },
@@ -134,8 +134,8 @@ export const createKickoffMcpServer = ({
   server.registerTool(
     'pool_rules',
     {
-      title: 'Pool rules',
-      description: 'How the pool scores picks, when picks lock and when the season starts.',
+      title: 'League rules',
+      description: 'How the league scores picks, when picks lock and when the season starts.',
       inputSchema: { poolId },
       annotations: readOnly,
     },

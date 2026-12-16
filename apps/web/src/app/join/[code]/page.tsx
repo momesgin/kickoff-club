@@ -22,7 +22,7 @@ import { AskToJoin } from './AskToJoin.tsx';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Join a pool',
+  title: 'Join a league',
   // Invite links are private: keep them out of search engines even if one gets posted publicly.
   robots: { index: false, follow: false },
 };
@@ -52,9 +52,9 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
     <div className={styles.screen}>
       <AppHeader
         variant="back"
-        title="Join a pool"
-        backHref="/pools"
-        backLabel="Back to Your pools"
+        title="Join a league"
+        backHref="/leagues"
+        backLabel="Back to Your leagues"
         linkAs={AppLink}
       />
       <main className={styles.main}>
@@ -64,7 +64,7 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
             heading="This invite link doesn’t work"
             body="It may be mistyped, or the admin made a new one. Ask them for the current link."
             action={
-              <Link href="/pools?join=1" className={buttonClassName({ kind: 'outline' })}>
+              <Link href="/leagues?join=1" className={buttonClassName({ kind: 'outline' })}>
                 Enter a link or code
               </Link>
             }
@@ -74,7 +74,7 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
             <PoolPreview invite={state.invite} code={code} />
             {state.kind === 'closed' && (
               <Notice kind="info" icon="info">
-                The {state.invite.seasonName} season of this pool is over, so it can’t take new
+                The {state.invite.seasonName} season of this league is over, so it can’t take new
                 players. Ask {approver(state.invite)} about the next season.
               </Notice>
             )}
@@ -92,7 +92,7 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
                   Waiting for {approver(state.invite)} to approve
                 </h2>
                 <p className={styles.meta}>
-                  You asked to join. Your pools shows it as “Pending” until you’re in.
+                  You asked to join. Your leagues shows it as “Pending” until you’re in.
                 </p>
               </section>
             )}
@@ -104,8 +104,8 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
       )}
       {(state.kind === 'pending' || state.kind === 'closed') && (
         <div className={styles.actions}>
-          <Link href="/pools" className={buttonClassName({ kind: 'outline', fullWidth: true })}>
-            Back to your pools
+          <Link href="/leagues" className={buttonClassName({ kind: 'outline', fullWidth: true })}>
+            Back to your leagues
           </Link>
         </div>
       )}
@@ -115,7 +115,7 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
 
 function PoolPreview({ invite, code }: { readonly invite: PoolInvite; readonly code: string }) {
   return (
-    <section className={styles.card} aria-label="The pool">
+    <section className={styles.card} aria-label="The league">
       <div className={styles.pool}>
         <span className={styles.tile}>
           <PoolLogo {...poolLogo(invite, code)} />

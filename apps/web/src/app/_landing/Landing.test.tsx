@@ -96,7 +96,7 @@ describe('Landing', () => {
     expect(container.querySelectorAll('img[src*="-dark"]')).toHaveLength(5);
   });
 
-  it('says who invited you, to which pool, and who approves the request', () => {
+  it('says who invited you, to which league, and who approves the request', () => {
     render(<Landing googleEnabled invite={invite} />);
 
     const card = screen.getByRole('region', { name: 'Your invite' });
@@ -107,12 +107,12 @@ describe('Landing', () => {
     expect(screen.getByText(/Then Dan P approves your request/u)).toBeTruthy();
   });
 
-  it('shows the pool’s uploaded logo through the invite code', () => {
+  it('shows the league’s uploaded logo through the invite code', () => {
     render(<Landing googleEnabled invite={{ ...invite, logoVersion: '7' }} inviteCode="abc123" />);
 
     const card = screen.getByRole('region', { name: 'Your invite' });
     expect(card.querySelector('img')?.getAttribute('src')).toBe(
-      `/pools/${invite.poolId}/logo?v=7&invite=abc123`,
+      `/leagues/${invite.poolId}/logo?v=7&invite=abc123`,
     );
   });
 

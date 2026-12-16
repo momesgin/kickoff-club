@@ -84,7 +84,7 @@ describe('sendSeasonEndEmails', () => {
     expect(toSam?.subject).toBe(`The 2026/27 season of ${pool.name} is over`);
     expect(toSam?.text).toContain('You finished 2nd of 2 with 1 point.');
     expect(toSam?.text).toContain('Sara finished first with 2 points.');
-    expect(toSam?.text).toContain(`Final table: ${appUrl}/pools/${pool.id}/table`);
+    expect(toSam?.text).toContain(`Final table: ${appUrl}/leagues/${pool.id}/table`);
     const toSara = mine.find((message) => message.to === sara.email);
     expect(toSara?.text).toContain('You finished 1st of 2 with 2 points.');
     expect(toSara?.text).not.toContain('finished first');

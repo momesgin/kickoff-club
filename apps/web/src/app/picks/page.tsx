@@ -45,7 +45,7 @@ export default async function MyPicksPage() {
   const now = new Date();
   const season = await loadPlayerSeason(user.id, now);
   // Nothing to pick without a league: Leagues has Create and Join.
-  if (!season) redirect('/pools');
+  if (!season) redirect('/leagues');
   const { pools } = season;
   const [first] = pools;
   const round = await findCurrentRound(db, season.seasonId, now);
@@ -67,7 +67,7 @@ export default async function MyPicksPage() {
       ) : (
         <SeasonOver
           view={{ winner: null, mine: null }}
-          href="/pools"
+          href="/leagues"
           linkLabel="See your leagues"
         />
       );

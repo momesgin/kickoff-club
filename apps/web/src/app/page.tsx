@@ -17,7 +17,7 @@ export default async function HomePage() {
     const code = await unansweredInvite(user.id);
     if (code !== undefined) redirect(`/join/${code}`);
     const pools = await listPlayerPools(database().db, user.id);
-    redirect(pools.length > 0 ? picksHref : '/pools');
+    redirect(pools.length > 0 ? picksHref : '/leagues');
   }
 
   return <Landing googleEnabled={isGoogleEnabled()} />;

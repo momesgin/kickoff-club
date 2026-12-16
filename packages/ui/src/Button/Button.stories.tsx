@@ -11,7 +11,7 @@ const kinds: ButtonKind[] = ['primary', 'secondary', 'outline', 'outline-on-dark
 const meta = {
   title: 'Atoms/Button',
   component: Button,
-  args: { children: 'Create a pool', kind: 'primary', onClick: fn() },
+  args: { children: 'Create a league', kind: 'primary', onClick: fn() },
   argTypes: {
     kind: { control: 'select', options: kinds },
     iconStart: { control: 'select', options: [undefined, ...iconNames] },
@@ -24,7 +24,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Primary: Story = {
   play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Create a pool' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Create a league' }));
     await expect(args.onClick).toHaveBeenCalledOnce();
   },
 };
@@ -91,11 +91,16 @@ export const Loading: Story = {
 
 /** With `href` it is a link that looks like a button. */
 export const AsLink: Story = {
-  args: { href: '#pools', kind: 'outline', children: 'See all pools', iconEnd: 'chevron-right' },
+  args: {
+    href: '#leagues',
+    kind: 'outline',
+    children: 'See all leagues',
+    iconEnd: 'chevron-right',
+  },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('link', { name: 'See all pools' })).toHaveAttribute(
+    await expect(canvas.getByRole('link', { name: 'See all leagues' })).toHaveAttribute(
       'href',
-      '#pools',
+      '#leagues',
     );
   },
 };

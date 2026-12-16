@@ -29,11 +29,11 @@ describe('withTeamLogos', () => {
   it('adds a versioned logo address to the teams that have one', () => {
     const [match] = withTeamLogos(matches, 'pool', new Map([['che', '42']]));
     expect(match?.home).toEqual(team('ars'));
-    expect(match?.away).toEqual({ ...team('che'), logo: '/pools/pool/logos/che?v=42' });
-    expect(teamLogoUrl('p', 't', '1')).toBe('/pools/p/logos/t?v=1');
+    expect(match?.away).toEqual({ ...team('che'), logo: '/leagues/pool/logos/che?v=42' });
+    expect(teamLogoUrl('p', 't', '1')).toBe('/leagues/p/logos/t?v=1');
   });
 
-  it('leaves the matches alone when the pool has no logos', () => {
+  it('leaves the matches alone when the league has no logos', () => {
     expect(withTeamLogos(matches, 'pool', new Map())).toEqual(matches);
   });
 });

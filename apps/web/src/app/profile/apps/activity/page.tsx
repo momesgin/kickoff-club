@@ -38,7 +38,7 @@ export default async function AppActivityPage() {
           <EmptyState
             icon="clock"
             heading="Nothing yet"
-            body="When an AI app you connected reads your pools, picks or the table, it shows here."
+            body="When an AI app you connected reads your leagues, picks or the table, it shows here."
           />
         ) : (
           days.map((day) => (

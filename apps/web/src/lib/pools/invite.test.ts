@@ -36,14 +36,14 @@ const invite: PoolInvite = {
 };
 
 describe('invite text', () => {
-  it('describes the pool in one line', () => {
+  it('describes the league in one line', () => {
     expect(inviteMeta(invite)).toBe('8 players · Premier League · Home, Draw or Away');
     expect(inviteMeta({ ...invite, playerCount: 1, pickStyle: 'home_away' })).toBe(
       '1 player · Premier League · Home or Away',
     );
   });
 
-  it('says who runs the pool once signed in', () => {
+  it('says who runs the league once signed in', () => {
     expect(invitePreviewMeta(invite)).toBe('Run by Dan P · 8 players · Premier League 2026/27');
     expect(invitePreviewMeta({ ...invite, adminName: null, playerCount: 1 })).toBe(
       '1 player · Premier League 2026/27',
@@ -54,7 +54,7 @@ describe('invite text', () => {
     expect(inviteLead(invite)).toBe('Dan P invited you to');
     expect(approver(invite)).toBe('Dan P');
     expect(inviteLead({ ...invite, adminName: null })).toBe("You're invited to");
-    expect(approver({ ...invite, adminName: null })).toBe('the pool admin');
+    expect(approver({ ...invite, adminName: null })).toBe('the league admin');
   });
 
   it('only accepts URL-safe codes', () => {
@@ -71,7 +71,7 @@ describe('invite links', () => {
     expect(inviteCodeInPath('/join/K2P9-office/')).toBe('K2P9-office');
     expect(inviteCodeInPath('/join')).toBeUndefined();
     expect(inviteCodeInPath('/join/a/b')).toBeUndefined();
-    expect(inviteCodeInPath('/pools/join/abc')).toBeUndefined();
+    expect(inviteCodeInPath('/leagues/join/abc')).toBeUndefined();
   });
 
   it('reads a pasted link or a bare code', () => {
@@ -161,11 +161,11 @@ describe('invitesSummary', () => {
   it('says what happened to each address', () => {
     expect(
       invitesSummary({ sent: 2, alreadyInvited: 1, alreadyMembers: 1, failed: 0, invalid: [] }),
-    ).toBe('Sent 2 invites. 1 person already had one. 1 person is already in the pool.');
+    ).toBe('Sent 2 invites. 1 person already had one. 1 person is already in the league.');
     expect(
       invitesSummary({ sent: 1, alreadyInvited: 0, alreadyMembers: 2, failed: 1, invalid: ['x'] }),
     ).toBe(
-      'Sent 1 invite. 2 people are already in the pool. 1 couldn’t be sent. Try it again later. Couldn’t read: x.',
+      'Sent 1 invite. 2 people are already in the league. 1 couldn’t be sent. Try it again later. Couldn’t read: x.',
     );
   });
 });

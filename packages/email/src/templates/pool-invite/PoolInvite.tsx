@@ -22,7 +22,7 @@ export const poolInviteLead = ({
   competition,
   roundWord,
 }: PoolInviteProps) =>
-  `${inviterName} invited you to ${poolName}, a ${competition} picks pool on Kickoff Club. Pick the winners every ${roundWord}; everyone's picks stay sealed until kickoff.`;
+  `${inviterName} invited you to ${poolName}, a ${competition} picks league on Kickoff Club. Pick the winners every ${roundWord}; everyone's picks stay sealed until kickoff.`;
 
 export const poolInviteNote =
   'Sign in with this email address and you’re in straight away. It’s free, with no password.';

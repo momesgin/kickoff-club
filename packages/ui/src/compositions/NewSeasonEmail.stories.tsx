@@ -21,8 +21,8 @@ const meta = {
         to: 'player@example.com',
         ...args,
         seasonName: '2027/28',
-        poolUrl: 'https://kickoff.example/pools/p2',
-        leaveUrl: 'https://kickoff.example/pools/p2/leave',
+        poolUrl: 'https://kickoff.example/leagues/p2',
+        leaveUrl: 'https://kickoff.example/leagues/p2/leave',
       }),
     }),
   ],
@@ -51,7 +51,7 @@ export const Default: Story = {
   args: { adminName: 'Mo', poolName: 'Office League' },
   play: async ({ canvasElement }) => {
     const frame = canvasElement.querySelector('iframe');
-    await expect(frame?.srcdoc).toContain('href="https://kickoff.example/pools/p2/leave"');
+    await expect(frame?.srcdoc).toContain('href="https://kickoff.example/leagues/p2/leave"');
   },
 };
 

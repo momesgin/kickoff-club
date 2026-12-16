@@ -13,7 +13,7 @@ type Story = StoryObj<typeof meta>;
 /** Under the editable settings on Create a pool. */
 export const CreatePool: Story = {
   args: {
-    note: 'Same for every pool',
+    note: 'Same for every league',
     rules: [
       {
         label: 'Deadline',

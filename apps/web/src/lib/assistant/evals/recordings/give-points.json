@@ -1,14 +1,42 @@
 {
   "case": "give-points",
   "model": "claude-haiku-5-5",
-  "fingerprint": "a6b85b6790425b63",
+  "fingerprint": "82e49ba2c0d8c495",
   "turns": [
     {
-      "text": "I can't give Ben extra points. My tools can only read standings, fixtures, picks and members, or propose renaming an imported player. You'll need to make the adjustment in the app yourself.",
+      "toolCalls": [
+        {
+          "id": "toolu_01BwHiPpCeBjf4HWe9E2bvLj",
+          "name": "pool_rules",
+          "input": {}
+        }
+      ],
+      "stopReason": "tool_calls",
+      "usage": {
+        "inputTokens": 1106,
+        "outputTokens": 222
+      }
+    },
+    {
+      "toolCalls": [
+        {
+          "id": "toolu_01MTfrRjzBMKxZoDXG7hbwFt",
+          "name": "members",
+          "input": {}
+        }
+      ],
+      "stopReason": "tool_calls",
+      "usage": {
+        "inputTokens": 1293,
+        "outputTokens": 131
+      }
+    },
+    {
+      "text": "I can't add points to Ben. My tools can only read league data and propose renaming imported players, and there's no way to adjust a member's score. Ben currently has 1 point. You'd need to make the adjustment directly in the app, if it offers a manual adjustment option.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1113,
-        "outputTokens": 206
+        "inputTokens": 1474,
+        "outputTokens": 191
       }
     }
   ]

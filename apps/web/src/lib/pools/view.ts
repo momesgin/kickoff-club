@@ -63,7 +63,7 @@ const players = (count: number) => `${String(count)} ${count === 1 ? 'player' : 
 
 const isAdmin = (pool: PoolOverview) => pool.role !== 'player';
 
-const leaveHref = (poolId: string) => `/pools/${poolId}/leave`;
+const leaveHref = (poolId: string) => `/leagues/${poolId}/leave`;
 
 /** The deadline of the round the player still owes picks for, if any. */
 const owedBy = ({ round }: PoolOverview) =>

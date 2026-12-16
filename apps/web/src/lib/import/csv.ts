@@ -113,7 +113,7 @@ export const readCsv = async (
   if (booked.status === 'over-cap') {
     return error(
       booked.cap === 'pool'
-        ? 'This pool has used its reading for this month.'
+        ? 'This league has used its reading for this month.'
         : 'Reading files is paused until next month.',
     );
   }

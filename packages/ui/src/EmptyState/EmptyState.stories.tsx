@@ -9,8 +9,8 @@ const meta = {
   title: 'Feedback/EmptyState',
   component: EmptyState,
   args: {
-    heading: 'No pools yet',
-    body: 'Create a pool for your league, or ask a friend for an invite link.',
+    heading: 'No leagues yet',
+    body: 'Create a league for your group, or ask a friend for an invite link.',
   },
   globals: { viewport: { value: 'phone' } },
 } satisfies Meta<typeof EmptyState>;
@@ -20,12 +20,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Empty: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('heading', { name: 'No pools yet' })).toBeVisible();
+    await expect(canvas.getByRole('heading', { name: 'No leagues yet' })).toBeVisible();
   },
 };
 
 export const WithAction: Story = {
-  args: { action: <Button href="#create">Create a pool</Button> },
+  args: { action: <Button href="#create">Create a league</Button> },
 };
 
 /** Loading failed: same card, says what happened and offers a retry. */

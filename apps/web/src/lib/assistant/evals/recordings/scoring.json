@@ -1,19 +1,19 @@
 {
   "case": "scoring",
   "model": "claude-haiku-5-5",
-  "fingerprint": "da37d48a1859ac29",
+  "fingerprint": "09182610e1a6b6dd",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_01Q7EAQopFB6a4XK4jjq8F1S",
+          "id": "toolu_019V8QyxBjt4ZCMVcArBemC8",
           "name": "pool_rules",
           "input": {}
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1115,
+        "inputTokens": 1108,
         "outputTokens": 28
       }
     },
@@ -21,7 +21,7 @@
       "text": "A correct pick is worth 1 point. Missed picks score 0.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1302,
+        "inputTokens": 1295,
         "outputTokens": 24
       }
     }

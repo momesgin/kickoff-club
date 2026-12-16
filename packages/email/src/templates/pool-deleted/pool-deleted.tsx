@@ -26,7 +26,7 @@ export const poolDeletedEmail = async (input: PoolDeletedInput): Promise<EmailMe
       poolDeletedLead(props),
       ...(recap.length > 0 ? ['', ...recap] : []),
       '',
-      `Your pools: ${props.poolsUrl}`,
+      `Your leagues: ${props.poolsUrl}`,
       '',
       poolDeletedFooter,
     ].join('\n'),

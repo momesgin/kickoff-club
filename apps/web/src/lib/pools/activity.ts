@@ -16,7 +16,7 @@ const what = (details: ActivityDetails): string => {
         ? `approved ${details.name}.`
         : `declined ${details.name}’s request to join.`;
     case 'member_removed':
-      return `removed ${details.name} from the pool.`;
+      return `removed ${details.name} from the league.`;
     case 'placeholder_deleted':
       return `deleted ${details.name}, who wasn’t on the app yet.`;
     case 'co_admin_changed':
@@ -30,13 +30,15 @@ const what = (details: ActivityDetails): string => {
     case 'placeholder_renamed':
       return `renamed ${details.from}, who isn’t on the app yet, to ${details.to}.`;
     case 'pool_renamed':
-      return `renamed the pool to “${details.name}”.`;
+      return `renamed the league to “${details.name}”.`;
     case 'prize_note_changed':
       return details.note === null
         ? 'removed the prize note.'
         : `changed the prize note to “${details.note}”.`;
     case 'pool_logo_changed':
-      return details.reset ? 'set the pool image back to the trophy.' : 'changed the pool image.';
+      return details.reset
+        ? 'set the league image back to the trophy.'
+        : 'changed the league image.';
     case 'team_logos_changed':
       return 'changed the team images.';
     case 'import_saved': {

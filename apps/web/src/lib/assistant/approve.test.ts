@@ -66,7 +66,7 @@ describe('approveChange', () => {
 
     expect(await approveChange(as(cleo.id), pool.id, rename('Dev', 'Devon'))).toEqual({
       ok: false,
-      message: 'Only the pool’s admin can rename a player.',
+      message: 'Only the league’s admin can rename a player.',
     });
     expect(await approveChange(as(ana.id), pool.id, rename('Devo', 'Devon'))).toEqual({
       ok: false,

@@ -106,7 +106,7 @@ describe('computeStandings', () => {
     ]);
   });
 
-  it('gives the pool’s points for a missed pick', () => {
+  it('gives the league’s points for a missed pick', () => {
     const rows = computeStandings(input({ rules: { ...rules, missedPickPoints: 1 } }));
 
     expect(rows.find((r) => r.roundId === 'r1' && r.membershipId === 'cy')).toMatchObject({

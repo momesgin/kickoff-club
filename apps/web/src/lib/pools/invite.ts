@@ -26,7 +26,7 @@ export const inviteLead = (invite: PoolInvite): string =>
   invite.adminName ? `${invite.adminName} invited you to` : "You're invited to";
 
 /** Who approves the join request, for the body text. */
-export const approver = (invite: PoolInvite): string => invite.adminName ?? 'the pool admin';
+export const approver = (invite: PoolInvite): string => invite.adminName ?? 'the league admin';
 
 /**
  * Invite codes are URL-safe random strings (see seedPool). Anything else is not worth a database
@@ -148,7 +148,7 @@ export const invitesSummary = (result: {
     result.sent > 0 && `Sent ${String(result.sent)} ${result.sent === 1 ? 'invite' : 'invites'}.`,
     result.alreadyInvited > 0 && `${people(result.alreadyInvited)} already had one.`,
     result.alreadyMembers > 0 &&
-      `${people(result.alreadyMembers)} ${result.alreadyMembers === 1 ? 'is' : 'are'} already in the pool.`,
+      `${people(result.alreadyMembers)} ${result.alreadyMembers === 1 ? 'is' : 'are'} already in the league.`,
     result.failed > 0 &&
       `${String(result.failed)} couldn’t be sent. Try ${result.failed === 1 ? 'it' : 'them'} again later.`,
     result.invalid.length > 0 && `Couldn’t read: ${result.invalid.join(', ')}.`,

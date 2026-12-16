@@ -24,9 +24,9 @@ describe('proxy', () => {
     expect(response.headers.get('x-middleware-request-content-security-policy')).toBe(csp);
   });
 
-  it('sets no pool cookie, since there is no pool to come back to (#446)', () => {
+  it('sets no league cookie, since there is no league to come back to (#446)', () => {
     const id = '0b8a6f0e-6d8e-4c1a-9a51-2f6a3b9d7c10';
-    const opened = proxy(new NextRequest(`https://kickoff.test/pools/${id}/table`));
+    const opened = proxy(new NextRequest(`https://kickoff.test/leagues/${id}/table`));
     expect(opened.cookies.get('kc-pool')).toBe(undefined);
   });
 

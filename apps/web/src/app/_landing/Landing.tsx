@@ -95,7 +95,7 @@ export function Landing({ googleEnabled, invite, inviteCode, inviteGone = false 
           )}
           {inviteGone && (
             <p className={styles.card} role="status">
-              This invite link doesn&apos;t work anymore. Ask the pool admin for a new one.
+              This invite link doesn&apos;t work anymore. Ask the league admin for a new one.
             </p>
           )}
 

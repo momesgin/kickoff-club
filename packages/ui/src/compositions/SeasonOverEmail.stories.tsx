@@ -32,7 +32,7 @@ const recap = ({ poolName, place }: Args): SeasonOverInput => ({
   roundWord: 'matchweek',
   standing: standing(place),
   leaders: place === 'third' ? { names: ['Sara'], points: 84 } : null,
-  tableUrl: 'https://kickoff.example/pools/p1/table',
+  tableUrl: 'https://kickoff.example/leagues/p1/table',
   settingsUrl: 'https://kickoff.example/profile',
 });
 

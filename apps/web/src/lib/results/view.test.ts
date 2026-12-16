@@ -567,9 +567,14 @@ describe('leaguePoints', () => {
         poolId: 'a',
         name: 'Brothers',
         meta: '7 points this round · 101 in total',
-        href: '/pools/a/everyone/18',
+        href: '/leagues/a/everyone/18',
       },
-      { poolId: 'b', name: 'Office League', meta: 'Not counted yet', href: '/pools/b/everyone/18' },
+      {
+        poolId: 'b',
+        name: 'Office League',
+        meta: 'Not counted yet',
+        href: '/leagues/b/everyone/18',
+      },
     ]);
   });
 

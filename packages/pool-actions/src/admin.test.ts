@@ -32,7 +32,7 @@ describe('admin actions', () => {
     await connection.close();
   });
 
-  it('knows who runs the pool', async () => {
+  it('knows who runs the league', async () => {
     expect(await requirePoolAdmin(as(ids.ana), ids.pool)).toBe('admin');
     expect(await requirePoolAdmin(as(ids.ben), ids.pool)).toBe('co_admin');
     await expect(requirePoolAdmin(as(ids.cara), ids.pool)).rejects.toThrow(ActionError);

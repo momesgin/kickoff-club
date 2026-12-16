@@ -33,7 +33,7 @@ export const createPoolWriteTools = async ({
     defineTool({
       name: 'rename_player',
       description:
-        'Proposes a new name for an imported player, someone from the pool’s history who has not joined the app. The admin approves it before anything changes.',
+        'Proposes a new name for an imported player, someone from the league’s history who has not joined the app. The admin approves it before anything changes.',
       input: z.object({
         player: z.string().describe('The imported player’s name now, as members lists it'),
         newName: playerName.describe('The new name, 30 characters at most'),

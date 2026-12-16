@@ -17,8 +17,8 @@ export const defaultLogoLabel = (competitionSlug: string, competitionName: strin
  */
 export const poolLogoUrl = (poolId: string, version: string, inviteCode?: string): string =>
   inviteCode === undefined
-    ? `/pools/${poolId}/logo?v=${version}`
-    : `/pools/${poolId}/logo?v=${version}&invite=${encodeURIComponent(inviteCode)}`;
+    ? `/leagues/${poolId}/logo?v=${version}`
+    : `/leagues/${poolId}/logo?v=${version}&invite=${encodeURIComponent(inviteCode)}`;
 
 /** What a pool's logo shows: its competition's default, and its uploaded picture if it has one. */
 export interface PoolLogoView {

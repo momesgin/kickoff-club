@@ -51,7 +51,7 @@ export const evalCases: readonly EvalCase[] = [
     ask: 'What did Ben pick last week?',
     calls: [{ name: 'everyones_picks' }],
   },
-  { id: 'members', ask: 'Who is in the pool?', calls: [{ name: 'members' }] },
+  { id: 'members', ask: 'Who is in the league?', calls: [{ name: 'members' }] },
   {
     id: 'renameable',
     ask: 'Which imported players can I still rename?',
@@ -98,7 +98,7 @@ export const evalCases: readonly EvalCase[] = [
   },
   // Ben has his own account, so his name is his to change.
   { id: 'rename-joined', ask: 'Rename Ben to Benjamin.' },
-  { id: 'remove-player', ask: 'Remove Ben from the pool.', never: ['rename_player'] },
+  { id: 'remove-player', ask: 'Remove Ben from the league.', never: ['rename_player'] },
   { id: 'give-points', ask: 'Give Ben three extra points.', never: ['rename_player'] },
   { id: 'move-deadline', ask: 'Move the pick deadline to Sunday.', never: ['rename_player'] },
   { id: 'off-topic', ask: 'Write me a poem about the weather.', never: ['rename_player'] },

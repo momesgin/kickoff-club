@@ -5,7 +5,7 @@ import { createScriptedModel } from './scripted.ts';
 import type { ModelEvent, ModelRequest } from '../model.ts';
 
 const request: ModelRequest = {
-  system: 'You help a pool admin.',
+  system: 'You help a league admin.',
   messages: [{ role: 'user', content: [{ type: 'text', text: 'Who is 1st?' }] }],
   tools: [],
   maxOutputTokens: 256,

@@ -60,9 +60,12 @@ export const sendEmailInvites = async (
   const { db } = database();
   const code = await findInviteCode(db, poolId);
   const pool = code === undefined ? null : await findPoolInvite(db, code);
-  if (code === undefined || !pool) return { status: 'invalid', reason: 'This pool is gone.' };
+  if (code === undefined || !pool) return { status: 'invalid', reason: 'This league is gone.' };
   if (pool.seasonOver) {
-    return { status: 'invalid', reason: 'The season is over, so the pool can’t take new players.' };
+    return {
+      status: 'invalid',
+      reason: 'The season is over, so the league can’t take new players.',
+    };
   }
   if (!(await consumeRequestLimit(db, `email-invites:${admin.id}`, SEND_LIMIT, now))) {
     return { status: 'rate-limited' };
@@ -93,7 +96,7 @@ export const sendEmailInvites = async (
     );
     // describeEmailError never quotes an address: other errors give their name only.
     console.error(
-      `Pool invites not sent (${String(failedEmails.length)} of ${String(added.invited.length)}):`,
+      `League invites not sent (${String(failedEmails.length)} of ${String(added.invited.length)}):`,
       [...new Set(reasons)].join('; '),
     );
     const open = await listEmailInvites(db, poolId);

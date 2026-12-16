@@ -91,7 +91,7 @@ export const readScreenshot = async (
   if (booked.status === 'over-cap') {
     return error(
       booked.cap === 'pool'
-        ? 'This pool has used its screenshot reading for this month.'
+        ? 'This league has used its screenshot reading for this month.'
         : 'Screenshot reading is paused until next month.',
     );
   }

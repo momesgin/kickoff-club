@@ -39,7 +39,7 @@ describe('deletePoolAndTellPlayers', () => {
     vi.restoreAllMocks();
   });
 
-  it('emails every player once the pool is deleted', async () => {
+  it('emails every player once the league is deleted', async () => {
     db.deletePool.mockResolvedValue(deleted);
 
     expect(await deletePoolAndTellPlayers(admin, 'pool-1')).toBe(true);
@@ -50,17 +50,17 @@ describe('deletePoolAndTellPlayers', () => {
       ['mo@example.com', 'You deleted Office League'],
       ['sara@example.com', 'Office League was deleted'],
     ]);
-    expect(sent[1]?.text).toContain('Your pools: https://kickoff.example/pools');
+    expect(sent[1]?.text).toContain('Your leagues: https://kickoff.example/leagues');
   });
 
-  it('sends nothing when the pool was not deleted', async () => {
+  it('sends nothing when the league was not deleted', async () => {
     db.deletePool.mockResolvedValue({ deleted: false });
 
     expect(await deletePoolAndTellPlayers(admin, 'pool-1')).toBe(false);
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('keeps the pool deleted when an email fails', async () => {
+  it('keeps the league deleted when an email fails', async () => {
     db.deletePool.mockResolvedValue(deleted);
     send.mockRejectedValueOnce(
       new EmailNotSentError('rate_limit_exceeded', 429, 'Wait and try again.'),

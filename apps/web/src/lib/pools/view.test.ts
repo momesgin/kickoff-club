@@ -26,7 +26,7 @@ const sunday: PoolOverview = {
 
 const work: PoolOverview = {
   poolId: 'work',
-  poolName: 'Work pool',
+  poolName: 'Work league',
   role: 'player',
   competitionName: 'Premier League',
   seasonName: '2026/27',
@@ -41,38 +41,38 @@ describe('yourPools', () => {
       {
         name: 'Sunday Picks',
         meta: 'Premier League · 1st of 12 · 87 pts · 6 of 10 picked · 1d 16h left',
-        href: '/pools/sunday/table',
-        leaveHref: '/pools/sunday/leave',
+        href: '/leagues/sunday/table',
+        leaveHref: '/leagues/sunday/leave',
         admin: true,
       },
       {
-        name: 'Work pool',
+        name: 'Work league',
         meta: 'Premier League · =3rd of 8 · 64 pts · all 10 picked',
-        href: '/pools/work/table',
-        leaveHref: '/pools/work/leave',
+        href: '/leagues/work/table',
+        leaveHref: '/leagues/work/leave',
         admin: false,
       },
     ]);
   });
 
-  it("puts each pool's logo on its row", () => {
+  it("puts each league's logo on its row", () => {
     const view = yourPools(
       [
         { ...sunday, logo: { fallback: 'premier-league' } },
-        { ...work, logo: { fallback: 'premier-league', src: '/pools/work/logo?v=1' } },
+        { ...work, logo: { fallback: 'premier-league', src: '/leagues/work/logo?v=1' } },
       ],
       now,
     );
     expect(view.rows.map((row) => row.logo)).toEqual([
       { fallback: 'premier-league' },
-      { fallback: 'premier-league', src: '/pools/work/logo?v=1' },
+      { fallback: 'premier-league', src: '/leagues/work/logo?v=1' },
     ]);
   });
 
   it('keeps the given order for leagues that owe no picks', () => {
     const picked = { ...sunday, round: { ...round, picked: 10 } };
     const view = yourPools([work, picked], now);
-    expect(view.rows.map((row) => row.name)).toEqual(['Work pool', 'Sunday Picks']);
+    expect(view.rows.map((row) => row.name)).toEqual(['Work league', 'Sunday Picks']);
   });
 
   it('says how long is left only while picks are owed', () => {
@@ -87,29 +87,29 @@ describe('yourPools', () => {
     expect(yourPools([locked], now).rows[0]?.meta).toBe('Premier League · 1st of 12 · 87 pts');
   });
 
-  it('shows the player count for a new pool with no place yet', () => {
+  it('shows the player count for a new league with no place yet', () => {
     const { place: _place, round: _round, ...rest } = sunday;
     const fresh: PoolOverview = { ...rest, playerCount: 1 };
     expect(yourPools([fresh], now).rows[0]?.meta).toBe('Premier League · 1 player');
   });
 
-  it('moves a pool whose season is over to the finished list (#412)', () => {
+  it('moves a league whose season is over to the finished list (#412)', () => {
     const last = { ...work, finished: true, round: undefined } satisfies PoolOverview;
     const view = yourPools([last, sunday], now);
     expect(view.rows.map((row) => row.name)).toEqual(['Sunday Picks']);
     expect(view.shown).toBe(1);
     expect(view.finished).toEqual([
       {
-        name: 'Work pool',
+        name: 'Work league',
         meta: 'Premier League 2026/27 · Finished =3rd of 8',
-        href: '/pools/work/table',
-        leaveHref: '/pools/work/leave',
+        href: '/leagues/work/table',
+        leaveHref: '/leagues/work/leave',
         admin: false,
       },
     ]);
   });
 
-  it('shows the first 6 of many finished pools, like the pools above', () => {
+  it('shows the first 6 of many finished leagues, like the leagues above', () => {
     const many = Array.from({ length: 9 }, (_, index) => ({
       ...work,
       poolId: `old-${String(index)}`,
@@ -119,14 +119,14 @@ describe('yourPools', () => {
     expect(yourPools(many.slice(0, 8), now).finishedShown).toBe(8);
   });
 
-  it('gives the player count for a finished pool with no place', () => {
+  it('gives the player count for a finished league with no place', () => {
     const { place: _place, ...unplaced } = work;
     const view = yourPools([{ ...unplaced, finished: true }], now);
     expect(view.rows).toEqual([]);
     expect(view.finished[0]?.meta).toBe('Premier League 2026/27 · Finished · 8 players');
   });
 
-  it('is empty for a player with no pool', () => {
+  it('is empty for a player with no league', () => {
     expect(yourPools([], now)).toEqual({
       rows: [],
       shown: 0,
@@ -159,19 +159,19 @@ describe('yourPools', () => {
     expect(names(view)).toEqual(['Delta', 'Bravo', 'Alpha', 'Charlie']);
   });
 
-  it('shows every pool when there are 8 or fewer', () => {
+  it('shows every league when there are 8 or fewer', () => {
     const pools = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((name) => pool(name));
     expect(yourPools(pools, now).shown).toBe(8);
   });
 
-  it('shows the first 6 of many pools', () => {
+  it('shows the first 6 of many leagues', () => {
     const pools = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map((name) => pool(name));
     const view = yourPools(pools, now);
     expect(view.rows).toHaveLength(9);
     expect(view.shown).toBe(6);
   });
 
-  it('never hides a pool that owes picks', () => {
+  it('never hides a league that owes picks', () => {
     const pools = [
       pool('Home'),
       ...['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((name, index) => owing(name, index + 1)),

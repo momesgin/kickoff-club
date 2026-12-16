@@ -48,7 +48,7 @@ export const loadTestPoolPicks = async (db: Database, poolId: string): Promise<T
     .from(pools)
     .innerJoin(poolRules, eq(poolRules.poolId, pools.id))
     .where(eq(pools.id, poolId));
-  if (!pool) throw new Error('No such pool.');
+  if (!pool) throw new Error('No such league.');
 
   const [first] =
     pool.startsFromRoundId === null
@@ -159,7 +159,7 @@ export const fillTestPicks = async (
     .select({ pickStyle: poolRules.pickStyle })
     .from(poolRules)
     .where(eq(poolRules.poolId, input.poolId));
-  if (!rules) throw new Error('No such pool.');
+  if (!rules) throw new Error('No such league.');
   const { rounds: played } = await loadTestPoolPicks(db, input.poolId);
   const lockedAt = new Map(
     (

@@ -30,7 +30,7 @@ export function LeagueBand({ league, active, badge, aside, width = 'wide' }: Lea
     <>
       <div className={[styles.band, headerBandClassName('phone')].join(' ')}>
         <div className={[styles.inner, sized].join(' ')}>
-          <AppLink href="/pools" className={styles.back}>
+          <AppLink href="/leagues" className={styles.back}>
             <Icon name="chevron-left" />
             Leagues
           </AppLink>

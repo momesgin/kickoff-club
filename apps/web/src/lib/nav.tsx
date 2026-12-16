@@ -26,7 +26,7 @@ export type MainTab = 'picks' | 'results' | 'leagues';
 export const mainTabs: readonly BottomNavItem<MainTab>[] = [
   { id: 'picks', label: 'My picks', href: picksHref, icon: 'picks' },
   { id: 'results', label: 'Results', href: resultsHref(), icon: 'results' },
-  { id: 'leagues', label: 'Leagues', href: '/pools', icon: 'table' },
+  { id: 'leagues', label: 'Leagues', href: '/leagues', icon: 'table' },
 ];
 
 export type LeagueTabId = 'table' | 'everyone' | 'manage';
@@ -35,5 +35,5 @@ export type LeagueTabId = 'table' | 'everyone' | 'manage';
 export const leagueTabs = (poolId: string, admin = false): readonly NavItem<LeagueTabId>[] => [
   { id: 'table', label: 'Table', href: poolHref(poolId, 'table') },
   { id: 'everyone', label: 'Everyone’s picks', href: poolHref(poolId, 'everyone') },
-  ...(admin ? [{ id: 'manage', label: 'Manage', href: `/pools/${poolId}/manage` } as const] : []),
+  ...(admin ? [{ id: 'manage', label: 'Manage', href: `/leagues/${poolId}/manage` } as const] : []),
 ];

@@ -72,7 +72,8 @@ export function RulesButton({ leagues }: RulesButtonProps) {
         )}
         <p className={styles.privacy}>
           Your picks are encrypted on this device before they’re sent. Nobody can read them, not
-          even the pool admin, until the first kickoff. Until then, only this device can show them.
+          even the league admin, until the first kickoff. Until then, only this device can show
+          them.
         </p>
       </Sheet>
     </>

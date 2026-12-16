@@ -28,7 +28,7 @@ export const connectedAppLine = (
 
 /** What each MCP tool reads, after "Claude read", and the icon its line shows. */
 const reads: Record<string, { readonly what: string; readonly icon: IconName }> = {
-  my_pools: { what: 'your pools', icon: 'trophy' },
+  my_pools: { what: 'your leagues', icon: 'trophy' },
   fixtures: { what: 'the fixtures', icon: 'results' },
   my_picks: { what: 'your picks', icon: 'picks' },
   everyones_picks: { what: 'everyone’s picks', icon: 'results' },

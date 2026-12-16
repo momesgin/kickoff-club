@@ -38,7 +38,7 @@ export const poolDeletedLead = ({ poolName, deletedBy, standing, roundWord }: Po
 };
 
 export const poolDeletedFooter =
-  'You got this email because you played in this pool. Your other pools and your account stay as they are.';
+  'You got this email because you played in this league. Your other leagues and your account stay as they are.';
 
 const s = {
   ...base,
@@ -78,7 +78,7 @@ export function PoolDeleted(props: PoolDeletedProps) {
         ))}
         <p style={{ margin: `${px(space['20'])} 0 0` }}>
           <a href={props.poolsUrl} style={s.button}>
-            Open your pools
+            Open your leagues
           </a>
         </p>
       </Block>

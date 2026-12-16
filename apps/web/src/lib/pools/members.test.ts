@@ -110,7 +110,7 @@ describe('membersView', () => {
     ).not.toContain('starting-points');
   });
 
-  it('offers nothing once the season is over and the pool is read-only (#412)', () => {
+  it('offers nothing once the season is over and the league is read-only (#412)', () => {
     const rows = membersView(
       members,
       { userId: 'u-mo', role: 'admin' },

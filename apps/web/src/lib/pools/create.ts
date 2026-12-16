@@ -18,7 +18,7 @@ export const createPoolSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, 'Give the pool a name.')
+    .min(1, 'Give the league a name.')
     .max(40, 'Keep the name to 40 characters.'),
   description: optionalText(120),
   prizeNote: optionalText(120),

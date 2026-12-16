@@ -13,7 +13,7 @@ export const requirePoolAdmin = async (
 ): Promise<AdminRole> => {
   const pool = (await listPlayerPools(db, userId)).find((entry) => entry.poolId === poolId);
   if (pool?.role === 'admin' || pool?.role === 'co_admin') return pool.role;
-  throw new ActionError('Only the pool’s admins can do this.');
+  throw new ActionError('Only the league’s admins can do this.');
 };
 
 /**
@@ -22,7 +22,7 @@ export const requirePoolAdmin = async (
  */
 export const requireOpenPool = async ({ db }: ActionContext, poolId: string): Promise<void> => {
   if (await isPoolSeasonFinished(db, poolId)) {
-    throw new ActionError('This pool’s season is over, so it can’t be changed.');
+    throw new ActionError('This league’s season is over, so it can’t be changed.');
   }
 };
 

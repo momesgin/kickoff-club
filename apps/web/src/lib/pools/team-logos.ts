@@ -4,7 +4,7 @@ import type { TeamLogoType } from '@kickoff/db';
 
 /** Where a pool's logo for a team is served. The version changes with the logo, so it caches. */
 export const teamLogoUrl = (poolId: string, teamId: string, version: string): string =>
-  `/pools/${poolId}/logos/${teamId}?v=${version}`;
+  `/leagues/${poolId}/logos/${teamId}?v=${version}`;
 
 /**
  * Adds each team's logo, where the pool has one, to a list of matches, so the shirts become logos

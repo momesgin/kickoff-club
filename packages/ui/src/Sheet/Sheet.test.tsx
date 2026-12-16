@@ -20,14 +20,14 @@ beforeAll(() => {
 describe('Sheet', () => {
   it('opens and closes the dialog with the open prop', () => {
     const { rerender } = render(
-      <Sheet open={false} onClose={vi.fn()} title="Your pools">
+      <Sheet open={false} onClose={vi.fn()} title="Your leagues">
         <p>rows</p>
       </Sheet>,
     );
     const dialog = screen.getByRole('dialog', { hidden: true });
     expect(dialog.hasAttribute('open')).toBe(false);
     rerender(
-      <Sheet open onClose={vi.fn()} title="Your pools">
+      <Sheet open onClose={vi.fn()} title="Your leagues">
         <p>rows</p>
       </Sheet>,
     );
@@ -48,7 +48,7 @@ describe('Sheet', () => {
   it('asks to close on a click on the backdrop, not on its content', () => {
     const onClose = vi.fn();
     render(
-      <Sheet open onClose={onClose} title="Your pools">
+      <Sheet open onClose={onClose} title="Your leagues">
         <p>rows</p>
       </Sheet>,
     );
@@ -61,7 +61,7 @@ describe('Sheet', () => {
   it('asks to close on Escape and on other close requests, without closing itself', () => {
     const onClose = vi.fn();
     render(
-      <Sheet open onClose={onClose} title="Your pools">
+      <Sheet open onClose={onClose} title="Your leagues">
         <p>rows</p>
       </Sheet>,
     );
@@ -105,7 +105,7 @@ describe('Sheet', () => {
           <button ref={ref} type="button">
             Sunday League
           </button>
-          <Sheet open onClose={vi.fn()} title="Your pools" anchorRef={ref}>
+          <Sheet open onClose={vi.fn()} title="Your leagues" anchorRef={ref}>
             <p>rows</p>
           </Sheet>
         </>

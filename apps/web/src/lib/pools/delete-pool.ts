@@ -20,7 +20,7 @@ export const deletePoolAndTellPlayers = async (
   if (!result.deleted) return false;
 
   const sender = emailSender();
-  const emails = poolDeletedEmails(result, admin, new URL('/pools', env().appUrl).toString());
+  const emails = poolDeletedEmails(result, admin, new URL('/leagues', env().appUrl).toString());
   const results = await Promise.allSettled(
     emails.map(async (input) => {
       await sender.send(await poolDeletedEmail(input));

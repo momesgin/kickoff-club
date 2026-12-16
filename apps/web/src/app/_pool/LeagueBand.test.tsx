@@ -16,7 +16,7 @@ describe('LeagueBand', () => {
   it('names the league as the page heading, with a way back to Leagues', () => {
     render(<LeagueBand league={league} active="table" />);
     expect(screen.getByRole('heading', { level: 1, name: 'Sunday Picks' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Leagues' }).getAttribute('href')).toBe('/pools');
+    expect(screen.getByRole('link', { name: 'Leagues' }).getAttribute('href')).toBe('/leagues');
   });
 
   it('shows Table and Everyone’s picks to players, with the current one marked', () => {
@@ -25,8 +25,8 @@ describe('LeagueBand', () => {
     const links = [...tabs.querySelectorAll('a')];
     expect(links.map((link) => link.textContent)).toEqual(['Table', 'Everyone’s picks']);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/pools/sunday/table',
-      '/pools/sunday/everyone',
+      '/leagues/sunday/table',
+      '/leagues/sunday/everyone',
     ]);
     expect(links[1]?.getAttribute('aria-current')).toBe('page');
   });
@@ -34,7 +34,7 @@ describe('LeagueBand', () => {
   it('adds Manage for admins', () => {
     render(<LeagueBand league={{ ...league, admin: true }} active="manage" />);
     expect(screen.getByRole('link', { name: 'Manage' }).getAttribute('href')).toBe(
-      '/pools/sunday/manage',
+      '/leagues/sunday/manage',
     );
   });
 

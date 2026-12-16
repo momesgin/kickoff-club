@@ -14,7 +14,7 @@ describe('AppHeader', () => {
     expect(screen.getByRole('banner')).toBeTruthy();
   });
 
-  it('shows the main tabs only when given, with no pool button', () => {
+  it('shows the main tabs only when given, with no league button', () => {
     const { rerender } = render(<AppHeader />);
     expect(screen.queryByRole('navigation')).toBeNull();
     rerender(<AppHeader tabs={mainTabs} active="picks" />);
@@ -22,17 +22,17 @@ describe('AppHeader', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('links the logo to Your pools only when given a home', () => {
+  it('links the logo to Your leagues only when given a home', () => {
     const { rerender } = render(<AppHeader />);
-    expect(screen.queryByRole('link', { name: 'Kickoff Club, your pools' })).toBeNull();
-    rerender(<AppHeader homeHref="/pools" />);
+    expect(screen.queryByRole('link', { name: 'Kickoff Club, your leagues' })).toBeNull();
+    rerender(<AppHeader homeHref="/leagues" />);
     expect(
-      screen.getByRole('link', { name: 'Kickoff Club, your pools' }).getAttribute('href'),
-    ).toBe('/pools');
-    rerender(<AppHeader variant="home" homeHref="/pools" />);
+      screen.getByRole('link', { name: 'Kickoff Club, your leagues' }).getAttribute('href'),
+    ).toBe('/leagues');
+    rerender(<AppHeader variant="home" homeHref="/leagues" />);
     expect(
-      screen.getByRole('link', { name: 'Kickoff Club, your pools' }).getAttribute('href'),
-    ).toBe('/pools');
+      screen.getByRole('link', { name: 'Kickoff Club, your leagues' }).getAttribute('href'),
+    ).toBe('/leagues');
   });
 
   it('marks only the current tab with aria-current', () => {
@@ -70,7 +70,7 @@ describe('AppHeader', () => {
 
   it('shows a close icon in place of the arrow when asked', () => {
     const { container } = render(
-      <AppHeader variant="back" title="Create a pool" backHref="/pools" backIcon="close" />,
+      <AppHeader variant="back" title="Create a league" backHref="/leagues" backIcon="close" />,
     );
     expect(container.querySelector('path')?.getAttribute('d')).toBe('M5 5L15 15M15 5L5 15');
   });

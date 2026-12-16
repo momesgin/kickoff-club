@@ -109,7 +109,7 @@ describe('Kickoff Club MCP server', () => {
     for (const tool of tools) expect(tool.annotations?.readOnlyHint).toBe(true);
   });
 
-  it('lists only the pools you are in', async () => {
+  it('lists only the leagues you are in', async () => {
     expect(await read('my_pools')).toEqual([
       { poolId: ids.pool, name: 'Friday Five-a-side', role: 'admin', roundLabel: 'Matchweek' },
     ]);
@@ -194,7 +194,7 @@ describe('Kickoff Club MCP server', () => {
     });
   });
 
-  it('explains the pool’s rules', async () => {
+  it('explains the league’s rules', async () => {
     expect(await read('pool_rules', { poolId: ids.pool })).toMatchObject({
       competition: 'Test League 2026/27',
       picks: 'Home or Away; a draw counts for away',
@@ -204,12 +204,12 @@ describe('Kickoff Club MCP server', () => {
     });
   });
 
-  it('refuses pools you are not in, and rounds that don’t exist', async () => {
+  it('refuses leagues you are not in, and rounds that don’t exist', async () => {
     for (const name of ['fixtures', 'my_picks', 'standings', 'pool_rules']) {
       const result = await call(name, { poolId: ids.otherPool });
       expect(result).toEqual({
         isError: true,
-        text: 'You are not in a pool with that id. Use my_pools to list yours.',
+        text: 'You are not in a league with that id. Use my_pools to list yours.',
       });
     }
     expect(await call('fixtures', { poolId: ids.pool, round: 9 })).toEqual({

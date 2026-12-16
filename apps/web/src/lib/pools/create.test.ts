@@ -32,7 +32,7 @@ describe('createPoolFor', () => {
     startFrom: 'season',
   });
 
-  it('creates the pool with the caller as admin, trimming the text', async () => {
+  it('creates the league with the caller as admin, trimming the text', async () => {
     const round = await make.round();
     const me = await make.user();
 
@@ -54,13 +54,13 @@ describe('createPoolFor', () => {
     const blank = { ...form(round.seasonId), name: '   ' };
     expect(await createPoolFor(connection.db, me.id, blank, now)).toEqual({
       status: 'invalid',
-      reason: 'Give the pool a name.',
+      reason: 'Give the league a name.',
     });
     const greedy = { ...form(round.seasonId), pointsPerCorrectPick: 50 };
     expect((await createPoolFor(connection.db, me.id, greedy, now)).status).toBe('invalid');
   });
 
-  it('limits how many pools one person creates a day', async () => {
+  it('limits how many leagues one person creates a day', async () => {
     const round = await make.round();
     const me = await make.user();
     for (let made = 0; made < CREATE_LIMIT.limit; made += 1) {

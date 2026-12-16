@@ -161,13 +161,13 @@ describe('readCsv (#45)', () => {
     expect((await monthlyAiSpend(connection.db, input.poolId, now)).pool).toBe(MOST_PER_CSV);
   });
 
-  it('stops before the call when the pool has used its money for the month', async () => {
+  it('stops before the call when the league has used its money for the month', async () => {
     const read = vi.fn();
     const { deps, input } = await setUp(read);
     const tight = { ...deps, caps: { perPool: MOST_PER_CSV - 1, total: caps.total } };
     expect(await readCsv(tight, { ...input, data: bytes(text) })).toEqual({
       status: 'error',
-      message: 'This pool has used its reading for this month.',
+      message: 'This league has used its reading for this month.',
     });
     expect(read).not.toHaveBeenCalled();
   });

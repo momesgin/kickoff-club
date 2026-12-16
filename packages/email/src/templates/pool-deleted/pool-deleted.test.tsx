@@ -19,11 +19,11 @@ const input: PoolDeletedInput = {
     rounds: 15,
   },
   leaders: { names: ['Kim'], points: 52 },
-  poolsUrl: 'https://kickoff.test/pools',
+  poolsUrl: 'https://kickoff.test/leagues',
 };
 
 describe('poolDeletedEmail', () => {
-  it('says who deleted the pool and how the reader’s season went', async () => {
+  it('says who deleted the league and how the reader’s season went', async () => {
     const email = await poolDeletedEmail(input);
 
     expect(email.subject).toBe('Office League was deleted');
@@ -35,12 +35,12 @@ describe('poolDeletedEmail', () => {
         'You got 63 of 150 picks right over 15 matchweeks.',
         'Kim finished first with 52 points.',
         '',
-        'Your pools: https://kickoff.test/pools',
+        'Your leagues: https://kickoff.test/leagues',
         '',
-        'You got this email because you played in this pool. Your other pools and your account stay as they are.',
+        'You got this email because you played in this league. Your other leagues and your account stay as they are.',
       ].join('\n'),
     );
-    expect(email.html).toContain('href="https://kickoff.test/pools"');
+    expect(email.html).toContain('href="https://kickoff.test/leagues"');
     await expect(email.html).toMatchFileSnapshot('__snapshots__/pool-deleted.html');
   });
 

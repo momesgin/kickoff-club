@@ -11,7 +11,7 @@ export type LeagueTab = 'table' | 'everyone';
  * as a route: every tab exists under `/pools/[poolId]`, and callers only add a round number.
  */
 export const poolHref = (poolId: string, tab: LeagueTab = 'table', rest = ''): Route =>
-  `/pools/${poolId}/${tab}${rest}` as Route;
+  `/leagues/${poolId}/${tab}${rest}` as Route;
 
 /** My picks: one page for every league (#446). */
 export const picksHref: Route = '/picks';

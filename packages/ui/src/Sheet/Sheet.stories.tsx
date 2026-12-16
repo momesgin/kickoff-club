@@ -74,7 +74,7 @@ const poolList = (close: (choice: string) => () => void) => (
       </SheetItem>
     ))}
     <Divider />
-    <SheetItem onClick={close('all')}>All pools · create or join</SheetItem>
+    <SheetItem onClick={close('all')}>All leagues · create or join</SheetItem>
   </>
 );
 
@@ -82,7 +82,7 @@ const meta = {
   title: 'Overlay/Sheet',
   component: Demo,
   args: {
-    title: 'Your pools',
+    title: 'Your leagues',
     trigger: 'Sunday League',
     render: poolList,
     onChoose: fn(),
@@ -102,7 +102,7 @@ export const PoolSwitcher: Story = {
   play: async ({ canvas }) => {
     const trigger = canvas.getByRole('button', { name: 'Sunday League' });
     await userEvent.click(trigger);
-    const sheet = within(document.body).getByRole('dialog', { name: 'Your pools' });
+    const sheet = within(document.body).getByRole('dialog', { name: 'Your leagues' });
     await expect(sheet).toBeVisible();
     await expect(within(sheet).getByRole('button', { name: 'Sunday League' })).toHaveAttribute(
       'aria-current',
@@ -166,7 +166,7 @@ export const MemberActions: Story = {
       <>
         <SheetItem onClick={close('co-admin')}>Make co-admin</SheetItem>
         <SheetItem kind="danger" onClick={close('remove')}>
-          Remove from pool
+          Remove from league
         </SheetItem>
       </>
     ),
@@ -239,13 +239,13 @@ export const CentredDesktop: Story = {
 export const Stress: Story = {
   args: {
     initiallyOpen: true,
-    title: 'Your pools, including the ones you have left this season',
+    title: 'Your leagues, including the ones you have left this season',
     render: (close) => (
       <>
         {[
           'The Thursday Night Five-a-Side Prophets',
           'دوری یکشنبه‌ها',
-          ...Array.from({ length: 12 }, (_, index) => `Pool ${String(index + 1)}`),
+          ...Array.from({ length: 12 }, (_, index) => `League ${String(index + 1)}`),
         ].map((pool, index) => (
           <SheetItem key={pool} current={index === 0} onClick={close(pool)}>
             {pool}

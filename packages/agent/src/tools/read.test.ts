@@ -69,7 +69,7 @@ describe('createPoolReadTools (#375)', () => {
     return JSON.parse(await tool.run(input)) as unknown;
   };
 
-  it('gives the admin five read tools, none of which takes a pool id', async () => {
+  it('gives the admin five read tools, none of which takes a league id', async () => {
     const tools = await toolsFor(ids.ana);
 
     expect(tools.map((tool) => tool.name)).toEqual([
@@ -86,7 +86,7 @@ describe('createPoolReadTools (#375)', () => {
     await expect(toolsFor(ids.cleo)).resolves.toHaveLength(5);
   });
 
-  it('refuses a player, and an admin of another pool', async () => {
+  it('refuses a player, and an admin of another league', async () => {
     await expect(toolsFor(ids.ben)).rejects.toBeInstanceOf(NotPoolAdminError);
     await expect(toolsFor(ids.ana, ids.otherPool)).rejects.toBeInstanceOf(NotPoolAdminError);
   });

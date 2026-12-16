@@ -146,7 +146,7 @@ export const receiptSummary = ({ groups, roundTitle, poolName }: PickReceiptProp
 export const receiptLead = (props: PickReceiptProps): string => {
   const { sealed, preview } = receiptSummary(props);
   return sealed
-    ? `${preview} Nobody can read them, not even the pool admin, until they open at ${props.deadline}. Until then, only the device you picked on can show them. We’ll email you the full list when they open.`
+    ? `${preview} Nobody can read them, not even the league admin, until they open at ${props.deadline}. Until then, only the device you picked on can show them. We’ll email you the full list when they open.`
     : `${props.poolName}. Picks locked at ${props.deadline}.`;
 };
 

@@ -320,7 +320,7 @@ describe('PicksForm', () => {
     expect(screen.getByText('Your picks count in Brothers, EPL and Office League.')).toBeDefined();
   });
 
-  it('names the home-or-away pools where a Draw pick counts as Away', () => {
+  it('names the home-or-away leagues where a Draw pick counts as Away', () => {
     render(
       <PicksForm {...props({ format: 'home-draw-away', drawAsAwayPools: ['Office', 'Family'] })} />,
     );

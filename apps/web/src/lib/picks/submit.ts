@@ -39,7 +39,7 @@ export const submitPicks = async (
 
   const mine = await listPlayerPools(db, userId);
   if (!mine.some((pool) => pool.membershipId === membershipId)) {
-    return { status: 'invalid', reason: 'That pool isn’t one of yours.' };
+    return { status: 'invalid', reason: 'That league isn’t one of yours.' };
   }
 
   if (!(await consumeRequestLimit(db, `submit-picks:${userId}`, SUBMIT_LIMIT, now))) {

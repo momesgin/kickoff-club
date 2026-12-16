@@ -45,7 +45,7 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
   const { db } = database();
   const now = new Date();
   const season = await loadPlayerSeason(user.id, now);
-  if (!season) redirect('/pools');
+  if (!season) redirect('/leagues');
   const { pools } = season;
   const [first] = pools;
   // A Draw pick shows as Draw when any league offers it; leagues without Draw are named below.
