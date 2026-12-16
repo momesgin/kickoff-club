@@ -38,6 +38,13 @@ export const activityDetailsSchema = z.discriminatedUnion('kind', [
     picks: z.int().min(1),
     rounds: z.array(z.int().min(1)).max(100),
   }),
+  z.object({
+    kind: z.literal('starting_points_set'),
+    name,
+    from: z.int().min(0),
+    to: z.int().min(0),
+  }),
+  z.object({ kind: z.literal('placeholder_added'), name, points: z.int().min(0) }),
 ]);
 
 export type ActivityDetails = z.infer<typeof activityDetailsSchema>;

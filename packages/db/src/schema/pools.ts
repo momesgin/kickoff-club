@@ -87,8 +87,8 @@ export const membershipRole = pgEnum('membership_role', ['admin', 'co_admin', 'p
 export const membershipStatus = pgEnum('membership_status', ['pending', 'active', 'left']);
 
 /**
- * A player's place in a pool. Imported history can create a placeholder (no user yet, only a
- * name) that a person claims when they join, so their past picks carry over.
+ * A player's place in a pool. Imported history, or the admin, can create a placeholder (no user
+ * yet, only a name) that a person claims when they join, so their past points carry over.
  */
 export const memberships = pgTable(
   'memberships',
@@ -105,9 +105,16 @@ export const memberships = pgTable(
     status: membershipStatus('status').notNull().default('pending'),
     joinedAt: timestamp('joined_at', { withTimezone: true }),
     leftAt: timestamp('left_at', { withTimezone: true }),
+    /**
+     * Points the player brings from before the pool's first counted round (#443), when a league
+     * moves to the app partway through a season. Added to every total; the admin can change it
+     * until that round locks.
+     */
+    startingPoints: integer('starting_points').notNull().default(0),
     ...timestamps,
   },
   (t) => [
+    check('memberships_starting_points_not_negative', sql`${t.startingPoints} >= 0`),
     // A person is in a pool at most once; placeholders (no user) are exempt.
     uniqueIndex('memberships_pool_user_unique')
       .on(t.poolId, t.userId)

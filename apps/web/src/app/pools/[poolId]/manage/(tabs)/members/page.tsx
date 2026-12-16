@@ -1,4 +1,4 @@
-import { listJoinRequests, listPoolMembers } from '@kickoff/db';
+import { findPoolSettings, listJoinRequests, listPoolMembers } from '@kickoff/db';
 import { ActionRow, Button, buttonClassName, Icon } from '@kickoff/ui';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -19,8 +19,9 @@ export const metadata: Metadata = { title: 'Members' };
 
 /**
  * Manage › Members (Penpot `phone / manage-members`): join requests, then everyone in the pool,
- * with a button to add players. Once the season is over the pool is read-only: requests can only
- * be declined, and nobody can be added or changed (#412).
+ * with a button to add players. Until the first counted round locks, the admin can also add a
+ * player who isn't on the app yet, and starting points can be set (#443). Once the season is over
+ * the pool is read-only: requests can only be declined, and nobody can be added or changed (#412).
  */
 export default async function MembersPage({ params }: PageProps<'/pools/[poolId]/manage/members'>) {
   const [{ poolId }, user] = await Promise.all([params, requireUser()]);
@@ -28,12 +29,21 @@ export default async function MembersPage({ params }: PageProps<'/pools/[poolId]
   if (pool.role === 'player') notFound();
 
   const { db } = database();
-  const [requests, members, finished] = await Promise.all([
+  const [requests, members, finished, settings] = await Promise.all([
     listJoinRequests(db, pool.poolId),
     listPoolMembers(db, pool.poolId),
     isPoolFinished(pool.poolId),
+    findPoolSettings(db, pool.poolId),
   ]);
-  const rows = membersView(members, { userId: user.id, role: pool.role }, { readOnly: finished });
+  // Starting points (#443) can change until the first counted round locks, like the rules.
+  const startingPointsOpen = settings !== null && !settings.rulesLocked && !finished;
+  const rows = membersView(
+    members,
+    { userId: user.id, role: pool.role },
+    { readOnly: finished, startingPointsOpen },
+  );
+  const firstNumber = settings?.firstRound ?? null;
+  const firstRound = firstNumber === null ? null : `${pool.roundLabel} ${String(firstNumber)}`;
   const playing = members.filter((member) => member.status === 'active').length;
 
   return (
@@ -115,7 +125,16 @@ export default async function MembersPage({ params }: PageProps<'/pools/[poolId]
             Add players
           </Link>
         )}
-        <MembersList poolId={pool.poolId} members={rows} />
+        <MembersList
+          poolId={pool.poolId}
+          members={rows}
+          canAddPlaceholder={startingPointsOpen && pool.role === 'admin'}
+          startingPointsNote={
+            startingPointsOpen
+              ? `If your league started before the app, give each player their points so far with Set starting points. You can change them until ${firstRound ?? 'the first round'} kicks off.`
+              : null
+          }
+        />
       </section>
     </>
   );

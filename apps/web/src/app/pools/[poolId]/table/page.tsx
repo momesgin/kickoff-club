@@ -1,5 +1,10 @@
 import { isSeasonOver } from '@kickoff/core';
-import { listPoolActivity, listPoolStandings, listSeasonRounds } from '@kickoff/db';
+import {
+  listActiveMembers,
+  listPoolActivity,
+  listPoolStandings,
+  listSeasonRounds,
+} from '@kickoff/db';
 import { Badge, BottomNav, EmptyState, SeasonTable } from '@kickoff/ui';
 
 import { requireUser } from '../../../../lib/auth/server.ts';
@@ -10,7 +15,12 @@ import { pointChangeKinds, pointChanges } from '../../../../lib/pools/activity.t
 import { poolHref, switcherOf } from '../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { summariseRounds } from '../../../../lib/results/view.ts';
-import { seasonSoFar, seasonTable, updatedAgo } from '../../../../lib/table/view.ts';
+import {
+  seasonSoFar,
+  seasonTable,
+  startingPointsRows,
+  updatedAgo,
+} from '../../../../lib/table/view.ts';
 import { PageTitle } from '../../../_pool/PageTitle.tsx';
 import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
 import { LiveRefresh } from '../results/LiveRefresh.tsx';
@@ -20,7 +30,10 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Season table' };
 
-/** The season table (Penpot `phone / table`, `desktop / table`). */
+/**
+ * The season table (Penpot `phone / table`, `desktop / table`), with each player's starting
+ * points in their own card when the admin set some (#443).
+ */
 export default async function TablePage({ params }: PageProps<'/pools/[poolId]/table'>) {
   const user = await requireUser();
   // While a match is on, brings scores up to date after this page is sent (once a minute at most).
@@ -29,12 +42,14 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
   const now = new Date();
   const { pools, pool } = await loadPool(user.id, (await params).poolId);
 
-  const [seasonRounds, standings, changeEntries] = await Promise.all([
+  const [seasonRounds, standings, changeEntries, members] = await Promise.all([
     listSeasonRounds(db, pool.seasonId),
     listPoolStandings(db, pool.poolId),
     // One more than the card shows, to know whether to offer the full list.
     listPoolActivity(db, pool.poolId, { kinds: pointChangeKinds, limit: 4 }),
+    listActiveMembers(db, pool.poolId),
   ]);
+  const starting = startingPointsRows(members, pool.membershipId);
   const changes = pointChanges(changeEntries.slice(0, 3), pool.roundLabel, user.timeZone);
   const rounds = summariseRounds(seasonRounds, now);
   const table = seasonTable({ standings, rounds, you: pool.membershipId });
@@ -86,7 +101,7 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
               <EmptyState
                 icon="clock"
                 heading="No table yet"
-                body="The table fills in once the first round’s picks open at kickoff."
+                body={`The table fills in once the first round’s picks open at kickoff.${starting.length > 0 ? ' Starting points are already set, and every total begins from them.' : ''}`}
               />
             ) : (
               <>
@@ -164,6 +179,25 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
                 ))}
               </dl>
             </section>
+            {starting.length > 0 && (
+              <section className={styles.card} aria-labelledby="starting">
+                <h2 id="starting" className={styles.cardTitle}>
+                  Starting points
+                </h2>
+                <dl className={styles.facts}>
+                  {starting.map((row) => (
+                    <div key={row.id} className={styles.fact}>
+                      <dt dir="auto">{row.you ? `${row.name} (you)` : row.name}</dt>
+                      <dd>{`${String(row.points)} ${row.points === 1 ? 'pt' : 'pts'}`}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className={styles.small}>
+                  Points from before the league moved to the app, set by the admin. They are part of
+                  every total.
+                </p>
+              </section>
+            )}
           </aside>
         </div>
       </main>

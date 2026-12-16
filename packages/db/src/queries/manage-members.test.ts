@@ -1,11 +1,13 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { rounds } from '../schema/competitions.ts';
 import { picks } from '../schema/picks.ts';
-import { memberships } from '../schema/pools.ts';
+import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
+  addPlaceholder,
   deletePlaceholder,
   handOverAdmin,
   leavePool,
@@ -15,6 +17,7 @@ import {
   removeMember,
   renamePlaceholder,
   setCoAdmin,
+  setStartingPoints,
 } from './manage-members.ts';
 
 import type { DatabaseConnection } from '../database.ts';
@@ -301,6 +304,148 @@ describe('manage members queries', () => {
       expect(await leavePool(connection.db, { poolId: pool.id, userId: stranger.id, now })).toBe(
         'not-member',
       );
+    });
+  });
+  describe('starting points', () => {
+    const startingOf = async (id: string) => {
+      const [row] = await connection.db
+        .select({ points: memberships.startingPoints })
+        .from(memberships)
+        .where(eq(memberships.id, id));
+      return row?.points;
+    };
+
+    it('sets them for players and placeholders, and marks the pool to be scored again', async () => {
+      const { pool, rows } = await setup();
+      await connection.db
+        .update(pools)
+        .set({ rescoreFromRound: null })
+        .where(eq(pools.id, pool.id));
+      const set = (membershipId: string, points: number) =>
+        setStartingPoints(connection.db, { poolId: pool.id, membershipId, points, now });
+
+      expect(await set(rows.kim.id, 40)).toEqual({ from: 0, to: 40 });
+      expect(await set(rows.imported.id, 38)).toEqual({ from: 0, to: 38 });
+      expect(await set(rows.kim.id, 42)).toEqual({ from: 40, to: 42 });
+      expect(await startingOf(rows.kim.id)).toBe(42);
+      const [marked] = await connection.db
+        .select({ from: pools.rescoreFromRound })
+        .from(pools)
+        .where(eq(pools.id, pool.id));
+      expect(marked?.from).toBe(1);
+
+      const members = await listPoolMembers(connection.db, pool.id);
+      expect(
+        members.map(({ name, startingPoints, totalPoints }) => [name, startingPoints, totalPoints]),
+      ).toEqual([
+        ['Admin', 0, 0],
+        ['Ali F', 38, 38],
+        ['Kim', 42, 42],
+        ['Lee', 0, 0],
+      ]);
+    });
+
+    it('refuses people who left, are waiting, or are in another pool', async () => {
+      const { pool, rows } = await setup();
+      const other = await setup();
+      await removeMember(connection.db, {
+        poolId: pool.id,
+        membershipId: rows.lee.id,
+        by: 'admin',
+        now,
+      });
+      const set = (poolId: string, membershipId: string) =>
+        setStartingPoints(connection.db, { poolId, membershipId, points: 5, now });
+
+      expect(await set(pool.id, rows.lee.id)).toBe('not-member');
+      expect(await set(pool.id, other.rows.kim.id)).toBe('not-member');
+    });
+
+    it('locks them, and adding placeholders, once the first counted round locks', async () => {
+      const { pool, round, rows } = await setup();
+      await connection.db.update(rounds).set({ lockedAt: now }).where(eq(rounds.id, round.id));
+
+      expect(
+        await setStartingPoints(connection.db, {
+          poolId: pool.id,
+          membershipId: rows.kim.id,
+          points: 10,
+          now,
+        }),
+      ).toBe('locked');
+      expect(await startingOf(rows.kim.id)).toBe(0);
+      expect(
+        await addPlaceholder(connection.db, { poolId: pool.id, name: 'Late', points: 3, now }),
+      ).toBe('locked');
+    });
+
+    it('stays open while only rounds before a later start have locked', async () => {
+      const { pool, round, rows } = await setup();
+      const [later] = await connection.db
+        .insert(rounds)
+        .values({ seasonId: round.seasonId, number: 5 })
+        .returning();
+      if (!later) throw new Error('No round');
+      await connection.db.update(rounds).set({ lockedAt: now }).where(eq(rounds.id, round.id));
+      await connection.db
+        .update(poolRules)
+        .set({ startsFromRoundId: later.id })
+        .where(eq(poolRules.poolId, pool.id));
+
+      expect(
+        await setStartingPoints(connection.db, {
+          poolId: pool.id,
+          membershipId: rows.kim.id,
+          points: 12,
+          now,
+        }),
+      ).toEqual({ from: 0, to: 12 });
+    });
+
+    it('adds a placeholder with a name and starting points', async () => {
+      const { pool } = await setup();
+
+      const added = await addPlaceholder(connection.db, {
+        poolId: pool.id,
+        name: 'Reza',
+        points: 31,
+        now,
+      });
+      if (typeof added === 'string') throw new Error(added);
+      const [row] = await connection.db
+        .select({
+          name: memberships.placeholderName,
+          userId: memberships.userId,
+          status: memberships.status,
+          points: memberships.startingPoints,
+        })
+        .from(memberships)
+        .where(eq(memberships.id, added.membershipId));
+      expect(row).toEqual({ name: 'Reza', userId: null, status: 'active', points: 31 });
+    });
+
+    it('moves a placeholder’s starting points to the person it is merged into', async () => {
+      const { pool, rows } = await setup();
+      const set = (membershipId: string, points: number) =>
+        setStartingPoints(connection.db, { poolId: pool.id, membershipId, points, now });
+      await set(rows.imported.id, 27);
+      await set(rows.lee.id, 4);
+
+      await mergePlaceholder(connection.db, {
+        poolId: pool.id,
+        placeholderId: rows.imported.id,
+        intoMembershipId: rows.kim.id,
+      });
+      expect(await startingOf(rows.kim.id)).toBe(27);
+
+      // A placeholder with none leaves the person's own as they are.
+      const empty = await make.membership({ poolId: pool.id, placeholderName: 'Empty' });
+      await mergePlaceholder(connection.db, {
+        poolId: pool.id,
+        placeholderId: empty.id,
+        intoMembershipId: rows.lee.id,
+      });
+      expect(await startingOf(rows.lee.id)).toBe(4);
     });
   });
 });

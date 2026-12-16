@@ -1,6 +1,7 @@
 'use server';
 
 import {
+  addPlaceholder,
   answerJoinRequest,
   deletePlaceholder,
   findMemberName,
@@ -11,6 +12,7 @@ import {
   removeMember,
   renamePlaceholder,
   setCoAdmin,
+  setStartingPoints,
 } from '@kickoff/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -21,6 +23,7 @@ import { database } from '../../../../../../lib/db.ts';
 import { parseName } from '../../../../../../lib/onboarding/validate.ts';
 import { finishedMessage, isPoolFinished } from '../../../../../../lib/pools/finished.ts';
 import { logActivity } from '../../../../../../lib/pools/log-activity.ts';
+import { parseStartingPoints } from '../../../../../../lib/pools/members.ts';
 import { rescorePool } from '../../../../../../lib/pools/rescore.ts';
 
 /**
@@ -165,15 +168,16 @@ export async function mergePlaceholderAction(
   return moved !== null;
 }
 
-export type RenameState = { error: string } | { done: true } | null;
+/** The answer to a form in a member's sheet: an error to show under the field, or done. */
+export type FormState = { error: string } | { done: true } | null;
 
 /** Renames an imported row (the admin only). Bound to the pool and row; reads `name`. */
 export async function renamePlaceholderAction(
   poolId: string,
   membershipId: string,
-  _previous: RenameState,
+  _previous: FormState,
   form: FormData,
-): Promise<RenameState> {
+): Promise<FormState> {
   const viewer = await roleIn(poolId);
   if (viewer?.role !== 'admin') return { error: 'Only the admin can rename imported players.' };
   if (await isPoolFinished(poolId)) return { error: finishedMessage };
@@ -196,4 +200,73 @@ export async function renamePlaceholderAction(
   }
   revalidatePath(membersPath(poolId));
   return done ? { done: true } : { error: 'That player has changed in the meantime.' };
+}
+
+const lockedMessage =
+  'Starting points can’t change any more: the first counted round has kicked off.';
+
+/**
+ * Sets a player's or placeholder's starting points (#443). Admins and co-admins both may, until
+ * the first counted round locks. Bound to the pool and row; reads `points`.
+ */
+export async function setStartingPointsAction(
+  poolId: string,
+  membershipId: string,
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const viewer = await roleIn(poolId);
+  if (!viewer) return { error: 'Only the admin and co-admins can set starting points.' };
+  if (await isPoolFinished(poolId)) return { error: finishedMessage };
+  const points = parseStartingPoints(form.get('points'));
+  if (!points.ok) return { error: points.error };
+  const { db } = database();
+  const name = await findMemberName(db, poolId, membershipId);
+  const result = await setStartingPoints(db, {
+    poolId,
+    membershipId,
+    points: points.value,
+    now: new Date(),
+  });
+  revalidatePath(membersPath(poolId));
+  if (result === 'locked') return { error: lockedMessage };
+  if (result === 'not-member') return { error: 'That player has changed in the meantime.' };
+  if (name && result.from !== result.to) {
+    await logActivity(poolId, viewer.user.id, { kind: 'starting_points_set', name, ...result });
+  }
+  return { done: true };
+}
+
+/**
+ * Adds a player who isn't on the app yet, with a name and starting points (#443). The admin only,
+ * like the rest of the placeholder actions, until the first counted round locks. Reads `name`
+ * and `points`.
+ */
+export async function addPlaceholderAction(
+  poolId: string,
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const viewer = await roleIn(poolId);
+  if (viewer?.role !== 'admin') return { error: 'Only the admin can add players this way.' };
+  if (await isPoolFinished(poolId)) return { error: finishedMessage };
+  const name = parseName(form.get('name'));
+  if (!name.ok) return { error: name.error };
+  const points = parseStartingPoints(form.get('points'));
+  if (!points.ok) return { error: points.error };
+  const result = await addPlaceholder(database().db, {
+    poolId,
+    name: name.value,
+    points: points.value,
+    now: new Date(),
+  });
+  revalidatePath(membersPath(poolId));
+  if (result === 'locked') return { error: lockedMessage };
+  if (result === 'no-pool') return { error: 'This pool no longer exists.' };
+  await logActivity(poolId, viewer.user.id, {
+    kind: 'placeholder_added',
+    name: name.value,
+    points: points.value,
+  });
+  return { done: true };
 }

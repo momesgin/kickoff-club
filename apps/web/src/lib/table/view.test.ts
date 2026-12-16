@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { seasonSoFar, seasonTable, updatedAgo } from './view.ts';
+import { seasonSoFar, seasonTable, startingPointsRows, updatedAgo } from './view.ts';
 
 import type { RoundSummary } from '../results/view.ts';
 import type { StandingInput } from './view.ts';
@@ -164,5 +164,25 @@ describe('seasonSoFar', () => {
     expect(
       seasonSoFar({ standings: [], rounds, matchesPlayed, you: 'a', roundLabel: 'Round' }),
     ).toEqual({ facts: [{ label: 'Rounds played', value: '0 of 4' }], toGo: 4 });
+  });
+});
+
+describe('startingPointsRows', () => {
+  it('lists players who brought points, most first, and marks you', () => {
+    expect(
+      startingPointsRows(
+        [
+          { membershipId: 'a', displayName: 'Ali', startingPoints: 31 },
+          { membershipId: 'b', displayName: 'Bea', startingPoints: 0 },
+          { membershipId: 'c', displayName: 'Cy', startingPoints: 40 },
+          { membershipId: 'd', displayName: null, startingPoints: 31 },
+        ],
+        'c',
+      ),
+    ).toEqual([
+      { id: 'c', name: 'Cy', points: 40, you: true },
+      { id: 'd', name: 'A player', points: 31, you: false },
+      { id: 'a', name: 'Ali', points: 31, you: false },
+    ]);
   });
 });

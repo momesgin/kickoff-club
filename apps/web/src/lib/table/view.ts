@@ -164,3 +164,32 @@ export const seasonSoFar = ({
     toGo: rounds.filter((round) => round.state === 'sealed').length,
   };
 };
+
+export interface StartingPointsRow {
+  readonly id: string;
+  readonly name: string;
+  readonly points: number;
+  readonly you: boolean;
+}
+
+/**
+ * The Table's "Starting points" card (#443): players who brought points from before the league
+ * moved to the app, most first. Empty when nobody did, and the card stays hidden.
+ */
+export const startingPointsRows = (
+  members: readonly {
+    readonly membershipId: string;
+    readonly displayName: string | null;
+    readonly startingPoints: number;
+  }[],
+  you: string,
+): StartingPointsRow[] =>
+  members
+    .filter((member) => member.startingPoints > 0)
+    .map((member) => ({
+      id: member.membershipId,
+      name: member.displayName ?? 'A player',
+      points: member.startingPoints,
+      you: member.membershipId === you,
+    }))
+    .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));

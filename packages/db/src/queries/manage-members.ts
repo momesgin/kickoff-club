@@ -3,7 +3,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle
 import { rounds } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
-import { memberships } from '../schema/pools.ts';
+import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { users } from '../schema/users.ts';
 
@@ -41,7 +41,11 @@ export const listPoolMembers = async (db: Database, poolId: string) => {
       status: memberships.status,
       joinedAt: memberships.joinedAt,
       leftAt: memberships.leftAt,
-      totalPoints: sql<number>`coalesce(${latestPoints.totalPoints}, 0)`.mapWith(Number),
+      totalPoints:
+        sql<number>`coalesce(${latestPoints.totalPoints}, ${memberships.startingPoints})`.mapWith(
+          Number,
+        ),
+      startingPoints: memberships.startingPoints,
       importedPicks: sql<number>`coalesce(${imported.count}, 0)`.mapWith(Number),
     })
     .from(memberships)
@@ -57,6 +61,95 @@ export const listPoolMembers = async (db: Database, poolId: string) => {
 };
 
 export type PoolMember = Awaited<ReturnType<typeof listPoolMembers>>[number];
+
+/**
+ * Whether the pool's first counted round has locked: from then on, starting points (#443) can't
+ * change and no placeholder can be added. Same test as the rules lock in Manage › Settings.
+ */
+const firstRoundLocked = (poolId: string) => sql<boolean>`exists (
+  select 1
+  from ${pools} p
+  join ${poolRules} pr on pr.pool_id = p.id
+  left join ${rounds} first_round on first_round.id = pr.starts_from_round_id
+  join ${rounds} r on r.season_id = p.season_id
+  where p.id = ${poolId}
+    and r.locked_at is not null
+    and r.number >= coalesce(first_round.number, 1)
+)`;
+
+/** What `setStartingPoints` did: the points before and after, or why nothing changed. */
+export type SetStartingPointsResult =
+  { readonly from: number; readonly to: number } | 'locked' | 'not-member';
+
+/**
+ * Sets an active player's or placeholder's starting points (#443): the points they bring from
+ * before the pool's first counted round. Admins and co-admins may (callers check). Refused once
+ * that round has locked. A database trigger marks the pool to be scored again.
+ */
+export const setStartingPoints = (
+  db: Database,
+  {
+    poolId,
+    membershipId,
+    points,
+    now,
+  }: { poolId: string; membershipId: string; points: number; now: Date },
+): Promise<SetStartingPointsResult> =>
+  db.transaction(async (tx) => {
+    const [member] = await tx
+      .select({ startingPoints: memberships.startingPoints, locked: firstRoundLocked(poolId) })
+      .from(memberships)
+      .where(
+        and(
+          eq(memberships.id, membershipId),
+          eq(memberships.poolId, poolId),
+          eq(memberships.status, 'active'),
+        ),
+      )
+      .for('update', { of: memberships });
+    if (!member) return 'not-member';
+    if (member.locked) return 'locked';
+    if (member.startingPoints !== points) {
+      await tx
+        .update(memberships)
+        .set({ startingPoints: points, updatedAt: now })
+        .where(eq(memberships.id, membershipId));
+    }
+    return { from: member.startingPoints, to: points };
+  });
+
+/** What `addPlaceholder` did: the new row's id, or why nothing was added. */
+export type AddPlaceholderResult = { readonly membershipId: string } | 'locked' | 'no-pool';
+
+/**
+ * Adds a player who isn't on the app yet, with only a name and starting points (#443). They show
+ * on the table, and a person who joins later is merged into the row. The admin's alone (callers
+ * check), and only until the pool's first counted round locks.
+ */
+export const addPlaceholder = (
+  db: Database,
+  { poolId, name, points, now }: { poolId: string; name: string; points: number; now: Date },
+): Promise<AddPlaceholderResult> =>
+  db.transaction(async (tx) => {
+    const [pool] = await tx
+      .select({ locked: firstRoundLocked(poolId) })
+      .from(pools)
+      .where(eq(pools.id, poolId));
+    if (!pool) return 'no-pool';
+    if (pool.locked) return 'locked';
+    const [row] = await tx
+      .insert(memberships)
+      .values({
+        poolId,
+        placeholderName: name,
+        startingPoints: points,
+        role: 'player',
+        status: 'active',
+        joinedAt: now,
+      })
+      .returning({ id: memberships.id });
+    return row ? { membershipId: row.id } : 'no-pool';
+  });
 
 /** An active, signed-up member of this pool (not a placeholder), with the role given. */
 const activePerson = (poolId: string, membershipId: string) =>
@@ -226,8 +319,8 @@ export const deletePlaceholder = async (
 };
 
 /**
- * Merges an imported row into a player who joined: the imported picks move to the player's own
- * row and the imported row goes. Only imported picks move. They were never sealed, so nothing ties
+ * Merges an imported row into a player who joined: the imported picks and the row's starting
+ * points (when it has some) move to the player's own row and the imported row goes. Only imported picks move. They were never sealed, so nothing ties
  * them to a row; a sealed pick names its row inside the seal and has to stay where it is. Where
  * the player already has a pick for the same match, theirs wins. Returns how many picks moved, or
  * null when either row isn't what it should be. The caller rescores the pool.
@@ -242,7 +335,7 @@ export const mergePlaceholder = (
 ): Promise<number | null> =>
   db.transaction(async (tx) => {
     const [placeholder] = await tx
-      .select({ id: memberships.id })
+      .select({ id: memberships.id, startingPoints: memberships.startingPoints })
       .from(memberships)
       .where(placeholderOf(poolId, placeholderId))
       .for('update');
@@ -264,6 +357,13 @@ export const mergePlaceholder = (
         ),
       )
       .returning({ id: picks.id });
+    // The person carries on from the placeholder's starting points (#443), if it had any.
+    if (placeholder.startingPoints > 0) {
+      await tx
+        .update(memberships)
+        .set({ startingPoints: placeholder.startingPoints, updatedAt: sql`now()` })
+        .where(eq(memberships.id, into.id));
+    }
     // Its standings rows and any picks left behind go with it.
     await tx.delete(memberships).where(eq(memberships.id, placeholder.id));
     return moved.length;
