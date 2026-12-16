@@ -34,7 +34,6 @@
   outline-offset: var(--border-width-ring);
 }
 
-.disabled {
-  color: var(--color-text-secondary);
-  opacity: var(--opacity-disabled);
+.empty {
+  visibility: hidden;
 }

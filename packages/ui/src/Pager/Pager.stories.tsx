@@ -27,7 +27,7 @@ export const Middle: Story = {
   },
 };
 
-/** The first page: Previous stays, faded, so Next doesn't move. */
+/** The first page: Previous keeps its space, hidden, so Next doesn't move. */
 export const First: Story = {
   args: { label: '1–50 of 1,240 players', previous: undefined, next: '?page=2' },
   play: async ({ canvas }) => {

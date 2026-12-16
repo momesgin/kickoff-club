@@ -21,7 +21,7 @@ export interface PagerProps {
 /**
  * Previous and Next under a long table or list (#449), with where the rows are between them.
  * Each is a link, so a page can be shared and the browser's Back button works. At either end the
- * word stays, faded, so the controls don't move.
+ * missing control keeps its space, hidden, so the label and the other control don't move.
  */
 export function Pager({
   label,
@@ -46,7 +46,7 @@ export function Pager({
       );
     if (href === undefined) {
       return (
-        <span className={[styles.control, styles.disabled].join(' ')} aria-hidden="true">
+        <span className={[styles.control, styles.empty].join(' ')} aria-hidden="true">
           {content}
         </span>
       );

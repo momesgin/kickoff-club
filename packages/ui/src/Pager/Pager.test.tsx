@@ -13,7 +13,7 @@ describe('Pager', () => {
     expect(screen.getByText('51–100 of 240 players')).toBeTruthy();
   });
 
-  it('keeps a faded word, not a link, at either end', () => {
+  it('leaves out the link at either end, keeping its space', () => {
     render(<Pager label="1–50 of 240 players" next="?page=2" aria-label="Table pages" />);
 
     expect(screen.getByRole('navigation', { name: 'Table pages' })).toBeTruthy();
