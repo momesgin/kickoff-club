@@ -78,4 +78,24 @@ describe('SeasonTable', () => {
     expect(cells(leader).slice(-3)).toEqual(['+7', '–', '85']);
     expect(cells(mo).slice(-3)).toEqual(['+9', '\u22123', '82']);
   });
+
+  it('shows the rows around you after a gap when you are on another page (#449)', () => {
+    render(
+      <SeasonTable
+        rows={rows.slice(0, 1)}
+        aroundYou={rows.slice(1).map((row) => ({ ...row, rank: row.rank + 100 }))}
+        caption="Season table"
+        showGap
+      />,
+    );
+    const gap = screen.getByRole('cell', { name: 'Your place' });
+    expect(gap.getAttribute('colspan')).toBe('5');
+    expect(screen.getByRole('rowheader', { name: 'Mo (you)' })).toBeTruthy();
+    expect(bodyRows()).toHaveLength(4);
+  });
+
+  it('has no gap when every row is on the page', () => {
+    render(<SeasonTable rows={rows} caption="Season table" />);
+    expect(screen.queryByText('Your place')).toBeNull();
+  });
 });

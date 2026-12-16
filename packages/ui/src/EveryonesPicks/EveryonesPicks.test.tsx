@@ -98,4 +98,18 @@ describe('EveryonesPicks', () => {
     expect(screen.getAllByRole('row')).toHaveLength(13);
     expect(screen.queryByRole('button', { name: /Show all/ })).toBeNull();
   });
+
+  it('can name the button for one page of a big league', () => {
+    const players = Array.from({ length: 12 }, (_, i) => player(i + 1));
+    render(
+      <EveryonesPicks
+        caption="Everyone’s picks"
+        matches={matches}
+        counted={2}
+        players={players}
+        showAllLabel="Show all 12 on this page"
+      />,
+    );
+    expect(screen.getAllByRole('button', { name: 'Show all 12 on this page' })).toHaveLength(2);
+  });
 });

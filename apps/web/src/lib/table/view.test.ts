@@ -1,33 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { seasonSoFar, seasonTable, startingPointsRows, updatedAgo } from './view.ts';
+import { formRounds, seasonSoFar, seasonTable, startingPointsRows, updatedAgo } from './view.ts';
 
 import type { RoundSummary } from '../results/view.ts';
-import type { StandingInput } from './view.ts';
+import type { ScoredRoundInput, TableRowInput } from './view.ts';
 
 const at = (iso: string) => new Date(iso);
-
-const row = (
-  round: number,
-  membershipId: string,
-  name: string | null,
-  roundPoints: number,
-  totalPoints: number,
-  rank: number,
-): StandingInput => ({
-  roundId: `r${String(round)}`,
-  roundNumber: round,
-  membershipId,
-  name,
-  placeholderName: name === null ? 'Imported' : null,
-  roundPoints,
-  correct: roundPoints,
-  wrong: 5 - roundPoints,
-  missed: 0,
-  totalPoints,
-  rank,
-  updatedAt: at(`2026-12-0${String(round)}T18:00:00Z`),
-});
 
 const summary = (number: number, state: RoundSummary['state']): RoundSummary => ({
   id: `r${String(number)}`,
@@ -36,24 +14,63 @@ const summary = (number: number, state: RoundSummary['state']): RoundSummary => 
   deadline: at('2026-12-01T12:00:00Z'),
 });
 
+const scored = (number: number): ScoredRoundInput => ({
+  roundId: `r${String(number)}`,
+  roundNumber: number,
+  updatedAt: at(`2026-12-0${String(number)}T18:00:00Z`),
+});
+
+const row = (
+  membershipId: string,
+  name: string | null,
+  roundPoints: number,
+  totalPoints: number,
+  rank: number,
+  tiedWith = 1,
+): TableRowInput => ({
+  membershipId,
+  name,
+  placeholderName: name === null ? 'Imported' : null,
+  roundPoints,
+  totalPoints,
+  rank,
+  tiedWith,
+  leaderPoints: 5,
+});
+
+const past = (round: number, membershipId: string, roundPoints: number, rank: number) => ({
+  roundId: `r${String(round)}`,
+  membershipId,
+  roundPoints,
+  rank,
+});
+
 // Ana leads after round 1; Ben catches her in round 2; Cai joined in round 2.
-const standings = [
-  row(1, 'a', 'Ana', 4, 4, 1),
-  row(1, 'b', 'Ben', 2, 2, 2),
-  row(2, 'a', 'Ana', 1, 5, 1),
-  row(2, 'b', 'Ben', 3, 5, 1),
-  row(2, 'c', null, 3, 3, 3),
+const history = [
+  past(1, 'a', 4, 1),
+  past(1, 'b', 2, 2),
+  past(2, 'a', 1, 1),
+  past(2, 'b', 3, 1),
+  past(2, 'c', 3, 3),
+];
+const latestRows = [
+  row('a', 'Ana', 1, 5, 1, 2),
+  row('b', 'Ben', 3, 5, 1, 2),
+  row('c', null, 3, 3, 3),
 ];
 
 describe('seasonTable', () => {
   it('shows the table after the latest round with movement, form and gap', () => {
     const table = seasonTable({
-      standings,
+      scored: [scored(1), scored(2)],
+      rows: latestRows,
+      history,
       rounds: [summary(1, 'final'), summary(2, 'live'), summary(3, 'sealed')],
       you: 'b',
     });
 
     expect(table.latest).toEqual({ number: 2, live: true, updatedAt: at('2026-12-02T18:00:00Z') });
+    expect(table.aroundYou).toEqual([]);
     expect(table.rows).toEqual([
       {
         id: 'a',
@@ -94,22 +111,49 @@ describe('seasonTable', () => {
     ]);
   });
 
+  it('shows the rows around you when you are on another page (#449)', () => {
+    const table = seasonTable({
+      scored: [scored(1), scored(2)],
+      rows: latestRows.slice(0, 1),
+      aroundYou: latestRows.slice(1),
+      history,
+      rounds: [],
+      you: 'c',
+    });
+    expect(table.rows.map((entry) => entry.id)).toEqual(['a']);
+    expect(table.aroundYou.map((entry) => [entry.id, entry.you])).toEqual([
+      ['b', false],
+      ['c', true],
+    ]);
+  });
+
   it('has no movement after the first round, and nothing before it', () => {
     const table = seasonTable({
-      standings: standings.slice(0, 2),
+      scored: [scored(1)],
+      rows: [row('a', 'Ana', 4, 4, 1)],
+      history: history.slice(0, 2),
       rounds: [summary(1, 'final')],
       you: 'a',
     });
     expect(table.latest?.live).toBe(false);
     expect(table.rows[0]).not.toHaveProperty('change');
-    expect(seasonTable({ standings: [], rounds: [], you: 'a' })).toEqual({ rows: [] });
+    expect(seasonTable({ scored: [], rows: [], history: [], rounds: [], you: 'a' })).toEqual({
+      rows: [],
+      aroundYou: [],
+    });
   });
 
   it('keeps only the last five rounds of form', () => {
-    const many = Array.from({ length: 7 }, (_, i) => row(i + 1, 'a', 'Ana', i, i, 1));
-    expect(seasonTable({ standings: many, rounds: [], you: 'a' }).rows[0]?.form).toEqual([
-      2, 3, 4, 5, 6,
-    ]);
+    const seven = Array.from({ length: 7 }, (_, i) => scored(i + 1));
+    expect(formRounds(seven)).toEqual(['r3', 'r4', 'r5', 'r6', 'r7']);
+    const table = seasonTable({
+      scored: seven,
+      rows: [row('a', 'Ana', 6, 21, 1)],
+      history: Array.from({ length: 7 }, (_, i) => past(i + 1, 'a', i, 1)),
+      rounds: [],
+      you: 'a',
+    });
+    expect(table.rows[0]?.form).toEqual([2, 3, 4, 5, 6]);
   });
 });
 
@@ -135,12 +179,19 @@ describe('seasonSoFar', () => {
     ['r2', 5],
   ]);
 
+  const best = { name: 'Ana', placeholderName: null, correct: 4, roundNumber: 1 };
+  const mine = [
+    { roundId: 'r1', roundPoints: 2, correct: 2 },
+    { roundId: 'r2', roundPoints: 3, correct: 3 },
+  ];
+
   it('sums up the season for the viewer', () => {
     const season = seasonSoFar({
-      standings,
+      scoredRounds: 2,
+      best,
+      mine,
       rounds,
       matchesPlayed,
-      you: 'b',
       roundLabel: 'Matchweek',
     });
     expect(season.facts).toEqual([
@@ -153,7 +204,14 @@ describe('seasonSoFar', () => {
   });
 
   it('leaves out the viewer’s lines when they have no row', () => {
-    const season = seasonSoFar({ standings, rounds, matchesPlayed, you: 'x', roundLabel: 'Round' });
+    const season = seasonSoFar({
+      scoredRounds: 2,
+      best,
+      mine: [],
+      rounds,
+      matchesPlayed,
+      roundLabel: 'Round',
+    });
     expect(season.facts.map((fact) => fact.label)).toEqual([
       'Rounds played',
       'Most correct in a round',
@@ -162,7 +220,14 @@ describe('seasonSoFar', () => {
 
   it('only counts rounds before the season starts', () => {
     expect(
-      seasonSoFar({ standings: [], rounds, matchesPlayed, you: 'a', roundLabel: 'Round' }),
+      seasonSoFar({
+        scoredRounds: 0,
+        best: undefined,
+        mine: [],
+        rounds,
+        matchesPlayed,
+        roundLabel: 'Round',
+      }),
     ).toEqual({ facts: [{ label: 'Rounds played', value: '0 of 4' }], toGo: 4 });
   });
 });

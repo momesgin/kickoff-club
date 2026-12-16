@@ -126,13 +126,28 @@ export {
 } from './standings.ts';
 export type { PoolScoring, PoolToRescore } from './standings.ts';
 export {
+  findMostCorrect,
+  findRoundBoardRow,
+  findSeasonTableRow,
+  listMemberStandings,
   listMyRoundStandings,
-  listPoolStandings,
+  listRoundBoardPage,
+  listRoundLeaders,
   listRoundPickSplits,
   listRoundPicks,
+  listScoredRounds,
   listSeasonRounds,
+  listSeasonTablePage,
+  listStandingsOf,
 } from './results.ts';
-export type { MyRoundStanding, PoolStanding, SeasonRound } from './results.ts';
+export type {
+  MyRoundStanding,
+  RoundBoardRow,
+  RoundLeaderRow,
+  ScoredRound,
+  SeasonRound,
+  SeasonTableRow,
+} from './results.ts';
 export {
   claimRevealEmail,
   listRevealEmailCandidates,

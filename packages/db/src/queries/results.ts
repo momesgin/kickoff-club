@@ -1,5 +1,5 @@
 import { readPick } from '@kickoff/core';
-import { and, asc, count, eq, isNotNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, lte, max, or, sql } from 'drizzle-orm';
 
 import { rounds } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
@@ -109,14 +109,17 @@ export const listRoundPickSplits = async (
 };
 
 /**
- * Every active player's revealed picks in a round, for the Everyone's picks grid. Sealed picks
- * have no side yet, so they never show. A home/away pool reads a draw pick as away (#445).
+ * Active players' revealed picks in a round, for the Everyone's picks grid: everyone's, or only
+ * the players given (the rows of one page, #449). Sealed picks have no side yet, so they never
+ * show. A home/away pool reads a draw pick as away (#445).
  */
 export const listRoundPicks = async (
   db: Database,
   poolId: string,
   roundId: string,
+  membershipIds?: readonly string[],
 ): Promise<{ membershipId: string; matchId: string; side: Side }[]> => {
+  if (membershipIds?.length === 0) return [];
   const [pickStyle, rows] = await Promise.all([
     loadPickStyle(db, poolId),
     db
@@ -130,6 +133,7 @@ export const listRoundPicks = async (
           eq(memberships.poolId, poolId),
           eq(memberships.status, 'active'),
           isNotNull(picks.side),
+          membershipIds === undefined ? undefined : inArray(memberships.id, [...membershipIds]),
         ),
       ),
   ]);
@@ -138,16 +142,46 @@ export const listRoundPicks = async (
   );
 };
 
+const active = (poolId: string, roundId?: string) =>
+  and(
+    eq(roundStandings.poolId, poolId),
+    eq(memberships.status, 'active'),
+    roundId === undefined ? undefined : eq(roundStandings.roundId, roundId),
+  );
+
+/** A player's name for sorting: their account name, or the name an import gave them. */
+const sortName = sql`coalesce(${users.name}, ${memberships.placeholderName})`;
+
 /**
- * A pool's table rows for every scored round, with each player's name: their account name, or
- * the name an import gave them before they joined. A round has rows once its picks are all
- * revealed.
+ * The rounds a pool's table has rows for, in order, with how many players each has and when the
+ * reveal job last wrote it. A round has rows once its picks are all revealed.
  */
-export const listPoolStandings = (db: Database, poolId: string) =>
+export const listScoredRounds = (db: Database, poolId: string) =>
   db
     .select({
       roundId: roundStandings.roundId,
       roundNumber: rounds.number,
+      players: count(),
+      updatedAt: max(roundStandings.updatedAt).mapWith((value: string | Date) => new Date(value)),
+    })
+    .from(roundStandings)
+    .innerJoin(rounds, eq(rounds.id, roundStandings.roundId))
+    .innerJoin(memberships, eq(memberships.id, roundStandings.membershipId))
+    .where(active(poolId))
+    .groupBy(roundStandings.roundId, rounds.number)
+    .orderBy(asc(rounds.number));
+
+export type ScoredRound = Awaited<ReturnType<typeof listScoredRounds>>[number];
+
+/**
+ * One round's season table with each row's place in it: `position` counts from 1 in table order
+ * (rank, then name), `tiedWith` is how many players share the rank, `leaderPoints` the leader's
+ * total and `players` the size of the table. Window functions see every row of the round, so
+ * these stay right on a page of the table.
+ */
+const seasonTableRows = (db: Database, poolId: string, roundId: string) =>
+  db
+    .select({
       membershipId: roundStandings.membershipId,
       userId: memberships.userId,
       name: users.name,
@@ -158,21 +192,217 @@ export const listPoolStandings = (db: Database, poolId: string) =>
       missed: roundStandings.missed,
       totalPoints: roundStandings.totalPoints,
       rank: roundStandings.rank,
-      updatedAt: roundStandings.updatedAt,
+      position:
+        sql<number>`row_number() over (order by ${roundStandings.rank}, ${sortName}, ${roundStandings.membershipId})`
+          .mapWith(Number)
+          .as('position'),
+      tiedWith: sql<number>`count(*) over (partition by ${roundStandings.rank})`
+        .mapWith(Number)
+        .as('tied_with'),
+      leaderPoints: sql<number>`max(${roundStandings.totalPoints}) over ()`
+        .mapWith(Number)
+        .as('leader_points'),
+      players: sql<number>`count(*) over ()`.mapWith(Number).as('players'),
+    })
+    .from(roundStandings)
+    .innerJoin(memberships, eq(memberships.id, roundStandings.membershipId))
+    .leftJoin(users, eq(users.id, memberships.userId))
+    .where(active(poolId, roundId))
+    .as('season_table');
+
+/** A page of a round's season table, in table order (#449). */
+export const listSeasonTablePage = (
+  db: Database,
+  poolId: string,
+  roundId: string,
+  { limit, offset }: { limit: number; offset: number },
+) => {
+  const table = seasonTableRows(db, poolId, roundId);
+  return db.select().from(table).orderBy(asc(table.position)).limit(limit).offset(offset);
+};
+
+export type SeasonTableRow = Awaited<ReturnType<typeof listSeasonTablePage>>[number];
+
+/** One player's row in a round's season table, with their position; undefined without one. */
+export const findSeasonTableRow = async (
+  db: Database,
+  poolId: string,
+  roundId: string,
+  membershipId: string,
+): Promise<SeasonTableRow | undefined> => {
+  const table = seasonTableRows(db, poolId, roundId);
+  const [row] = await db.select().from(table).where(eq(table.membershipId, membershipId));
+  return row;
+};
+
+/**
+ * Some players' rows in some rounds, for the movement and form of the rows a page shows: points
+ * in the round and the rank after it.
+ */
+export const listStandingsOf = async (
+  db: Database,
+  poolId: string,
+  roundIds: readonly string[],
+  membershipIds: readonly string[],
+): Promise<{ roundId: string; membershipId: string; roundPoints: number; rank: number }[]> => {
+  if (roundIds.length === 0 || membershipIds.length === 0) return [];
+  return db
+    .select({
+      roundId: roundStandings.roundId,
+      membershipId: roundStandings.membershipId,
+      roundPoints: roundStandings.roundPoints,
+      rank: roundStandings.rank,
+    })
+    .from(roundStandings)
+    .where(
+      and(
+        eq(roundStandings.poolId, poolId),
+        inArray(roundStandings.roundId, [...roundIds]),
+        inArray(roundStandings.membershipId, [...membershipIds]),
+      ),
+    );
+};
+
+/** One player's rows in every scored round of a pool, in round order. */
+export const listMemberStandings = (db: Database, poolId: string, membershipId: string) =>
+  db
+    .select({
+      roundId: roundStandings.roundId,
+      roundNumber: rounds.number,
+      roundPoints: roundStandings.roundPoints,
+      correct: roundStandings.correct,
+    })
+    .from(roundStandings)
+    .innerJoin(rounds, eq(rounds.id, roundStandings.roundId))
+    .where(and(eq(roundStandings.poolId, poolId), eq(roundStandings.membershipId, membershipId)))
+    .orderBy(asc(rounds.number));
+
+/** The most correct picks any active player got in one round of a pool, and who; the earliest round wins a tie. */
+export const findMostCorrect = async (db: Database, poolId: string) => {
+  const [row] = await db
+    .select({
+      name: users.name,
+      placeholderName: memberships.placeholderName,
+      correct: roundStandings.correct,
+      roundNumber: rounds.number,
     })
     .from(roundStandings)
     .innerJoin(rounds, eq(rounds.id, roundStandings.roundId))
     .innerJoin(memberships, eq(memberships.id, roundStandings.membershipId))
     .leftJoin(users, eq(users.id, memberships.userId))
-    .where(and(eq(roundStandings.poolId, poolId), eq(memberships.status, 'active')))
+    .where(active(poolId))
     .orderBy(
-      asc(roundStandings.roundId),
+      desc(roundStandings.correct),
+      asc(rounds.number),
       asc(roundStandings.rank),
-      asc(memberships.createdAt),
-      asc(memberships.id),
-    );
+      asc(roundStandings.membershipId),
+    )
+    .limit(1);
+  return row;
+};
 
-export type PoolStanding = Awaited<ReturnType<typeof listPoolStandings>>[number];
+/**
+ * One round's leaderboard (Everyone's picks): players by points in the round, then name.
+ * `roundRank` is the place in the round (ties share it), `tiedWith` how many players share it.
+ */
+const roundBoardRows = (db: Database, poolId: string, roundId: string) =>
+  db
+    .select({
+      membershipId: roundStandings.membershipId,
+      name: users.name,
+      placeholderName: memberships.placeholderName,
+      roundPoints: roundStandings.roundPoints,
+      correct: roundStandings.correct,
+      position:
+        sql<number>`row_number() over (order by ${roundStandings.roundPoints} desc, ${sortName}, ${roundStandings.membershipId})`
+          .mapWith(Number)
+          .as('position'),
+      roundRank: sql<number>`rank() over (order by ${roundStandings.roundPoints} desc)`
+        .mapWith(Number)
+        .as('round_rank'),
+      tiedWith: sql<number>`count(*) over (partition by ${roundStandings.roundPoints})`
+        .mapWith(Number)
+        .as('tied_with'),
+      players: sql<number>`count(*) over ()`.mapWith(Number).as('players'),
+    })
+    .from(roundStandings)
+    .innerJoin(memberships, eq(memberships.id, roundStandings.membershipId))
+    .leftJoin(users, eq(users.id, memberships.userId))
+    .where(active(poolId, roundId))
+    .as('round_board');
+
+/** A page of a round's leaderboard, best first (#449). */
+export const listRoundBoardPage = (
+  db: Database,
+  poolId: string,
+  roundId: string,
+  { limit, offset }: { limit: number; offset: number },
+) => {
+  const board = roundBoardRows(db, poolId, roundId);
+  return db.select().from(board).orderBy(asc(board.position)).limit(limit).offset(offset);
+};
+
+export type RoundBoardRow = Awaited<ReturnType<typeof listRoundBoardPage>>[number];
+
+/** One player's row in a round's leaderboard, with their position; undefined without one. */
+export const findRoundBoardRow = async (
+  db: Database,
+  poolId: string,
+  roundId: string,
+  membershipId: string,
+): Promise<RoundBoardRow | undefined> => {
+  const board = roundBoardRows(db, poolId, roundId);
+  const [row] = await db.select().from(board).where(eq(board.membershipId, membershipId));
+  return row;
+};
+
+/**
+ * Who leads each scored round of a pool, and how the viewer did, for the round list and stat
+ * cards: up to two leaders per round (the viewer first, then by name) with `leaders`, how many
+ * share the top, and `topCorrect`, the most correct picks among them; and the viewer's own row
+ * with their place in the round. Only these rows leave the database.
+ */
+export const listRoundLeaders = async (db: Database, poolId: string, membershipId: string) => {
+  const ranked = db
+    .select({
+      roundId: roundStandings.roundId,
+      membershipId: roundStandings.membershipId,
+      name: users.name,
+      placeholderName: memberships.placeholderName,
+      roundPoints: roundStandings.roundPoints,
+      correct: roundStandings.correct,
+      roundRank:
+        sql<number>`rank() over (partition by ${roundStandings.roundId} order by ${roundStandings.roundPoints} desc)`
+          .mapWith(Number)
+          .as('round_rank'),
+      tiedWith:
+        sql<number>`count(*) over (partition by ${roundStandings.roundId}, ${roundStandings.roundPoints})`
+          .mapWith(Number)
+          .as('tied_with'),
+      topCorrect:
+        sql<number>`max(${roundStandings.correct}) over (partition by ${roundStandings.roundId}, ${roundStandings.roundPoints})`
+          .mapWith(Number)
+          .as('top_correct'),
+      order:
+        sql<number>`row_number() over (partition by ${roundStandings.roundId}, ${roundStandings.roundPoints} order by (${roundStandings.membershipId} = ${membershipId}) desc, ${sortName}, ${roundStandings.membershipId})`
+          .mapWith(Number)
+          .as('leader_order'),
+    })
+    .from(roundStandings)
+    .innerJoin(memberships, eq(memberships.id, roundStandings.membershipId))
+    .leftJoin(users, eq(users.id, memberships.userId))
+    .where(active(poolId))
+    .as('ranked');
+  return db
+    .select()
+    .from(ranked)
+    .where(
+      or(and(eq(ranked.roundRank, 1), lte(ranked.order, 2)), eq(ranked.membershipId, membershipId)),
+    )
+    .orderBy(asc(ranked.roundId), asc(ranked.roundRank), asc(ranked.order));
+};
+
+export type RoundLeaderRow = Awaited<ReturnType<typeof listRoundLeaders>>[number];
 
 /**
  * The player's own row in one round's table, in each league they are active in (#446): Results

@@ -53,4 +53,13 @@ describe('listActiveMembers', () => {
 
     expect(members.map((m) => m.displayName)).toEqual(['Mo']);
   });
+
+  it('can keep only players with starting points (#449)', async () => {
+    const { pool } = await setUpPool();
+    await make.membership({ poolId: pool.id, placeholderName: 'Kaveh', startingPoints: 12 });
+
+    const members = await listActiveMembers(connection.db, pool.id, { withStartingPoints: true });
+
+    expect(members.map((m) => [m.displayName, m.startingPoints])).toEqual([['Kaveh', 12]]);
+  });
 });

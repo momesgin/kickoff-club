@@ -1,4 +1,4 @@
-import { formatKickoff, placeLabel, rankByPoints, roundWindow, winningSide } from '@kickoff/core';
+import { formatKickoff, placeLabel, roundWindow, winningSide } from '@kickoff/core';
 
 import { logoOf, shirtColours } from '../picks/view.ts';
 import { poolHref } from '../pools/current.ts';
@@ -237,56 +237,61 @@ export interface RoundStats {
 const nameOf = (row: StandingRowInput) => row.name ?? row.placeholderName ?? 'A player';
 
 /** "Ana", "Ana and Ben", "3 players": who tops the round, short enough for a stat card. */
-const namesOf = (names: readonly string[]): string => {
-  if (names.length <= 2) return names.join(' and ');
-  return `${String(names.length)} players`;
-};
+const namesOf = (names: readonly string[], count: number): string =>
+  count <= 2 ? names.join(' and ') : `${String(count)} players`;
+
+/** A row from the round leaders read (#449): a leader of the round, or the viewer. */
+export interface RoundLeaderInput extends StandingRowInput {
+  /** Place in the round by points; leaders have 1. */
+  readonly roundRank: number;
+  /** How many players share that place. */
+  readonly tiedWith: number;
+  /** The most correct picks among the players on these points. */
+  readonly topCorrect: number;
+}
 
 /**
  * The stat cards above the results: who won the round (or leads it until it's finished), how many
  * the viewer got right, and where that puts them in the round. Empty until the round's picks are
- * open and a match has finished.
+ * open and a match has finished. `rows` holds up to two of the round's leaders and the viewer's
+ * own row, not the whole round (#449).
  */
 export const roundStats = ({
   state,
-  standings,
+  rows,
   you,
   counted,
 }: {
   state: RoundState;
-  standings: readonly StandingRowInput[];
+  rows: readonly RoundLeaderInput[];
   /** The viewer's membership in this pool. */
   you: string;
   /** Matches finished so far, the "of 10" in "8 of 10". */
   counted: number;
 }): RoundStats => {
-  if (state === 'sealed' || standings.length === 0 || counted === 0) return {};
+  const leaders = rows.filter((row) => row.roundRank === 1);
+  const [first] = leaders;
+  if (state === 'sealed' || first === undefined || counted === 0) return {};
 
-  const points = standings.map((row) => row.roundPoints);
-  const best = Math.max(...points);
-  const top = standings.filter((row) => row.roundPoints === best);
-  const topCorrect = Math.max(...top.map((row) => row.correct));
   const of = (correct: number) => `${String(correct)} of ${String(counted)}`;
   const stats: { -readonly [K in keyof RoundStats]: RoundStats[K] } = {
     winner: {
       // The viewer reads as "You", first: "You and Ana".
       value: namesOf(
-        top
+        leaders
           .toSorted((a, b) => Number(b.membershipId === you) - Number(a.membershipId === you))
           .map((row) => (row.membershipId === you ? 'You' : nameOf(row))),
+        first.tiedWith,
       ),
-      label: `${state === 'final' ? 'Round winner' : 'Leading'} · ${of(topCorrect)}`,
+      label: `${state === 'final' ? 'Round winner' : 'Leading'} · ${of(first.topCorrect)}`,
     },
   };
 
-  const index = standings.findIndex((row) => row.membershipId === you);
-  const mine = standings[index];
+  const mine = rows.find((row) => row.membershipId === you);
   if (mine !== undefined) {
-    const ranks = rankByPoints(points);
-    const rank = ranks[index] ?? 1;
     stats.yourCorrect = { value: of(mine.correct), label: 'Your correct picks' };
     stats.yourRank = {
-      value: placeLabel(rank, ranks.filter((other) => other === rank).length > 1),
+      value: placeLabel(mine.roundRank, mine.tiedWith > 1),
       label: 'Your round rank',
     };
   }
@@ -317,12 +322,21 @@ export const roundDetail = (round: RoundSummary, stats: RoundStats, timeZone: st
   return `${day} · ${stateWords[round.state]}`;
 };
 
+/** A row of a round's leaderboard, from the database in leaderboard order (#449). */
+export interface BoardRowInput extends StandingRowInput {
+  /** Place in the round by points; ties share it. */
+  readonly roundRank: number;
+  /** How many players share that place. */
+  readonly tiedWith: number;
+}
+
 export interface EveryonesPicksInput {
   readonly matches: readonly (ResultMatch & {
     readonly home: TeamRow & { readonly code: string };
     readonly away: TeamRow & { readonly code: string };
   })[];
-  readonly standings: readonly StandingRowInput[];
+  /** One page of the round's leaderboard, in order, and the viewer's row if it is elsewhere. */
+  readonly standings: readonly BoardRowInput[];
   readonly picks: readonly { membershipId: string; matchId: string; side: Side }[];
   readonly pickStyle: PickStyle;
   readonly you: string;
@@ -331,7 +345,8 @@ export interface EveryonesPicksInput {
 /**
  * The round leaderboard with every player's picks: players by points this round (ties share a
  * place), each pick marked right or wrong once its match is finished. Only for revealed rounds:
- * the standings only exist once every pick is open.
+ * the standings only exist once every pick is open. Places come from the database, so a page of
+ * the leaderboard shows the same places as the whole of it (#449).
  */
 export const everyonesPicks = (
   input: EveryonesPicksInput,
@@ -371,12 +386,7 @@ export const everyonesPicks = (
     ),
   );
 
-  const rows = [...input.standings].sort(
-    (a, b) => b.roundPoints - a.roundPoints || nameOf(a).localeCompare(nameOf(b)),
-  );
-  const ranks = rankByPoints(rows.map((row) => row.roundPoints));
-  const players = rows.map((row, i): PlayerPicks => {
-    const rank = ranks[i] ?? 1;
+  const players = input.standings.map((row): PlayerPicks => {
     const picks: Record<string, PlayerPick> = {};
     for (const pick of input.picks) {
       if (pick.membershipId !== row.membershipId) continue;
@@ -389,8 +399,8 @@ export const everyonesPicks = (
     return {
       id: row.membershipId,
       name: nameOf(row),
-      rank,
-      tied: ranks.filter((other) => other === rank).length > 1,
+      rank: row.roundRank,
+      tied: row.tiedWith > 1,
       correct: row.correct,
       points: row.roundPoints,
       you: row.membershipId === input.you,
