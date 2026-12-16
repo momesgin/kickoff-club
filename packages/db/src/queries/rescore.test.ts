@@ -268,7 +268,7 @@ describe('scoring only what changed', () => {
       throw new Error('set up');
     }
 
-    // A late correction in round 3 and an imported pick change there.
+    // A late correction in round 3 and a pick change there.
     await connection.db
       .update(results)
       .set({ homeScore: 0, awayScore: 4 })

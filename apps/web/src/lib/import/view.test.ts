@@ -26,6 +26,21 @@ describe('readingRow', () => {
     );
   });
 
+  it('leaves out the games for a table with no record, as a CSV table has (#444)', () => {
+    const table = sampleTable();
+    const bare = {
+      ...table,
+      standings: table.standings.map((row) => ({ ...row, rank: null, won: null, lost: null })),
+    };
+    expect(readingRow('b', bare, { fromCsv: true }).detail).toBe('From a CSV file');
+    const detail = readingDetail('b', bare);
+    expect(detail.data?.kind === 'standings' && detail.data.rows[0]).toMatchObject({
+      rank: '',
+      record: '',
+      points: 15,
+    });
+  });
+
   it('asks for a check when the reading disagrees with itself', () => {
     const grid = sampleGrid();
     const jo = grid.picks[2];

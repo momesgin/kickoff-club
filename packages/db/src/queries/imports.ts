@@ -1,15 +1,17 @@
-import { and, asc, eq, gte, inArray, isNotNull, sql, sum } from 'drizzle-orm';
+import { winningSide } from '@kickoff/core';
+import { and, asc, eq, gte, inArray, sql, sum } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { rounds } from '../schema/competitions.ts';
 import { aiSpend, importReadings } from '../schema/imports.ts';
-import { matches } from '../schema/matches.ts';
-import { picks } from '../schema/picks.ts';
+import { matches, results } from '../schema/matches.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { teams } from '../schema/teams.ts';
 import { users } from '../schema/users.ts';
+import { isFirstRoundLocked } from './manage-members.ts';
 
 import type { Database } from '../database.ts';
+import type { Side } from '@kickoff/core';
 
 /** Monthly limits on AI spend, in millionths of a cent. */
 export interface SpendCaps {
@@ -189,14 +191,25 @@ export interface ImportContext {
     readonly roundNumber: number;
     readonly homeTeamId: string;
     readonly awayTeamId: string;
+    /**
+     * The pick that scores under the pool's pick style (a draw is an away win in a home-or-away
+     * pool), from our results. Null until the match is finished, and for a cancelled match.
+     */
+    readonly winner: Side | null;
   }[];
   /** Active members, people and placeholders, by the name the pool sees. */
   readonly players: readonly { readonly membershipId: string; readonly name: string }[];
-  /** Round numbers that may take imported picks: locked, and counting for this pool. */
-  readonly importable: readonly number[];
+  /** The pool's first counted round. Picks before it become starting points. */
+  readonly firstRound: number;
+  readonly scoring: {
+    readonly pointsPerCorrectPick: number;
+    readonly missedPickPoints: number;
+  };
+  /** The first counted round has locked: starting points can't change, so nothing can be saved. */
+  readonly locked: boolean;
 }
 
-/** The pool's first counting round number and season. */
+/** The pool's first counting round number, season and scoring rules. */
 const poolSeason = async (db: Database, poolId: string) => {
   const [pool] = await db
     .select({
@@ -205,6 +218,9 @@ const poolSeason = async (db: Database, poolId: string) => {
         sql<number>`coalesce((select ${rounds.number} from ${rounds} where ${rounds.id} = ${poolRules.startsFromRoundId}), 1)`.mapWith(
           Number,
         ),
+      pickStyle: poolRules.pickStyle,
+      pointsPerCorrectPick: poolRules.pointsPerCorrectPick,
+      missedPickPoints: poolRules.missedPickPoints,
     })
     .from(pools)
     .innerJoin(poolRules, eq(poolRules.poolId, pools.id))
@@ -212,7 +228,10 @@ const poolSeason = async (db: Database, poolId: string) => {
   return pool ?? null;
 };
 
-/** Everything a history import is matched against: the season's fixtures and the pool's players. */
+/**
+ * Everything an import is matched against (#444): the season's fixtures with our results, the
+ * pool's players and its scoring rules.
+ */
 export const loadImportContext = async (
   db: Database,
   poolId: string,
@@ -222,13 +241,16 @@ export const loadImportContext = async (
   const homeTeams = alias(teams, 'home_team');
   const awayTeams = alias(teams, 'away_team');
 
-  const [matchRows, roundRows, playerRows] = await Promise.all([
+  const [matchRows, playerRows, locked] = await Promise.all([
     db
       .select({
         id: matches.id,
         roundNumber: rounds.number,
         homeTeamId: matches.homeTeamId,
         awayTeamId: matches.awayTeamId,
+        status: matches.status,
+        homeScore: results.homeScore,
+        awayScore: results.awayScore,
         home: {
           id: homeTeams.id,
           name: homeTeams.name,
@@ -246,18 +268,8 @@ export const loadImportContext = async (
       .innerJoin(rounds, eq(rounds.id, matches.roundId))
       .innerJoin(homeTeams, eq(homeTeams.id, matches.homeTeamId))
       .innerJoin(awayTeams, eq(awayTeams.id, matches.awayTeamId))
+      .leftJoin(results, eq(results.matchId, matches.id))
       .where(eq(rounds.seasonId, pool.seasonId)),
-    db
-      .select({ number: rounds.number })
-      .from(rounds)
-      .where(
-        and(
-          eq(rounds.seasonId, pool.seasonId),
-          isNotNull(rounds.lockedAt),
-          gte(rounds.number, pool.first),
-        ),
-      )
-      .orderBy(asc(rounds.number)),
     db
       .select({
         membershipId: memberships.id,
@@ -266,6 +278,7 @@ export const loadImportContext = async (
       .from(memberships)
       .leftJoin(users, eq(users.id, memberships.userId))
       .where(and(eq(memberships.poolId, poolId), eq(memberships.status, 'active'))),
+    isFirstRoundLocked(db, poolId),
   ]);
 
   const teamRows = new Map(
@@ -279,79 +292,66 @@ export const loadImportContext = async (
   );
   return {
     teams: [...teamRows.values()],
-    matches: matchRows.map(({ id, roundNumber, homeTeamId, awayTeamId }) => ({
+    matches: matchRows.map(({ id, roundNumber, homeTeamId, awayTeamId, ...row }) => ({
       id,
       roundNumber,
       homeTeamId,
       awayTeamId,
+      winner:
+        row.status === 'finished' && row.homeScore !== null && row.awayScore !== null
+          ? winningSide(pool.pickStyle, { home: row.homeScore, away: row.awayScore })
+          : null,
     })),
     players: playerRows,
-    importable: roundRows.map((row) => row.number),
+    firstRound: pool.first,
+    scoring: {
+      pointsPerCorrectPick: pool.pointsPerCorrectPick,
+      missedPickPoints: pool.missedPickPoints,
+    },
+    locked,
   };
 };
 
-/** Who an imported pick belongs to: a pool member, or a new imported player by name. */
+/** Who gets starting points from an import: a pool member, or a new placeholder by name. */
 export type ImportPlayer = { readonly membershipId: string } | { readonly newName: string };
 
 export interface SaveImportInput {
   readonly poolId: string;
-  readonly picks: readonly {
-    readonly player: ImportPlayer;
-    readonly matchId: string;
-    readonly side: 'home' | 'draw' | 'away';
-  }[];
+  readonly players: readonly { readonly player: ImportPlayer; readonly points: number }[];
   readonly now: Date;
 }
 
-export interface SaveImportResult {
-  readonly saved: number;
-  /** Picks left as they were: the player already had one for that match. */
-  readonly kept: number;
-  readonly playersAdded: number;
-}
+export type SaveImportResult =
+  | {
+      readonly status: 'saved';
+      /** Members whose starting points were set, placeholders added included. */
+      readonly players: number;
+      readonly playersAdded: number;
+    }
+  /** The first counted round has locked, so starting points can't change any more. */
+  | { readonly status: 'locked' };
 
 /** Placeholder names fit the memberships check (1-30 characters). */
 const MAX_PLACEHOLDER = 30;
 
 /**
- * Saves an import in one transaction: new imported players (placeholders), then their picks, in
- * the open and marked `import`. Everything is checked again here, whatever the caller sent: a
- * pick is only written for an active member of this pool, for a match of the pool's season
- * whose round is locked and counts for the pool, and never over a pick the player already has.
- * The pool's draft readings are deleted at the end: they've done their job.
+ * Saves an import in one transaction (#444): starting points for members of this pool, and new
+ * placeholders with their starting points. Checked again here, whatever the caller sent: only
+ * active members of this pool, whole points of 0 or more, and nothing once the first counted
+ * round has locked. If a member is sent twice, the last one counts. The pool's draft readings
+ * are deleted at the end: they've done their job. Database triggers mark the pool for scoring.
  */
 export const saveImport = async (
   db: Database,
-  { poolId, picks: planned, now }: SaveImportInput,
+  { poolId, players: planned, now }: SaveImportInput,
 ): Promise<SaveImportResult> =>
   db.transaction(async (tx) => {
-    const pool = await poolSeason(tx, poolId);
-    if (!pool) return { saved: 0, kept: 0, playersAdded: 0 };
+    if (await isFirstRoundLocked(tx, poolId)) return { status: 'locked' } as const;
+    const valid = planned.filter(({ points }) => Number.isInteger(points) && points >= 0);
 
-    const matchIds = [...new Set(planned.map((pick) => pick.matchId))];
-    const allowedMatches = new Set(
-      matchIds.length === 0
-        ? []
-        : (
-            await tx
-              .select({ id: matches.id })
-              .from(matches)
-              .innerJoin(rounds, eq(rounds.id, matches.roundId))
-              .where(
-                and(
-                  inArray(matches.id, matchIds),
-                  eq(rounds.seasonId, pool.seasonId),
-                  isNotNull(rounds.lockedAt),
-                  gte(rounds.number, pool.first),
-                ),
-              )
-          ).map((row) => row.id),
-    );
     const memberIds = [
       ...new Set(
-        planned.flatMap((pick) =>
-          'membershipId' in pick.player ? [pick.player.membershipId] : [],
-        ),
+        valid.flatMap(({ player }) => ('membershipId' in player ? [player.membershipId] : [])),
       ),
     ];
     const allowedMembers = new Set(
@@ -368,64 +368,47 @@ export const saveImport = async (
                   eq(memberships.status, 'active'),
                 ),
               )
+              .for('update')
           ).map((row) => row.id),
     );
+    const pointsFor = new Map<string, number>();
+    for (const { player, points } of valid) {
+      if ('membershipId' in player && allowedMembers.has(player.membershipId)) {
+        pointsFor.set(player.membershipId, points);
+      }
+    }
+    for (const [membershipId, startingPoints] of pointsFor) {
+      await tx
+        .update(memberships)
+        .set({ startingPoints, updatedAt: now })
+        .where(eq(memberships.id, membershipId));
+    }
 
-    const wanted = planned.filter(
-      (pick) =>
-        allowedMatches.has(pick.matchId) &&
-        ('membershipId' in pick.player ? allowedMembers.has(pick.player.membershipId) : true),
-    );
-    const newNames = [
-      ...new Set(
-        wanted.flatMap((pick) =>
-          'newName' in pick.player ? [pick.player.newName.trim().slice(0, MAX_PLACEHOLDER)] : [],
-        ),
-      ),
-    ].filter((name) => name !== '');
+    const newRows = valid.flatMap(({ player, points }) => {
+      if (!('newName' in player)) return [];
+      const placeholderName = player.newName.trim().slice(0, MAX_PLACEHOLDER);
+      return placeholderName === '' ? [] : [{ placeholderName, startingPoints: points }];
+    });
     const added =
-      newNames.length === 0
+      newRows.length === 0
         ? []
         : await tx
             .insert(memberships)
             .values(
-              newNames.map((placeholderName) => ({
+              newRows.map((row) => ({
                 poolId,
-                placeholderName,
+                ...row,
                 role: 'player' as const,
                 status: 'active' as const,
                 joinedAt: now,
               })),
             )
-            .returning({ id: memberships.id, name: memberships.placeholderName });
-    const placeholderIds = new Map(added.map((row) => [row.name, row.id]));
-
-    const rows = wanted.flatMap((pick) => {
-      const membershipId =
-        'membershipId' in pick.player
-          ? pick.player.membershipId
-          : placeholderIds.get(pick.player.newName.trim().slice(0, MAX_PLACEHOLDER));
-      return membershipId
-        ? [
-            {
-              membershipId,
-              matchId: pick.matchId,
-              side: pick.side,
-              revealedAt: now,
-              source: 'import' as const,
-            },
-          ]
-        : [];
-    });
-    const saved =
-      rows.length === 0
-        ? []
-        : await tx
-            .insert(picks)
-            .values(rows)
-            .onConflictDoNothing({ target: [picks.membershipId, picks.matchId] })
-            .returning({ id: picks.id });
+            .returning({ id: memberships.id });
 
     await tx.delete(importReadings).where(eq(importReadings.poolId, poolId));
-    return { saved: saved.length, kept: rows.length - saved.length, playersAdded: added.length };
+    return {
+      status: 'saved',
+      players: pointsFor.size + added.length,
+      playersAdded: added.length,
+    } as const;
   });

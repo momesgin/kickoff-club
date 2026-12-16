@@ -14,8 +14,8 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = { title: 'Admin changes to the table' };
 
 /**
- * Every admin action that changed the table, for everyone in the pool (#301): imports, removed
- * imported picks, and deleted or merged imported players. Newest first, by day.
+ * Every admin action that changed the table, for everyone in the pool (#301): imports, starting
+ * points, and players who aren’t on the app yet being added, deleted or merged. Newest first, by day.
  */
 export default async function TableChangesPage({
   params,
@@ -26,7 +26,7 @@ export default async function TableChangesPage({
     kinds: pointChangeKinds,
     limit: 500,
   });
-  const days = activityDays(entries, pool.roundLabel, user.timeZone, new Date());
+  const days = activityDays(entries, user.timeZone, new Date());
 
   return (
     <div className={styles.screen}>
@@ -39,14 +39,14 @@ export default async function TableChangesPage({
       />
       <main className={styles.main}>
         <p className={styles.note}>
-          Imports, removed imported picks, and deleted or merged imported players. Only the admin
-          can make these changes.
+          Imports, starting points, and players who aren’t on the app yet. Only the admin can make
+          these changes.
         </p>
         {days.length === 0 ? (
           <EmptyState
             icon="clock"
             heading="Nothing yet"
-            body="When the admin imports old results or fixes imported picks, it shows here."
+            body="When the admin imports old results or changes starting points, it shows here."
           />
         ) : (
           days.map((day) => (

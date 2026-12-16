@@ -6,19 +6,8 @@ import type { ActivityDetails, ActivityEntry } from '@kickoff/db';
 const count = (n: number, one: string, many = `${one}s`) =>
   `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
 
-const roundRange = (label: string, numbers: readonly number[]) => {
-  const sorted = [...numbers].sort((a, b) => a - b);
-  const [first] = sorted;
-  const last = sorted.at(-1);
-  if (first === undefined || last === undefined) return null;
-  if (first === last) return `${label} ${String(first)}`;
-  return sorted.every((n, i) => n === first + i)
-    ? `${label}s ${String(first)} to ${String(last)}`
-    : count(sorted.length, label.toLocaleLowerCase('en-GB'));
-};
-
 /** What the admin did, after their name: "sent a reminder to 3 players." */
-const what = (details: ActivityDetails, roundLabel: string): string => {
+const what = (details: ActivityDetails): string => {
   switch (details.kind) {
     case 'reminder_sent':
       return `sent a reminder to ${count(details.players, 'player')}.`;
@@ -29,7 +18,7 @@ const what = (details: ActivityDetails, roundLabel: string): string => {
     case 'member_removed':
       return `removed ${details.name} from the pool.`;
     case 'placeholder_deleted':
-      return `deleted the imported player ${details.name}.`;
+      return `deleted ${details.name}, who wasn’t on the app yet.`;
     case 'co_admin_changed':
       return details.coAdmin
         ? `made ${details.name} a co-admin.`
@@ -37,9 +26,9 @@ const what = (details: ActivityDetails, roundLabel: string): string => {
     case 'admin_handed_over':
       return `made ${details.name} the admin.`;
     case 'placeholder_merged':
-      return `merged the imported player ${details.from} into ${details.into}.`;
+      return `merged ${details.from}, who wasn’t on the app yet, into ${details.into}.`;
     case 'placeholder_renamed':
-      return `renamed the imported player ${details.from} to ${details.to}.`;
+      return `renamed ${details.from}, who isn’t on the app yet, to ${details.to}.`;
     case 'pool_renamed':
       return `renamed the pool to “${details.name}”.`;
     case 'prize_note_changed':
@@ -51,19 +40,13 @@ const what = (details: ActivityDetails, roundLabel: string): string => {
     case 'team_logos_changed':
       return 'changed the team images.';
     case 'import_saved': {
-      const rounds = roundRange(roundLabel, details.rounds);
       const added =
-        details.playersAdded > 0 ? ` and added ${count(details.playersAdded, 'player')}` : '';
-      return rounds === null
-        ? `imported ${count(details.picks, 'pick')}${added}.`
-        : `imported ${rounds} (${count(details.picks, 'pick')})${added}.`;
-    }
-    case 'imported_picks_removed': {
-      const rounds = roundRange(roundLabel, details.rounds);
-      const picks = count(details.picks, 'imported pick');
-      return rounds === null
-        ? `removed ${details.name}’s ${picks}.`
-        : `removed ${details.name}’s ${picks} (${rounds}).`;
+        details.playersAdded === 0
+          ? ''
+          : details.playersAdded === details.players
+            ? `, all of them not on the app yet`
+            : `, ${String(details.playersAdded)} of them not on the app yet`;
+      return `imported starting points for ${count(details.players, 'player')}${added}.`;
     }
     case 'starting_points_set':
       return `changed ${details.name}’s starting points from ${String(details.from)} to ${String(details.to)}.`;
@@ -73,8 +56,8 @@ const what = (details: ActivityDetails, roundLabel: string): string => {
 };
 
 /** A line of the activity log: "Kaveh sent a reminder to 3 players." */
-export const activitySentence = (entry: ActivityEntry, roundLabel: string): string =>
-  `${entry.actorName ?? 'An admin'} ${what(entry.details, roundLabel)}`;
+export const activitySentence = (entry: ActivityEntry): string =>
+  `${entry.actorName ?? 'An admin'} ${what(entry.details)}`;
 
 export type ActivityDay = Day<{
   readonly id: string;
@@ -90,13 +73,12 @@ export type ActivityDay = Day<{
  */
 export const activityDays = (
   entries: readonly ActivityEntry[],
-  roundLabel: string,
   timeZone: string,
   now: Date,
 ): ActivityDay[] =>
   groupByDay(entries, timeZone, now, (entry, when) => ({
     id: entry.id,
-    sentence: activitySentence(entry, roundLabel),
+    sentence: activitySentence(entry),
     ...when,
   }));
 
@@ -106,7 +88,6 @@ export const activityDays = (
  */
 export const pointChangeKinds = [
   'import_saved',
-  'imported_picks_removed',
   'placeholder_deleted',
   'placeholder_merged',
   'starting_points_set',
@@ -125,13 +106,12 @@ export interface PointChange {
 /** The Table's "Changes to points" list, newest first, each line with its day. */
 export const pointChanges = (
   entries: readonly ActivityEntry[],
-  roundLabel: string,
   timeZone: string,
 ): PointChange[] => {
   const date = new Intl.DateTimeFormat('en-GB', { timeZone, day: 'numeric', month: 'short' });
   return entries.map((entry) => ({
     id: entry.id,
-    sentence: activitySentence(entry, roundLabel),
+    sentence: activitySentence(entry),
     date: date.format(entry.at),
     dateTime: entry.at.toISOString(),
   }));

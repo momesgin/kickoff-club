@@ -79,7 +79,10 @@ const checkGrid = (screenshot: Screenshot): ReadingIssue[] => {
 const checkStandings = (screenshot: Screenshot): ReadingIssue[] => {
   const rows = screenshot.standings;
   const issues = repeatedNames(rows.map((row) => row.name));
-  const games = new Set(rows.map((row) => row.won + row.lost));
+  const records = rows.flatMap(({ won, lost, points }) =>
+    won === null || lost === null ? [] : [{ won, lost, points }],
+  );
+  const games = new Set(records.map((row) => row.won + row.lost));
   if (games.size > 1) {
     issues.push({
       code: 'games-differ',
@@ -87,7 +90,7 @@ const checkStandings = (screenshot: Screenshot): ReadingIssue[] => {
     });
   }
   // Points per win changed during Mo's league's season, so it only has to hold within one table.
-  const perWin = new Set(rows.filter((row) => row.won > 0).map((row) => row.points / row.won));
+  const perWin = new Set(records.filter((row) => row.won > 0).map((row) => row.points / row.won));
   if (perWin.size > 1) {
     issues.push({
       code: 'points-per-win-differ',

@@ -28,8 +28,6 @@ export interface MemberInput {
   readonly totalPoints: number;
   /** Points brought from before the pool's first counted round (#443). */
   readonly startingPoints: number;
-  /** How many of their picks came from an import. */
-  readonly importedPicks: number;
 }
 
 /** Things the viewer may do to a member, shown in that member's ⋮ sheet. */
@@ -41,7 +39,6 @@ export type MemberAction =
   | 'remove'
   | 'merge'
   | 'rename'
-  | 'remove-imports'
   | 'delete';
 
 export interface MemberView {
@@ -53,7 +50,6 @@ export interface MemberView {
   /** The sheet's subtitle: "Player · 83 pts · joined 1 Dec". */
   readonly summary: string;
   readonly startingPoints: number;
-  readonly importedPicks: number;
   readonly actions: readonly MemberAction[];
 }
 
@@ -65,8 +61,7 @@ const roleName = { admin: 'Admin', co_admin: 'Co-admin', player: 'Player' } as c
  * The Members list (Penpot `phone / manage-members`): a line under each name and what the viewer
  * may do. The admin can change roles, hand over the pool and remove anyone but themselves; a
  * co-admin can remove players. Placeholders (players not on the app yet) are the admin's alone:
- * merge into a player who joined, rename or delete. Only the admin can remove anyone's imported
- * picks, to import them again (#301). Until the first counted round locks, the admin and co-admins
+ * merge into a player who joined, rename or delete. Until the first counted round locks, the admin and co-admins
  * can set anyone's starting points, their own included (#443). Otherwise people who left have no
  * actions. Once the season is over the pool is read-only, so nobody has any (#412).
  */
@@ -113,9 +108,7 @@ export const membersView = (
         actions.push('make-admin', 'remove');
       } else if (member.role === 'player') actions.push('remove');
     }
-    if (placeholder && admin) actions.push('merge', 'rename');
-    if (member.importedPicks > 0 && admin) actions.push('remove-imports');
-    if (placeholder && admin) actions.push('delete');
+    if (placeholder && admin) actions.push('merge', 'rename', 'delete');
 
     return {
       membershipId: member.membershipId,
@@ -125,7 +118,6 @@ export const membersView = (
       you,
       summary,
       startingPoints: member.startingPoints,
-      importedPicks: member.importedPicks,
       actions,
     };
   });

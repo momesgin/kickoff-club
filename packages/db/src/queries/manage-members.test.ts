@@ -13,7 +13,6 @@ import {
   leavePool,
   listPoolMembers,
   mergePlaceholder,
-  removeImportedPicks,
   removeMember,
   renamePlaceholder,
   setCoAdmin,
@@ -140,7 +139,7 @@ describe('manage members queries', () => {
     expect(await roleOf(rows.admin.id)).toEqual({ role: 'co_admin', status: 'active' });
   });
 
-  it('renames and deletes imported rows only', async () => {
+  it('renames and deletes placeholders only', async () => {
     const { pool, round, rows } = await setup();
     const rename = (membershipId: string) =>
       renamePlaceholder(connection.db, {
@@ -161,7 +160,6 @@ describe('manage members queries', () => {
       matchId: match.id,
       side: 'home',
       revealedAt: now,
-      source: 'import',
     });
     const remove = (membershipId: string) =>
       deletePlaceholder(connection.db, { poolId: pool.id, membershipId });
@@ -173,93 +171,18 @@ describe('manage members queries', () => {
     ).toHaveLength(0);
   });
 
-  it('merges imported picks into a joined player, keeping their own and their sealed ones', async () => {
-    const { pool, round, rows } = await setup();
-    const [first, second, third] = [
-      await make.match({ roundId: round.id, kickoffAt: now }),
-      await make.match({ roundId: round.id, kickoffAt: now }),
-      await make.match({ roundId: round.id, kickoffAt: now }),
-    ];
-    const imported = { membershipId: rows.imported.id, revealedAt: now, source: 'import' } as const;
-    await connection.db.insert(picks).values([
-      { ...imported, matchId: first.id, side: 'home' },
-      { ...imported, matchId: second.id, side: 'home' },
-      // Kim's own pick for the second match wins over the imported one.
-      { membershipId: rows.kim.id, matchId: second.id, side: 'away', revealedAt: now },
-      // A sealed pick names its row inside the seal, so it never moves.
-      { membershipId: rows.imported.id, matchId: third.id, ciphertext: 'sealed', drandRound: 1 },
-    ]);
+  it('merges a placeholder into a joined player only', async () => {
+    const { pool, rows } = await setup();
     const merge = (placeholderId: string, intoMembershipId: string) =>
       mergePlaceholder(connection.db, { poolId: pool.id, placeholderId, intoMembershipId });
 
-    expect(await merge(rows.kim.id, rows.lee.id)).toBeNull();
-    expect(await merge(rows.imported.id, rows.imported.id)).toBeNull();
-    expect(await merge(rows.imported.id, rows.kim.id)).toBe(1);
+    expect(await merge(rows.kim.id, rows.lee.id)).toBe(false);
+    expect(await merge(rows.imported.id, rows.imported.id)).toBe(false);
+    expect(await merge(rows.imported.id, rows.kim.id)).toBe(true);
     expect(await roleOf(rows.imported.id)).toBeUndefined();
-
-    const kims = await connection.db
-      .select({ matchId: picks.matchId, side: picks.side })
-      .from(picks)
-      .where(eq(picks.membershipId, rows.kim.id));
-    expect(kims).toEqual(
-      expect.arrayContaining([
-        { matchId: first.id, side: 'home' },
-        { matchId: second.id, side: 'away' },
-      ]),
-    );
-    expect(kims).toHaveLength(2);
+    expect(await roleOf(rows.kim.id)).toEqual({ role: 'player', status: 'active' });
   });
 
-  it('removes only a member’s imported picks, with their rounds', async () => {
-    const { pool, round, admin, rows } = await setup();
-    const other = await make.pool(round.seasonId, admin.id);
-    const [first, second] = [
-      await make.match({ roundId: round.id, kickoffAt: now }),
-      await make.match({ roundId: round.id, kickoffAt: now }),
-    ];
-    await connection.db.insert(picks).values([
-      {
-        membershipId: rows.kim.id,
-        matchId: first.id,
-        side: 'home',
-        revealedAt: now,
-        source: 'import',
-      },
-      // Kim's own pick, made in the app, stays.
-      { membershipId: rows.kim.id, matchId: second.id, side: 'away', revealedAt: now },
-      // Lee's imported pick isn't Kim's.
-      {
-        membershipId: rows.lee.id,
-        matchId: first.id,
-        side: 'draw',
-        revealedAt: now,
-        source: 'import',
-      },
-    ]);
-    expect(
-      (await listPoolMembers(connection.db, pool.id)).map((m) => [m.name, m.importedPicks]),
-    ).toEqual([
-      ['Admin', 0],
-      ['Ali F', 0],
-      ['Kim', 1],
-      ['Lee', 1],
-    ]);
-
-    const remove = (poolId: string, membershipId: string) =>
-      removeImportedPicks(connection.db, { poolId, membershipId });
-    expect(await remove(other.id, rows.kim.id)).toBeNull();
-    expect(await remove(pool.id, rows.kim.id)).toEqual({ picks: 1, rounds: [1] });
-    expect(await remove(pool.id, rows.kim.id)).toBeNull();
-
-    const left = await connection.db
-      .select({ membershipId: picks.membershipId, matchId: picks.matchId })
-      .from(picks)
-      .where(eq(picks.matchId, first.id));
-    expect(left).toEqual([{ membershipId: rows.lee.id, matchId: first.id }]);
-    expect(
-      await connection.db.select().from(picks).where(eq(picks.membershipId, rows.kim.id)),
-    ).toHaveLength(1);
-  });
   describe('leavePool', () => {
     it('marks a player left and keeps their row', async () => {
       const { pool, rows } = await setup();

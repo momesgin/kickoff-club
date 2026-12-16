@@ -50,7 +50,7 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
     listActiveMembers(db, pool.poolId),
   ]);
   const starting = startingPointsRows(members, pool.membershipId);
-  const changes = pointChanges(changeEntries.slice(0, 3), pool.roundLabel, user.timeZone);
+  const changes = pointChanges(changeEntries.slice(0, 3), user.timeZone);
   const rounds = summariseRounds(seasonRounds, now);
   const table = seasonTable({ standings, rounds, you: pool.membershipId });
   const season = seasonSoFar({

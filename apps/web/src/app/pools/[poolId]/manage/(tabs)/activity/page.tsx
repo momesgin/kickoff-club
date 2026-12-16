@@ -24,7 +24,7 @@ export default async function ActivityPage({
   if (pool.role === 'player') notFound();
 
   const entries = await listPoolActivity(database().db, pool.poolId);
-  const days = activityDays(entries, pool.roundLabel, user.timeZone, new Date());
+  const days = activityDays(entries, user.timeZone, new Date());
 
   return (
     <>

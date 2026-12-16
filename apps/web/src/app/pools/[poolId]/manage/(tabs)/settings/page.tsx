@@ -193,7 +193,7 @@ export default async function SettingsPage({
             {/* Import has several steps of its own, so it keeps its own page. */}
             <SettingsLink
               label="Import old results"
-              hint="From screenshots of your old sheet"
+              hint="Starting points from your old table or picks"
               value=""
               href={`/pools/${poolId}/manage/import`}
             />

@@ -14,35 +14,37 @@ export interface SeasonMatch {
   readonly roundNumber: number;
   readonly homeTeamId: string;
   readonly awayTeamId: string;
+  /**
+   * The pick that scores under the pool's pick style, from our results. Null until the match is
+   * finished, and for a cancelled match.
+   */
+  readonly winner: Side | null;
 }
 
-/** Someone already in the pool: a person or an imported placeholder. */
+/** Someone already in the pool: a person or a placeholder. */
 export interface PoolPlayer {
   readonly membershipId: string;
   readonly name: string;
 }
 
 export interface PlanInput {
-  /** The pool's readings, in upload order. Only picks grids are used. */
+  /** The pool's readings, in upload order: standings tables and picks grids. */
   readonly readings: readonly { readonly id: string; readonly screenshot: Screenshot | null }[];
   readonly teams: readonly SeasonTeam[];
   readonly matches: readonly SeasonMatch[];
   readonly players: readonly PoolPlayer[];
   /**
-   * Rounds that may take imported picks: past their deadline and counting for this pool. Picks
-   * for any other round are never written, so an import can't set picks that should be sealed.
+   * The pool's first counted round. Picks before it become starting points; the app counts the
+   * rest itself, so picks grids from it on are left out.
    */
-  readonly importable: ReadonlySet<number>;
+  readonly firstRound: number;
+  readonly scoring: {
+    readonly pointsPerCorrectPick: number;
+    readonly missedPickPoints: number;
+  };
 }
 
 export type Side = 'home' | 'draw' | 'away';
-
-export interface PlannedPick {
-  /** The name as normalised: the key the admin's mapping uses. */
-  readonly name: string;
-  readonly matchId: string;
-  readonly side: Side;
-}
 
 export interface PlannedRound {
   readonly number: number;
@@ -52,8 +54,8 @@ export interface PlannedRound {
   /** "Spurs v Man Utd": columns that matched no fixture. */
   readonly notFound: readonly string[];
   readonly screenshots: number;
-  /** Why nothing from this round is saved, if so. */
-  readonly skipped?: 'not-locked';
+  /** Why this round adds no starting points, if so: the app counts it. */
+  readonly skipped?: 'counted-in-app';
 }
 
 export interface PlannedName {
@@ -62,17 +64,25 @@ export interface PlannedName {
   readonly written: string;
   /** The pool member it most likely is, when exactly one fits. */
   readonly suggestion: string | null;
-  readonly picks: number;
+  /** Starting points: from the table, or added up from the picks grids. */
+  readonly points: number;
+  /** Correct picks found in the picks grids, or null when the points come from a table. */
+  readonly correct: number | null;
 }
 
 export interface ImportPlan {
+  /** Where the points come from: a standings table wins over picks grids. */
+  readonly source: 'table' | 'picks' | 'none';
   readonly rounds: readonly PlannedRound[];
   /** Picks grids none of whose columns matched a fixture. */
   readonly unplaced: number;
+  /** Picks grids left out because a table gives the points. */
+  readonly gridsSetAside: number;
   readonly names: readonly PlannedName[];
-  readonly picks: readonly PlannedPick[];
   /** Cells that couldn't be read: they count as missed picks. */
   readonly unreadable: number;
+  /** Picks for matches with no result yet: they add no points. */
+  readonly noResult: number;
 }
 
 const words = (text: string) =>
@@ -131,31 +141,112 @@ export const findTeam = (written: string, teams: readonly SeasonTeam[]): string 
 /** A player's name as compared: case, accents, punctuation and spacing ignored. */
 export const nameKey = (name: string) => words(name).join(' ');
 
-const suggest = (key: string, players: readonly PoolPlayer[]): string | null => {
+/** The member a name most likely is: one exact match, or else one with the same first name. */
+const suggest = (
+  key: string,
+  players: readonly PoolPlayer[],
+): { readonly membershipId: string; readonly exact: boolean } | null => {
   const exact = players.filter((player) => nameKey(player.name) === key);
-  if (exact.length === 1) return exact[0]?.membershipId ?? null;
+  if (exact.length === 1 && exact[0]) return { membershipId: exact[0].membershipId, exact: true };
   if (exact.length > 1) return null;
   // "Sal" for "Sal Toosi", or the other way round: same first name, and only one such player.
   const first = key.split(' ')[0];
   const sameFirst = players.filter((player) => nameKey(player.name).split(' ')[0] === first);
-  return sameFirst.length === 1 ? (sameFirst[0]?.membershipId ?? null) : null;
+  return sameFirst.length === 1 && sameFirst[0]
+    ? { membershipId: sameFirst[0].membershipId, exact: false }
+    : null;
+};
+
+/**
+ * Each name's suggested member, with no member suggested twice: when two names fit the same
+ * member, the exact one keeps it, and if none or both are exact, neither does.
+ */
+const suggestAll = (keys: readonly string[], players: readonly PoolPlayer[]) => {
+  const found = new Map(keys.map((key) => [key, suggest(key, players)]));
+  const byMember = new Map<string, string[]>();
+  for (const [key, suggestion] of found) {
+    if (suggestion) {
+      byMember.set(suggestion.membershipId, [
+        ...(byMember.get(suggestion.membershipId) ?? []),
+        key,
+      ]);
+    }
+  }
+  const result = new Map<string, string | null>();
+  for (const [key, suggestion] of found) {
+    if (!suggestion) {
+      result.set(key, null);
+      continue;
+    }
+    const rivals = byMember.get(suggestion.membershipId) ?? [];
+    const exact = rivals.filter((rival) => found.get(rival)?.exact);
+    const keeps = rivals.length === 1 || (exact.length === 1 && exact[0] === key);
+    result.set(key, keeps ? suggestion.membershipId : null);
+  }
+  return result;
 };
 
 const sideOf = { Home: 'home', Away: 'away', Draw: 'draw' } as const;
 
+type Cell = Side | 'blank' | 'unreadable';
+
 /**
- * Works out what an import would save: each picks grid placed in its round by its fixtures
- * (a home and away pair plays once a season, so the pair finds the match), each name with the
- * member it most likely is, and every readable pick. Later screenshots of the same round win
- * over earlier ones. Nothing is saved here; the admin confirms the names first.
+ * Works out the starting points an import would give (#444). A standings table gives each name
+ * its points as written; when there are several tables (one split over two screenshots, or a
+ * newer one), a later table wins for the names on it. Without a table, the picks grids are added
+ * up: each grid is placed in its round by its fixtures (a home and away pair plays once a
+ * season, so the pair finds the match), and only rounds before the pool's first counted round
+ * count. A pick is correct when it matches our result for the match (from the fixtures feed,
+ * read with the pool's pick style), never the sheet's green cells, which only flag misreads. A
+ * blank or unreadable cell gets the pool's missed-pick points once the match is finished. Later
+ * screenshots of the same round win over earlier ones. Nothing is saved here.
  */
 export const planImport = ({
   readings,
   teams,
   matches,
   players,
-  importable,
+  firstRound,
+  scoring,
 }: PlanInput): ImportPlan => {
+  const tables = readings.flatMap(({ screenshot }) =>
+    screenshot?.kind === 'standings' ? [screenshot] : [],
+  );
+  const grids = readings.flatMap(({ screenshot }) =>
+    screenshot?.kind === 'picks_grid' ? [screenshot] : [],
+  );
+
+  if (tables.length > 0) {
+    const names = new Map<string, { written: string; points: number }>();
+    for (const table of tables) {
+      for (const row of table.standings) {
+        const key = nameKey(row.name);
+        if (key === '') continue;
+        names.set(key, {
+          written: names.get(key)?.written ?? row.name.trim(),
+          points: Math.max(0, row.points),
+        });
+      }
+    }
+    const suggestions = suggestAll([...names.keys()], players);
+    return {
+      source: 'table',
+      rounds: [],
+      unplaced: 0,
+      gridsSetAside: grids.length,
+      names: [...names]
+        .map(([key, name]) => ({
+          key,
+          ...name,
+          correct: null,
+          suggestion: suggestions.get(key) ?? null,
+        }))
+        .sort((a, b) => a.written.localeCompare(b.written, 'en-GB')),
+      unreadable: 0,
+      noResult: 0,
+    };
+  }
+
   const byPair = new Map(
     matches.map((match) => [`${match.homeTeamId}:${match.awayTeamId}`, match]),
   );
@@ -163,13 +254,11 @@ export const planImport = ({
     number,
     { found: number; columns: number; notFound: string[]; screenshots: number }
   >();
-  const picks = new Map<string, PlannedPick>();
-  const names = new Map<string, { written: string; picks: number }>();
+  const cells = new Map<string, { name: string; match: SeasonMatch; cell: Cell }>();
+  const written = new Map<string, string>();
   let unplaced = 0;
-  let unreadable = 0;
 
-  for (const { screenshot } of readings) {
-    if (screenshot?.kind !== 'picks_grid') continue;
+  for (const screenshot of grids) {
     const columns = screenshot.matches.map((column) => {
       const home = findTeam(column.home, teams);
       const away = findTeam(column.away, teams);
@@ -196,49 +285,66 @@ export const planImport = ({
       if (columns[index] === null && !round.notFound.includes(label)) round.notFound.push(label);
     });
     rounds.set(number, round);
-    if (!importable.has(number)) continue;
+    if (number >= firstRound) continue;
 
     for (const row of screenshot.picks) {
       const key = nameKey(row.name);
       if (key === '') continue;
-      const name = names.get(key) ?? { written: row.name.trim(), picks: 0 };
-      names.set(key, name);
+      if (!written.has(key)) written.set(key, row.name.trim());
       row.cells.forEach((cell, index) => {
         const match = columns[index];
-        if (!match) return;
-        if (cell.pick === 'unreadable') {
-          unreadable += 1;
-          return;
+        // A later screenshot of the same match takes over, a blank cell included.
+        if (match) {
+          cells.set(`${key}:${match.id}`, {
+            name: key,
+            match,
+            cell:
+              cell.pick === 'blank' || cell.pick === 'unreadable' ? cell.pick : sideOf[cell.pick],
+          });
         }
-        const pickKey = `${key}:${match.id}`;
-        if (cell.pick === 'blank') {
-          // A later screenshot showing a blank takes back an earlier pick.
-          picks.delete(pickKey);
-          return;
-        }
-        picks.set(pickKey, { name: key, matchId: match.id, side: sideOf[cell.pick] });
       });
     }
   }
 
-  for (const pick of picks.values()) {
-    const name = names.get(pick.name);
-    if (name) name.picks += 1;
+  const totals = new Map([...written.keys()].map((key) => [key, { points: 0, correct: 0 }]));
+  let unreadable = 0;
+  let noResult = 0;
+  for (const { name, match, cell } of cells.values()) {
+    const total = totals.get(name);
+    if (!total) continue;
+    if (cell === 'unreadable') unreadable += 1;
+    if (match.winner === null) {
+      if (cell !== 'blank' && cell !== 'unreadable') noResult += 1;
+    } else if (cell === match.winner) {
+      total.points += scoring.pointsPerCorrectPick;
+      total.correct += 1;
+    } else if (cell === 'blank' || cell === 'unreadable') {
+      total.points += scoring.missedPickPoints;
+    }
   }
 
+  const suggestions = suggestAll([...written.keys()], players);
   return {
+    source: written.size > 0 ? 'picks' : 'none',
     rounds: [...rounds]
       .sort((a, b) => a[0] - b[0])
       .map(([number, round]) => ({
         number,
         ...round,
-        ...(importable.has(number) ? {} : { skipped: 'not-locked' as const }),
+        ...(number >= firstRound ? { skipped: 'counted-in-app' as const } : {}),
       })),
     unplaced,
-    names: [...names]
-      .map(([key, name]) => ({ key, ...name, suggestion: suggest(key, players) }))
+    gridsSetAside: 0,
+    names: [...written]
+      .map(([key, name]) => ({
+        key,
+        written: name,
+        points: totals.get(key)?.points ?? 0,
+        correct: totals.get(key)?.correct ?? 0,
+        suggestion: suggestions.get(key) ?? null,
+      }))
       .sort((a, b) => a.written.localeCompare(b.written, 'en-GB')),
-    picks: [...picks.values()],
     unreadable,
+    noResult,
   };
 };

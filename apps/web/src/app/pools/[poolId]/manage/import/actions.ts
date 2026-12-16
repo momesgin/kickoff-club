@@ -2,6 +2,7 @@
 
 import {
   deleteImportReading,
+  isFirstRoundLocked,
   listImportReadings,
   listPlayerPools,
   loadImportContext,
@@ -20,8 +21,9 @@ import { readScreenshot } from '../../../../../lib/import/read.ts';
 import {
   nameField,
   parseChoice,
+  pointsField,
   poolPlan,
-  resolvePicks,
+  resolvePlayers,
 } from '../../../../../lib/import/review.ts';
 import { csvSheetReader, importCaps, screenshotReader } from '../../../../../lib/import/server.ts';
 import { isPoolFinished } from '../../../../../lib/pools/finished.ts';
@@ -42,10 +44,16 @@ const adminOf = async (poolId: string) => {
   return pool?.role === 'admin' && !(await isPoolFinished(poolId)) ? user : null;
 };
 
+const lockedMessage =
+  'Picks for this pool’s first round have closed, so the app counts the points from here.';
+
 /** Reads one screenshot (`image`) for the pool's history import. One image per call. */
 export async function readScreenshotAction(poolId: string, form: FormData): Promise<ReadOutcome> {
   const user = await adminOf(poolId);
   if (!user) return { status: 'error', message: 'Only the admin can import results.' };
+  if (await isFirstRoundLocked(database().db, poolId)) {
+    return { status: 'error', message: lockedMessage };
+  }
   const reader = screenshotReader();
   if (!reader) return { status: 'error', message: 'Importing is turned off.' };
   const image = form.get('image');
@@ -70,6 +78,9 @@ export async function readScreenshotAction(poolId: string, form: FormData): Prom
 export async function readCsvAction(poolId: string, form: FormData): Promise<CsvOutcome> {
   const user = await adminOf(poolId);
   if (!user) return { status: 'error', message: 'Only the admin can import results.' };
+  if (await isFirstRoundLocked(database().db, poolId)) {
+    return { status: 'error', message: lockedMessage };
+  }
   const reader = csvSheetReader();
   if (!reader) return { status: 'error', message: 'Importing is turned off.' };
   const file = form.get('file');
@@ -101,33 +112,47 @@ export async function removeReadingAction(poolId: string, readingId: string): Pr
   redirect(`/pools/${poolId}/manage/import`);
 }
 
+export type SaveImportState = { readonly error: string } | null;
+
 /**
- * Saves the import with the admin's choice for each name, then works the table out again. The
- * plan is made again here from the saved readings: only the name choices come from the form.
+ * Saves starting points from the import, with the admin's player and points for each name, then
+ * works the table out again. The plan is made again here from the saved readings: only the
+ * choices and points come from the form. A problem comes back to the form, so nothing typed is
+ * lost.
  */
-export async function saveImportAction(poolId: string, form: FormData): Promise<void> {
+export async function saveImportAction(
+  poolId: string,
+  _previous: SaveImportState,
+  form: FormData,
+): Promise<SaveImportState> {
   const admin = await adminOf(poolId);
-  if (!admin) redirect(`/pools/${poolId}/manage/import`);
+  if (!admin) return { error: 'Only the admin can import results.' };
   const { db } = database();
   const [context, readings] = await Promise.all([
     loadImportContext(db, poolId),
     listImportReadings(db, poolId),
   ]);
-  if (!context) redirect(`/pools/${poolId}/manage/import`);
+  if (!context) return { error: 'This pool can’t take an import.' };
   const plan = poolPlan(context, readings);
-  const picks = resolvePicks(plan, (key) => parseChoice(form.get(nameField(key))));
-  const result = await saveImport(db, { poolId, picks, now: new Date() });
-  await rescorePool(db, poolId);
-  if (result.saved > 0) {
+  const resolved = resolvePlayers(
+    plan,
+    context.players,
+    (key) => parseChoice(form.get(nameField(key))),
+    (key) => form.get(pointsField(key)),
+  );
+  if (!resolved.ok) return { error: resolved.error };
+  const result = await saveImport(db, { poolId, players: resolved.players, now: new Date() });
+  if (result.status === 'locked') return { error: lockedMessage };
+  if (result.players > 0) {
+    await rescorePool(db, poolId);
     await logActivity(poolId, admin.id, {
       kind: 'import_saved',
-      picks: result.saved,
+      players: result.players,
       playersAdded: result.playersAdded,
-      rounds: plan.rounds.filter((round) => !round.skipped).map((round) => round.number),
     });
   }
   revalidatePath(`/pools/${poolId}`, 'layout');
   redirect(
-    `/pools/${poolId}/manage/import?saved=${String(result.saved)}&added=${String(result.playersAdded)}`,
+    `/pools/${poolId}/manage/import?players=${String(result.players)}&added=${String(result.playersAdded)}`,
   );
 }

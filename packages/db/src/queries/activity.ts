@@ -26,17 +26,11 @@ export const activityDetailsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('prize_note_changed'), note: z.string().max(200).nullable() }),
   z.object({ kind: z.literal('pool_logo_changed'), reset: z.boolean() }),
   z.object({ kind: z.literal('team_logos_changed') }),
+  // Starting points set by an import (#444): for how many players, and how many were new.
   z.object({
     kind: z.literal('import_saved'),
-    picks: z.int().min(0),
+    players: z.int().min(1),
     playersAdded: z.int().min(0),
-    rounds: z.array(z.int().min(1)).max(100),
-  }),
-  z.object({
-    kind: z.literal('imported_picks_removed'),
-    name,
-    picks: z.int().min(1),
-    rounds: z.array(z.int().min(1)).max(100),
   }),
   z.object({
     kind: z.literal('starting_points_set'),

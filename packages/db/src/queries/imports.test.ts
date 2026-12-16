@@ -3,8 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { rounds } from '../schema/competitions.ts';
 import { importReadings } from '../schema/imports.ts';
-import { picks } from '../schema/picks.ts';
-import { memberships } from '../schema/pools.ts';
+import { matches, results } from '../schema/matches.ts';
+import { memberships, poolRules } from '../schema/pools.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
   deleteImportReading,
@@ -124,23 +124,35 @@ describe('import queries', () => {
       homeTeamId: away.id,
       awayTeamId: home.id,
     });
+    // A 1-1 draw: in this home-or-away pool, the away pick scores.
+    await db.update(matches).set({ status: 'finished' }).where(eq(matches.id, played.id));
+    await db.insert(results).values({ matchId: played.id, homeScore: 1, awayScore: 1 });
     const admin = await make.user('Robin');
     const pool = await make.pool(first.seasonId, admin.id);
+    // The pool moved to the app at round 2, so round 1 becomes starting points.
+    await db
+      .update(poolRules)
+      .set({ startsFromRoundId: second.id, pointsPerCorrectPick: 3, missedPickPoints: 1 })
+      .where(eq(poolRules.poolId, pool.id));
     const you = await make.membership({ poolId: pool.id, userId: admin.id, role: 'admin' });
     const imported = await make.membership({ poolId: pool.id, placeholderName: 'Kim' });
-    return { admin, pool, played, open, you, imported, home, away };
+    return { admin, pool, played, open, you, imported, home, away, second };
   };
 
-  it('loads the season’s fixtures, the players and which rounds can take imported picks', async () => {
-    const { pool, played, you, imported, home } = await seasonWithTwoRounds();
+  it('loads the fixtures with our results, the players and the scoring rules', async () => {
+    const { pool, played, open, you, imported, home } = await seasonWithTwoRounds();
     const context = await loadImportContext(connection.db, pool.id);
-    expect(context?.importable).toEqual([1]);
+    expect(context?.firstRound).toBe(2);
+    expect(context?.locked).toBe(false);
+    expect(context?.scoring).toEqual({ pointsPerCorrectPick: 3, missedPickPoints: 1 });
     expect(context?.matches).toContainEqual({
       id: played.id,
       roundNumber: 1,
       homeTeamId: home.id,
       awayTeamId: played.awayTeamId,
+      winner: 'away',
     });
+    expect(context?.matches.find((match) => match.id === open.id)?.winner).toBeNull();
     expect(context?.teams).toHaveLength(2);
     expect(context?.teams).toContainEqual({
       id: home.id,
@@ -156,17 +168,21 @@ describe('import queries', () => {
     );
   });
 
-  it('saves picks and new players, and only what the pool may take', async () => {
+  it('gives a draw to the home-or-away side only in a home-or-away pool', async () => {
     const { db } = connection;
-    const { admin, pool, played, open, you, imported } = await seasonWithTwoRounds();
+    const { pool, played } = await seasonWithTwoRounds();
+    await db
+      .update(poolRules)
+      .set({ pickStyle: 'home_draw_away' })
+      .where(eq(poolRules.poolId, pool.id));
+    const context = await loadImportContext(db, pool.id);
+    expect(context?.matches.find((match) => match.id === played.id)?.winner).toBe('draw');
+  });
+
+  it('saves starting points and new players, and only for this pool', async () => {
+    const { db } = connection;
+    const { admin, pool, you, imported } = await seasonWithTwoRounds();
     const { you: stranger } = await seasonWithTwoRounds();
-    // The admin already picked this match in the app: the import leaves it alone.
-    await db.insert(picks).values({
-      membershipId: you.id,
-      matchId: played.id,
-      side: 'away',
-      revealedAt: now,
-    });
     await saveImportReading(db, {
       poolId: pool.id,
       uploadedBy: admin.id,
@@ -178,53 +194,63 @@ describe('import queries', () => {
     const result = await saveImport(db, {
       poolId: pool.id,
       now,
-      picks: [
-        { player: { membershipId: you.id }, matchId: played.id, side: 'home' },
-        { player: { membershipId: imported.id }, matchId: played.id, side: 'draw' },
-        { player: { newName: '  Sal Toosi ' }, matchId: played.id, side: 'away' },
-        // Not allowed: an open round, another pool's member, another season's match.
-        { player: { membershipId: imported.id }, matchId: open.id, side: 'home' },
-        { player: { membershipId: stranger.id }, matchId: played.id, side: 'home' },
-        { player: { newName: 'Lee' }, matchId: open.id, side: 'home' },
+      players: [
+        { player: { membershipId: you.id }, points: 10 },
+        { player: { membershipId: imported.id }, points: 4 },
+        // Sent twice: the last one counts.
+        { player: { membershipId: imported.id }, points: 7 },
+        { player: { newName: '  Sal Toosi ' }, points: 12 },
+        // Not allowed: another pool's member, a negative or broken number, an empty name.
+        { player: { membershipId: stranger.id }, points: 99 },
+        { player: { newName: 'Lee' }, points: -1 },
+        { player: { newName: 'Ana' }, points: 1.5 },
+        { player: { newName: '   ' }, points: 3 },
       ],
     });
-    expect(result).toEqual({ saved: 2, kept: 1, playersAdded: 1 });
+    expect(result).toEqual({ status: 'saved', players: 3, playersAdded: 1 });
 
     const rows = await db
       .select({
-        membershipId: picks.membershipId,
-        matchId: picks.matchId,
-        side: picks.side,
-        source: picks.source,
-        ciphertext: picks.ciphertext,
+        id: memberships.id,
+        name: memberships.placeholderName,
+        startingPoints: memberships.startingPoints,
       })
-      .from(picks)
-      .innerJoin(memberships, eq(memberships.id, picks.membershipId))
+      .from(memberships)
       .where(eq(memberships.poolId, pool.id));
-    const sal = (
-      await db
-        .select({ id: memberships.id, status: memberships.status })
-        .from(memberships)
-        .where(eq(memberships.placeholderName, 'Sal Toosi'))
-    )[0];
-    expect(sal?.status).toBe('active');
     expect(rows).toHaveLength(3);
-    expect(rows).toContainEqual({
-      membershipId: you.id,
-      matchId: played.id,
-      side: 'away',
-      source: 'app',
-      ciphertext: null,
-    });
-    expect(rows).toContainEqual({
-      membershipId: sal?.id,
-      matchId: played.id,
-      side: 'away',
-      source: 'import',
-      ciphertext: null,
-    });
+    expect(rows).toContainEqual({ id: you.id, name: null, startingPoints: 10 });
+    expect(rows).toContainEqual({ id: imported.id, name: 'Kim', startingPoints: 7 });
+    expect(rows).toContainEqual(expect.objectContaining({ name: 'Sal Toosi', startingPoints: 12 }));
+    const [strangerRow] = await db
+      .select({ startingPoints: memberships.startingPoints })
+      .from(memberships)
+      .where(eq(memberships.id, stranger.id));
+    expect(strangerRow?.startingPoints).toBe(0);
     expect(
       await db.select().from(importReadings).where(eq(importReadings.poolId, pool.id)),
     ).toEqual([]);
+  });
+
+  it('saves nothing once the first counted round has locked', async () => {
+    const { db } = connection;
+    const { pool, you, second } = await seasonWithTwoRounds();
+    await db.update(rounds).set({ lockedAt: now }).where(eq(rounds.id, second.id));
+
+    expect((await loadImportContext(db, pool.id))?.locked).toBe(true);
+    expect(
+      await saveImport(db, {
+        poolId: pool.id,
+        now,
+        players: [
+          { player: { membershipId: you.id }, points: 10 },
+          { player: { newName: 'Sal' }, points: 12 },
+        ],
+      }),
+    ).toEqual({ status: 'locked' });
+    const rows = await db
+      .select({ startingPoints: memberships.startingPoints })
+      .from(memberships)
+      .where(eq(memberships.poolId, pool.id));
+    expect(rows.map((row) => row.startingPoints)).toEqual([0, 0]);
   });
 });

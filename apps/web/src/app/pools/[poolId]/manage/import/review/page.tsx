@@ -1,5 +1,5 @@
 import { listImportReadings, loadImportContext } from '@kickoff/db';
-import { Button, Notice, SettingsRow } from '@kickoff/ui';
+import { Notice, SettingsRow } from '@kickoff/ui';
 import { notFound } from 'next/navigation';
 
 import { database } from '../../../../../../lib/db.ts';
@@ -9,14 +9,16 @@ import { ManageShell } from '../../ManageShell.tsx';
 import { saveImportAction } from '../actions.ts';
 import { loadImport } from '../admin.ts';
 import styles from '../import.module.css';
+import { ReviewForm } from './ReviewForm.tsx';
 
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Check the import' };
 
 /**
- * Check the import (Penpot `phone / import-review`): the matchweeks the screenshots fill, and who
- * each name is. Saving writes the picks and works the table out again.
+ * Check the import (Penpot `phone / import-review`): who each name is and their starting points
+ * (#444), from a table or added up from picks grids. Saving sets the starting points, adds the
+ * players who aren't on the app yet, and works the table out again.
  */
 export default async function ReviewPage({
   params,
@@ -29,7 +31,8 @@ export default async function ReviewPage({
     listImportReadings(db, poolId),
   ]);
   if (!context) notFound();
-  const view = reviewView(poolPlan(context, readings), context.players, loaded.pool.roundLabel);
+  const plan = poolPlan(context, readings);
+  const view = reviewView(plan, context.players, loaded.pool.roundLabel);
 
   return (
     <ManageShell
@@ -49,59 +52,36 @@ export default async function ReviewPage({
         </Notice>
       )}
 
-      <section className={manage.section} aria-labelledby="rounds">
-        <h3 id="rounds" className={manage.overline}>
-          {`${loaded.pool.roundLabel}s found`}
-        </h3>
-        {view.rounds.length > 0 ? (
-          <div className={manage.list}>
-            {view.rounds.map((round) => (
-              <SettingsRow key={round.key} label={round.label} hint={round.hint} />
-            ))}
-          </div>
-        ) : (
-          <p className={manage.note}>
-            No picks grid matched this season’s fixtures yet. Add screenshots of the picks grids.
-          </p>
-        )}
-      </section>
-
-      {view.save !== null && (
-        <form action={saveImportAction.bind(null, poolId)} className={manage.section}>
-          <h3 className={manage.overline}>From screenshot → player</h3>
-          <ul className={manage.list}>
-            {view.names.map((name) => (
-              <li key={name.key} className={styles.nameRow}>
-                <label htmlFor={name.field} className={styles.nameText}>
-                  <span className={styles.nameWritten} dir="auto">
-                    {name.written}
-                  </span>
-                  <span className={manage.note}>{name.detail}</span>
-                </label>
-                <select
-                  id={name.field}
-                  name={name.field}
-                  defaultValue={name.chosen}
-                  className={styles.select}
-                >
-                  {name.options.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </li>
-            ))}
-          </ul>
-          <p className={manage.note}>
-            Players who haven’t joined yet get an imported row. When they join, you can merge them
-            in Manage › Members and they keep their points. Picks a player already made in the app
-            are never replaced.
-          </p>
-          <Button type="submit" kind="secondary" fullWidth>
-            {view.save}
-          </Button>
-        </form>
+      {context.locked ? (
+        <Notice kind="info">
+          {`Picks for this pool’s first ${loaded.pool.roundLabel.toLocaleLowerCase('en-GB')} have closed, so the app counts the points from here. You can still change starting points in Manage › Members.`}
+        </Notice>
+      ) : (
+        <>
+          {plan.source === 'picks' && (
+            <section className={manage.section} aria-labelledby="rounds">
+              <h3 id="rounds" className={manage.overline}>
+                {`${loaded.pool.roundLabel}s found`}
+              </h3>
+              <div className={manage.list}>
+                {view.rounds.map((round) => (
+                  <SettingsRow key={round.key} label={round.label} hint={round.hint} />
+                ))}
+              </div>
+            </section>
+          )}
+          {view.save === null ? (
+            <p className={manage.note}>
+              No names found yet. Add a screenshot of your old table, or of the picks grids.
+            </p>
+          ) : (
+            <ReviewForm
+              names={view.names}
+              save={view.save}
+              saveAction={saveImportAction.bind(null, poolId)}
+            />
+          )}
+        </>
       )}
     </ManageShell>
   );

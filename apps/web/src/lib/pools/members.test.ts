@@ -11,7 +11,6 @@ const base = {
   leftAt: null,
   totalPoints: 83,
   startingPoints: 0,
-  importedPicks: 0,
 } as const;
 
 const members: MemberInput[] = [
@@ -23,7 +22,6 @@ const members: MemberInput[] = [
     userId: 'u-mi',
     name: 'Michael',
     totalPoints: 1,
-    importedPicks: 9,
   },
   {
     ...base,
@@ -32,7 +30,6 @@ const members: MemberInput[] = [
     name: 'Ali F',
     joinedAt: null,
     totalPoints: 40,
-    importedPicks: 40,
   },
   {
     ...base,
@@ -41,7 +38,6 @@ const members: MemberInput[] = [
     name: 'Lee',
     status: 'left',
     leftAt: new Date('2026-11-03T10:00:00Z'),
-    importedPicks: 5,
   },
 ];
 
@@ -60,25 +56,25 @@ describe('membersView', () => {
         name: 'Michael',
         meta: '1 pt',
         kind: 'player',
-        actions: ['make-co-admin', 'make-admin', 'remove', 'remove-imports'],
+        actions: ['make-co-admin', 'make-admin', 'remove'],
       },
       {
         name: 'Ali F',
         meta: 'Not joined yet · 40 pts',
         kind: 'placeholder',
-        actions: ['merge', 'rename', 'remove-imports', 'delete'],
+        actions: ['merge', 'rename', 'delete'],
       },
       {
         name: 'Lee',
         meta: 'Left on 3 Nov · 83 pts kept',
         kind: 'left',
-        actions: ['remove-imports'],
+        actions: [],
       },
     ]);
     expect(rows[2]?.summary).toBe('Player · 1 pt · joined 1 Dec');
   });
 
-  it('lets a co-admin remove players only, and leaves imported rows and picks to the admin', () => {
+  it('lets a co-admin remove players only, and leaves placeholders to the admin', () => {
     const rows = membersView(members, { userId: 'u-ka', role: 'co_admin' });
     expect(rows.map((row) => [row.name, row.actions])).toEqual([
       ['Mo', []],
