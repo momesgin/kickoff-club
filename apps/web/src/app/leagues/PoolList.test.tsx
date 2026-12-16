@@ -91,4 +91,14 @@ describe('PoolList', () => {
       '/leagues/bravo/leave',
     );
   });
+
+  it('has no Leave league in the menu of a league like EPL (#450)', () => {
+    const epl = { name: 'EPL', meta: 'Premier League · 2 players', href: '/leagues/epl/table' };
+    render(<PoolList rows={[epl]} shown={1} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Options for EPL' }));
+
+    const menu = screen.getByRole('dialog', { name: 'EPL' });
+    expect(within(menu).getByRole('link', { name: 'Open league' })).toBeTruthy();
+    expect(within(menu).queryByRole('link', { name: 'Leave league' })).toBeNull();
+  });
 });

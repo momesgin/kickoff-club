@@ -4,6 +4,7 @@ import { rounds } from '../schema/competitions.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { users } from '../schema/users.ts';
+import { isSeasonFinished } from './season-end.ts';
 
 import type { Database } from '../database.ts';
 
@@ -210,8 +211,11 @@ export const removeMember = async (
   return rows.length > 0;
 };
 
-/** What `leavePool` did. The admin can't leave: they hand the pool over or delete it first. */
-export type LeavePoolResult = 'left' | 'admin' | 'not-member';
+/**
+ * What `leavePool` did. The admin can't leave: they hand the pool over or delete it first. Nobody
+ * can leave a competition league like EPL before its season ends (#450).
+ */
+export type LeavePoolResult = 'left' | 'admin' | 'competition' | 'not-member';
 
 /**
  * A player leaves the pool themselves (#438). Like Remove, the row stays, marked left, so their
@@ -221,6 +225,23 @@ export const leavePool = async (
   db: Database,
   { poolId, userId, now }: { poolId: string; userId: string; now: Date },
 ): Promise<LeavePoolResult> => {
+  const [pool] = await db
+    .select({ kind: pools.kind, seasonId: pools.seasonId })
+    .from(pools)
+    .where(eq(pools.id, poolId));
+  if (pool?.kind === 'competition' && !(await isSeasonFinished(db, pool.seasonId))) {
+    const [member] = await db
+      .select({ id: memberships.id })
+      .from(memberships)
+      .where(
+        and(
+          eq(memberships.poolId, poolId),
+          eq(memberships.userId, userId),
+          eq(memberships.status, 'active'),
+        ),
+      );
+    return member ? 'competition' : 'not-member';
+  }
   const member = and(
     eq(memberships.poolId, poolId),
     eq(memberships.userId, userId),

@@ -182,4 +182,13 @@ describe('yourPools', () => {
     expect(view.shown).toBe(7);
     expect(names(view).slice(view.shown)).toEqual(['Home', 'Z', 'Y']);
   });
+
+  it('gives a league like EPL no Leave link until its season ends (#450)', () => {
+    const epl: PoolOverview = { ...work, poolId: 'epl', poolName: 'EPL', kind: 'competition' };
+    expect(yourPools([epl], now).rows[0]).not.toHaveProperty('leaveHref');
+    expect(yourPools([{ ...epl, finished: true }], now).finished[0]).toHaveProperty(
+      'leaveHref',
+      '/leagues/epl/leave',
+    );
+  });
 });

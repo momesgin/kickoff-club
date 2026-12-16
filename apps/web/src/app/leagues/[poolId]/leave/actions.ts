@@ -19,6 +19,8 @@ export async function leavePoolAction(
   if (!user) redirect('/sign-in');
   const result = await leavePool(database().db, { poolId, userId: user.id, now: new Date() });
   if (result === 'admin') return { error: 'You run this league, so you can’t leave it.' };
+  if (result === 'competition')
+    return { error: 'You can’t leave this league until the season ends.' };
   if (result === 'not-member') return { error: 'You’re not in this league any more.' };
   // Every page that lists the player's pools (the switcher, Your pools) has changed.
   revalidatePath('/', 'layout');

@@ -1,9 +1,9 @@
 // @vitest-environment node
-import { listPlayerPools } from '@kickoff/db';
+import { listPlayerPools, schema } from '@kickoff/db';
 import { createTestDatabase, fixtures } from '@kickoff/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { CREATE_LIMIT, createPoolFor } from './create.ts';
+import { COMPETITION_NAME, CREATE_LIMIT, createPoolFor } from './create.ts';
 
 import type { DatabaseConnection } from '@kickoff/db';
 
@@ -58,6 +58,21 @@ describe('createPoolFor', () => {
     });
     const greedy = { ...form(round.seasonId), pointsPerCorrectPick: 50 };
     expect((await createPoolFor(connection.db, me.id, greedy, now)).status).toBe('invalid');
+  });
+
+  it('won’t use a competition’s name or short name (#450)', async () => {
+    const round = await make.round();
+    await connection.db.insert(schema.competitions).values({
+      slug: 'premier-league-test',
+      name: 'Premier League Test',
+      shortName: 'EPLT',
+    });
+    const me = await make.user();
+    for (const name of [' eplt ', 'PREMIER LEAGUE TEST']) {
+      expect(
+        await createPoolFor(connection.db, me.id, { ...form(round.seasonId), name }, now),
+      ).toEqual({ status: 'invalid', reason: COMPETITION_NAME });
+    }
   });
 
   it('limits how many leagues one person creates a day', async () => {

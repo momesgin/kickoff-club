@@ -23,6 +23,7 @@ export const listPoolSummaries = async (db: Database, userId: string) => {
     .select({
       poolId: pools.id,
       poolName: pools.name,
+      poolKind: pools.kind,
       competitionName: competitions.name,
       competitionSlug: competitions.slug,
       seasonName: seasons.name,

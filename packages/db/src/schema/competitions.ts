@@ -9,6 +9,12 @@ export const competitions = pgTable('competitions', {
   /** Stable name for URLs and code, e.g. `premier-league`. */
   slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
+  /**
+   * A short name, e.g. `EPL` for the Premier League (#450). The league that Kickoff Club runs for
+   * each season takes this name, and no other league may use it. Null for a competition with no
+   * such league.
+   */
+  shortName: text('short_name').unique(),
   /** What one round is called in this competition: Matchweek, Round, Gameweek. */
   roundLabel: text('round_label').notNull().default('Round'),
   /** The fixtures provider's code for this competition, e.g. `PL` on football-data.org. */

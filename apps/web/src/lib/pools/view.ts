@@ -10,6 +10,8 @@ import type { PoolRowProps } from '@kickoff/ui';
 export interface PoolOverview {
   readonly poolId: string;
   readonly poolName: string;
+  /** A league that Kickoff Club runs, like EPL, can't be left before its season ends (#450). */
+  readonly kind?: 'private' | 'competition';
   readonly role: 'admin' | 'co_admin' | 'player';
   readonly competitionName: string;
   readonly seasonName: string;
@@ -32,9 +34,12 @@ export interface PoolOverview {
   };
 }
 
-/** A row of Your pools, with where its menu's Leave pool goes (#438). */
+/**
+ * A row of Your pools, with where its menu's Leave pool goes (#438). None for a league like EPL
+ * whose season is still on (#450).
+ */
 export type PoolListRow = Omit<PoolRowProps, 'linkAs' | 'className' | 'onOptions'> & {
-  readonly leaveHref: string;
+  readonly leaveHref?: string;
 };
 
 export interface YourPoolsView {
@@ -95,7 +100,7 @@ const rowFor = (pool: PoolOverview, now: Date): YourPoolsView['rows'][number] =>
     name: pool.poolName,
     meta: parts.join(' · '),
     href: poolHref(pool.poolId),
-    leaveHref: leaveHref(pool.poolId),
+    ...(pool.kind !== 'competition' && { leaveHref: leaveHref(pool.poolId) }),
     admin: isAdmin(pool),
     ...(pool.logo && { logo: pool.logo }),
   };

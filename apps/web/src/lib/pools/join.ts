@@ -5,6 +5,7 @@ import {
   findEmailInviteFor,
   findMembershipStatus,
   findPoolInvite,
+  joinCompetitionLeague,
   requestToJoin,
 } from '@kickoff/db';
 import { cookies } from 'next/headers';
@@ -12,7 +13,7 @@ import { cookies } from 'next/headers';
 import { database } from '../db.ts';
 import { inviteCookie, looksLikeInviteCode } from './invite.ts';
 
-import type { JoinRequestResult, PoolInvite } from '@kickoff/db';
+import type { JoinCompetitionLeagueResult, JoinRequestResult, PoolInvite } from '@kickoff/db';
 
 /** Where a signed-in visitor stands with the pool behind an invite link. */
 export type JoinState =
@@ -51,8 +52,11 @@ export const unansweredInvite = async (userId: string): Promise<string | undefin
   return state.kind === 'open' || state.kind === 'invited' ? code : undefined;
 };
 
-/** Ten asks an hour per person: plenty for real use, and no way to flood an admin's list. */
-const JOIN_LIMIT = { limit: 10, windowMs: 60 * 60 * 1000 };
+/**
+ * Ten asks an hour per person: plenty for real use, and no way to flood an admin's list. Joining
+ * a league like EPL counts against it too (#450).
+ */
+export const JOIN_LIMIT = { limit: 10, windowMs: 60 * 60 * 1000 };
 
 export type AskToJoinResult = JoinRequestResult | { readonly status: 'rate-limited' };
 
@@ -67,4 +71,18 @@ export const askToJoin = async (
     return { status: 'rate-limited' };
   }
   return requestToJoin(db, { inviteCode: code, userId, now });
+};
+
+/**
+ * Joins a league that Kickoff Club runs, like EPL, with one tap and no approval (#450). It shares
+ * the join limit with asking to join by invite.
+ */
+export const joinLeague = async (
+  poolId: string,
+  userId: string,
+  now: Date,
+): Promise<JoinCompetitionLeagueResult | 'rate-limited'> => {
+  const { db } = database();
+  if (!(await consumeRequestLimit(db, `join:${userId}`, JOIN_LIMIT, now))) return 'rate-limited';
+  return joinCompetitionLeague(db, { poolId, userId, now });
 };
