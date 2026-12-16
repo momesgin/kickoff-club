@@ -51,5 +51,10 @@ export const picks = pgTable(
     // The plain side and its reveal time always come together.
     check('picks_side_has_reveal_time', sql`(${t.side} is null) = (${t.revealedAt} is null)`),
     index('picks_match_idx').on(t.matchId),
+    // The reveal job's queue: sealed picks, oldest drand round first. Stays small, because picks
+    // leave it as they open.
+    index('picks_sealed_round_idx')
+      .on(t.drandRound, t.id)
+      .where(sql`${t.side} is null`),
   ],
 );

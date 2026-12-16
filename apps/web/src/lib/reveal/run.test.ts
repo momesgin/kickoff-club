@@ -160,6 +160,35 @@ describe('revealAndScore', () => {
     expect(await run(afterKickoff)).toMatchObject({ locked: 0, revealed: 0, standingsChanged: 0 });
   });
 
+  it('opens one batch a run, and scores the round only once all its picks are open', async () => {
+    const { first, second, pool, anaIn, benIn, seal } = await setUp();
+    await connection.db
+      .insert(schema.picks)
+      .values([
+        await seal(anaIn.id, first.id, 'home'),
+        await seal(anaIn.id, second.id, 'away'),
+        await seal(benIn.id, first.id, 'away'),
+      ]);
+    await setScore(first.id, 1, 0);
+    const runBatch = (batch: number) =>
+      revealAndScore({
+        db: connection.db,
+        timelock: fakeTimelock(() => afterKickoff),
+        chain,
+        now: afterKickoff,
+        batch,
+      });
+
+    expect(await runBatch(2)).toMatchObject({ revealed: 2, more: true, standingsChanged: 0 });
+    expect(await tableOf(pool.id)).toEqual([]);
+
+    expect(await runBatch(2)).toMatchObject({ revealed: 1, more: false });
+    expect((await tableOf(pool.id)).map((r) => r.membershipId)).toEqual(
+      expect.arrayContaining([anaIn.id, benIn.id]),
+    );
+    expect(await runBatch(2)).toMatchObject({ revealed: 0, more: false });
+  });
+
   it('discards a pick copied from another player', async () => {
     const { first, anaIn, benIn, seal } = await setUp();
     // Ben stores a copy of Ana's sealed pick in his own row.

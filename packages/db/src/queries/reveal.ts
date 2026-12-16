@@ -1,5 +1,5 @@
 import { roundDeadline } from '@kickoff/core';
-import { and, eq, inArray, isNotNull, isNull, lte } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 
 import { rounds } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
@@ -54,12 +54,15 @@ export interface SealedPickRow {
 }
 
 /**
- * Sealed picks that can be opened: their drand round is at or below `publishedRound`, the latest
- * round out at the time of the call. Reads ciphertexts only; nothing here can read a pick.
+ * Up to `limit` sealed picks that can be opened: their drand round is at or below
+ * `publishedRound`, the latest round out at the time of the call. The oldest drand rounds come
+ * first, so a round's picks finish opening before the next round's start. Reads ciphertexts only;
+ * nothing here can read a pick.
  */
 export const listOpenablePicks = async (
   db: Database,
   publishedRound: number,
+  limit: number,
 ): Promise<SealedPickRow[]> => {
   const rows = await db
     .select({
@@ -77,16 +80,21 @@ export const listOpenablePicks = async (
         isNotNull(picks.drandRound),
         lte(picks.drandRound, publishedRound),
       ),
-    );
+    )
+    .orderBy(asc(picks.drandRound), asc(picks.id))
+    .limit(limit);
   // The where clause above rules the nulls out; this narrows the types to match.
   return rows.flatMap(({ ciphertext, drandRound, ...row }) =>
     ciphertext === null || drandRound === null ? [] : [{ ...row, ciphertext, drandRound }],
   );
 };
 
+// Two parameters a pick, well under Postgres's 65,535 a statement.
+const SAVE_CHUNK = 10_000;
+
 /**
- * Saves opened picks. A pick that is already revealed is left as it is, so two overlapping runs
- * write each pick once.
+ * Saves opened picks, many to a statement. A pick that is already revealed is left as it is, so
+ * two overlapping runs write each pick once. Returns how many picks were saved.
  */
 export const saveRevealedPicks = async (
   db: Database,
@@ -94,11 +102,18 @@ export const saveRevealedPicks = async (
   now: Date,
 ): Promise<number> => {
   let saved = 0;
-  for (const pick of revealed) {
+  for (let start = 0; start < revealed.length; start += SAVE_CHUNK) {
+    const opened = sql.join(
+      revealed
+        .slice(start, start + SAVE_CHUNK)
+        .map((pick) => sql`(${pick.id}::uuid, ${pick.side}::match_side)`),
+      sql`, `,
+    );
     const rows = await db
       .update(picks)
-      .set({ side: pick.side, revealedAt: now })
-      .where(and(eq(picks.id, pick.id), isNull(picks.side)))
+      .set({ side: sql`opened.side`, revealedAt: now })
+      .from(sql`(values ${opened}) as opened(id, side)`)
+      .where(and(sql`${picks.id} = opened.id`, isNull(picks.side)))
       .returning({ id: picks.id });
     saved += rows.length;
   }
