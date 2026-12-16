@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@kickoff/config": "workspace:*",
-    "@noble/curves": "1.9.7"
+    "@noble/curves": "2.5.0"
   },
   "dependencies": {
     "tlock-js": "0.9.0"
