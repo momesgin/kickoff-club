@@ -7,6 +7,14 @@
   background: var(--color-bg-page);
 }
 
+/* At the foot of the screen, however short the list (#446). */
+.bottomNav {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  margin-block-start: auto;
+}
+
 /* Phones: the title sits in the dark header, under the logo row. */
 .band {
   display: grid;

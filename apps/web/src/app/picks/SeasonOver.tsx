@@ -3,16 +3,21 @@ import Link from 'next/link';
 
 import styles from './season-over.module.css';
 
-import type { SeasonOverView } from '../../../../lib/season-end/view.ts';
+import type { SeasonOverView } from '../../lib/season-end/view.ts';
 import type { Route } from 'next';
 
-/** My picks once the season is over (#411): who won, how the player did, and the final table. */
+/**
+ * My picks once the season is over (#411): who won, how the player did, and the final table. A
+ * player in more than one league that season gets a link to their leagues instead (#446).
+ */
 export function SeasonOver({
   view,
-  tableHref,
+  href,
+  linkLabel = 'See the final table',
 }: {
   readonly view: SeasonOverView;
-  readonly tableHref: Route;
+  readonly href: Route;
+  readonly linkLabel?: string;
 }) {
   return (
     <div className={styles.seasonOver}>
@@ -43,8 +48,8 @@ export function SeasonOver({
           </dl>
         )}
       </section>
-      <Link href={tableHref} className={buttonClassName({ kind: 'primary', fullWidth: true })}>
-        See the final table
+      <Link href={href} className={buttonClassName({ kind: 'primary', fullWidth: true })}>
+        {linkLabel}
       </Link>
       <section className={styles.note} aria-labelledby="season-over-next">
         <h2 id="season-over-next" className={styles.noteTitle}>

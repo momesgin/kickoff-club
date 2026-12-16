@@ -1,9 +1,9 @@
 import { AppHeader, BottomNav, Notice } from '@kickoff/ui';
 
-import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
-import { switcherOf } from '../../../../lib/pools/current.ts';
-import { PageTitle } from '../../../_pool/PageTitle.tsx';
-import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
+import { AppLink, mainTabs } from '../../../../lib/nav.tsx';
+import { leagueOf } from '../../../../lib/pools/current.ts';
+import { LeagueBand } from '../../../_pool/LeagueBand.tsx';
+import { MainHeader } from '../../../_pool/MainHeader.tsx';
 import { AssistantButton } from './assistant/AssistantButton.tsx';
 import styles from './manage.module.css';
 import { ManageTabs } from './ManageTabs.tsx';
@@ -22,24 +22,23 @@ export interface ManageBack {
 }
 
 /**
- * The Manage tab's frame (Penpot `phone / manage-*`): the pool header, the sub-tabs and the bottom
- * nav. Settings is the admin's alone.
+ * The Manage tab's frame (Penpot `phone / manage-*`): the header, the league's band and tabs, Manage's
+ * own tabs and the bottom nav. Settings is the admin's alone.
  *
  * A page one level under a tab passes `back`. Then phones get a back header and no bottom nav,
- * like every other sub-page in the app (Profile, Invite, Create a pool). Wide screens keep the pool
+ * like every other sub-page in the app (Profile, Invite, Create a pool). Wide screens keep the main
  * header, where the tabs live, with a back link and the title on the page.
  *
  * Once the season is over (`finished`), a notice says the pool is read-only (#412).
  */
 export function ManageShell({
   user,
-  pools,
   pool,
   back,
   assistant = false,
   finished = false,
   children,
-}: PlayerPools & {
+}: Pick<PlayerPools, 'pool'> & {
   readonly user: CurrentUser;
   readonly back?: ManageBack;
   /** Offer the pool assistant (#370), when it is switched on. */
@@ -55,12 +54,7 @@ export function ManageShell({
     </Notice>
   );
   const header = (bandBelow?: 'phone') => (
-    <PoolHeader
-      user={{ name: user.name }}
-      {...switcherOf(pools, pool)}
-      active="manage"
-      bandBelow={bandBelow}
-    />
+    <MainHeader user={{ name: user.name }} active="leagues" bandBelow={bandBelow} />
   );
   if (back) {
     const label = `Back to ${back.to}`;
@@ -90,7 +84,7 @@ export function ManageShell({
   return (
     <div className={styles.screen}>
       {header('phone')}
-      <PageTitle title="Manage" />
+      <LeagueBand league={leagueOf(pool)} active="manage" width="narrow" />
       <div className={styles.subTabs}>
         <ManageTabs poolId={pool.poolId} admin={pool.role === 'admin'} />
       </div>
@@ -100,7 +94,7 @@ export function ManageShell({
       </main>
       <div className={styles.bottomBar}>
         {assistant && <AssistantButton poolId={pool.poolId} poolName={pool.poolName} />}
-        <BottomNav items={playerTabs(pool.poolId, true)} active="manage" linkAs={AppLink} />
+        <BottomNav items={mainTabs} active="leagues" linkAs={AppLink} />
       </div>
     </div>
   );

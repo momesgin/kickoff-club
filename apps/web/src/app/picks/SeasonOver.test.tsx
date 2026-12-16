@@ -15,7 +15,7 @@ describe('SeasonOver', () => {
           winner: 'Sara won Local League with 243 points',
           mine: { place: '3rd of 12', points: '229', correct: '229 of 380' },
         }}
-        tableHref={'/pools/p-1/table' as Route}
+        href={'/pools/p-1/table' as Route}
       />,
     );
 
@@ -29,11 +29,19 @@ describe('SeasonOver', () => {
   });
 
   it('leaves the stats out for a player with no place on the table', () => {
-    render(
-      <SeasonOver view={{ winner: null, mine: null }} tableHref={'/pools/p-1/table' as Route} />,
-    );
+    render(<SeasonOver view={{ winner: null, mine: null }} href={'/pools/p-1/table' as Route} />);
 
     expect(screen.queryByText('Your place')).toBeNull();
     expect(screen.getByRole('link', { name: 'See the final table' })).toBeTruthy();
+  });
+
+  it('can link somewhere else, such as the player’s leagues (#446)', () => {
+    render(
+      <SeasonOver view={{ winner: null, mine: null }} href="/pools" linkLabel="See your leagues" />,
+    );
+
+    expect(screen.getByRole('link', { name: 'See your leagues' }).getAttribute('href')).toBe(
+      '/pools',
+    );
   });
 });

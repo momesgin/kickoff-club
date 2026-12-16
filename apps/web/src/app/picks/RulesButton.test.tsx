@@ -23,8 +23,8 @@ const rules = [
 ];
 
 describe('RulesButton', () => {
-  it('opens the pool’s scoring rules (#261)', () => {
-    render(<RulesButton poolName="Sunday Picks" rules={rules} />);
+  it('opens the league’s scoring rules (#261)', () => {
+    render(<RulesButton leagues={[{ poolName: 'Sunday Picks', rules }]} />);
     const button = screen.getByRole('button', { name: 'Scoring rules' });
     expect(button.getAttribute('aria-expanded')).toBe('false');
 
@@ -37,8 +37,26 @@ describe('RulesButton', () => {
     expect(sheet.getByText('You pick').nextElementSibling?.textContent).toBe('Home or away');
   });
 
+  it('shows each league’s rules under its name when the picks count in several (#446)', () => {
+    render(
+      <RulesButton
+        leagues={[
+          { poolName: 'Sunday Picks', rules },
+          { poolName: 'Office', rules: [{ label: 'Correct pick', value: '3 points' }] },
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Scoring rules' }));
+
+    const sheet = within(screen.getByRole('dialog', { name: 'Scoring rules' }));
+    const office = sheet.getByRole('heading', { name: 'Office' }).parentElement;
+    expect(office?.textContent).toContain('3 points');
+    expect(sheet.getByRole('heading', { name: 'Sunday Picks' })).toBeTruthy();
+  });
+
   it('ends with how picks are kept private (#407)', () => {
-    render(<RulesButton poolName="Sunday Picks" rules={rules} />);
+    render(<RulesButton leagues={[{ poolName: 'Sunday Picks', rules }]} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Scoring rules' }));
 

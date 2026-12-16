@@ -1,9 +1,8 @@
 import Link from 'next/link';
 
-import { poolHref } from './pools/current.ts';
+import { picksHref, poolHref, resultsHref } from './pools/current.ts';
 
-import type { PoolTab } from './pools/current.ts';
-import type { BottomNavItem, LinkProps } from '@kickoff/ui';
+import type { BottomNavItem, LinkProps, NavItem } from '@kickoff/ui';
 import type { Route } from 'next';
 
 /**
@@ -18,17 +17,23 @@ export function AppLink({ href, children, ...props }: LinkProps) {
   );
 }
 
-export type TabId = PoolTab | 'manage';
+export type MainTab = 'picks' | 'results' | 'leagues';
 
 /**
- * A pool's tabs, in the bottom nav on phones and the header on wide screens. Admins and
- * co-admins get a fourth, Manage.
+ * The app's main tabs, in the bottom nav on phones and the header on wide screens. They are the
+ * same for every player: one pick counts in every league, so no league is chosen here (#446).
  */
-export const playerTabs = (poolId: string, admin = false): readonly BottomNavItem<TabId>[] => [
-  { id: 'picks', label: 'My picks', href: poolHref(poolId, 'picks'), icon: 'picks' },
-  { id: 'results', label: 'Results', href: poolHref(poolId, 'results'), icon: 'results' },
-  { id: 'table', label: 'Table', href: poolHref(poolId, 'table'), icon: 'table' },
-  ...(admin
-    ? [{ id: 'manage', label: 'Manage', href: `/pools/${poolId}/manage`, icon: 'manage' } as const]
-    : []),
+export const mainTabs: readonly BottomNavItem<MainTab>[] = [
+  { id: 'picks', label: 'My picks', href: picksHref, icon: 'picks' },
+  { id: 'results', label: 'Results', href: resultsHref(), icon: 'results' },
+  { id: 'leagues', label: 'Leagues', href: '/pools', icon: 'table' },
+];
+
+export type LeagueTabId = 'table' | 'everyone' | 'manage';
+
+/** The tabs inside a league. Admins and co-admins get a third, Manage. */
+export const leagueTabs = (poolId: string, admin = false): readonly NavItem<LeagueTabId>[] => [
+  { id: 'table', label: 'Table', href: poolHref(poolId, 'table') },
+  { id: 'everyone', label: 'Everyone’s picks', href: poolHref(poolId, 'everyone') },
+  ...(admin ? [{ id: 'manage', label: 'Manage', href: `/pools/${poolId}/manage` } as const] : []),
 ];

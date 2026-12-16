@@ -12,7 +12,7 @@ import { deadlineReminderEmail, describeEmailError } from '@kickoff/email';
 import { env } from '../../env.ts';
 import { database } from '../db.ts';
 import { emailSender } from '../email.ts';
-import { poolHref } from './current.ts';
+import { picksHref } from './current.ts';
 import { matchweekView } from './matchweek.ts';
 
 import type { PlayerPool } from '@kickoff/db';
@@ -65,7 +65,7 @@ export const remindPlayers = async (
           timeLeft: reminderTimeLeft(round.window.deadline, now),
           missing: total - player.picked,
           total,
-          picksUrl: new URL(poolHref(pool.poolId), appUrl).toString(),
+          picksUrl: new URL(picksHref, appUrl).toString(),
           settingsUrl: new URL('/profile', appUrl).toString(),
           remindedBy: sender.name,
         }),

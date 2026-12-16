@@ -1,6 +1,6 @@
 import { expect } from 'storybook/test';
 
-import { adminTabs, playerTabs } from '../shared/nav-fixtures.ts';
+import { mainTabs } from '../shared/nav-fixtures.ts';
 import { BottomNav } from './BottomNav.tsx';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -24,27 +24,27 @@ const meta = {
       </div>
     ),
   ],
-  args: { items: adminTabs, active: 'picks' },
+  args: { items: mainTabs, active: 'picks' },
   globals: { viewport: { value: 'phone' } },
 } satisfies Meta<typeof BottomNav>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Admins and co-admins get the Manage tab. */
-export const Admin: Story = {
+/** Every player gets the same three tabs: My picks, Results and Leagues. */
+export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('link', { name: 'My picks' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    await expect(canvas.getAllByRole('link')).toHaveLength(4);
+    await expect(canvas.getAllByRole('link')).toHaveLength(3);
   },
 };
 
-/** Players see three tabs. */
-export const Player: Story = {
-  args: { items: playerTabs, active: 'results' },
+/** Inside a league, the Leagues tab is current. */
+export const LeaguesCurrent: Story = {
+  args: { active: 'leagues' },
 };
 
 /** A page that isn't a tab (Profile): nothing is current. */
@@ -58,10 +58,9 @@ export const Stress: Story = {
     items: [
       { id: 'picks', label: 'Mis pronósticos', href: '#', icon: 'picks' },
       { id: 'results', label: 'Resultados', href: '#', icon: 'results' },
-      { id: 'table', label: 'Clasificación', href: '#', icon: 'table' },
-      { id: 'manage', label: 'Administrar', href: '#', icon: 'manage' },
+      { id: 'leagues', label: 'Competiciones', href: '#', icon: 'table' },
     ],
-    active: 'table',
+    active: 'leagues',
   },
   globals: { viewport: { value: 'narrow' } },
 };

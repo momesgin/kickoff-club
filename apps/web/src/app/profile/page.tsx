@@ -1,4 +1,4 @@
-import { findProfile, listConnectedApps } from '@kickoff/db';
+import { findProfile, listConnectedApps, listPlayerPools } from '@kickoff/db';
 import { Avatar, Button, Divider, SettingsDisclosure } from '@kickoff/ui';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -7,8 +7,7 @@ import { requireUser } from '../../lib/auth/server.ts';
 import { database } from '../../lib/db.ts';
 import { timeZoneCity, timeZoneOptions } from '../../lib/onboarding/time-zones.ts';
 import { supportedTimeZones } from '../../lib/onboarding/validate.ts';
-import { poolHref, switcherOf } from '../../lib/pools/current.ts';
-import { loadLastPool } from '../../lib/pools/server.ts';
+import { picksHref } from '../../lib/pools/current.ts';
 import { connectedAppsValue } from '../../lib/profile/connected-apps.ts';
 import { parseTheme, themeCookie } from '../../lib/theme/theme.ts';
 import { appVersion } from '../../lib/version/server.ts';
@@ -55,10 +54,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export default async function ProfilePage() {
   const user = await requireUser();
   const { db } = database();
-  const [profile, cookieStore, current, apps] = await Promise.all([
+  const [profile, cookieStore, pools, apps] = await Promise.all([
     findProfile(db, user.id),
     cookies(),
-    loadLastPool(user.id),
+    listPlayerPools(db, user.id),
     listConnectedApps(db, user.id),
   ]);
   // The session outlived the account (deleted in another browser): start again.
@@ -78,10 +77,10 @@ export default async function ProfilePage() {
   return (
     <ProfileShell
       user={user}
-      switcher={current.pool ? switcherOf(current.pools, current.pool) : null}
+      inLeague={pools.length > 0}
       title="Profile"
-      backHref={current.pool ? poolHref(current.pool.poolId) : '/pools'}
-      backLabel={current.pool ? 'Back to My picks' : 'Back to Your pools'}
+      backHref={pools.length > 0 ? picksHref : '/pools'}
+      backLabel={pools.length > 0 ? 'Back to My picks' : 'Back to Your pools'}
       headerExtra={identity}
       topLevel
     >

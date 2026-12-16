@@ -1,0 +1,182 @@
+import { readPick } from '@kickoff/core';
+import {
+  listMyRoundPicks,
+  listMyRoundStandings,
+  listPoolLogoVersions,
+  listRoundMatches,
+  listSeasonRounds,
+} from '@kickoff/db';
+import { BottomNav, EmptyState, PoolRow } from '@kickoff/ui';
+import { notFound, redirect } from 'next/navigation';
+
+import { requireUser } from '../../lib/auth/server.ts';
+import { database } from '../../lib/db.ts';
+import { scheduleLiveRefresh } from '../../lib/live/index.ts';
+import { AppLink, mainTabs } from '../../lib/nav.tsx';
+import { leagueOf, resultsHref } from '../../lib/pools/current.ts';
+import { loadPlayerSeason } from '../../lib/pools/server.ts';
+import { withTeamLogos } from '../../lib/pools/team-logos.ts';
+import {
+  defaultRound,
+  leaguePoints,
+  resultCards,
+  roundDetail,
+  summariseRounds,
+} from '../../lib/results/view.ts';
+import { MainHeader } from '../_pool/MainHeader.tsx';
+import { PageTitle } from '../_pool/PageTitle.tsx';
+import { LiveRefresh } from './LiveRefresh.tsx';
+import styles from './results.module.css';
+import { ResultsMatches } from './ResultsMatches.tsx';
+import { RoundSwitcher } from './RoundSwitcher.tsx';
+
+import type { RoundSummary } from '../../lib/results/view.ts';
+import type { PickStyle, Side } from '@kickoff/core';
+
+/**
+ * Results (#446): one round's matches with the player's own picks, shown once, and their points
+ * in each league for the round. How everyone picked lives in each league, under Leagues.
+ * `roundNumber` comes from /results/<number>; without it, the latest round past its deadline.
+ */
+export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
+  const user = await requireUser();
+  // While a match is on, brings scores up to date after this page is sent (once a minute at most).
+  scheduleLiveRefresh();
+  const { db } = database();
+  const now = new Date();
+  const season = await loadPlayerSeason(user.id, now);
+  if (!season) redirect('/pools');
+  const { pools } = season;
+  const [first] = pools;
+  // A Draw pick shows as Draw when any league offers it; leagues without Draw are named below.
+  const pickStyle: PickStyle = pools.some((pool) => pool.pickStyle === 'home_draw_away')
+    ? 'home_draw_away'
+    : 'home_away';
+  const drawAsAway =
+    pickStyle === 'home_draw_away'
+      ? pools.filter((pool) => pool.pickStyle === 'home_away').map((pool) => pool.poolName)
+      : [];
+
+  const header = <MainHeader user={{ name: user.name }} active="results" bandBelow="phone" />;
+
+  const seasonRounds = await listSeasonRounds(db, season.seasonId);
+  const rounds = summariseRounds(seasonRounds, now);
+  const round =
+    roundNumber === undefined
+      ? defaultRound(rounds)
+      : rounds.find((candidate) => candidate.number === roundNumber);
+  if (roundNumber !== undefined && round === undefined) notFound();
+
+  if (!round) {
+    return (
+      <div className={styles.screen}>
+        {header}
+        <main className={styles.main}>
+          <PageTitle title="Results" />
+          <EmptyState
+            className={styles.empty}
+            icon="clock"
+            heading="No results yet"
+            body="Results show up here once the fixtures are out and the first round kicks off."
+          />
+        </main>
+        <BottomNav items={mainTabs} active="results" linkAs={AppLink} />
+      </div>
+    );
+  }
+
+  const sealed = round.state === 'sealed';
+  const [roundMatches, logos, standings, mine] = await Promise.all([
+    listRoundMatches(db, round.id),
+    // A league's own team logos only make sense when the player has one league.
+    pools.length === 1 ? listPoolLogoVersions(db, first.poolId) : new Map<string, string>(),
+    sealed ? [] : listMyRoundStandings(db, user.id, round.id),
+    sealed ? [] : listMyRoundPicks(db, user.id, round.id),
+  ]);
+  const matches = withTeamLogos(roundMatches, first.poolId, logos);
+  // The reveal job writes the round's tables once every pick in it is open.
+  const revealed = standings.length > 0;
+  const myPicks = new Map<string, Side>();
+  for (const pick of mine) if (pick.side) myPicks.set(pick.matchId, readPick(pickStyle, pick.side));
+
+  const groups = resultCards({
+    round,
+    matches,
+    pickStyle,
+    revealed,
+    mine: myPicks,
+    timeZone: user.timeZone,
+  });
+  const points = revealed ? leaguePoints(pools, standings, round.number) : [];
+
+  const name = (summary: RoundSummary) => `${first.roundLabel} ${String(summary.number)}`;
+  const link = (summary: RoundSummary | undefined) =>
+    summary && { href: resultsHref(summary.number), label: name(summary) };
+  const index = rounds.indexOf(round);
+
+  return (
+    <div className={styles.screen}>
+      {header}
+      <main className={styles.main}>
+        <PageTitle title="Results">
+          <div className={styles.switcher}>
+            <RoundSwitcher
+              className={styles.roundTitle}
+              title={name(round)}
+              state={round.state}
+              currentId={round.id}
+              previous={link(rounds[index - 1])}
+              next={link(rounds[index + 1])}
+              roundLabel={first.roundLabel}
+              rounds={rounds.toReversed().map((summary) => ({
+                id: summary.id,
+                label: name(summary),
+                href: resultsHref(summary.number),
+                // Who won a round depends on the league, so the list only gives its day and state.
+                detail: roundDetail(summary, {}, user.timeZone),
+              }))}
+            />
+          </div>
+        </PageTitle>
+
+        <div className={styles.columns}>
+          {points.length > 0 && (
+            <section className={styles.leagues} aria-labelledby="league-points">
+              <h2 id="league-points" className={styles.overline}>
+                Your points this {first.roundLabel.toLowerCase()}
+              </h2>
+              <ul className={styles.leagueList}>
+                {points.map((row) => {
+                  const pool = pools.find((candidate) => candidate.poolId === row.poolId);
+                  return (
+                    <li key={row.poolId}>
+                      <PoolRow
+                        name={row.name}
+                        meta={row.meta}
+                        href={row.href}
+                        {...(pool && { logo: leagueOf(pool).logo })}
+                        linkAs={AppLink}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+          <section className={styles.results} aria-labelledby="your-picks">
+            <h2 id="your-picks" className={styles.overline}>
+              Your picks
+            </h2>
+            {drawAsAway.length > 0 && revealed && (
+              <p className={styles.note}>In {drawAsAway.join(', ')}, a Draw pick counts as Away.</p>
+            )}
+            <ResultsMatches groups={groups} />
+          </section>
+        </div>
+      </main>
+      <BottomNav className={styles.bottomNav} items={mainTabs} active="results" linkAs={AppLink} />
+      {round.state === 'live' && <LiveRefresh />}
+      {round.nextKickoff && <LiveRefresh from={round.nextKickoff.getTime()} />}
+    </div>
+  );
+}

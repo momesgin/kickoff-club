@@ -173,3 +173,29 @@ export const listPoolStandings = (db: Database, poolId: string) =>
     );
 
 export type PoolStanding = Awaited<ReturnType<typeof listPoolStandings>>[number];
+
+/**
+ * The player's own row in one round's table, in each league they are active in (#446): Results
+ * shows the player's points in every league for the round. A league has no row until its picks
+ * for the round are all revealed.
+ */
+export const listMyRoundStandings = (db: Database, userId: string, roundId: string) =>
+  db
+    .select({
+      poolId: roundStandings.poolId,
+      roundPoints: roundStandings.roundPoints,
+      correct: roundStandings.correct,
+      rank: roundStandings.rank,
+      totalPoints: roundStandings.totalPoints,
+    })
+    .from(roundStandings)
+    .innerJoin(memberships, eq(memberships.id, roundStandings.membershipId))
+    .where(
+      and(
+        eq(roundStandings.roundId, roundId),
+        eq(memberships.userId, userId),
+        eq(memberships.status, 'active'),
+      ),
+    );
+
+export type MyRoundStanding = Awaited<ReturnType<typeof listMyRoundStandings>>[number];

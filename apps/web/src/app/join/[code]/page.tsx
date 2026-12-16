@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser, isGoogleEnabled } from '../../../lib/auth/server.ts';
 import { database } from '../../../lib/db.ts';
 import { AppLink } from '../../../lib/nav.tsx';
-import { poolHref } from '../../../lib/pools/current.ts';
+import { picksHref } from '../../../lib/pools/current.ts';
 import {
   approver,
   invitePreviewMeta,
@@ -46,7 +46,7 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
   if (!user.onboarded) redirect('/welcome');
 
   const state = await loadJoinState(code, user.id);
-  if (state.kind === 'member') redirect(poolHref(state.invite.poolId));
+  if (state.kind === 'member') redirect(picksHref);
 
   return (
     <div className={styles.screen}>

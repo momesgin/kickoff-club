@@ -14,8 +14,8 @@ import { notFound } from 'next/navigation';
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
 import { scheduleLiveRefresh } from '../../../../lib/live/index.ts';
-import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
-import { poolHref, switcherOf } from '../../../../lib/pools/current.ts';
+import { AppLink, mainTabs } from '../../../../lib/nav.tsx';
+import { leagueOf, poolHref } from '../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { withTeamLogos } from '../../../../lib/pools/team-logos.ts';
 import {
@@ -27,23 +27,23 @@ import {
   roundStats,
   summariseRounds,
 } from '../../../../lib/results/view.ts';
-import { PageTitle } from '../../../_pool/PageTitle.tsx';
-import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
-import { LiveRefresh } from './LiveRefresh.tsx';
-import styles from './results.module.css';
-import { ResultsMatches } from './ResultsMatches.tsx';
+import { LeagueBand } from '../../../_pool/LeagueBand.tsx';
+import { MainHeader } from '../../../_pool/MainHeader.tsx';
+import { LiveRefresh } from '../../../results/LiveRefresh.tsx';
+import styles from '../../../results/results.module.css';
+import { ResultsMatches } from '../../../results/ResultsMatches.tsx';
+import { RoundSwitcher } from '../../../results/RoundSwitcher.tsx';
 import { ResultsViews } from './ResultsViews.tsx';
-import { RoundSwitcher } from './RoundSwitcher.tsx';
 
 import type { RoundSummary } from '../../../../lib/results/view.ts';
 import type { Side } from '@kickoff/core';
 
 /**
- * The Results page (Penpot `phone / results`, `desktop / results`): one round's matches with how
- * the pool picked them, and who won the round. `roundNumber` comes from .../results/<number>;
+ * A league's Everyone's picks (#446): one round's matches with how the league picked them, who
+ * won the round, and every player's picks. `roundNumber` comes from .../everyone/<number>;
  * without it, the latest round past its deadline.
  */
-export async function ResultsScreen({
+export async function EveryoneScreen({
   poolId,
   roundNumber,
 }: {
@@ -55,17 +55,15 @@ export async function ResultsScreen({
   scheduleLiveRefresh();
   const { db } = database();
   const now = new Date();
-  const { pools, pool } = await loadPool(user.id, poolId);
-  const tabs = playerTabs(pool.poolId, pool.role !== 'player');
-  const roundHref = (number: number) => poolHref(pool.poolId, 'results', `/${String(number)}`);
+  const { pool } = await loadPool(user.id, poolId);
+  const league = leagueOf(pool);
+  const roundHref = (number: number) => poolHref(pool.poolId, 'everyone', `/${String(number)}`);
 
   const header = (
-    <PoolHeader
-      user={{ name: user.name }}
-      {...switcherOf(pools, pool)}
-      active="results"
-      bandBelow="phone"
-    />
+    <>
+      <MainHeader user={{ name: user.name }} active="leagues" bandBelow="phone" />
+      <LeagueBand league={league} active="everyone" />
+    </>
   );
 
   const seasonRounds = await listSeasonRounds(db, pool.seasonId);
@@ -81,7 +79,6 @@ export async function ResultsScreen({
       <div className={styles.screen}>
         {header}
         <main className={styles.main}>
-          <PageTitle title="Results" />
           <EmptyState
             className={styles.empty}
             icon="clock"
@@ -89,7 +86,7 @@ export async function ResultsScreen({
             body="Results show up here once the fixtures are out and the first round kicks off."
           />
         </main>
-        <BottomNav items={tabs} active="results" linkAs={AppLink} />
+        <BottomNav items={mainTabs} active="leagues" linkAs={AppLink} />
       </div>
     );
   }
@@ -151,25 +148,22 @@ export async function ResultsScreen({
     <div className={styles.screen}>
       {header}
       <main className={styles.main}>
-        <PageTitle title="Results" className={styles.band}>
-          <div className={styles.switcher}>
-            <RoundSwitcher
-              className={styles.roundTitle}
-              title={name(round)}
-              state={round.state}
-              currentId={round.id}
-              previous={link(rounds[index - 1])}
-              next={link(rounds[index + 1])}
-              roundLabel={pool.roundLabel}
-              rounds={rounds.toReversed().map((summary) => ({
-                id: summary.id,
-                label: name(summary),
-                href: roundHref(summary.number),
-                detail: roundDetail(summary, statsFor(summary), user.timeZone),
-              }))}
-            />
-          </div>
-        </PageTitle>
+        <div className={styles.leagueSwitcher}>
+          <RoundSwitcher
+            title={name(round)}
+            state={round.state}
+            currentId={round.id}
+            previous={link(rounds[index - 1])}
+            next={link(rounds[index + 1])}
+            roundLabel={pool.roundLabel}
+            rounds={rounds.toReversed().map((summary) => ({
+              id: summary.id,
+              label: name(summary),
+              href: roundHref(summary.number),
+              detail: roundDetail(summary, statsFor(summary), user.timeZone),
+            }))}
+          />
+        </div>
 
         <ResultsViews
           stats={
@@ -218,7 +212,7 @@ export async function ResultsScreen({
           }
         />
       </main>
-      <BottomNav className={styles.bottomNav} items={tabs} active="results" linkAs={AppLink} />
+      <BottomNav className={styles.bottomNav} items={mainTabs} active="leagues" linkAs={AppLink} />
       {round.state === 'live' && <LiveRefresh />}
       {round.nextKickoff && <LiveRefresh from={round.nextKickoff.getTime()} />}
     </div>

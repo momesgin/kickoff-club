@@ -126,12 +126,13 @@ export {
 } from './standings.ts';
 export type { PoolScoring, PoolToRescore } from './standings.ts';
 export {
+  listMyRoundStandings,
   listPoolStandings,
   listRoundPickSplits,
   listRoundPicks,
   listSeasonRounds,
 } from './results.ts';
-export type { PoolStanding, SeasonRound } from './results.ts';
+export type { MyRoundStanding, PoolStanding, SeasonRound } from './results.ts';
 export {
   claimRevealEmail,
   listRevealEmailCandidates,

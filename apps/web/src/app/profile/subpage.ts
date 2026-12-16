@@ -1,10 +1,11 @@
-import { requireUser } from '../../lib/auth/server.ts';
-import { switcherOf } from '../../lib/pools/current.ts';
-import { loadLastPool } from '../../lib/pools/server.ts';
+import { listPlayerPools } from '@kickoff/db';
 
-/** What every profile sub-page needs: the person and their pools for the desktop header. */
+import { requireUser } from '../../lib/auth/server.ts';
+import { database } from '../../lib/db.ts';
+
+/** What every profile sub-page needs: the person, and whether the header shows the main tabs. */
 export const loadSubpage = async () => {
   const user = await requireUser();
-  const { pools, pool } = await loadLastPool(user.id);
-  return { user, switcher: pool ? switcherOf(pools, pool) : null };
+  const pools = await listPlayerPools(database().db, user.id);
+  return { user, inLeague: pools.length > 0 };
 };
