@@ -86,11 +86,11 @@ describe('deletePool', () => {
     (await connection.db.select().from(pools).where(eq(pools.id, poolId))).length > 0;
 
   it('deletes the pool and everything in it, and returns each player’s recap', async () => {
-    const { pool, first, admin, rows } = await setup();
+    const { pool, first, admin, sara } = await setup();
     const match = await make.match({ roundId: first.id, kickoffAt: now });
-    // A sealed pick goes too.
+    // A pick belongs to the player and counts in their other pools, so it stays (#445).
     await connection.db.insert(picks).values({
-      membershipId: rows.sara.id,
+      userId: sara.id,
       matchId: match.id,
       ciphertext: 'sealed',
       drandRound: 1,
@@ -125,9 +125,9 @@ describe('deletePool', () => {
       .from(memberships)
       .where(eq(memberships.poolId, pool.id));
     expect(left).toEqual([]);
-    expect(
-      await connection.db.select().from(picks).where(eq(picks.membershipId, rows.sara.id)),
-    ).toEqual([]);
+    expect(await connection.db.select().from(picks).where(eq(picks.userId, sara.id))).toHaveLength(
+      1,
+    );
     const spend = await connection.db.select().from(aiSpend).where(eq(aiSpend.cost, 5));
     expect(spend.map((row) => row.poolId)).toEqual([null]);
   });

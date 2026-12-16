@@ -36,7 +36,7 @@ describe('submitPicks', () => {
         await sealPick(
           timelock,
           QUICKNET,
-          { membershipId: membership.id, matchId: match.id, side: 'home' },
+          { userId: user.id, matchId: match.id, side: 'home' },
           deadline,
         )
       ).ciphertext;
@@ -49,14 +49,14 @@ describe('submitPicks', () => {
   };
 
   it('stores picks sealed to the deadline’s drand round', async () => {
-    const { user, membership, round, match, input } = await setUp();
+    const { user, round, match, input } = await setUp();
 
     expect(await submitPicks(connection.db, user.id, await input(), friday)).toEqual({
       status: 'saved',
       saved: 1,
       heldMatchIds: [match.id],
     });
-    const [stored] = await listMyRoundPicks(connection.db, membership.id, round.id);
+    const [stored] = await listMyRoundPicks(connection.db, user.id, round.id);
     expect(stored?.side).toBeNull();
   });
 
@@ -114,7 +114,7 @@ describe('submitPicks', () => {
     const otherChain = { ...QUICKNET, hash: 'a'.repeat(64) };
     const ciphertext = await timelock.seal(
       roundAt(QUICKNET, kickoff),
-      encodePick({ membershipId: membership.id, matchId: match.id, side: 'away' }),
+      encodePick({ userId: user.id, matchId: match.id, side: 'away' }),
     );
     const result = await submitPicks(
       connection.db,

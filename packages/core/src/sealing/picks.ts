@@ -56,10 +56,10 @@ export function checkSealedPick(chain: DrandChain, ciphertext: string, deadline:
 export async function openPick(
   timelock: Timelock,
   ciphertext: string,
-  row: Pick<PickPayload, 'membershipId' | 'matchId'>,
+  row: Pick<PickPayload, 'userId' | 'matchId'>,
 ): Promise<Side> {
   const pick = decodePick(await timelock.open(ciphertext));
-  if (pick.membershipId !== row.membershipId || pick.matchId !== row.matchId) {
+  if (pick.userId !== row.userId || pick.matchId !== row.matchId) {
     throw new SealedPickError('The sealed pick belongs to a different player or match.');
   }
   return pick.side;

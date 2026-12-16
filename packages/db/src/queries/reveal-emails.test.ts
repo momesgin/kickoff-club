@@ -60,6 +60,7 @@ describe('reveal email queries', () => {
     expect(await mine(round.id)).toEqual([
       {
         membershipId: anaIn.id,
+        userId: ana.id,
         roundId: round.id,
         email: ana.email,
         timeZone: 'UTC',
@@ -70,6 +71,7 @@ describe('reveal email queries', () => {
         roundNumber: 15,
         roundTitle: 'Matchweek 15',
         lockedAt: at('2026-12-13T12:30:00Z'),
+        pickStyle: 'home_away',
       },
     ]);
   });

@@ -4,11 +4,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { rounds } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
-import { memberships } from '../schema/pools.ts';
+import { memberships, poolRules } from '../schema/pools.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
   countMyRoundPicks,
   findCurrentRound,
+  findFirstDrawJoin,
   listMyRoundPicks,
   listPlayerPools,
   saveSealedPicks,
@@ -138,10 +139,10 @@ describe('my picks queries', () => {
 
   describe('saveSealedPicks', () => {
     it('saves every pick before the deadline and lists them without sides', async () => {
-      const { round, membership, early, late } = await setUp();
+      const { round, user, early, late } = await setUp();
 
       const result = await saveSealedPicks(connection.db, {
-        membershipId: membership.id,
+        userId: user.id,
         roundId: round.id,
         picks: [sealed(early.id), sealed(late.id)],
         now: friday,
@@ -150,13 +151,13 @@ describe('my picks queries', () => {
       expect(result).toMatchObject({ status: 'saved', saved: 2 });
       const held = result.status === 'saved' ? [...result.heldMatchIds].sort() : [];
       expect(held).toEqual([early.id, late.id].sort());
-      const mine = await listMyRoundPicks(connection.db, membership.id, round.id);
+      const mine = await listMyRoundPicks(connection.db, user.id, round.id);
       expect(mine.map((p) => p.side)).toEqual([null, null]);
       expect(mine.map((p) => p.matchId).sort()).toEqual([early.id, late.id].sort());
     });
 
     it('says which matches that can be picked have a pick', async () => {
-      const { round, membership, early, late } = await setUp();
+      const { round, user, early, late } = await setUp();
       const postponed = await make.match({ roundId: round.id, kickoffAt: sunday });
       await connection.db
         .update(matches)
@@ -164,7 +165,7 @@ describe('my picks queries', () => {
         .where(eq(matches.id, postponed.id));
       const save = (matchId: string) =>
         saveSealedPicks(connection.db, {
-          membershipId: membership.id,
+          userId: user.id,
           roundId: round.id,
           picks: [sealed(matchId)],
           now: friday,
@@ -182,10 +183,10 @@ describe('my picks queries', () => {
     });
 
     it('replaces picks when the player changes their mind', async () => {
-      const { round, membership, early } = await setUp();
+      const { round, user, early } = await setUp();
       const save = (ciphertext: string) =>
         saveSealedPicks(connection.db, {
-          membershipId: membership.id,
+          userId: user.id,
           roundId: round.id,
           picks: [sealed(early.id, ciphertext)],
           now: friday,
@@ -199,10 +200,10 @@ describe('my picks queries', () => {
     });
 
     it('locks every match at the round’s first kickoff, even ones that start later', async () => {
-      const { round, membership, late } = await setUp();
+      const { round, user, late } = await setUp();
 
       const result = await saveSealedPicks(connection.db, {
-        membershipId: membership.id,
+        userId: user.id,
         roundId: round.id,
         picks: [sealed(late.id)],
         now: saturday,
@@ -212,7 +213,7 @@ describe('my picks queries', () => {
     });
 
     it('stays locked once the reveal job has locked the round, even if the first match moves', async () => {
-      const { round, membership, early, late } = await setUp();
+      const { round, user, early, late } = await setUp();
       await connection.db.update(rounds).set({ lockedAt: saturday }).where(eq(rounds.id, round.id));
       // The first match is postponed after the deadline: the next kickoff is Sunday.
       await connection.db
@@ -221,7 +222,7 @@ describe('my picks queries', () => {
         .where(eq(matches.id, early.id));
 
       const result = await saveSealedPicks(connection.db, {
-        membershipId: membership.id,
+        userId: user.id,
         roundId: round.id,
         picks: [sealed(late.id)],
         now: new Date(saturday.getTime() + 60_000),
@@ -233,29 +234,29 @@ describe('my picks queries', () => {
     });
 
     it('refuses a match from another round, all or nothing', async () => {
-      const { round, membership, early } = await setUp();
+      const { round, user, early } = await setUp();
       const elsewhere = await setUp();
 
       const result = await saveSealedPicks(connection.db, {
-        membershipId: membership.id,
+        userId: user.id,
         roundId: round.id,
         picks: [sealed(early.id), sealed(elsewhere.early.id)],
         now: friday,
       });
 
       expect(result).toMatchObject({ status: 'invalid' });
-      expect(await listMyRoundPicks(connection.db, membership.id, round.id)).toEqual([]);
+      expect(await listMyRoundPicks(connection.db, user.id, round.id)).toEqual([]);
     });
 
     it('refuses a postponed match and a duplicate pick', async () => {
-      const { round, membership, early, late } = await setUp();
+      const { round, user, early, late } = await setUp();
       await connection.db
         .update(matches)
         .set({ status: 'postponed' })
         .where(eq(matches.id, late.id));
       const save = (list: ReturnType<typeof sealed>[]) =>
         saveSealedPicks(connection.db, {
-          membershipId: membership.id,
+          userId: user.id,
           roundId: round.id,
           picks: list,
           now: friday,
@@ -266,14 +267,14 @@ describe('my picks queries', () => {
     });
 
     it('refuses a membership that isn’t active', async () => {
-      const { round, membership, early } = await setUp();
+      const { round, user, membership, early } = await setUp();
       await connection.db
         .update(memberships)
         .set({ status: 'pending' })
         .where(eq(memberships.id, membership.id));
 
       const result = await saveSealedPicks(connection.db, {
-        membershipId: membership.id,
+        userId: user.id,
         roundId: round.id,
         picks: [sealed(early.id)],
         now: friday,
@@ -283,16 +284,16 @@ describe('my picks queries', () => {
     });
 
     it('never overwrites a revealed pick', async () => {
-      const { round, membership, early } = await setUp();
+      const { round, user, early } = await setUp();
       await connection.db.insert(picks).values({
-        membershipId: membership.id,
+        userId: user.id,
         matchId: early.id,
         side: 'home',
         revealedAt: friday,
       });
 
       const result = await saveSealedPicks(connection.db, {
-        membershipId: membership.id,
+        userId: user.id,
         roundId: round.id,
         picks: [sealed(early.id)],
         now: friday,
@@ -302,15 +303,77 @@ describe('my picks queries', () => {
     });
 
     it('accepts an empty submission without writing', async () => {
-      const { round, membership } = await setUp();
+      const { round, user } = await setUp();
       expect(
         await saveSealedPicks(connection.db, {
-          membershipId: membership.id,
+          userId: user.id,
           roundId: round.id,
           picks: [],
           now: friday,
         }),
       ).toEqual({ status: 'saved', saved: 0, heldMatchIds: [] });
+    });
+
+    it('saves one pick that counts in every pool of the season (#445)', async () => {
+      const { round, user, membership, early } = await setUp();
+      const other = await make.pool(round.seasonId, user.id);
+      const second = await make.membership({ poolId: other.id, userId: user.id });
+
+      await saveSealedPicks(connection.db, {
+        userId: user.id,
+        roundId: round.id,
+        picks: [sealed(early.id)],
+        now: friday,
+      });
+
+      const counts = await countMyRoundPicks(connection.db, [
+        { membershipId: membership.id, roundId: round.id },
+        { membershipId: second.id, roundId: round.id },
+      ]);
+      expect(counts.get(`${membership.id}:${round.id}`)).toBe(1);
+      expect(counts.get(`${second.id}:${round.id}`)).toBe(1);
+      expect(
+        await connection.db.select().from(picks).where(eq(picks.userId, user.id)),
+      ).toHaveLength(1);
+    });
+
+    it('refuses a player whose only pools are in another season', async () => {
+      const { round, early } = await setUp();
+      const elsewhere = await make.round();
+      const stranger = await make.user();
+      const pool = await make.pool(elsewhere.seasonId, stranger.id);
+      await make.membership({ poolId: pool.id, userId: stranger.id });
+
+      const result = await saveSealedPicks(connection.db, {
+        userId: stranger.id,
+        roundId: round.id,
+        picks: [sealed(early.id)],
+        now: friday,
+      });
+
+      expect(result).toMatchObject({ status: 'invalid' });
+    });
+  });
+
+  describe('findFirstDrawJoin', () => {
+    it('is null while the player is only in home-or-away pools', async () => {
+      const { round, user } = await setUp();
+      expect(await findFirstDrawJoin(connection.db, user.id, round.seasonId)).toBeNull();
+    });
+
+    it('gives when the player joined their first home-draw-away pool of the season', async () => {
+      const { round, user } = await setUp();
+      const joinedAt = new Date('2026-12-10T09:00:00Z');
+      for (const at of [new Date('2026-12-11T09:00:00Z'), joinedAt]) {
+        const pool = await make.pool(round.seasonId, user.id);
+        await connection.db
+          .update(poolRules)
+          .set({ pickStyle: 'home_draw_away' })
+          .where(eq(poolRules.poolId, pool.id));
+        await make.membership({ poolId: pool.id, userId: user.id, joinedAt: at });
+      }
+
+      expect(await findFirstDrawJoin(connection.db, user.id, round.seasonId)).toEqual(joinedAt);
     });
   });
 
@@ -320,13 +383,13 @@ describe('my picks queries', () => {
       const second = await setUp();
       const extra = await make.match({ roundId: second.round.id, kickoffAt: sunday });
       await saveSealedPicks(connection.db, {
-        membershipId: first.membership.id,
+        userId: first.user.id,
         roundId: first.round.id,
         picks: [sealed(first.early.id), sealed(first.late.id)],
         now: friday,
       });
       await saveSealedPicks(connection.db, {
-        membershipId: second.membership.id,
+        userId: second.user.id,
         roundId: second.round.id,
         picks: [sealed(extra.id)],
         now: friday,

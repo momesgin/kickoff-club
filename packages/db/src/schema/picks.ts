@@ -3,20 +3,24 @@ import { bigint, check, index, pgTable, text, timestamp, uuid, unique } from 'dr
 
 import { id, timestamps } from './columns.ts';
 import { matches, matchSide } from './matches.ts';
-import { memberships } from './pools.ts';
+import { users } from './users.ts';
 
 /**
  * One player's pick for one match. Until the deadline only the timelock ciphertext exists: the
  * plain `side` is filled in when the pick is revealed (ADR 0004), so nobody, admins and database
  * readers included, can see it earlier.
+ *
+ * A pick belongs to the player, not to a pool: it counts in every pool they are in (#445). A
+ * home/away pool reads a draw pick as away. Leaving or being removed from a pool keeps the pick;
+ * deleting the account removes it.
  */
 export const picks = pgTable(
   'picks',
   {
     id: id(),
-    membershipId: uuid('membership_id')
+    userId: uuid('user_id')
       .notNull()
-      .references(() => memberships.id, { onDelete: 'cascade' }),
+      .references(() => users.id, { onDelete: 'cascade' }),
     matchId: uuid('match_id')
       .notNull()
       .references(() => matches.id, { onDelete: 'cascade' }),
@@ -29,7 +33,7 @@ export const picks = pgTable(
     ...timestamps,
   },
   (t) => [
-    unique('picks_membership_match_unique').on(t.membershipId, t.matchId),
+    unique('picks_user_match_unique').on(t.userId, t.matchId),
     // A pick is either sealed (ciphertext and drand round) or already in the open.
     check(
       'picks_sealed_or_revealed',

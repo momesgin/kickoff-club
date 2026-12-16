@@ -1,6 +1,7 @@
-import { deadlineLabel, poolRecap } from '@kickoff/core';
+import { deadlineLabel, poolRecap, sidesToOffer } from '@kickoff/core';
 import {
   findCurrentRound,
+  findFirstDrawJoin,
   isSeasonFinished,
   listMyRoundPicks,
   listPoolLogoVersions,
@@ -79,24 +80,40 @@ export default async function MyPicksPage({ params }: PageProps<'/pools/[poolId]
     );
   } else {
     nav = undefined;
-    const [roundMatches, logos, mine] = await Promise.all([
+    const [roundMatches, logos, mine, firstDrawJoin] = await Promise.all([
       listRoundMatches(db, round.id),
       listPoolLogoVersions(db, pool.poolId),
-      listMyRoundPicks(db, pool.membershipId, round.id),
+      listMyRoundPicks(db, user.id, round.id),
+      findFirstDrawJoin(db, user.id, pool.seasonId),
     ]);
+    // One pick counts in every pool of the season, so the buttons fit the pool that allows the
+    // most sides (#445).
+    const seasonPools = pools.filter((p) => p.seasonId === pool.seasonId);
+    const threeSides = sidesToOffer(seasonPools.map((p) => p.pickStyle)).length === 3;
     const matches = withTeamLogos(roundMatches, pool.poolId, logos);
     const revealed: Record<string, Side> = {};
     for (const pick of mine) if (pick.side) revealed[pick.matchId] = pick.side;
 
     content = (
       <PicksForm
+        userId={user.id}
         membershipId={pool.membershipId}
         roundId={round.id}
         title={`${pool.roundLabel} ${String(round.number)}`}
         deadline={round.window.deadline.toISOString()}
         deadlineLabel={deadlineLabel(round.window, now, user.timeZone) ?? ''}
         locked={round.window.state === 'locked'}
-        format={pool.pickStyle === 'home_draw_away' ? 'home-draw-away' : 'home-away'}
+        format={threeSides ? 'home-draw-away' : 'home-away'}
+        drawAsAwayPools={seasonPools
+          .filter((p) => p.pickStyle === 'home_away')
+          .map((p) => p.poolName)}
+        checkMatchIds={
+          firstDrawJoin === null
+            ? []
+            : mine
+                .filter((pick) => pick.side === null && pick.updatedAt < firstDrawJoin)
+                .map((pick) => pick.matchId)
+        }
         groups={groupByKickoff(matches, user.timeZone)}
         sealedMatchIds={mine.map((pick) => pick.matchId)}
         revealed={revealed}

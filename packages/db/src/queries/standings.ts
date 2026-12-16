@@ -60,7 +60,7 @@ export type PoolScoring = StandingsInput & {
 
 /**
  * Everything needed to work out a pool's table: its rules, its active players, their revealed
- * picks and the results of its locked rounds. Stops before the first round that still has a
+ * picks (shared by all their pools, #445) and the results of its locked rounds. Stops before the first round that still has a
  * sealed pick, because every later total depends on it; that round joins once its picks open.
  *
  * Each player's total starts from their starting points (#443). With `fromRound`, it starts
@@ -131,7 +131,7 @@ export const loadPoolScoring = async (
     .selectDistinct({ roundId: matches.roundId })
     .from(picks)
     .innerJoin(matches, eq(matches.id, picks.matchId))
-    .innerJoin(memberships, eq(memberships.id, picks.membershipId))
+    .innerJoin(memberships, eq(memberships.userId, picks.userId))
     .where(
       and(
         isNull(picks.side),
@@ -189,10 +189,10 @@ export const loadPoolScoring = async (
     .orderBy(asc(matches.kickoffAt), asc(matches.id));
 
   const pickRows = await db
-    .select({ membershipId: picks.membershipId, matchId: picks.matchId, side: picks.side })
+    .select({ membershipId: memberships.id, matchId: picks.matchId, side: picks.side })
     .from(picks)
     .innerJoin(matches, eq(matches.id, picks.matchId))
-    .innerJoin(memberships, eq(memberships.id, picks.membershipId))
+    .innerJoin(memberships, eq(memberships.userId, picks.userId))
     .where(
       and(
         eq(memberships.poolId, poolId),

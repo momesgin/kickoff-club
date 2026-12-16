@@ -63,7 +63,11 @@ describe('scoring only what changed', () => {
       const pool = await make.pool(first.seasonId, owner.id);
       const players = [];
       for (let i = 0; i < 4; i += 1) {
-        players.push(await make.membership({ poolId: pool.id, userId: (await make.user()).id }));
+        const user = await make.user();
+        players.push({
+          ...(await make.membership({ poolId: pool.id, userId: user.id })),
+          userId: user.id,
+        });
       }
       return { pool, players };
     };
@@ -85,7 +89,7 @@ describe('scoring only what changed', () => {
         }
         await connection.db.insert(picks).values(
           [...main.players, ...other.players].map((player, p) => ({
-            membershipId: player.id,
+            userId: player.userId,
             matchId: match.id,
             ciphertext: 'c',
             drandRound: 1,
@@ -213,10 +217,32 @@ describe('scoring only what changed', () => {
     await connection.db
       .update(picks)
       .set({ side: 'home', revealedAt: kickoff(4) })
-      .where(and(eq(picks.membershipId, player.id), eq(picks.matchId, match.id)));
+      .where(and(eq(picks.userId, player.userId), eq(picks.matchId, match.id)));
 
     expect(await markOf(main.pool.id)).toBe(4);
     expect(await markOf(other.pool.id)).toBeNull();
+  });
+
+  it('marks every pool the player is in when their pick opens (#445)', async () => {
+    const { seasonRounds, roundMatches, main, other } = await setUp();
+    const player = main.players[0];
+    const match = roundMatches[3]?.[1];
+    if (player === undefined || match === undefined) throw new Error('set up');
+    await make.membership({ poolId: other.pool.id, userId: player.userId });
+    await connection.db
+      .update(rounds)
+      .set({ lockedAt: kickoff(4) })
+      .where(eq(rounds.id, seasonRounds[3]?.id ?? ''));
+    await rescoreChanged(main.pool.id);
+    await rescoreChanged(other.pool.id);
+
+    await connection.db
+      .update(picks)
+      .set({ side: 'home', revealedAt: kickoff(4) })
+      .where(and(eq(picks.userId, player.userId), eq(picks.matchId, match.id)));
+
+    expect(await markOf(main.pool.id)).toBe(4);
+    expect(await markOf(other.pool.id)).toBe(4);
   });
 
   it('marks the whole pool when a player joins or leaves', async () => {
@@ -276,7 +302,7 @@ describe('scoring only what changed', () => {
     await connection.db
       .update(picks)
       .set({ side: 'away', revealedAt: kickoff(3) })
-      .where(and(eq(picks.membershipId, player.id), eq(picks.matchId, changedPick.id)));
+      .where(and(eq(picks.userId, player.userId), eq(picks.matchId, changedPick.id)));
     expect(await markOf(main.pool.id)).toBe(3);
     await rescoreChanged(main.pool.id);
 

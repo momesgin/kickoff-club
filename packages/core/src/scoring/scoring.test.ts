@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  isPickable,
   outcomeOf,
   pickableSides,
+  readPick,
   scorePick,
+  sidesToOffer,
   totalScores,
   winningSide,
 } from './scoring.ts';
@@ -23,16 +24,35 @@ const finished = (home: number, away: number): ScoredMatch => ({
   score: { home, away },
 });
 
-describe('pickableSides and isPickable', () => {
+describe('pickableSides', () => {
   it('offers home and away only in a home/away pool', () => {
     expect(pickableSides('home_away')).toEqual(['home', 'away']);
-    expect(isPickable('home_away', 'draw')).toBe(false);
-    expect(isPickable('home_away', 'away')).toBe(true);
   });
 
   it('offers a draw in a home/draw/away pool', () => {
     expect(pickableSides('home_draw_away')).toEqual(['home', 'draw', 'away']);
-    expect(isPickable('home_draw_away', 'draw')).toBe(true);
+  });
+});
+
+describe('sidesToOffer', () => {
+  it('offers a draw when any pool has one', () => {
+    expect(sidesToOffer(['home_away', 'home_draw_away'])).toEqual(['home', 'draw', 'away']);
+  });
+
+  it('offers home and away when every pool is home/away, or there are none', () => {
+    expect(sidesToOffer(['home_away', 'home_away'])).toEqual(['home', 'away']);
+    expect(sidesToOffer([])).toEqual(['home', 'away']);
+  });
+});
+
+describe('readPick', () => {
+  it('reads a draw pick as away in a home/away pool', () => {
+    expect(readPick('home_away', 'draw')).toBe('away');
+    expect(readPick('home_away', 'home')).toBe('home');
+  });
+
+  it('keeps every pick as it is in a home/draw/away pool', () => {
+    expect(readPick('home_draw_away', 'draw')).toBe('draw');
   });
 });
 
@@ -82,8 +102,19 @@ describe('scorePick in a home/away pool', () => {
     expect(scorePick(homeAway, finished(home, away), pick).kind).toBe(kind);
   });
 
-  it('refuses a draw pick, which this style has no button for', () => {
-    expect(() => scorePick(homeAway, finished(1, 1), 'draw')).toThrow(RangeError);
+  it('counts a draw pick made for another pool as away', () => {
+    expect(scorePick(homeAway, finished(1, 1), 'draw')).toEqual({ kind: 'correct', points: 1 });
+    expect(scorePick(homeAway, finished(0, 2), 'draw').kind).toBe('correct');
+    expect(scorePick(homeAway, finished(2, 0), 'draw').kind).toBe('wrong');
+  });
+
+  it('scores one draw pick in both kinds of pool', () => {
+    const draw = finished(1, 1);
+    expect(scorePick(homeAway, draw, 'draw').kind).toBe('correct');
+    expect(scorePick(homeDrawAway, draw, 'draw').kind).toBe('correct');
+    const awayWin = finished(0, 1);
+    expect(scorePick(homeAway, awayWin, 'draw').kind).toBe('correct');
+    expect(scorePick(homeDrawAway, awayWin, 'draw').kind).toBe('wrong');
   });
 });
 

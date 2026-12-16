@@ -91,7 +91,7 @@ export const listReminderCandidates = async (
 
     const picked = sql<number>`(
       select count(*)::int from ${picks}
-      where ${picks.membershipId} = ${memberships.id}
+      where ${picks.userId} = ${memberships.userId}
         and ${inArray(picks.matchId, pickable)}
     )`;
     const alreadyReminded = sql`exists (

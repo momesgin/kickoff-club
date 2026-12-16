@@ -99,7 +99,7 @@ export const loadTestPoolPicks = async (db: Database, poolId: string): Promise<T
   const teamOf = (id: string) => team.get(id) ?? { name: '?', code: '?' };
 
   const players = await db
-    .select({ id: memberships.id, name: users.name })
+    .select({ id: memberships.id, userId: users.id, name: users.name })
     .from(memberships)
     .innerJoin(users, eq(users.id, memberships.userId))
     .where(and(eq(memberships.poolId, poolId), eq(memberships.status, 'active')))
@@ -108,13 +108,13 @@ export const loadTestPoolPicks = async (db: Database, poolId: string): Promise<T
     players.length === 0 || matchRows.length === 0
       ? []
       : await db
-          .select({ membershipId: picks.membershipId, matchId: picks.matchId, side: picks.side })
+          .select({ userId: picks.userId, matchId: picks.matchId, side: picks.side })
           .from(picks)
           .where(
             and(
               inArray(
-                picks.membershipId,
-                players.map((player) => player.id),
+                picks.userId,
+                players.map((player) => player.userId),
               ),
               inArray(
                 picks.matchId,
@@ -139,7 +139,7 @@ export const loadTestPoolPicks = async (db: Database, poolId: string): Promise<T
       name: player.name,
       picks: new Map(
         pickRows.flatMap((row) =>
-          row.membershipId === player.id && row.side !== null ? [[row.matchId, row.side]] : [],
+          row.userId === player.userId && row.side !== null ? [[row.matchId, row.side]] : [],
         ),
       ),
     })),
@@ -170,11 +170,14 @@ export const fillTestPicks = async (
         .where(and(eq(pools.id, input.poolId), isNotNull(rounds.lockedAt)))
     ).map((row) => [row.number, row.lockedAt] as const),
   );
-  const players = await db
-    .select({ id: memberships.id })
-    .from(memberships)
-    .where(and(eq(memberships.poolId, input.poolId), eq(memberships.status, 'active')))
-    .orderBy(asc(memberships.createdAt), asc(memberships.id));
+  // Picks belong to people (#445), so players who aren't on the app yet get none.
+  const players = (
+    await db
+      .select({ userId: memberships.userId })
+      .from(memberships)
+      .where(and(eq(memberships.poolId, input.poolId), eq(memberships.status, 'active')))
+      .orderBy(asc(memberships.createdAt), asc(memberships.id))
+  ).flatMap(({ userId }) => (userId === null ? [] : [userId]));
 
   const random = randomFrom(input.seed);
   const side = (): Side => {
@@ -192,7 +195,7 @@ export const fillTestPicks = async (
         const picked = side();
         if (missed) continue;
         rows.push({
-          membershipId: player.id,
+          userId: player,
           matchId: match.id,
           side: picked,
           revealedAt: lockedAt.get(round.number) ?? new Date(),
@@ -206,7 +209,7 @@ export const fillTestPicks = async (
     const added = await db
       .insert(picks)
       .values(rows.slice(start, start + 1000))
-      .onConflictDoNothing({ target: [picks.membershipId, picks.matchId] })
+      .onConflictDoNothing({ target: [picks.userId, picks.matchId] })
       .returning({ id: picks.id });
     saved += added.length;
   }

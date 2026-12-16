@@ -126,6 +126,29 @@ describe('manage members queries', () => {
     expect(await roleOf(rows.kim.id)).toEqual({ role: 'player', status: 'left' });
   });
 
+  it('keeps a player’s picks when they are removed or leave, for their other pools (#445)', async () => {
+    const { pool, round, rows } = await setup();
+    const match = await make.match({ roundId: round.id, kickoffAt: now });
+    const kim = rows.kim.userId;
+    const lee = rows.lee.userId;
+    if (!kim || !lee) throw new Error('No user');
+    await connection.db.insert(picks).values([
+      { userId: kim, matchId: match.id, side: 'home', revealedAt: now },
+      { userId: lee, matchId: match.id, side: 'away', revealedAt: now },
+    ]);
+
+    await removeMember(connection.db, {
+      poolId: pool.id,
+      membershipId: rows.kim.id,
+      by: 'admin',
+      now,
+    });
+    await leavePool(connection.db, { poolId: pool.id, userId: lee, now });
+
+    const kept = await connection.db.select().from(picks).where(eq(picks.matchId, match.id));
+    expect(kept.map((pick) => pick.userId).sort()).toEqual([kim, lee].sort());
+  });
+
   it('hands the pool to another player and keeps the old admin as co-admin', async () => {
     const { pool, admin, rows } = await setup();
     const handOver = (toMembershipId: string, fromUserId = admin.id) =>
@@ -140,7 +163,7 @@ describe('manage members queries', () => {
   });
 
   it('renames and deletes placeholders only', async () => {
-    const { pool, round, rows } = await setup();
+    const { pool, rows } = await setup();
     const rename = (membershipId: string) =>
       renamePlaceholder(connection.db, {
         poolId: pool.id,
@@ -154,21 +177,11 @@ describe('manage members queries', () => {
       'Ali Farahani',
     );
 
-    const match = await make.match({ roundId: round.id, kickoffAt: now });
-    await connection.db.insert(picks).values({
-      membershipId: rows.imported.id,
-      matchId: match.id,
-      side: 'home',
-      revealedAt: now,
-    });
     const remove = (membershipId: string) =>
       deletePlaceholder(connection.db, { poolId: pool.id, membershipId });
     expect(await remove(rows.kim.id)).toBe(false);
     expect(await remove(rows.imported.id)).toBe(true);
     expect(await roleOf(rows.imported.id)).toBeUndefined();
-    expect(
-      await connection.db.select().from(picks).where(eq(picks.matchId, match.id)),
-    ).toHaveLength(0);
   });
 
   it('merges a placeholder into a joined player only', async () => {

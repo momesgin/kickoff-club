@@ -1,14 +1,15 @@
+import { readPick } from '@kickoff/core';
 import { and, asc, count, eq, isNotNull } from 'drizzle-orm';
 
 import { rounds } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
-import { memberships } from '../schema/pools.ts';
+import { memberships, poolRules } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { users } from '../schema/users.ts';
 
 import type { Database } from '../database.ts';
-import type { MatchStatus, Side } from '@kickoff/core';
+import type { MatchStatus, PickStyle, Side } from '@kickoff/core';
 
 /** A season's rounds in order, each with its matches' kickoffs and statuses. */
 export const listSeasonRounds = async (
@@ -59,57 +60,82 @@ export const listSeasonRounds = async (
 
 export type SeasonRound = Awaited<ReturnType<typeof listSeasonRounds>>[number];
 
+/** The pick style a pool reads its players' picks with: a home/away pool reads a draw as away. */
+const loadPickStyle = async (db: Database, poolId: string): Promise<PickStyle> => {
+  const [rules] = await db
+    .select({ pickStyle: poolRules.pickStyle })
+    .from(poolRules)
+    .where(eq(poolRules.poolId, poolId));
+  return rules?.pickStyle ?? 'home_draw_away';
+};
+
 /**
  * How a pool's active players picked each match of a round: one row per match and side. Only
- * revealed picks count, so nothing shows before the deadline.
+ * revealed picks count, so nothing shows before the deadline. A pick is shared by all the
+ * player's pools (#445), and a home/away pool reads a draw pick as away.
  */
 export const listRoundPickSplits = async (
   db: Database,
   poolId: string,
   roundId: string,
 ): Promise<{ matchId: string; side: Side; players: number }[]> => {
-  const rows = await db
-    .select({ matchId: picks.matchId, side: picks.side, players: count() })
-    .from(picks)
-    .innerJoin(matches, eq(matches.id, picks.matchId))
-    .innerJoin(memberships, eq(memberships.id, picks.membershipId))
-    .where(
-      and(
-        eq(matches.roundId, roundId),
-        eq(memberships.poolId, poolId),
-        eq(memberships.status, 'active'),
-        isNotNull(picks.side),
-      ),
-    )
-    .groupBy(picks.matchId, picks.side);
-  return rows.flatMap((row) =>
-    row.side === null ? [] : [{ matchId: row.matchId, side: row.side, players: row.players }],
-  );
+  const [pickStyle, rows] = await Promise.all([
+    loadPickStyle(db, poolId),
+    db
+      .select({ matchId: picks.matchId, side: picks.side, players: count() })
+      .from(picks)
+      .innerJoin(matches, eq(matches.id, picks.matchId))
+      .innerJoin(memberships, eq(memberships.userId, picks.userId))
+      .where(
+        and(
+          eq(matches.roundId, roundId),
+          eq(memberships.poolId, poolId),
+          eq(memberships.status, 'active'),
+          isNotNull(picks.side),
+        ),
+      )
+      .groupBy(picks.matchId, picks.side),
+  ]);
+  const splits = new Map<string, { matchId: string; side: Side; players: number }>();
+  for (const row of rows) {
+    if (row.side === null) continue;
+    const side = readPick(pickStyle, row.side);
+    const key = `${row.matchId}:${side}`;
+    const split = splits.get(key);
+    if (split) split.players += row.players;
+    else splits.set(key, { matchId: row.matchId, side, players: row.players });
+  }
+  return [...splits.values()];
 };
 
 /**
  * Every active player's revealed picks in a round, for the Everyone's picks grid. Sealed picks
- * have no side yet, so they never show.
+ * have no side yet, so they never show. A home/away pool reads a draw pick as away (#445).
  */
 export const listRoundPicks = async (
   db: Database,
   poolId: string,
   roundId: string,
 ): Promise<{ membershipId: string; matchId: string; side: Side }[]> => {
-  const rows = await db
-    .select({ membershipId: picks.membershipId, matchId: picks.matchId, side: picks.side })
-    .from(picks)
-    .innerJoin(matches, eq(matches.id, picks.matchId))
-    .innerJoin(memberships, eq(memberships.id, picks.membershipId))
-    .where(
-      and(
-        eq(matches.roundId, roundId),
-        eq(memberships.poolId, poolId),
-        eq(memberships.status, 'active'),
-        isNotNull(picks.side),
+  const [pickStyle, rows] = await Promise.all([
+    loadPickStyle(db, poolId),
+    db
+      .select({ membershipId: memberships.id, matchId: picks.matchId, side: picks.side })
+      .from(picks)
+      .innerJoin(matches, eq(matches.id, picks.matchId))
+      .innerJoin(memberships, eq(memberships.userId, picks.userId))
+      .where(
+        and(
+          eq(matches.roundId, roundId),
+          eq(memberships.poolId, poolId),
+          eq(memberships.status, 'active'),
+          isNotNull(picks.side),
+        ),
       ),
-    );
-  return rows.flatMap((row) => (row.side === null ? [] : [{ ...row, side: row.side }]));
+  ]);
+  return rows.flatMap((row) =>
+    row.side === null ? [] : [{ ...row, side: readPick(pickStyle, row.side) }],
+  );
 };
 
 /**

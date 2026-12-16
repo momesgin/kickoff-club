@@ -11,7 +11,7 @@ import type { Database } from '../database.ts';
 /**
  * Who in a pool has picked how many of a round's matches, for Manage › Matchweek. Counts only:
  * it reads whether a pick exists, never what it is, so admins can chase players without seeing
- * anything sealed. Also says who has reminders off and who was reminded by hand this round.
+ * anything sealed. A pick made in any pool counts (#445). Also says who has reminders off and who was reminded by hand this round.
  */
 export const listRoundProgress = async (
   db: Database,
@@ -30,7 +30,7 @@ export const listRoundProgress = async (
       ? sql<number>`0`
       : sql<number>`(
           select count(*)::int from ${picks}
-          where ${picks.membershipId} = ${memberships.id} and ${inArray(picks.matchId, pickable)}
+          where ${picks.userId} = ${memberships.userId} and ${inArray(picks.matchId, pickable)}
         )`;
   const name = sql<string>`coalesce(${users.name}, ${memberships.placeholderName})`;
 

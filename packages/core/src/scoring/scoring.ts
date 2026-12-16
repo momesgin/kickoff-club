@@ -18,9 +18,22 @@ export function pickableSides(style: PickStyle): readonly Side[] {
   return SIDES_BY_STYLE[style];
 }
 
-/** Whether a pick is allowed under a pick style. A draw pick only exists in `home_draw_away`. */
-export function isPickable(style: PickStyle, side: Side): boolean {
-  return SIDES_BY_STYLE[style].includes(side);
+/**
+ * The sides to offer a player for one pick that counts in all their pools (#445): home, draw and
+ * away if any pool has a draw pick, home and away otherwise.
+ */
+export function sidesToOffer(styles: Iterable<PickStyle>): readonly Side[] {
+  for (const style of styles) if (style === 'home_draw_away') return pickableSides(style);
+  return pickableSides('home_away');
+}
+
+/**
+ * How a pool reads a player's pick. One pick counts in every pool (#445), so a draw pick made for
+ * a home/draw/away pool reaches home/away pools too. There a draw goes to the away pick, so a draw
+ * pick counts as away.
+ */
+export function readPick(style: PickStyle, side: Side): Side {
+  return style === 'home_away' && side === 'draw' ? 'away' : side;
 }
 
 /** How a score ends the match: home win, draw or away win. */
@@ -43,15 +56,13 @@ export function winningSide(style: PickStyle, score: Score): Side {
 /**
  * Scores one player's pick for one match.
  *
- * @param pick the player's pick, or `null` when they didn't pick this match.
- * @throws RangeError when the pick isn't allowed by the pool's pick style, or the rules or score
- *   are out of range. Those are bugs upstream, never something to score as zero.
+ * @param pick the player's pick, or `null` when they didn't pick this match. A draw pick counts
+ *   as away in a home/away pool (see `readPick`).
+ * @throws RangeError when the rules or score are out of range. Those are bugs upstream, never
+ *   something to score as zero.
  */
 export function scorePick(rules: ScoringRules, match: ScoredMatch, pick: Side | null): PickScore {
   assertRules(rules);
-  if (pick !== null && !isPickable(rules.pickStyle, pick)) {
-    throw new RangeError(`A ${pick} pick isn't allowed in a ${rules.pickStyle} pool.`);
-  }
 
   if (match.status === 'cancelled') return { kind: 'void', points: 0 };
   // A postponed match keeps its picks and scores once it is played and marked finished.
@@ -60,7 +71,7 @@ export function scorePick(rules: ScoringRules, match: ScoredMatch, pick: Side | 
   }
 
   if (pick === null) return { kind: 'missed', points: rules.missedPickPoints };
-  return pick === winningSide(rules.pickStyle, match.score)
+  return readPick(rules.pickStyle, pick) === winningSide(rules.pickStyle, match.score)
     ? { kind: 'correct', points: rules.pointsPerCorrectPick }
     : { kind: 'wrong', points: 0 };
 }

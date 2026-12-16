@@ -1,12 +1,13 @@
 import { and, eq, gt, isNotNull, or, sql } from 'drizzle-orm';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
-import { memberships, pools } from '../schema/pools.ts';
+import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { revealEmailsSent } from '../schema/reminders.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { users } from '../schema/users.ts';
 
 import type { Database } from '../database.ts';
+import type { PickStyle } from '@kickoff/core';
 
 /**
  * Rounds that locked longer ago than this never send: when the feature first goes live, or after
@@ -16,6 +17,8 @@ const FRESH_FOR_MS = 2 * 24 * 60 * 60 * 1000;
 
 export interface RevealEmailCandidate {
   readonly membershipId: string;
+  /** Whose picks to show: a pick belongs to the player, not the pool (#445). */
+  readonly userId: string;
   readonly roundId: string;
   readonly email: string;
   readonly timeZone: string;
@@ -25,6 +28,8 @@ export interface RevealEmailCandidate {
   readonly revealAlerts: boolean;
   readonly poolId: string;
   readonly poolName: string;
+  /** How the pool reads the picks: a home/away pool reads a draw as away. */
+  readonly pickStyle: PickStyle;
   /** "Matchweek 15". */
   readonly roundTitle: string;
   readonly roundNumber: number;
@@ -50,6 +55,7 @@ export const listRevealEmailCandidates = async (
   const rows = await db
     .select({
       membershipId: memberships.id,
+      userId: users.id,
       roundId: rounds.id,
       email: users.email,
       timeZone: users.timeZone,
@@ -57,6 +63,7 @@ export const listRevealEmailCandidates = async (
       revealAlerts: users.revealAlerts,
       poolId: pools.id,
       poolName: pools.name,
+      pickStyle: poolRules.pickStyle,
       roundLabel: competitions.roundLabel,
       roundNumber: rounds.number,
       lockedAt: rounds.lockedAt,
@@ -65,6 +72,7 @@ export const listRevealEmailCandidates = async (
     .innerJoin(memberships, eq(memberships.id, roundStandings.membershipId))
     .innerJoin(users, eq(users.id, memberships.userId))
     .innerJoin(pools, eq(pools.id, roundStandings.poolId))
+    .innerJoin(poolRules, eq(poolRules.poolId, pools.id))
     .innerJoin(rounds, eq(rounds.id, roundStandings.roundId))
     .innerJoin(seasons, eq(seasons.id, rounds.seasonId))
     .innerJoin(competitions, eq(competitions.id, seasons.competitionId))

@@ -28,9 +28,9 @@ describe('saveSealedPick', () => {
     const round = await make.round();
     const user = await make.user();
     const pool = await make.pool(round.seasonId, user.id);
-    const membership = await make.membership({ poolId: pool.id, userId: user.id });
+    await make.membership({ poolId: pool.id, userId: user.id });
     const match = await make.match({ roundId: round.id, kickoffAt: kickoff });
-    const pick = { membershipId: membership.id, matchId: match.id, drandRound: 5_000_000 };
+    const pick = { userId: user.id, matchId: match.id, drandRound: 5_000_000 };
     return { match, pick };
   };
 

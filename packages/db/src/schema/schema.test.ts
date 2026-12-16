@@ -71,11 +71,11 @@ describe('schema constraints', () => {
     const round = await make.round();
     const user = await make.user();
     const pool = await make.pool(round.seasonId, user.id);
-    const membership = await make.membership({ poolId: pool.id, userId: user.id });
+    await make.membership({ poolId: pool.id, userId: user.id });
     const match = await make.match({ roundId: round.id, kickoffAt: new Date() });
 
     await expect(
-      connection.db.insert(picks).values({ membershipId: membership.id, matchId: match.id }),
+      connection.db.insert(picks).values({ userId: user.id, matchId: match.id }),
     ).rejects.toThrow();
   });
 
@@ -94,11 +94,11 @@ describe('schema constraints', () => {
     const round = await make.round();
     const owner = await make.user();
     const pool = await make.pool(round.seasonId, owner.id);
-    const membership = await make.membership({ poolId: pool.id, userId: owner.id });
+    await make.membership({ poolId: pool.id, userId: owner.id });
     const match = await make.match({ roundId: round.id, kickoffAt: new Date() });
     await connection.db
       .insert(picks)
-      .values({ membershipId: membership.id, matchId: match.id, ciphertext: 'x', drandRound: 1 });
+      .values({ userId: owner.id, matchId: match.id, ciphertext: 'x', drandRound: 1 });
 
     await connection.db.delete(users).where(eq(users.id, owner.id));
 

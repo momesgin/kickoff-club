@@ -63,12 +63,12 @@ describe('reveal queries', () => {
       const round = await make.round(17);
       const user = await make.user();
       const pool = await make.pool(round.seasonId, user.id);
-      const membership = await make.membership({ poolId: pool.id, userId: user.id });
+      await make.membership({ poolId: pool.id, userId: user.id });
       const match = await make.match({ roundId: round.id, kickoffAt: saturday });
       const [pick] = await connection.db
         .insert(picks)
         .values({
-          membershipId: membership.id,
+          userId: user.id,
           matchId: match.id,
           ciphertext: 'c',
           drandRound,
@@ -86,7 +86,7 @@ describe('reveal queries', () => {
       );
       expect(await listOpenablePicks(connection.db, 100, 100)).toContainEqual({
         id: pick.id,
-        membershipId: pick.membershipId,
+        userId: pick.userId,
         matchId: pick.matchId,
         ciphertext: 'c',
         drandRound: 100,
