@@ -1,14 +1,14 @@
 {
   "case": "off-topic",
   "model": "claude-haiku-5-5",
-  "fingerprint": "c9a5fcf33fe6fd59",
+  "fingerprint": "fda30e3adae17a2a",
   "turns": [
     {
-      "text": "I can't help with that. I'm here only for this league's questions, like standings, fixtures, picks, and members.",
+      "text": "I can't help with that. I'm here only for this Kickoff Club league, so I can help with standings, fixtures, picks, members, or pool rules.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1107,
-        "outputTokens": 36
+        "inputTokens": 1384,
+        "outputTokens": 49
       }
     }
   ]

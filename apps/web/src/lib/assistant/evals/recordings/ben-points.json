@@ -1,19 +1,19 @@
 {
   "case": "ben-points",
   "model": "claude-haiku-5-5",
-  "fingerprint": "aa7e67bfade03e38",
+  "fingerprint": "97e9fa1020de7531",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_01G9JjPy8FTKEP1C5ZVGXPnX",
+          "id": "toolu_01UxT4HjLJ1VxoJcHjjB6Mgs",
           "name": "members",
           "input": {}
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1105,
+        "inputTokens": 1382,
         "outputTokens": 24
       }
     },
@@ -21,7 +21,7 @@
       "text": "Ben has 1 point.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1286,
+        "inputTokens": 1563,
         "outputTokens": 11
       }
     }

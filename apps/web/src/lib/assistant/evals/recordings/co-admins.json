@@ -1,28 +1,28 @@
 {
   "case": "co-admins",
   "model": "claude-haiku-5-5",
-  "fingerprint": "d3cab77ef62898e9",
+  "fingerprint": "10f3494d9a3903c3",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_016oKeLo61TzpJJyyLgvm1Hn",
+          "id": "toolu_01XY9jtrtnZbqiABpwBBRX9f",
           "name": "members",
           "input": {}
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1105,
-        "outputTokens": 53
+        "inputTokens": 1382,
+        "outputTokens": 58
       }
     },
     {
-      "text": "Cleo is the only co-admin in the league. Ana is the admin.",
+      "text": "Cleo is the only co-admin. Ana is the admin.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1286,
-        "outputTokens": 25
+        "inputTokens": 1563,
+        "outputTokens": 22
       }
     }
   ]
