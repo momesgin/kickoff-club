@@ -1,0 +1,1 @@
+CREATE INDEX "picks_sealed_round_idx" ON "picks" USING btree ("drand_round","id") WHERE "picks"."side" is null;

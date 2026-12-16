@@ -136,6 +136,42 @@ describe('sealing and opening a pick', () => {
     await expect(openPick(opener, sealed.ciphertext, pick)).rejects.toThrow();
   });
 
+  it('checks a round’s beacon once and reuses it for the round’s other picks', async () => {
+    const sealer = createTlockTimelock({ chain: drand.chain });
+    const other = { ...pick, membershipId: '11111111-2222-4333-8444-555555555555' };
+    const first = await sealPick(sealer, drand.chain, pick, deadline);
+    const second = await sealPick(sealer, drand.chain, other, deadline);
+    const beacons = drand.beaconsUpTo(round);
+    const get = vi.spyOn(beacons, 'get');
+    const opener = createTlockTimelock({ chain: drand.chain, beacons, now: afterDeadline });
+
+    await expect(openPick(opener, first.ciphertext, pick)).resolves.toBe('away');
+    await expect(openPick(opener, second.ciphertext, other)).resolves.toBe('away');
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not keep a beacon that failed the check', async () => {
+    const sealed = await sealPick(
+      createTlockTimelock({ chain: drand.chain }),
+      drand.chain,
+      pick,
+      deadline,
+    );
+    // The first answer carries the previous round's signature; the next one is the real beacon.
+    const get = vi
+      .fn((r: number) => Promise.resolve(drand.sign(r)))
+      .mockImplementationOnce((r) => Promise.resolve({ ...drand.sign(r - 1), round: r }));
+    const opener = createTlockTimelock({
+      chain: drand.chain,
+      beacons: { get },
+      now: afterDeadline,
+    });
+
+    await expect(openPick(opener, sealed.ciphertext, pick)).rejects.toThrow();
+    await expect(openPick(opener, sealed.ciphertext, pick)).resolves.toBe('away');
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
   it('produces different ciphertext each time, even for the same pick', async () => {
     const timelock = createTlockTimelock({ chain: drand.chain });
     const a = await sealPick(timelock, drand.chain, pick, deadline);

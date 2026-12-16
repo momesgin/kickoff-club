@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { rounds } from '../schema/competitions.ts';
@@ -59,7 +59,7 @@ describe('reveal queries', () => {
   });
 
   describe('sealed picks', () => {
-    const setUp = async () => {
+    const setUp = async (drandRound = 100) => {
       const round = await make.round(17);
       const user = await make.user();
       const pool = await make.pool(round.seasonId, user.id);
@@ -71,7 +71,7 @@ describe('reveal queries', () => {
           membershipId: membership.id,
           matchId: match.id,
           ciphertext: 'c',
-          drandRound: 100,
+          drandRound,
         })
         .returning();
       if (!pick) throw new Error('inserted');
@@ -81,14 +81,59 @@ describe('reveal queries', () => {
     it('lists picks whose drand round is out, and none before', async () => {
       const pick = await setUp();
 
-      expect((await listOpenablePicks(connection.db, 99)).map((p) => p.id)).not.toContain(pick.id);
-      expect(await listOpenablePicks(connection.db, 100)).toContainEqual({
+      expect((await listOpenablePicks(connection.db, 99, 100)).map((p) => p.id)).not.toContain(
+        pick.id,
+      );
+      expect(await listOpenablePicks(connection.db, 100, 100)).toContainEqual({
         id: pick.id,
         membershipId: pick.membershipId,
         matchId: pick.matchId,
         ciphertext: 'c',
         drandRound: 100,
       });
+    });
+
+    it('lists the oldest drand rounds first, up to the limit', async () => {
+      // Far below the rounds the other tests use, so their picks don't get in the way.
+      const later = await setUp(12);
+      const earlier = await setUp(10);
+      const middle = await setUp(11);
+
+      expect((await listOpenablePicks(connection.db, 12, 2)).map((p) => p.id)).toEqual([
+        earlier.id,
+        middle.id,
+      ]);
+      expect((await listOpenablePicks(connection.db, 12, 5)).map((p) => p.id)).toEqual([
+        earlier.id,
+        middle.id,
+        later.id,
+      ]);
+    });
+
+    it('saves many opened picks at once', async () => {
+      const [first, second] = [await setUp(), await setUp()];
+
+      expect(
+        await saveRevealedPicks(
+          connection.db,
+          [
+            { id: first.id, side: 'home' },
+            { id: second.id, side: 'draw' },
+          ],
+          saturday,
+        ),
+      ).toBe(2);
+      expect(await saveRevealedPicks(connection.db, [], saturday)).toBe(0);
+      const saved = await connection.db
+        .select({ id: picks.id, side: picks.side })
+        .from(picks)
+        .where(inArray(picks.id, [first.id, second.id]));
+      expect(saved).toEqual(
+        expect.arrayContaining([
+          { id: first.id, side: 'home' },
+          { id: second.id, side: 'draw' },
+        ]),
+      );
     });
 
     it('saves a revealed side once, then stops listing the pick', async () => {
@@ -103,7 +148,9 @@ describe('reveal queries', () => {
       );
       const [saved] = await connection.db.select().from(picks).where(eq(picks.id, pick.id));
       expect(saved).toMatchObject({ side: 'away', revealedAt: saturday });
-      expect((await listOpenablePicks(connection.db, 100)).map((p) => p.id)).not.toContain(pick.id);
+      expect((await listOpenablePicks(connection.db, 100, 100)).map((p) => p.id)).not.toContain(
+        pick.id,
+      );
     });
 
     it('discards a pick that opened to someone else’s row', async () => {

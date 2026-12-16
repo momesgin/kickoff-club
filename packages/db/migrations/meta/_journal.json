@@ -176,6 +176,13 @@
       "when": 1797359690627,
       "tag": "0024_next_season",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797386555556,
+      "tag": "0025_reveal_queue_index",
+      "breakpoints": true
     }
   ]
 }
