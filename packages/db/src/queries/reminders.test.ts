@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { picks } from '../schema/picks.ts';
+import { pools } from '../schema/pools.ts';
 import { users } from '../schema/users.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import { claimReminder, listReminderCandidates, releaseReminder } from './reminders.ts';
@@ -42,6 +43,13 @@ describe('deadline reminders', () => {
     return { user, membership };
   };
 
+  /** A second pool in the same season, with its own name. */
+  const workLeague = async (seasonId: string) => {
+    const other = await make.pool(seasonId, (await make.user('Other admin')).id);
+    await connection.db.update(pools).set({ name: 'Work league' }).where(eq(pools.id, other.id));
+    return other;
+  };
+
   const pick = (userId: string, matchId: string) =>
     connection.db.insert(picks).values({ userId, matchId, ciphertext: 'sealed', drandRound: 1 });
 
@@ -59,15 +67,15 @@ describe('deadline reminders', () => {
 
     const candidates = await forRound(round.id);
 
-    expect(candidates.map((c) => [c.membershipId, c.missing, c.total])).toEqual(
+    expect(candidates.map((c) => [c.userId, c.missing, c.total])).toEqual(
       expect.arrayContaining([
-        [lazy.membership.id, 3, 3],
-        [half.membership.id, 2, 3],
+        [lazy.user.id, 3, 3],
+        [half.user.id, 2, 3],
       ]),
     );
     expect(candidates).toHaveLength(2);
     expect(candidates[0]).toMatchObject({
-      poolName: 'Friday Five-a-side',
+      leagueNames: ['Friday Five-a-side'],
       roundTitle: 'Matchweek 1',
       reminder: 'two_hours',
       reminderTime: null,
@@ -112,10 +120,39 @@ describe('deadline reminders', () => {
     expect(await forRound(round.id)).toEqual([]);
   });
 
+  it('lists a player in two leagues once, naming both leagues (#448)', async () => {
+    const { round, matches, pool } = await league([2, 4]);
+    const [first] = matches;
+    const other = await workLeague(round.seasonId);
+    const both = await player(pool.id);
+    await make.membership({ poolId: other.id, userId: both.user.id });
+    await pick(both.user.id, first?.id ?? '');
+
+    const candidates = await forRound(round.id);
+
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0]).toMatchObject({
+      userId: both.user.id,
+      leagueNames: ['Friday Five-a-side', 'Work league'],
+      missing: 1,
+      total: 2,
+    });
+  });
+
+  it('leaves out a player in two leagues who has picked every match', async () => {
+    const { round, matches, pool } = await league([2, 4]);
+    const other = await workLeague(round.seasonId);
+    const both = await player(pool.id);
+    await make.membership({ poolId: other.id, userId: both.user.id });
+    for (const match of matches) await pick(both.user.id, match.id);
+
+    expect(await forRound(round.id)).toEqual([]);
+  });
+
   it('claims each reminder once, and can give a claim back', async () => {
     const { round, pool } = await league([2]);
-    const { membership } = await player(pool.id);
-    const claim = { membershipId: membership.id, roundId: round.id, now };
+    const { user } = await player(pool.id);
+    const claim = { userId: user.id, roundId: round.id, now };
 
     expect(await claimReminder(connection.db, claim)).toBe(true);
     expect(await claimReminder(connection.db, claim)).toBe(false);

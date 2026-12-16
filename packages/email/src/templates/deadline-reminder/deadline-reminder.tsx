@@ -1,6 +1,11 @@
 import { render } from '@react-email/render';
 
-import { DeadlineReminder, reminderLead, reminderReason } from './DeadlineReminder.tsx';
+import {
+  DeadlineReminder,
+  reminderLead,
+  reminderLeagues,
+  reminderReason,
+} from './DeadlineReminder.tsx';
 
 import type { EmailMessage } from '../../sender.ts';
 import type { DeadlineReminderProps } from './DeadlineReminder.tsx';
@@ -14,6 +19,7 @@ export const deadlineReminderEmail = async (
   input: DeadlineReminderInput,
 ): Promise<EmailMessage> => {
   const { to, ...props } = input;
+  const leagues = reminderLeagues(props);
   return {
     to,
     subject: `${props.roundTitle} locks in ${props.timeLeft}: ${String(props.missing)} ${
@@ -21,6 +27,7 @@ export const deadlineReminderEmail = async (
     } to make`,
     text: [
       reminderLead(props),
+      ...(leagues === null ? [] : [leagues]),
       '',
       `Make my picks: ${props.picksUrl}`,
       '',

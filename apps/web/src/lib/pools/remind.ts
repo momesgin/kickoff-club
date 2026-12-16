@@ -59,7 +59,7 @@ export const remindPlayers = async (
       await email.send(
         await deadlineReminderEmail({
           to: player.email,
-          poolName: pool.poolName,
+          leagueNames: [pool.poolName],
           roundTitle: `${pool.roundLabel} ${String(round.number)}`,
           deadline: formatKickoff(round.window.deadline, player.timeZone).replace(', ', ' · '),
           timeLeft: reminderTimeLeft(round.window.deadline, now),

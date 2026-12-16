@@ -11,11 +11,12 @@ interface Args {
   missing: number;
   total: number;
   timeLeft: string;
+  leagueNames: string[];
 }
 
-const reminder = ({ missing, total, timeLeft }: Args): DeadlineReminderInput => ({
+const reminder = ({ missing, total, timeLeft, leagueNames }: Args): DeadlineReminderInput => ({
   to: 'player@example.com',
-  poolName: 'Friday Five-a-side',
+  leagueNames,
   roundTitle: 'Matchweek 15',
   deadline: 'Sat 13 Dec · 12:30',
   timeLeft,
@@ -52,7 +53,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Two hours out, with some picks made: says how many are left. */
 export const SomeMissing: Story = {
-  args: { missing: 4, total: 10, timeLeft: '2 hours' },
+  args: { missing: 4, total: 10, timeLeft: '2 hours', leagueNames: ['Friday Five-a-side'] },
   play: async ({ canvasElement }) => {
     const frame = canvasElement.querySelector('iframe');
     await expect(frame?.srcdoc).toContain('4 of 10 matches');
@@ -61,5 +62,21 @@ export const SomeMissing: Story = {
 
 /** A day out, nothing picked yet. */
 export const NothingPicked: Story = {
-  args: { missing: 10, total: 10, timeLeft: '1 day' },
+  args: { missing: 10, total: 10, timeLeft: '1 day', leagueNames: ['Friday Five-a-side'] },
+};
+
+/** A player in three leagues gets one reminder that names them all (#448). */
+export const SeveralLeagues: Story = {
+  args: {
+    missing: 4,
+    total: 10,
+    timeLeft: '2 hours',
+    leagueNames: ['EPL', 'Friday Five-a-side', 'Work league'],
+  },
+  play: async ({ canvasElement }) => {
+    const frame = canvasElement.querySelector('iframe');
+    await expect(frame?.srcdoc).toContain(
+      'Each pick counts in all your leagues: EPL, Friday Five-a-side and Work league.',
+    );
+  },
 };

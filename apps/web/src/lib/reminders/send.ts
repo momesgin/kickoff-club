@@ -2,8 +2,6 @@ import { formatKickoff, reminderDue, reminderTimeLeft } from '@kickoff/core';
 import { claimReminder, listReminderCandidates, releaseReminder } from '@kickoff/db';
 import { deadlineReminderEmail, describeEmailError } from '@kickoff/email';
 
-import { poolHref } from '../pools/current.ts';
-
 import type { Database } from '@kickoff/db';
 import type { EmailSender } from '@kickoff/email';
 
@@ -14,8 +12,9 @@ export interface ReminderRun {
 
 /**
  * Sends every deadline reminder that is due (#33). Safe to run as often as wanted: each player
- * gets at most one per round, because a reminder is recorded (claimed) before it is sent. If the
- * email fails, the claim is given back so the next run tries again.
+ * gets at most one per round, however many leagues they are in (#448), because a reminder is
+ * recorded (claimed) before it is sent. If the email fails, the claim is given back so the next
+ * run tries again.
  */
 export const sendDeadlineReminders = async ({
   db,
@@ -42,19 +41,20 @@ export const sendDeadlineReminders = async ({
   let sent = 0;
   let failed = 0;
   for (const candidate of due) {
-    const claim = { membershipId: candidate.membershipId, roundId: candidate.roundId, now };
+    const claim = { userId: candidate.userId, roundId: candidate.roundId, now };
     if (!(await claimReminder(db, claim))) continue;
     try {
       await email.send(
         await deadlineReminderEmail({
           to: candidate.email,
-          poolName: candidate.poolName,
+          leagueNames: candidate.leagueNames,
           roundTitle: candidate.roundTitle,
           deadline: formatKickoff(candidate.deadline, candidate.timeZone).replace(', ', ' · '),
           timeLeft: reminderTimeLeft(candidate.deadline, now),
           missing: candidate.missing,
           total: candidate.total,
-          picksUrl: new URL(poolHref(candidate.poolId), appUrl).toString(),
+          // My picks in the league the player opened last: the picks are the same in all of them.
+          picksUrl: new URL('/picks', appUrl).toString(),
           settingsUrl: new URL('/profile', appUrl).toString(),
         }),
       );
