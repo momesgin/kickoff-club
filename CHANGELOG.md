@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.10.0](https://github.com/momesgin/kickoff-club/compare/v0.9.0...v0.10.0) (2026-12-16)
+
+
+### Features
+
+* make a finished pool read-only and list it under Finished ([#427](https://github.com/momesgin/kickoff-club/issues/427)) ([cf6f3da](https://github.com/momesgin/kickoff-club/commit/cf6f3dabd8fc9f246982a63ae3ee42c7d895879a))
+* show when a season is over and email a recap ([#418](https://github.com/momesgin/kickoff-club/issues/418)) ([e057419](https://github.com/momesgin/kickoff-club/commit/e057419f09419a41cfd0c00d2918f6d009b2c988))
+* **web:** let a player leave a pool by themselves ([#440](https://github.com/momesgin/kickoff-club/issues/440)) ([d4e11d0](https://github.com/momesgin/kickoff-club/commit/d4e11d0a372ce64f57e3b4d491a44e07214b0787))
+* **web:** let the admin delete a pool, with a recap email to players ([#406](https://github.com/momesgin/kickoff-club/issues/406)) ([19754cf](https://github.com/momesgin/kickoff-club/commit/19754cf0158e80f34706095581b71740ce0b6f16))
+* **web:** let the admin start the next season with the same players ([#434](https://github.com/momesgin/kickoff-club/issues/434)) ([c418a16](https://github.com/momesgin/kickoff-club/commit/c418a160966625570e93697ee2a4260365c63802))
+* **web:** move the encrypted-picks note into the Scoring rules sheet ([#409](https://github.com/momesgin/kickoff-club/issues/409)) ([84696a3](https://github.com/momesgin/kickoff-club/commit/84696a37cce7ab9f7f7c354439f27f61eb8a5391))
+* **web:** save each pick as it happens on My picks, no Submit button ([#424](https://github.com/momesgin/kickoff-club/issues/424)) ([8590639](https://github.com/momesgin/kickoff-club/commit/8590639fa7fc462ce92b90457a80b98838fba705))
+* **web:** save picks one at a time, with no receipt email ([#422](https://github.com/momesgin/kickoff-club/issues/422)) ([e6646d5](https://github.com/momesgin/kickoff-club/commit/e6646d52b2c2f31753e7418f95ccf01bf37b3be4))
+* **web:** show the first few pools on Your pools when there are many ([#416](https://github.com/momesgin/kickoff-club/issues/416)) ([02e891d](https://github.com/momesgin/kickoff-club/commit/02e891d4fb2379015807d4e6eab46c1a448e1c4d))
+* **web:** show the matchweek as a centred title at the top of My picks ([#410](https://github.com/momesgin/kickoff-club/issues/410)) ([5214aa2](https://github.com/momesgin/kickoff-club/commit/5214aa2031919dd80e647e82f2b9e9d5455c1fab))
+* **web:** simpler result cards, tap a card to see who picked what ([#439](https://github.com/momesgin/kickoff-club/issues/439)) ([d524439](https://github.com/momesgin/kickoff-club/commit/d5244397d3b8e0816bf980856bf894baa05a3833))
+* **web:** take the season numbers off the profile page ([#423](https://github.com/momesgin/kickoff-club/issues/423)) ([8703e8a](https://github.com/momesgin/kickoff-club/commit/8703e8ab138fed4ac04c5c5ec4911b003e6a750b))
+
+
+### Bug fixes
+
+* **ui:** same header size on every wide-screen page ([#426](https://github.com/momesgin/kickoff-club/issues/426)) ([2b1ab5f](https://github.com/momesgin/kickoff-club/commit/2b1ab5f70fd98c781f7dd9c4a82bc96b2da10648))
+* **web:** a way back from the Profile sub-pages on wide screens ([#433](https://github.com/momesgin/kickoff-club/issues/433)) ([ab5e636](https://github.com/momesgin/kickoff-club/commit/ab5e636c62d8e6fa22fe82cc639c491d5eb15965))
+* **web:** line up the Your pools title with the list on wide screens ([#429](https://github.com/momesgin/kickoff-club/issues/429)) ([e4584fe](https://github.com/momesgin/kickoff-club/commit/e4584fe8da38b292367d2efc7fae7e8942f5dec0))
+* **web:** remove the lime edge under the Create a pool steps ([#403](https://github.com/momesgin/kickoff-club/issues/403)) ([d0d6099](https://github.com/momesgin/kickoff-club/commit/d0d60996fd2975b5e2669b141b8f0b3239f4b566))
+* **web:** show Live on Results only while a match is on ([#436](https://github.com/momesgin/kickoff-club/issues/436)) ([118dec0](https://github.com/momesgin/kickoff-club/commit/118dec0d2114890dd6f57fc787276abcd698a1ef))
+* **web:** space around the empty states on Results and My picks ([#431](https://github.com/momesgin/kickoff-club/issues/431)) ([c7cf728](https://github.com/momesgin/kickoff-club/commit/c7cf7289fa24b8db3e3b46d00861357c325157a8))
+
+
+### Performance
+
+* **db:** count a player's picks for all pools in one query on Your pools ([#417](https://github.com/momesgin/kickoff-club/issues/417)) ([794569f](https://github.com/momesgin/kickoff-club/commit/794569f379e003d4c388727ed4f8424c23b17313))
+
 ## [0.9.0](https://github.com/momesgin/kickoff-club/compare/v0.8.0...v0.9.0) (2026-12-15)
 
 
