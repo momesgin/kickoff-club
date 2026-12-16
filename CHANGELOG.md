@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.11.0](https://github.com/momesgin/kickoff-club/compare/v0.10.0...v0.11.0) (2026-12-16)
+
+
+### Features
+
+* **web:** call pools leagues ([#462](https://github.com/momesgin/kickoff-club/issues/462)) ([8b9a181](https://github.com/momesgin/kickoff-club/commit/8b9a1818244b3c1ee56897a0716ef8233ac55ad5))
+* **web:** one pick per player for every league ([#459](https://github.com/momesgin/kickoff-club/issues/459)) ([80bf7b4](https://github.com/momesgin/kickoff-club/commit/80bf7b46ddd346e1427ae30755f70b67c0589116))
+* **web:** one reminder email per player for all their leagues ([#460](https://github.com/momesgin/kickoff-club/issues/460)) ([da99e18](https://github.com/momesgin/kickoff-club/commit/da99e18f123165ff8954f76fd84228e6c6d722e3))
+* **web:** paged tables and Everyone's picks ([#465](https://github.com/momesgin/kickoff-club/issues/465)) ([716eabe](https://github.com/momesgin/kickoff-club/commit/716eabe39e91f5fc0d5070ee5ed5c6b414328bbf))
+* **web:** starting points for players when a league moves to the app ([#457](https://github.com/momesgin/kickoff-club/issues/457)) ([373affb](https://github.com/momesgin/kickoff-club/commit/373affb3f8891d571b77cf328db21e86cd0cc545))
+* **web:** the app without the pool selector ([#461](https://github.com/momesgin/kickoff-club/issues/461)) ([99764e3](https://github.com/momesgin/kickoff-club/commit/99764e372ff78b21f641b24bb2dd925c27873551))
+* **web:** the EPL league, made by Kickoff Club ([#464](https://github.com/momesgin/kickoff-club/issues/464)) ([4b94128](https://github.com/momesgin/kickoff-club/commit/4b94128cdf4fced091e2429a250ac96ddcb9cd0f))
+* **web:** the import reads names and points, and makes starting points ([#458](https://github.com/momesgin/kickoff-club/issues/458)) ([f33088f](https://github.com/momesgin/kickoff-club/commit/f33088f1140d850165160c599c5e1f32d5f0c1e4))
+
+
+### Performance
+
+* **web:** open sealed picks in batches ([#455](https://github.com/momesgin/kickoff-club/issues/455)) ([fcc38da](https://github.com/momesgin/kickoff-club/commit/fcc38da271c7f38d06181b9ecace7680112880fc))
+* **web:** score only the pools and rounds that changed ([#456](https://github.com/momesgin/kickoff-club/issues/456)) ([b989817](https://github.com/momesgin/kickoff-club/commit/b98981706375d0c152dcd7d740932012a6ce5a1a))
+
 ## [0.10.0](https://github.com/momesgin/kickoff-club/compare/v0.9.0...v0.10.0) (2026-12-16)
 
 
