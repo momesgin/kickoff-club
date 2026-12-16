@@ -218,6 +218,13 @@
       "when": 1797394028187,
       "tag": "0030_one_reminder_per_player",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797397067771,
+      "tag": "0031_competition_leagues",
+      "breakpoints": true
     }
   ]
 }

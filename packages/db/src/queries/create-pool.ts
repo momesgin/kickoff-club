@@ -3,6 +3,7 @@ import { and, asc, countDistinct, desc, eq, gte, gt, sql } from 'drizzle-orm';
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
+import { isCompetitionName } from './competition-leagues.ts';
 import { newInviteCode } from './invite-code.ts';
 import { findCurrentRound } from './my-picks.ts';
 
@@ -69,14 +70,17 @@ export interface CreatePoolInput {
 export type CreatePoolResult =
   | { readonly status: 'created'; readonly poolId: string }
   /** The season ended or has no round left to pick. */
-  | { readonly status: 'season-closed' };
+  | { readonly status: 'season-closed' }
+  /** The name is a competition's name or short name, like EPL (#450). */
+  | { readonly status: 'name-taken' };
 
 /**
  * Creates a pool with its rules and the creator as its admin and first player, in one
- * transaction. Missed picks score 0.
+ * transaction. Missed picks score 0. A competition's name or short name can't be used (#450).
  */
 export const createPool = (db: Database, input: CreatePoolInput): Promise<CreatePoolResult> =>
   db.transaction(async (tx) => {
+    if (await isCompetitionName(tx, input.name)) return { status: 'name-taken' };
     const today = input.now.toISOString().slice(0, 10);
     const [season] = await tx
       .select({ id: seasons.id })

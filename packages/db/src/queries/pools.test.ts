@@ -35,6 +35,7 @@ describe('listPoolSummaries', () => {
       {
         poolId: pool.id,
         poolName: 'Friday Five-a-side',
+        poolKind: 'private',
         competitionName: 'Test League',
         competitionSlug: expect.any(String) as string,
         seasonName: '2026/27',

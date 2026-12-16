@@ -5,6 +5,18 @@ export {
   recordActivity,
 } from './activity.ts';
 export type { ActivityDetails, ActivityEntry, RecordActivityInput } from './activity.ts';
+export {
+  COMPETITION_LEAGUE_RULES,
+  isCompetitionName,
+  joinCompetitionLeague,
+  listCompetitionLeaguesToJoin,
+  makeCompetitionLeagues,
+} from './competition-leagues.ts';
+export type {
+  CompetitionLeagueToJoin,
+  JoinCompetitionLeagueResult,
+  MadeCompetitionLeague,
+} from './competition-leagues.ts';
 export { createPool, listOpenSeasons } from './create-pool.ts';
 export { deletePool } from './delete-pool.ts';
 export type { DeletePoolResult, PlayerRecap } from './delete-pool.ts';
