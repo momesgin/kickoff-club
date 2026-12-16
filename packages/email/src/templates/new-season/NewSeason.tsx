@@ -11,6 +11,8 @@ export interface NewSeasonProps {
   readonly seasonName: string;
   /** The new pool's My picks. */
   readonly poolUrl: string;
+  /** The new pool's Leave pool page (#438). */
+  readonly leaveUrl: string;
 }
 
 export const newSeasonTitle = ({ poolName, seasonName }: NewSeasonProps) =>
@@ -20,8 +22,8 @@ export const newSeasonTitle = ({ poolName, seasonName }: NewSeasonProps) =>
 export const newSeasonLead = ({ adminName, poolName, seasonName }: NewSeasonProps) =>
   `${adminName} started the ${seasonName} season of ${poolName}, and you’re in. Picks, points and the table start fresh.`;
 
-export const newSeasonLeave = ({ adminName }: NewSeasonProps) =>
-  `Not playing this season? Ask ${adminName} to take you out of the pool.`;
+export const newSeasonLeaveQuestion = 'Not playing this season?';
+export const newSeasonLeaveLink = 'Leave the pool';
 
 export const newSeasonFooter = ({ poolName }: NewSeasonProps) =>
   `You got this email because you played in ${poolName} last season.`;
@@ -56,7 +58,11 @@ export function NewSeason(props: NewSeasonProps) {
           </a>
         </p>
         <p className="kc-muted" style={{ ...base.lead, margin: `${px(space['20'])} 0 0` }}>
-          {newSeasonLeave(props)}
+          {`${newSeasonLeaveQuestion} `}
+          <a href={props.leaveUrl} style={{ color: 'inherit', textDecoration: 'underline' }}>
+            {newSeasonLeaveLink}
+          </a>
+          .
         </p>
       </Block>
       <p className="kc-muted" style={base.footer}>

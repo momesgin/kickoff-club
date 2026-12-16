@@ -115,6 +115,35 @@ export const removeMember = async (
   return rows.length > 0;
 };
 
+/** What `leavePool` did. The admin can't leave: they hand the pool over or delete it first. */
+export type LeavePoolResult = 'left' | 'admin' | 'not-member';
+
+/**
+ * A player leaves the pool themselves (#438). Like Remove, the row stays, marked left, so their
+ * past points stay on the table, and the invite link lets them join again.
+ */
+export const leavePool = async (
+  db: Database,
+  { poolId, userId, now }: { poolId: string; userId: string; now: Date },
+): Promise<LeavePoolResult> => {
+  const member = and(
+    eq(memberships.poolId, poolId),
+    eq(memberships.userId, userId),
+    eq(memberships.status, 'active'),
+  );
+  const rows = await db
+    .update(memberships)
+    .set({ status: 'left', role: 'player', leftAt: now, updatedAt: now })
+    .where(and(member, ne(memberships.role, 'admin')))
+    .returning({ id: memberships.id });
+  if (rows.length > 0) return 'left';
+  const [admin] = await db
+    .select({ id: memberships.id })
+    .from(memberships)
+    .where(and(member, eq(memberships.role, 'admin')));
+  return admin ? 'admin' : 'not-member';
+};
+
 /**
  * Hands the pool to another active player: they become the admin and the old admin a co-admin,
  * so they can still help. A pool has one admin at a time.

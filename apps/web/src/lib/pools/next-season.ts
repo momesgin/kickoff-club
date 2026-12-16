@@ -59,6 +59,7 @@ export const startNextSeasonAndTellPlayers = async (
 
   const sender = emailSender();
   const poolUrl = new URL(poolHref(result.poolId), env().appUrl).toString();
+  const leaveUrl = new URL(`/pools/${result.poolId}/leave`, env().appUrl).toString();
   const results = await Promise.allSettled(
     result.players.map(async ({ email }) => {
       await sender.send(
@@ -68,6 +69,7 @@ export const startNextSeasonAndTellPlayers = async (
           poolName: pool.poolName,
           seasonName: result.seasonName,
           poolUrl,
+          leaveUrl,
         }),
       );
     }),

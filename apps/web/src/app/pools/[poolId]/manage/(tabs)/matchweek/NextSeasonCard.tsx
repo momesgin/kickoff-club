@@ -73,7 +73,7 @@ export function NextSeasonCard({
           </ul>
         </div>
         <p className={styles.note}>
-          Each player gets an email. Anyone not playing can ask you to take them out.
+          Each player gets an email. Anyone not playing can leave the pool from there.
         </p>
         {state && (
           <p className={styles.error} role="alert">

@@ -22,6 +22,7 @@ const meta = {
         ...args,
         seasonName: '2027/28',
         poolUrl: 'https://kickoff.example/pools/p2',
+        leaveUrl: 'https://kickoff.example/pools/p2/leave',
       }),
     }),
   ],
@@ -50,7 +51,7 @@ export const Default: Story = {
   args: { adminName: 'Mo', poolName: 'Office League' },
   play: async ({ canvasElement }) => {
     const frame = canvasElement.querySelector('iframe');
-    await expect(frame?.srcdoc).toContain('Ask Mo to take you out of the pool.');
+    await expect(frame?.srcdoc).toContain('href="https://kickoff.example/pools/p2/leave"');
   },
 };
 

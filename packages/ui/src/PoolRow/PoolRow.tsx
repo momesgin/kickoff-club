@@ -17,25 +17,34 @@ export interface PoolRowProps {
   logo?: PoolLogoProps;
   /** Shows the Admin badge (Penpot `Role=admin`). */
   admin?: boolean;
+  /**
+   * Adds a ⋮ button at the end, in place of the chevron, that calls this (the pool's menu on Your
+   * pools). The row's name and meta stay one link.
+   */
+  onOptions?: () => void;
   linkAs?: LinkComponent;
   className?: string;
 }
 
-/** A pool in the "All pools" list (Penpot `list / pool-row`): the whole row is one link. */
+/**
+ * A pool in the "All pools" list (Penpot `list / pool-row`): the whole row is one link, or, with
+ * `onOptions`, one link and a ⋮ button for the pool's menu.
+ */
 export function PoolRow({
   name,
   meta,
   href,
   admin = false,
   logo,
+  onOptions,
   linkAs: Link = PlainLink,
   className,
 }: PoolRowProps) {
   // First letter as the tile; Array.from keeps a letter made of two UTF-16 units whole.
   const initial = (Array.from(name.trim())[0] ?? '').toLocaleUpperCase();
 
-  return (
-    <Link href={href} className={[row.row, styles.poolRow, className].filter(Boolean).join(' ')}>
+  const content = (
+    <>
       <span className={styles.tile} aria-hidden="true">
         {logo ? <PoolLogo {...logo} /> : initial}
       </span>
@@ -50,7 +59,34 @@ export function PoolRow({
           Admin
         </Badge>
       )}
-      <Icon name="chevron-right" className={row.end} />
-    </Link>
+    </>
+  );
+  const classes = (...extra: (string | undefined)[]) =>
+    [row.row, styles.poolRow, ...extra, className].filter(Boolean).join(' ');
+
+  if (!onOptions) {
+    return (
+      <Link href={href} className={classes()}>
+        {content}
+        <Icon name="chevron-right" className={row.end} />
+      </Link>
+    );
+  }
+  // A button can't sit inside a link, so the link covers the row and the button sits on top.
+  return (
+    <div className={classes(styles.withOptions)}>
+      <Link href={href} className={styles.link}>
+        {content}
+      </Link>
+      <button
+        type="button"
+        className={styles.options}
+        aria-haspopup="dialog"
+        aria-label={`Options for ${name}`}
+        onClick={onOptions}
+      >
+        <Icon name="more-vertical" />
+      </button>
+    </div>
   );
 }

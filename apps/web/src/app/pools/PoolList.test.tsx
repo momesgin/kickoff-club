@@ -1,7 +1,18 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { PoolList } from './PoolList.tsx';
+
+// jsdom has <dialog> but not showModal/close; these only toggle `open`.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+});
 
 afterEach(cleanup);
 
@@ -19,6 +30,7 @@ const rows = [
   name,
   meta: 'Premier League · 2 players',
   href: `/pools/${name.toLowerCase()}/picks`,
+  leaveHref: `/pools/${name.toLowerCase()}/leave`,
 }));
 
 const pools = () => within(screen.getByRole('list', { name: 'Your pools' })).getAllByRole('link');
@@ -65,5 +77,18 @@ describe('PoolList', () => {
     expect(finished.getAllByRole('link')).toHaveLength(6);
     const button = screen.getByRole('link', { name: 'Show all 9 finished pools' });
     expect(button.getAttribute('href')).toBe('/pools?finished=1');
+  });
+
+  it("opens a pool's menu with Open pool and Leave pool (#438)", () => {
+    render(<PoolList rows={rows.slice(0, 2)} shown={2} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Options for Bravo' }));
+
+    const menu = screen.getByRole('dialog', { name: 'Bravo' });
+    expect(within(menu).getByRole('link', { name: 'Open pool' }).getAttribute('href')).toBe(
+      '/pools/bravo/picks',
+    );
+    expect(within(menu).getByRole('link', { name: 'Leave pool' }).getAttribute('href')).toBe(
+      '/pools/bravo/leave',
+    );
   });
 });

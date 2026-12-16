@@ -42,12 +42,14 @@ describe('yourPools', () => {
         name: 'Sunday Picks',
         meta: 'Premier League · 1st of 12 · 6 of 10 picked · 1d 16h left',
         href: '/pools/sunday/picks',
+        leaveHref: '/pools/sunday/leave',
         admin: true,
       },
       {
         name: 'Work pool',
         meta: 'Premier League · =3rd of 8 · all 10 picked',
         href: '/pools/work/picks',
+        leaveHref: '/pools/work/leave',
         admin: false,
       },
     ]);
@@ -101,6 +103,7 @@ describe('yourPools', () => {
         name: 'Work pool',
         meta: 'Premier League 2026/27 · Finished =3rd of 8',
         href: '/pools/work/picks',
+        leaveHref: '/pools/work/leave',
         admin: false,
       },
     ]);
