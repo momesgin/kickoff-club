@@ -60,6 +60,7 @@ describe('my picks queries', () => {
           role: 'player',
           poolId: pool.id,
           poolName: pool.name,
+          poolKind: 'private',
           prizeNote: null,
           seasonId: pool.seasonId,
           roundLabel: 'Matchweek',

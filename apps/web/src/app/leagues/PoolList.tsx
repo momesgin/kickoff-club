@@ -93,9 +93,11 @@ export function PoolList({
             <SheetItem href={menu.href} linkAs={AppLink}>
               Open league
             </SheetItem>
-            <SheetItem href={menu.leaveHref} linkAs={AppLink} kind="danger">
-              Leave league
-            </SheetItem>
+            {menu.leaveHref !== undefined && (
+              <SheetItem href={menu.leaveHref} linkAs={AppLink} kind="danger">
+                Leave league
+              </SheetItem>
+            )}
           </>
         )}
       </Sheet>

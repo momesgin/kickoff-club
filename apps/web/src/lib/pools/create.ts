@@ -29,6 +29,10 @@ export const createPoolSchema = z.object({
 
 export type CreatePoolFormInput = z.input<typeof createPoolSchema>;
 
+/** Why a league can't be called EPL or Premier League (#450). */
+export const COMPETITION_NAME =
+  'That name belongs to a league that Kickoff Club runs. Pick another one.';
+
 /** A few pools a day per person: plenty for real use, and no flood of junk pools. */
 export const CREATE_LIMIT = { limit: 5, windowMs: 24 * 60 * 60 * 1000 } as const;
 
@@ -55,5 +59,6 @@ export const createPoolFor = async (
   if (!(await consumeRequestLimit(db, `create-pool:${userId}`, CREATE_LIMIT, now))) {
     return { status: 'rate-limited' };
   }
-  return createPool(db, { ...parsed.data, adminId: userId, now });
+  const result = await createPool(db, { ...parsed.data, adminId: userId, now });
+  return result.status === 'name-taken' ? { status: 'invalid', reason: COMPETITION_NAME } : result;
 };

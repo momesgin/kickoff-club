@@ -1,11 +1,12 @@
 'use server';
 
-import { listPlayerPools, updatePoolDetails } from '@kickoff/db';
+import { isCompetitionName, listPlayerPools, updatePoolDetails } from '@kickoff/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 import { getCurrentUser } from '../../../../../../lib/auth/server.ts';
 import { database } from '../../../../../../lib/db.ts';
+import { COMPETITION_NAME } from '../../../../../../lib/pools/create.ts';
 import { finishedMessage, isPoolFinished } from '../../../../../../lib/pools/finished.ts';
 import { logActivity } from '../../../../../../lib/pools/log-activity.ts';
 import { poolNameSchema, prizeNoteSchema } from '../../../../../../lib/pools/settings.ts';
@@ -39,6 +40,7 @@ export async function savePoolName(
   if (await isPoolFinished(poolId)) return { error: finishedMessage };
   const name = poolNameSchema.safeParse(form.get('name') ?? '');
   if (!name.success) return { error: name.error.issues[0]?.message ?? 'Check the name.' };
+  if (await isCompetitionName(database().db, name.data)) return { error: COMPETITION_NAME };
   await updatePoolDetails(database().db, { poolId, name: name.data, now: new Date() });
   await logActivity(poolId, admin.id, { kind: 'pool_renamed', name: name.data });
   return saved(poolId);

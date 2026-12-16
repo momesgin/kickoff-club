@@ -17,6 +17,13 @@ import { users } from './users.ts';
 
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
+/**
+ * `private`: a league someone made, joined with its invite link. `competition`: the league that
+ * Kickoff Club runs for one competition's season, like EPL (#450). Anyone joins it with one tap,
+ * it has no creator and no admin, and nobody can leave it before the season ends.
+ */
+export const poolKind = pgEnum('pool_kind', ['private', 'competition']);
+
 /** A group of players picking one season together. No money is held; the prize is a note. */
 export const pools = pgTable(
   'pools',
@@ -26,6 +33,7 @@ export const pools = pgTable(
       .notNull()
       .references(() => seasons.id, { onDelete: 'restrict' }),
     name: text('name').notNull(),
+    kind: poolKind('kind').notNull().default('private'),
     description: text('description'),
     prizeNote: text('prize_note'),
     /** Random code in the invite link. Rotating it cancels old links. */
@@ -53,7 +61,12 @@ export const pools = pgTable(
   },
   (t) => [
     check('pools_name_length', sql`char_length(${t.name}) between 1 and 40`),
+    check('pools_competition_no_creator', sql`${t.kind} = 'private' or ${t.createdBy} is null`),
     index('pools_season_idx').on(t.seasonId),
+    // One competition league per season, so making it twice changes nothing.
+    uniqueIndex('pools_competition_season_unique')
+      .on(t.seasonId)
+      .where(sql`${t.kind} = 'competition'`),
   ],
 );
 

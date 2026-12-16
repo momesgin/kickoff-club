@@ -8,6 +8,8 @@ export interface CompetitionConfig {
   readonly code: string;
   readonly slug: string;
   readonly name: string;
+  /** The name of the league Kickoff Club runs for each season, e.g. `EPL` (#450). */
+  readonly shortName?: string;
   /** What one round is called: Matchweek, Round, Gameweek. */
   readonly roundLabel: string;
   readonly teams: Readonly<Record<string, TeamDetails>>;
@@ -18,6 +20,7 @@ export const COMPETITIONS: Readonly<Record<string, CompetitionConfig>> = {
     code: 'PL',
     slug: 'premier-league',
     name: 'Premier League',
+    shortName: 'EPL',
     roundLabel: 'Matchweek',
     teams: PREMIER_LEAGUE_TEAMS,
   },

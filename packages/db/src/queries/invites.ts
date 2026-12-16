@@ -61,7 +61,8 @@ export const findPoolInvite = async (
     .innerJoin(competitions, eq(competitions.id, seasons.competitionId))
     .leftJoin(poolRules, eq(poolRules.poolId, pools.id))
     .leftJoin(poolLogos, eq(poolLogos.poolId, pools.id))
-    .where(eq(pools.inviteCode, inviteCode));
+    // A competition league keeps an invite code but is never joined with it (#450).
+    .where(and(eq(pools.inviteCode, inviteCode), eq(pools.kind, 'private')));
   if (!pool) return null;
 
   const active = and(eq(memberships.poolId, pool.id), eq(memberships.status, 'active'));
@@ -107,6 +108,6 @@ export const isPoolInviteCode = async (
   const [pool] = await db
     .select({ id: pools.id })
     .from(pools)
-    .where(and(eq(pools.id, poolId), eq(pools.inviteCode, inviteCode)));
+    .where(and(eq(pools.id, poolId), eq(pools.inviteCode, inviteCode), eq(pools.kind, 'private')));
   return pool !== undefined;
 };

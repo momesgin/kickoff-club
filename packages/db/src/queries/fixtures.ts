@@ -41,6 +41,8 @@ export interface SeasonFixtures {
     readonly externalId: string;
     readonly slug: string;
     readonly name: string;
+    /** The name of the league Kickoff Club runs for each season, e.g. `EPL` (#450). */
+    readonly shortName?: string | null;
     readonly roundLabel: string;
   };
   readonly season: {
@@ -98,7 +100,11 @@ export const saveSeasonFixtures = async (
       .values(input.competition)
       .onConflictDoUpdate({
         target: competitions.externalId,
-        set: { name: input.competition.name, roundLabel: input.competition.roundLabel },
+        set: {
+          name: input.competition.name,
+          shortName: input.competition.shortName ?? null,
+          roundLabel: input.competition.roundLabel,
+        },
       })
       .returning({ id: competitions.id });
     const competitionId = must(competition).id;

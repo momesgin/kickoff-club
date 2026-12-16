@@ -33,7 +33,8 @@ export const requestToJoin = (
     const [pool] = await tx
       .select({ id: pools.id, seasonId: pools.seasonId })
       .from(pools)
-      .where(eq(pools.inviteCode, inviteCode));
+      // A competition league keeps an invite code but is never joined with it (#450).
+      .where(and(eq(pools.inviteCode, inviteCode), eq(pools.kind, 'private')));
     if (!pool) return { status: 'not-found' };
 
     const [existing] = await tx
@@ -155,11 +156,14 @@ export const findMembershipStatus = async (db: Database, poolId: string, userId:
   return row?.status;
 };
 
-/** A pool's invite code, for its admins to share. Callers check the person runs the pool. */
+/**
+ * A pool's invite code, for its admins to share. Callers check the person runs the pool. A
+ * competition league's code is never shown (#450).
+ */
 export const findInviteCode = async (db: Database, poolId: string) => {
   const [row] = await db
     .select({ inviteCode: pools.inviteCode })
     .from(pools)
-    .where(eq(pools.id, poolId));
+    .where(and(eq(pools.id, poolId), eq(pools.kind, 'private')));
   return row?.inviteCode;
 };

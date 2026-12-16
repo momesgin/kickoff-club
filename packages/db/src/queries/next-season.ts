@@ -30,7 +30,8 @@ export const findNextSeason = async (
     .select({ competitionId: seasons.competitionId, startsOn: seasons.startsOn })
     .from(pools)
     .innerJoin(seasons, eq(seasons.id, pools.seasonId))
-    .where(eq(pools.id, poolId));
+    // A competition league isn't carried on by an admin (#450).
+    .where(and(eq(pools.id, poolId), eq(pools.kind, 'private')));
   if (!current) return undefined;
   const [next] = await db
     .select({ seasonId: seasons.id, seasonName: seasons.name })
@@ -100,7 +101,8 @@ export const startNextSeason = (
 ): Promise<StartNextSeasonResult> =>
   db.transaction(async (tx) => {
     const [pool] = await tx.select().from(pools).where(eq(pools.id, input.poolId)).for('update');
-    if (!pool) return { status: 'not-admin' };
+    // A competition league has no admin: Kickoff Club makes next season's one (#450).
+    if (pool?.kind !== 'private') return { status: 'not-admin' };
 
     const started = await findNextSeasonPool(tx, pool.id);
     if (started) return { status: 'already-started', poolId: started.poolId };

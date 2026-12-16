@@ -75,6 +75,7 @@ export const loadPoolScoring = async (
   const [pool] = await db
     .select({
       seasonId: pools.seasonId,
+      kind: pools.kind,
       pickStyle: poolRules.pickStyle,
       pointsPerCorrectPick: poolRules.pointsPerCorrectPick,
       missedPickPoints: poolRules.missedPickPoints,
@@ -107,10 +108,27 @@ export const loadPoolScoring = async (
     )
     .orderBy(asc(rounds.number));
 
+  // A competition league like EPL leaves out players with no picks yet (#450): anyone can join
+  // it with one tap, so its table would fill with players on 0.
+  const hasPicked = sql`exists (
+    select 1 from ${picks}
+    join ${matches} on ${matches.id} = ${picks.matchId}
+    join ${rounds} on ${rounds.id} = ${matches.roundId}
+    where ${picks.userId} = ${memberships.userId}
+      and ${picks.side} is not null
+      and ${rounds.seasonId} = ${pool.seasonId}
+      and ${rounds.number} >= ${firstNumber}
+  )`;
   const playerRows = await db
     .select({ id: memberships.id, startingPoints: memberships.startingPoints })
     .from(memberships)
-    .where(and(eq(memberships.poolId, poolId), eq(memberships.status, 'active')))
+    .where(
+      and(
+        eq(memberships.poolId, poolId),
+        eq(memberships.status, 'active'),
+        pool.kind === 'competition' ? hasPicked : undefined,
+      ),
+    )
     .orderBy(asc(memberships.createdAt), asc(memberships.id));
   const players = playerRows.map((m) => m.id);
   // Points brought from before the first counted round (#443): every total starts from them.

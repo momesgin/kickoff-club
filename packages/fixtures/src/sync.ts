@@ -43,6 +43,7 @@ export const syncCompetition = async (
       externalId: competition.code,
       slug: competition.slug,
       name: competition.name,
+      shortName: competition.shortName ?? null,
       roundLabel: competition.roundLabel,
     },
     season: {

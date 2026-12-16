@@ -1,4 +1,4 @@
-import { listPoolMembers } from '@kickoff/db';
+import { isSeasonFinished, listPoolMembers } from '@kickoff/db';
 import { AppHeader, buttonClassName } from '@kickoff/ui';
 import Link from 'next/link';
 
@@ -16,14 +16,28 @@ export const metadata: Metadata = { title: 'Leave league' };
 
 /**
  * Leave pool (#438), from the menu on Your pools and from the new-season email. The admin can't
- * leave: they hand the pool to someone else on Members first, or delete it.
+ * leave: they hand the pool to someone else on Members first, or delete it. Nobody can leave a
+ * league that Kickoff Club runs, like EPL, until its season ends (#450).
  */
 export default async function LeavePoolPage({ params }: PageProps<'/leagues/[poolId]/leave'>) {
   const [{ poolId }, user] = await Promise.all([params, requireUser()]);
   const { pool } = await loadPool(user.id, poolId);
 
+  const { db } = database();
   let content;
-  if (pool.role === 'admin') {
+  if (pool.poolKind === 'competition' && !(await isSeasonFinished(db, pool.seasonId))) {
+    content = (
+      <div className={styles.form}>
+        <div className={styles.prose}>
+          <p>You can’t leave {pool.poolName} until the season ends.</p>
+          <p>Kickoff Club runs it for everyone, so your place stays until the last matchweek.</p>
+        </div>
+        <Link href="/leagues" className={buttonClassName({ kind: 'primary', fullWidth: true })}>
+          Back to Your leagues
+        </Link>
+      </div>
+    );
+  } else if (pool.role === 'admin') {
     content = (
       <div className={styles.form}>
         <div className={styles.prose}>
@@ -42,7 +56,7 @@ export default async function LeavePoolPage({ params }: PageProps<'/leagues/[poo
       </div>
     );
   } else {
-    const members = await listPoolMembers(database().db, pool.poolId);
+    const members = await listPoolMembers(db, pool.poolId);
     const points =
       members.find((member) => member.membershipId === pool.membershipId)?.totalPoints ?? 0;
     content = (
