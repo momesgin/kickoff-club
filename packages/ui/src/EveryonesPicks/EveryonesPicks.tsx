@@ -61,6 +61,8 @@ export interface EveryonesPicksProps {
   caption: string;
   /** Rows shown before "Show all", on phones and on wide screens. */
   limit?: { phone: number; wide: number };
+  /** The "Show all" button's words, e.g. for one page of a big league (#449). */
+  showAllLabel?: string;
   className?: string;
 }
 
@@ -130,6 +132,7 @@ export function EveryonesPicks({
   counted,
   caption,
   limit = defaultLimit,
+  showAllLabel,
   className,
 }: EveryonesPicksProps) {
   const [showAll, setShowAll] = useState(false);
@@ -146,7 +149,7 @@ export function EveryonesPicks({
           setShowAll(true);
         }}
       >
-        Show all {rows.length} players
+        {showAllLabel ?? `Show all ${String(rows.length)} players`}
       </Button>
     );
 

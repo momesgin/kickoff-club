@@ -15,6 +15,22 @@ const round = z
   .optional()
   .describe('The round number. Leave it out for the current round.');
 
+const limit = z
+  .number()
+  .int()
+  .min(1)
+  .max(100)
+  .optional()
+  .describe('How many players a page has: 50 if left out, at most 100.');
+const page = z
+  .number()
+  .int()
+  .min(1)
+  .optional()
+  .describe(
+    'Which page of players to read: 1 if left out. The answer says how many pages there are.',
+  );
+
 /**
  * The assistant's read tools for one pool (#375), each a thin layer over a pool action. They show
  * what an admin sees in the app: picks stay sealed until revealed, and members come without
@@ -30,6 +46,7 @@ export const createPoolReadTools = async ({
   const context = { db, userId, now };
   const noInput = z.object({});
   const byRound = z.object({ round });
+  const byRoundPaged = z.object({ round, limit, page });
 
   return [
     defineTool({
@@ -46,15 +63,23 @@ export const createPoolReadTools = async ({
     }),
     defineTool({
       name: 'standings',
-      description: 'The league’s table after a round, the latest scored round by default.',
-      input: byRound,
-      run: (input) => fromAction(() => standings(context, poolId, input.round)),
+      description:
+        'The league’s table after a round, the latest scored round by default. One page of players at a time, with how many players there are in all.',
+      input: byRoundPaged,
+      run: (input) =>
+        fromAction(() =>
+          standings(context, poolId, input.round, { limit: input.limit, page: input.page }),
+        ),
     }),
     defineTool({
       name: 'everyones_picks',
-      description: 'Every player’s pick for each match of a round, once the round is revealed.',
-      input: byRound,
-      run: (input) => fromAction(() => everyonesPicks(context, poolId, input.round)),
+      description:
+        'Players’ picks for each match of a round, once the round is revealed. One page of players at a time, best in the round first, with how many players there are in all.',
+      input: byRoundPaged,
+      run: (input) =>
+        fromAction(() =>
+          everyonesPicks(context, poolId, input.round, { limit: input.limit, page: input.page }),
+        ),
     }),
     defineTool({
       name: 'members',

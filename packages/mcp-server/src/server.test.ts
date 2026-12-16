@@ -139,6 +139,9 @@ describe('Kickoff Club MCP server', () => {
       pool: 'Friday Five-a-side',
       round: 'Matchweek 1',
       revealed: true,
+      totalPlayers: 2,
+      page: 1,
+      pages: 1,
       matches: [
         {
           match: 'Arsenal v Chelsea',
@@ -169,6 +172,10 @@ describe('Kickoff Club MCP server', () => {
     expect(await read('standings', { poolId: ids.pool })).toEqual({
       pool: 'Friday Five-a-side',
       afterRound: 'Matchweek 1',
+      totalPlayers: 2,
+      page: 1,
+      pages: 1,
+      yourPlace: { rank: 1, points: 1 },
       table: [
         {
           rank: 1,
@@ -191,6 +198,18 @@ describe('Kickoff Club MCP server', () => {
           missed: 0,
         },
       ],
+    });
+  });
+
+  it('reads the table a page at a time (#449)', async () => {
+    expect(await read('standings', { poolId: ids.pool, limit: 1, page: 2 })).toMatchObject({
+      totalPlayers: 2,
+      page: 2,
+      pages: 2,
+      table: [{ rank: 2, name: 'Ben', you: false }],
+    });
+    expect(await call('standings', { poolId: ids.pool, limit: 101 })).toMatchObject({
+      isError: true,
     });
   });
 

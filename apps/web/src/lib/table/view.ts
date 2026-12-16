@@ -3,36 +3,44 @@ import { movement } from '@kickoff/core';
 import type { RoundSummary } from '../results/view.ts';
 import type { StandingRow } from '@kickoff/ui';
 
-/** One player's table row after one round, as the database gives it. */
-export interface StandingInput {
-  readonly roundId: string;
-  readonly roundNumber: number;
+/** One player's row in the latest round's table, as the database gives it (#449). */
+export interface TableRowInput {
   readonly membershipId: string;
   readonly name: string | null;
   readonly placeholderName: string | null;
   readonly roundPoints: number;
-  readonly correct: number;
-  readonly wrong: number;
-  readonly missed: number;
   readonly totalPoints: number;
   readonly rank: number;
+  /** How many players share the rank, over the whole table. */
+  readonly tiedWith: number;
+  /** The leader's total, for the gap. */
+  readonly leaderPoints: number;
+}
+
+/** A round the table has rows for, oldest first. */
+export interface ScoredRoundInput {
+  readonly roundId: string;
+  readonly roundNumber: number;
+  /** When the reveal job last rewrote it. */
   readonly updatedAt: Date;
+}
+
+/** A shown player's points and rank in one earlier round, for movement and form. */
+export interface HistoryInput {
+  readonly roundId: string;
+  readonly membershipId: string;
+  readonly roundPoints: number;
+  readonly rank: number;
 }
 
 const FORM_ROUNDS = 5;
 
-const nameOf = (row: StandingInput) => row.name ?? row.placeholderName ?? 'A player';
+const nameOf = (row: { readonly name: string | null; readonly placeholderName: string | null }) =>
+  row.name ?? row.placeholderName ?? 'A player';
 
-/** The scored rounds in order, each with its rows. */
-const byRound = (standings: readonly StandingInput[]) => {
-  const rounds = new Map<string, { number: number; rows: StandingInput[] }>();
-  for (const row of standings) {
-    const round = rounds.get(row.roundId) ?? { number: row.roundNumber, rows: [] };
-    round.rows.push(row);
-    rounds.set(row.roundId, round);
-  }
-  return [...rounds].map(([id, round]) => ({ id, ...round })).sort((a, b) => a.number - b.number);
-};
+/** The rounds the form bars cover (the last five), which include the round before for movement. */
+export const formRounds = (scored: readonly ScoredRoundInput[]): string[] =>
+  scored.slice(-FORM_ROUNDS).map((round) => round.roundId);
 
 export interface SeasonTableView {
   /** The latest round in the table; undefined before the first round is scored. */
@@ -44,54 +52,69 @@ export interface SeasonTableView {
     readonly updatedAt: Date;
   };
   readonly rows: readonly StandingRow[];
+  /** The viewer and the players either side of them, when the viewer is not on this page. */
+  readonly aroundYou: readonly StandingRow[];
 }
 
 /**
- * The season table after the latest scored round: place (ties shared), places moved since the
- * round before, points in each of the last five rounds, this round's points and the gap to the
- * leader.
+ * The season table after the latest scored round, one page of it (#449): place (ties shared),
+ * places moved since the round before, points in each of the last five rounds, this round's
+ * points and the gap to the leader. Rows come in table order; `history` only needs the shown
+ * players' rows in the form rounds.
  */
 export const seasonTable = ({
-  standings,
+  scored,
+  rows,
+  aroundYou = [],
+  history,
   rounds,
   you,
 }: {
-  standings: readonly StandingInput[];
+  scored: readonly ScoredRoundInput[];
+  rows: readonly TableRowInput[];
+  aroundYou?: readonly TableRowInput[];
+  history: readonly HistoryInput[];
   rounds: readonly RoundSummary[];
   you: string;
 }): SeasonTableView => {
-  const scored = byRound(standings);
   const latest = scored.at(-1);
-  if (latest === undefined) return { rows: [] };
+  if (latest === undefined) return { rows: [], aroundYou: [] };
 
   const previous = scored.at(-2);
-  const previousRank = new Map(previous?.rows.map((row) => [row.membershipId, row.rank]));
-  const form = scored
-    .slice(-FORM_ROUNDS)
-    .map((round) => new Map(round.rows.map((row) => [row.membershipId, row.roundPoints])));
-  const leader = Math.max(...latest.rows.map((row) => row.totalPoints));
-  const rows = [...latest.rows]
-    .sort((a, b) => a.rank - b.rank || nameOf(a).localeCompare(nameOf(b)))
-    .map((row): StandingRow => ({
-      id: row.membershipId,
-      name: nameOf(row),
-      rank: row.rank,
-      tied: latest.rows.filter((other) => other.rank === row.rank).length > 1,
-      ...(previous && { change: movement(row.rank, previousRank.get(row.membershipId)) }),
-      form: form.map((round) => round.get(row.membershipId) ?? null),
-      points: row.totalPoints,
-      roundPoints: row.roundPoints,
-      gap: leader - row.totalPoints,
-      you: row.membershipId === you,
-    }));
+  const previousRank = new Map(
+    history
+      .filter((row) => row.roundId === previous?.roundId)
+      .map((row) => [row.membershipId, row.rank]),
+  );
+  const form = formRounds(scored).map(
+    (roundId) =>
+      new Map(
+        history
+          .filter((row) => row.roundId === roundId)
+          .map((row) => [row.membershipId, row.roundPoints]),
+      ),
+  );
+  const view = (row: TableRowInput): StandingRow => ({
+    id: row.membershipId,
+    name: nameOf(row),
+    rank: row.rank,
+    tied: row.tiedWith > 1,
+    ...(previous && { change: movement(row.rank, previousRank.get(row.membershipId)) }),
+    form: form.map((round) => round.get(row.membershipId) ?? null),
+    points: row.totalPoints,
+    roundPoints: row.roundPoints,
+    gap: row.leaderPoints - row.totalPoints,
+    you: row.membershipId === you,
+  });
 
   return {
     latest: {
-      number: latest.number,
-      live: rounds.find((round) => round.id === latest.id)?.state === 'live',
-      updatedAt: new Date(Math.max(...latest.rows.map((row) => row.updatedAt.getTime()))),
+      number: latest.roundNumber,
+      live: rounds.find((round) => round.id === latest.roundId)?.state === 'live',
+      updatedAt: latest.updatedAt,
     },
-    rows,
+    rows: rows.map(view),
+    aroundYou: aroundYou.map(view),
   };
 };
 
@@ -112,34 +135,46 @@ export interface SeasonFact {
 }
 
 /**
- * The "Season so far" card, from the viewer's point of view.
- * `matchesPlayed` gives each round's finished matches, the "of 10" in "9 of 10".
+ * The "Season so far" card, from the viewer's point of view (#449: from a few small reads, not
+ * every row). `matchesPlayed` gives each round's finished matches, the "of 10" in "9 of 10".
  */
 export const seasonSoFar = ({
-  standings,
+  scoredRounds,
+  best,
+  mine,
   rounds,
   matchesPlayed,
-  you,
   roundLabel,
 }: {
-  standings: readonly StandingInput[];
+  /** How many rounds the table has rows for. */
+  scoredRounds: number;
+  /** The most correct picks anyone got in one round, and who. */
+  best:
+    | {
+        readonly name: string | null;
+        readonly placeholderName: string | null;
+        readonly correct: number;
+        readonly roundNumber: number;
+      }
+    | undefined;
+  /** The viewer's rows, one per scored round. */
+  mine: readonly {
+    readonly roundId: string;
+    readonly roundPoints: number;
+    readonly correct: number;
+  }[];
   rounds: readonly RoundSummary[];
   matchesPlayed: ReadonlyMap<string, number>;
-  you: string;
   roundLabel: string;
 }) => {
-  const scored = byRound(standings);
-  const latest = scored.at(-1);
   const facts: SeasonFact[] = [
-    { label: 'Rounds played', value: `${String(scored.length)} of ${String(rounds.length)}` },
+    { label: 'Rounds played', value: `${String(scoredRounds)} of ${String(rounds.length)}` },
   ];
-  if (latest === undefined) return { facts, toGo: rounds.length };
+  if (scoredRounds === 0) return { facts, toGo: rounds.length };
 
   const of = (roundId: string, correct: number) =>
     `${String(correct)} of ${String(matchesPlayed.get(roundId) ?? correct)}`;
 
-  let best: StandingInput | undefined;
-  for (const row of standings) if (best === undefined || row.correct > best.correct) best = row;
   if (best !== undefined && best.correct > 0) {
     facts.push({
       label: 'Most correct in a round',
@@ -147,8 +182,7 @@ export const seasonSoFar = ({
     });
   }
 
-  const mine = standings.filter((row) => row.membershipId === you);
-  let yourBest: StandingInput | undefined;
+  let yourBest: (typeof mine)[number] | undefined;
   for (const row of mine)
     if (yourBest === undefined || row.correct > yourBest.correct) yourBest = row;
   if (yourBest !== undefined) {

@@ -7,4 +7,5 @@ export type { AppliedChange, Change, Proposal } from './changes.ts';
 export { ActionError } from './context.ts';
 export type { ActionContext } from './context.ts';
 export { everyonesPicks, fixtures, myPicks, myPools, poolRules, standings } from './reads.ts';
+export type { Paging } from './reads.ts';
 export { playerName, proposeRenamePlayer } from './rename-player.ts';

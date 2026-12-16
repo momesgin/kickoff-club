@@ -132,6 +132,14 @@
   border-end-end-radius: var(--radius-lg);
 }
 
+/* The gap before "Your place": a dashed line over a small label, between the page and your rows. */
+.table .gapRow td {
+  padding-block: var(--space-12) var(--space-4);
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  border-block-start: var(--border-width-thin) dashed var(--color-border-default);
+}
+
 /* On the narrowest phones the avatar gives its room to the name. */
 @container (max-width: 21rem) {
   .avatar {

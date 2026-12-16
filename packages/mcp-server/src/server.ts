@@ -32,6 +32,22 @@ const round = z
   .optional()
   .describe('The round number. Leave it out for the round to pick now');
 
+const limit = z
+  .number()
+  .int()
+  .min(1)
+  .max(100)
+  .optional()
+  .describe('How many players a page has: 50 if left out, at most 100');
+const page = z
+  .number()
+  .int()
+  .min(1)
+  .optional()
+  .describe(
+    'Which page of players to read: 1 if left out. The answer says how many pages there are',
+  );
+
 // Every tool only reads, and only from Kickoff Club's own data.
 const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 
@@ -107,14 +123,18 @@ export const createKickoffMcpServer = ({
     {
       title: 'Everyone’s picks',
       description:
-        'Every player’s pick for each match of a round, once the round is revealed after its deadline.',
-      inputSchema: { poolId, round },
+        'Players’ picks for each match of a round, once the round is revealed after its deadline. One page of players at a time, best in the round first, with how many players there are in all.',
+      inputSchema: { poolId, round, limit, page },
       annotations: readOnly,
     },
     (input) =>
       answer(
         'everyones_picks',
-        () => everyonesPicks(context, input.poolId, input.round),
+        () =>
+          everyonesPicks(context, input.poolId, input.round, {
+            limit: input.limit,
+            page: input.page,
+          }),
         input.poolId,
       ),
   );
@@ -123,12 +143,18 @@ export const createKickoffMcpServer = ({
     'standings',
     {
       title: 'Standings',
-      description: 'The league’s table after a round, the latest scored round by default.',
-      inputSchema: { poolId, round },
+      description:
+        'The league’s table after a round, the latest scored round by default. One page of players at a time, with how many players there are in all and your own place.',
+      inputSchema: { poolId, round, limit, page },
       annotations: readOnly,
     },
     (input) =>
-      answer('standings', () => standings(context, input.poolId, input.round), input.poolId),
+      answer(
+        'standings',
+        () =>
+          standings(context, input.poolId, input.round, { limit: input.limit, page: input.page }),
+        input.poolId,
+      ),
   );
 
   server.registerTool(

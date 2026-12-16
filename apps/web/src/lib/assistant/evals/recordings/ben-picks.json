@@ -1,49 +1,50 @@
 {
   "case": "ben-picks",
   "model": "claude-haiku-5-5",
-  "fingerprint": "b8c214f36667d29d",
+  "fingerprint": "a8e4f567f36a8d0d",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_01QhzXzdkRsi2djErLrUDdH4",
+          "id": "toolu_01Ds3fY5SeHbzdP7vpNSW8bN",
           "name": "fixtures",
           "input": {}
         },
         {
-          "id": "toolu_01MtjnNi2neeEVJQpFNH1Jo3",
+          "id": "toolu_01PvCzXpmXeMhGJhqjisiSaf",
           "name": "members",
           "input": {}
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1106,
-        "outputTokens": 188
+        "inputTokens": 1383,
+        "outputTokens": 184
       }
     },
     {
       "toolCalls": [
         {
-          "id": "toolu_01YKtZLAq7iQLyCAZb8e6Bkc",
+          "id": "toolu_01EdKaPsRhogEr7LXwQR8MNU",
           "name": "everyones_picks",
           "input": {
-            "round": 1
+            "round": 1,
+            "limit": 100
           }
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1503,
+        "inputTokens": 1780,
         "outputTokens": 122
       }
     },
     {
-      "text": "Ben picked in Matchweek 1:\n\n- Arsenal v Chelsea: Chelsea (away)\n- Liverpool v Everton: Liverpool (home)\n- Spurs v Fulham: Spurs (home)",
+      "text": "Ben's picks for Matchweek 1 (last week):\n\n- Arsenal v Chelsea: **Chelsea** (away)\n- Liverpool v Everton: **Liverpool** (home)\n- Spurs v Fulham: **Spurs** (home)",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1846,
-        "outputTokens": 225
+        "inputTokens": 2166,
+        "outputTokens": 233
       }
     }
   ]

@@ -126,3 +126,28 @@ export const Stress: Story = {
   },
   globals: { viewport: { value: 'narrow' } },
 };
+
+/** A page of a big league (#449): the top rows, then you and the players either side of you. */
+export const AroundYou: Story = {
+  args: {
+    rows: pool.slice(1, 4).map((row) => ({ ...row, you: false })),
+    aroundYou: [
+      { id: 'p135', name: 'Lena', rank: 135, change: 3, form: [5, 6, 4, 7, 5], points: 41 },
+      { id: 'p136', name: 'Omar', rank: 136, change: -2, form: [4, 5, 6, 5, 6], points: 40 },
+      {
+        id: 'p137',
+        name: 'Mo',
+        rank: 137,
+        change: 1,
+        form: [6, 4, 5, 5, 4],
+        points: 39,
+        you: true,
+      },
+      { id: 'p138', name: 'Jo', rank: 138, change: 0, form: [3, 6, 5, 4, 6], points: 38 },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Your place')).toBeVisible();
+    await expect(canvas.getByRole('rowheader', { name: 'Mo (you)' })).toBeVisible();
+  },
+};

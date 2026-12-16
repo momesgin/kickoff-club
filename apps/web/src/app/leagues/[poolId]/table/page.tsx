@@ -1,21 +1,35 @@
-import { isSeasonOver } from '@kickoff/core';
 import {
+  PAGE_SIZE,
+  aroundWindow,
+  clampPage,
+  isSeasonOver,
+  pageCount,
+  pageOffset,
+} from '@kickoff/core';
+import {
+  findMostCorrect,
+  findSeasonTableRow,
   listActiveMembers,
+  listMemberStandings,
   listPoolActivity,
-  listPoolStandings,
+  listScoredRounds,
   listSeasonRounds,
+  listSeasonTablePage,
+  listStandingsOf,
 } from '@kickoff/db';
-import { Badge, BottomNav, EmptyState, SeasonTable } from '@kickoff/ui';
+import { Badge, BottomNav, EmptyState, Pager, SeasonTable } from '@kickoff/ui';
 
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
 import { scheduleLiveRefresh } from '../../../../lib/live/index.ts';
 import { AppLink, mainTabs } from '../../../../lib/nav.tsx';
+import { pageLabel, pagerLinks, parsePage } from '../../../../lib/paging.ts';
 import { pointChangeKinds, pointChanges } from '../../../../lib/pools/activity.ts';
 import { leagueOf, poolHref } from '../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { summariseRounds } from '../../../../lib/results/view.ts';
 import {
+  formRounds,
   seasonSoFar,
   seasonTable,
   startingPointsRows,
@@ -32,29 +46,67 @@ export const metadata: Metadata = { title: 'Season table' };
 
 /**
  * The season table (Penpot `phone / table`, `desktop / table`), with each player's starting
- * points in their own card when the admin set some (#443).
+ * points in their own card when the admin set some (#443). A big league shows 50 rows a page,
+ * with your own place under them when you are on another page (#449).
  */
-export default async function TablePage({ params }: PageProps<'/leagues/[poolId]/table'>) {
+export default async function TablePage({
+  params,
+  searchParams,
+}: PageProps<'/leagues/[poolId]/table'>) {
   const user = await requireUser();
   // While a match is on, brings scores up to date after this page is sent (once a minute at most).
   scheduleLiveRefresh();
   const { db } = database();
   const now = new Date();
   const { pool } = await loadPool(user.id, (await params).poolId);
+  const requested = parsePage((await searchParams).page);
 
-  const [seasonRounds, standings, changeEntries, members] = await Promise.all([
+  const scored = await listScoredRounds(db, pool.poolId);
+  const latestRound = scored.at(-1);
+  const pages = pageCount(latestRound?.players ?? 0);
+  const page = clampPage(requested ?? 1, pages);
+
+  const [seasonRounds, changeEntries, members, best, mine, pageRows, myRow] = await Promise.all([
     listSeasonRounds(db, pool.seasonId),
-    listPoolStandings(db, pool.poolId),
     // One more than the card shows, to know whether to offer the full list.
     listPoolActivity(db, pool.poolId, { kinds: pointChangeKinds, limit: 4 }),
-    listActiveMembers(db, pool.poolId),
+    listActiveMembers(db, pool.poolId, { withStartingPoints: true }),
+    findMostCorrect(db, pool.poolId),
+    listMemberStandings(db, pool.poolId, pool.membershipId),
+    latestRound
+      ? listSeasonTablePage(db, pool.poolId, latestRound.roundId, {
+          limit: PAGE_SIZE,
+          offset: pageOffset(page),
+        })
+      : [],
+    latestRound && findSeasonTableRow(db, pool.poolId, latestRound.roundId, pool.membershipId),
   ]);
+  const around = aroundWindow({ position: myRow?.position, page });
+  const aroundRows =
+    latestRound && around
+      ? await listSeasonTablePage(db, pool.poolId, latestRound.roundId, around)
+      : [];
+  const history = await listStandingsOf(
+    db,
+    pool.poolId,
+    formRounds(scored),
+    [...pageRows, ...aroundRows].map((row) => row.membershipId),
+  );
   const starting = startingPointsRows(members, pool.membershipId);
   const changes = pointChanges(changeEntries.slice(0, 3), user.timeZone);
   const rounds = summariseRounds(seasonRounds, now);
-  const table = seasonTable({ standings, rounds, you: pool.membershipId });
+  const table = seasonTable({
+    scored,
+    rows: pageRows,
+    aroundYou: aroundRows,
+    history,
+    rounds,
+    you: pool.membershipId,
+  });
   const season = seasonSoFar({
-    standings,
+    scoredRounds: scored.length,
+    best,
+    mine,
     rounds,
     matchesPlayed: new Map(
       seasonRounds.map((round) => [
@@ -62,7 +114,6 @@ export default async function TablePage({ params }: PageProps<'/leagues/[poolId]
         round.matches.filter((match) => match.status === 'finished').length,
       ]),
     ),
-    you: pool.membershipId,
     roundLabel: pool.roundLabel,
   });
   const maxPerWeek = Math.max(1, ...seasonRounds.map((round) => round.matches.length));
@@ -103,17 +154,27 @@ export default async function TablePage({ params }: PageProps<'/leagues/[poolId]
                 <SeasonTable
                   className={styles.phoneOnly}
                   rows={table.rows}
+                  aroundYou={table.aroundYou}
                   caption={caption}
                   maxPerWeek={maxPerWeek}
                 />
                 <SeasonTable
                   className={styles.wideOnly}
                   rows={table.rows}
+                  aroundYou={table.aroundYou}
                   caption={caption}
                   maxPerWeek={maxPerWeek}
                   showRound
                   showGap
                 />
+                {pages > 1 && latestRound && (
+                  <Pager
+                    label={pageLabel(page, latestRound.players)}
+                    aria-label="Table pages"
+                    linkAs={AppLink}
+                    {...pagerLinks(poolHref(pool.poolId, 'table'), page, pages)}
+                  />
+                )}
                 <p className={styles.note}>
                   Last 5 shows each player’s points in their last five rounds. Ties share the place.
                 </p>

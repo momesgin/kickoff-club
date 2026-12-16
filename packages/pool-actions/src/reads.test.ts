@@ -1,7 +1,8 @@
+import { schema } from '@kickoff/db';
 import { createTestDatabase, fixtures as make } from '@kickoff/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { ActionError, fixtures, myPools } from './index.ts';
+import { ActionError, everyonesPicks, fixtures, myPools, standings } from './index.ts';
 
 import type { ActionContext } from './index.ts';
 import type { DatabaseConnection } from '@kickoff/db';
@@ -45,5 +46,71 @@ describe('league reads', () => {
 
   it('refuses a round that does not exist', async () => {
     await expect(fixtures(ana, poolId, 9)).rejects.toThrow(ActionError);
+  });
+
+  it('pages the table and everyone’s picks in a league of 200 players (#449)', async () => {
+    const { db } = connection;
+    const fixture = make(db);
+    const round = await fixture.round(1);
+    const owner = await fixture.user('Cleo');
+    const pool = await fixture.pool(round.seasonId, owner.id);
+    const cleo = await fixture.membership({ poolId: pool.id, userId: owner.id, role: 'admin' });
+    const match = await fixture.match({
+      roundId: round.id,
+      kickoffAt: new Date('2026-08-22T14:00:00Z'),
+      status: 'finished',
+    });
+    const others = await db
+      .insert(schema.memberships)
+      .values(
+        Array.from({ length: 199 }, (_, i) => ({
+          poolId: pool.id,
+          status: 'active' as const,
+          placeholderName: `P${String(i + 1).padStart(3, '0')}`,
+        })),
+      )
+      .returning();
+    // Cleo is last, on 0 points; P001 to P199 are ranked in order.
+    await db.insert(schema.roundStandings).values(
+      [...others, cleo].map((member, i) => ({
+        poolId: pool.id,
+        roundId: round.id,
+        membershipId: member.id,
+        roundPoints: 199 - i,
+        correct: 0,
+        wrong: 0,
+        missed: 1,
+        totalPoints: 199 - i,
+        rank: i + 1,
+      })),
+    );
+    await db.insert(schema.picks).values({
+      userId: owner.id,
+      matchId: match.id,
+      side: 'home',
+      revealedAt: new Date('2026-08-22T14:00:00Z'),
+    });
+    const context = { db, userId: owner.id, now: () => new Date('2026-08-27T12:00:00Z') };
+
+    const first = await standings(context, pool.id);
+    expect(first).toMatchObject({ totalPlayers: 200, page: 1, pages: 4 });
+    expect(first.table).toHaveLength(50);
+    expect(first.table[0]).toMatchObject({ rank: 1, name: 'P001', you: false });
+    expect(first).toMatchObject({ yourPlace: { rank: 200, points: 0 } });
+
+    const last = await standings(context, pool.id, 1, { limit: 100, page: 9 });
+    expect(last).toMatchObject({ page: 2, pages: 2 });
+    expect(last.table).toHaveLength(100);
+    expect(last.table.at(-1)).toMatchObject({ rank: 200, name: 'Cleo', you: true });
+
+    const capped = await standings(context, pool.id, 1, { limit: 500 });
+    expect(capped.table).toHaveLength(100);
+
+    const top = await everyonesPicks(context, pool.id, 1, { limit: 10 });
+    expect(top).toMatchObject({ revealed: true, totalPlayers: 200, page: 1, pages: 20 });
+    // Cleo is not on the first page, so her pick is not in it.
+    expect(top.matches).toEqual([{ match: expect.any(String) as unknown, picks: [] }]);
+    const end = await everyonesPicks(context, pool.id, 1, { limit: 10, page: 20 });
+    expect(end.matches[0]?.picks).toEqual([{ name: 'Cleo', you: true, side: 'home' }]);
   });
 });

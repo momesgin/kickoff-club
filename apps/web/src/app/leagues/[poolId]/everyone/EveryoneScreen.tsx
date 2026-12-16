@@ -1,20 +1,24 @@
-import { readPick } from '@kickoff/core';
+import { PAGE_SIZE, clampPage, pageCount, pageOf, pageOffset, readPick } from '@kickoff/core';
 import {
+  findRoundBoardRow,
   listMyRoundPicks,
-  listPoolStandings,
   listPoolLogoVersions,
+  listRoundBoardPage,
+  listRoundLeaders,
   listRoundMatches,
   listRoundPickSplits,
   listRoundPicks,
+  listScoredRounds,
   listSeasonRounds,
 } from '@kickoff/db';
-import { BottomNav, EmptyState, EveryonesPicks, StatCard } from '@kickoff/ui';
+import { BottomNav, EmptyState, EveryonesPicks, Pager, StatCard } from '@kickoff/ui';
 import { notFound } from 'next/navigation';
 
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
 import { scheduleLiveRefresh } from '../../../../lib/live/index.ts';
 import { AppLink, mainTabs } from '../../../../lib/nav.tsx';
+import { pageLabel, pagerLinks } from '../../../../lib/paging.ts';
 import { leagueOf, poolHref } from '../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { withTeamLogos } from '../../../../lib/pools/team-logos.ts';
@@ -41,14 +45,17 @@ import type { Side } from '@kickoff/core';
 /**
  * A league's Everyone's picks (#446): one round's matches with how the league picked them, who
  * won the round, and every player's picks. `roundNumber` comes from .../everyone/<number>;
- * without it, the latest round past its deadline.
+ * without it, the latest round past its deadline. A big league shows 50 players a page (#449),
+ * starting on the page you are on; `page` comes from `?page=`.
  */
 export async function EveryoneScreen({
   poolId,
   roundNumber,
+  page: requestedPage,
 }: {
   poolId: string;
   roundNumber?: number;
+  page?: number;
 }) {
   const user = await requireUser();
   // While a match is on, brings scores up to date after this page is sent (once a minute at most).
@@ -92,28 +99,53 @@ export async function EveryoneScreen({
   }
 
   const sealed = round.state === 'sealed';
-  const [roundMatches, logos, splits, poolStandings, mine, roundPicks] = await Promise.all([
+  const [roundMatches, logos, splits, scored, leaders, mine, myBoardRow] = await Promise.all([
     listRoundMatches(db, round.id),
     listPoolLogoVersions(db, pool.poolId),
     sealed ? [] : listRoundPickSplits(db, pool.poolId, round.id),
-    listPoolStandings(db, pool.poolId),
+    listScoredRounds(db, pool.poolId),
+    listRoundLeaders(db, pool.poolId, pool.membershipId),
     sealed ? [] : listMyRoundPicks(db, user.id, round.id),
-    sealed ? [] : listRoundPicks(db, pool.poolId, round.id),
+    sealed ? undefined : findRoundBoardRow(db, pool.poolId, round.id, pool.membershipId),
   ]);
   const matches = withTeamLogos(roundMatches, pool.poolId, logos);
   const statsFor = (summary: RoundSummary) =>
     roundStats({
       state: summary.state,
-      standings: poolStandings.filter((row) => row.roundId === summary.id),
+      rows: leaders.filter((row) => row.roundId === summary.id),
       you: pool.membershipId,
       counted:
         seasonRounds
           .find((candidate) => candidate.id === summary.id)
           ?.matches.filter((match) => match.status === 'finished').length ?? 0,
     });
-  const standings = poolStandings.filter((row) => row.roundId === round.id);
   // The reveal job writes the round's table once every pick in it is open.
-  const revealed = standings.length > 0;
+  const board = scored.find((entry) => entry.roundId === round.id);
+  const revealed = board !== undefined;
+  const pages = pageCount(board?.players ?? 0);
+  const page = clampPage(
+    requestedPage ?? (myBoardRow === undefined ? 1 : pageOf(myBoardRow.position)),
+    pages,
+  );
+  const pageRows = board
+    ? await listRoundBoardPage(db, pool.poolId, round.id, {
+        limit: PAGE_SIZE,
+        offset: pageOffset(page),
+      })
+    : [];
+  // Your row stays pinned at the top on every page.
+  const boardRows =
+    myBoardRow === undefined || pageRows.some((row) => row.membershipId === myBoardRow.membershipId)
+      ? pageRows
+      : [...pageRows, myBoardRow];
+  const roundPicks = revealed
+    ? await listRoundPicks(
+        db,
+        pool.poolId,
+        round.id,
+        boardRows.map((row) => row.membershipId),
+      )
+    : [];
   const myPicks = new Map<string, Side>();
   for (const pick of mine)
     if (pick.side) myPicks.set(pick.matchId, readPick(pool.pickStyle, pick.side));
@@ -132,7 +164,7 @@ export async function EveryoneScreen({
   const everyone = revealed
     ? everyonesPicks({
         matches,
-        standings,
+        standings: boardRows,
         picks: roundPicks,
         pickStyle: pool.pickStyle,
         you: pool.membershipId,
@@ -206,7 +238,18 @@ export async function EveryoneScreen({
                   matches={everyone.matches}
                   players={everyone.players}
                   counted={counted}
+                  {...(pages > 1 && {
+                    showAllLabel: `Show all ${String(everyone.players.length)} on this page`,
+                  })}
                 />
+                {pages > 1 && board && (
+                  <Pager
+                    label={pageLabel(page, board.players)}
+                    aria-label="Pages of players"
+                    linkAs={AppLink}
+                    {...pagerLinks(roundHref(round.number), page, pages)}
+                  />
+                )}
               </section>
             )
           }

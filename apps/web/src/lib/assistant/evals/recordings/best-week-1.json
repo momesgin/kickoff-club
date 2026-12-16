@@ -1,12 +1,12 @@
 {
   "case": "best-week-1",
   "model": "claude-haiku-5-5",
-  "fingerprint": "310d963b3b2a47d1",
+  "fingerprint": "c5238ba877bf581c",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_01NEyhHFBeSYbCJJ9FkhrWJG",
+          "id": "toolu_016yTMHGH948m4352kj8e8Bm",
           "name": "standings",
           "input": {
             "round": 1
@@ -15,16 +15,16 @@
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1108,
-        "outputTokens": 82
+        "inputTokens": 1385,
+        "outputTokens": 85
       }
     },
     {
-      "text": "In matchweek 1, **Ana** did best, with 3 points from 3 correct picks and no wrong ones. Cleo and Dev tied for second with 2 points each.",
+      "text": "In matchweek 1, **Ana** did best, with 3 points from 3 correct picks and no misses. Cleo and Dev tied for second with 2 points each, Ben scored 1, and Eve scored 0 after missing all 3 picks.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1455,
-        "outputTokens": 135
+        "inputTokens": 1772,
+        "outputTokens": 136
       }
     }
   ]

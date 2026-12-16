@@ -1,19 +1,19 @@
 {
   "case": "pick-lock",
   "model": "claude-haiku-5-5",
-  "fingerprint": "2b7e6e68b65232ca",
+  "fingerprint": "fc5670157f02b2a8",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_01BG9EiELVMZu5sXZ1KYTN1z",
+          "id": "toolu_0149EuUX8VxGGrC4gjLu6AMt",
           "name": "pool_rules",
           "input": {}
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1103,
+        "inputTokens": 1380,
         "outputTokens": 28
       }
     },
@@ -21,7 +21,7 @@
       "text": "Picks lock at the first kickoff of each matchweek.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1290,
+        "inputTokens": 1567,
         "outputTokens": 21
       }
     }

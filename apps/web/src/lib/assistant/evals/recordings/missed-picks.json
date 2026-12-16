@@ -1,44 +1,36 @@
 {
   "case": "missed-picks",
   "model": "claude-haiku-5-5",
-  "fingerprint": "89dca2b60719e977",
+  "fingerprint": "dae79d8276bf58a5",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_01DnhSxLSsPZ1UGfeLPne26X",
+          "id": "toolu_015mKMGZnZnhByYvovjoX1Uk",
           "name": "everyones_picks",
           "input": {
-            "round": 1
+            "round": 1,
+            "limit": 100
           }
-        }
-      ],
-      "stopReason": "tool_calls",
-      "usage": {
-        "inputTokens": 1114,
-        "outputTokens": 147
-      }
-    },
-    {
-      "toolCalls": [
+        },
         {
-          "id": "toolu_01Nv4BAA14FWUQs4SGCrNWs7",
+          "id": "toolu_01XDB65EBk5RQVe2b7h5GbrT",
           "name": "members",
           "input": {}
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1457,
-        "outputTokens": 155
+        "inputTokens": 1391,
+        "outputTokens": 180
       }
     },
     {
-      "text": "No one missed their picks in matchweek 1. Ana, Ben and Cleo each made a pick for all three matches.\n\nDev and Eve don't appear in the round because they are imported players who haven't joined the app, so they can't make picks here.",
+      "text": "No one missed their picks in Matchweek 1. Ana, Ben and Cleo each made a pick for all three matches.\n\nDev and Eve have no picks recorded. They're imported players who haven't joined the app yet, so they couldn't make picks.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1638,
-        "outputTokens": 254
+        "inputTokens": 2002,
+        "outputTokens": 263
       }
     }
   ]

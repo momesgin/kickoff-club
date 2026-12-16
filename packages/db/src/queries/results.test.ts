@@ -3,15 +3,23 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { rounds } from '../schema/competitions.ts';
 import { picks } from '../schema/picks.ts';
-import { poolRules } from '../schema/pools.ts';
+import { memberships, poolRules } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
+  findMostCorrect,
+  findRoundBoardRow,
+  findSeasonTableRow,
+  listMemberStandings,
   listMyRoundStandings,
-  listPoolStandings,
+  listRoundBoardPage,
+  listRoundLeaders,
   listRoundPickSplits,
   listRoundPicks,
+  listScoredRounds,
   listSeasonRounds,
+  listSeasonTablePage,
+  listStandingsOf,
 } from './results.ts';
 
 import type { DatabaseConnection } from '../database.ts';
@@ -158,15 +166,22 @@ describe('results queries', () => {
       { ...row, membershipId: benIn.id, roundPoints: 2, correct: 2, totalPoints: 2, rank: 1 },
     ]);
 
-    const table = await listPoolStandings(connection.db, pool.id);
+    const table = await listSeasonTablePage(connection.db, pool.id, round.id, {
+      limit: 50,
+      offset: 0,
+    });
 
+    // Ben left the league, so he is not in the table.
     expect(table).toEqual([
       expect.objectContaining({
-        roundId: round.id,
         membershipId: anaIn.id,
         name: 'Ana',
         roundPoints: 2,
         rank: 1,
+        position: 1,
+        tiedWith: 1,
+        leaderPoints: 2,
+        players: 2,
       }),
       expect.objectContaining({
         membershipId: devIn.id,
@@ -174,8 +189,177 @@ describe('results queries', () => {
         name: null,
         placeholderName: 'Dev',
         rank: 2,
+        position: 2,
       }),
     ]);
+    expect(await listScoredRounds(connection.db, pool.id)).toEqual([
+      expect.objectContaining({ roundId: round.id, roundNumber: 1, players: 2 }),
+    ]);
+  });
+
+  describe('a league of 200 players (#449)', () => {
+    /**
+     * Two scored rounds. Players P001 to P200 are ranked in that order after round 2, except that
+     * P002 and P003 share second place. In round 2, P200 scores the most.
+     */
+    const setUpBig = async () => {
+      const first = await make.round(1);
+      const [second] = await connection.db
+        .insert(rounds)
+        .values({ seasonId: first.seasonId, number: 2 })
+        .returning();
+      if (!second) throw new Error('inserted');
+      const owner = await make.user('Owner');
+      const pool = await make.pool(first.seasonId, owner.id);
+      const players = await connection.db
+        .insert(memberships)
+        .values(
+          Array.from({ length: 200 }, (_, i) => ({
+            poolId: pool.id,
+            status: 'active' as const,
+            placeholderName: `P${String(i + 1).padStart(3, '0')}`,
+          })),
+        )
+        .returning();
+      const byName = new Map(players.map((player) => [player.placeholderName, player.id]));
+      const id = (n: number) => byName.get(`P${String(n).padStart(3, '0')}`) ?? '';
+      const rank = (n: number) => (n === 3 ? 2 : n);
+      await connection.db.insert(roundStandings).values(
+        Array.from({ length: 200 }, (_, i) => [
+          {
+            poolId: pool.id,
+            roundId: first.id,
+            membershipId: id(i + 1),
+            roundPoints: 1,
+            correct: 1,
+            wrong: 0,
+            missed: 0,
+            totalPoints: 1,
+            rank: 1,
+          },
+          {
+            poolId: pool.id,
+            roundId: second.id,
+            membershipId: id(i + 1),
+            roundPoints: i === 199 ? 9 : i % 3,
+            correct: i === 199 ? 9 : i % 3,
+            wrong: 0,
+            missed: 0,
+            totalPoints: 1000 - rank(i + 1),
+            rank: rank(i + 1),
+          },
+        ]).flat(),
+      );
+      return { first, second, pool, id };
+    };
+
+    it('reads one page of the table at a time, with places worked out over everyone', async () => {
+      const { second, pool, id } = await setUpBig();
+      const page = await listSeasonTablePage(connection.db, pool.id, second.id, {
+        limit: 50,
+        offset: 50,
+      });
+      expect(page).toHaveLength(50);
+      expect(page[0]).toMatchObject({
+        placeholderName: 'P051',
+        position: 51,
+        rank: 51,
+        players: 200,
+        leaderPoints: 999,
+      });
+      expect(page.at(-1)).toMatchObject({ placeholderName: 'P100', position: 100 });
+
+      const top = await listSeasonTablePage(connection.db, pool.id, second.id, {
+        limit: 3,
+        offset: 0,
+      });
+      expect(top.map((row) => [row.placeholderName, row.rank, row.tiedWith])).toEqual([
+        ['P001', 1, 1],
+        ['P002', 2, 2],
+        ['P003', 2, 2],
+      ]);
+
+      expect(await findSeasonTableRow(connection.db, pool.id, second.id, id(137))).toMatchObject({
+        placeholderName: 'P137',
+        position: 137,
+      });
+      expect(
+        await findSeasonTableRow(connection.db, pool.id, second.id, crypto.randomUUID()),
+      ).toBeUndefined();
+    });
+
+    it('reads movement and form only for the players asked for', async () => {
+      const { first, second, pool, id } = await setUpBig();
+      const rows = await listStandingsOf(
+        connection.db,
+        pool.id,
+        [first.id, second.id],
+        [id(10), id(11)],
+      );
+      expect(rows).toHaveLength(4);
+      expect(rows).toContainEqual({
+        roundId: second.id,
+        membershipId: id(10),
+        roundPoints: 0,
+        rank: 10,
+      });
+      expect(await listStandingsOf(connection.db, pool.id, [first.id], [])).toEqual([]);
+    });
+
+    it('pages the round leaderboard by points in the round', async () => {
+      const { second, pool, id } = await setUpBig();
+      const page = await listRoundBoardPage(connection.db, pool.id, second.id, {
+        limit: 50,
+        offset: 0,
+      });
+      expect(page).toHaveLength(50);
+      expect(page[0]).toMatchObject({
+        placeholderName: 'P200',
+        roundPoints: 9,
+        roundRank: 1,
+        tiedWith: 1,
+        position: 1,
+        players: 200,
+      });
+      // Players on 2 points (every third one) come next, sharing second place.
+      expect(page[1]).toMatchObject({ placeholderName: 'P003', roundRank: 2, tiedWith: 66 });
+
+      const mine = await findRoundBoardRow(connection.db, pool.id, second.id, id(1));
+      // P001 scored 0, with the 67 others on 0 points after everyone on 9, 2 and 1.
+      expect(mine).toMatchObject({ roundPoints: 0, roundRank: 134, position: 134 });
+
+      const picksOfPage = await listRoundPicks(connection.db, pool.id, second.id, []);
+      expect(picksOfPage).toEqual([]);
+    });
+
+    it('gives each round’s leaders and the viewer’s own place, not every row', async () => {
+      const { first, second, pool, id } = await setUpBig();
+      const rows = await listRoundLeaders(connection.db, pool.id, id(5));
+      const inFirst = rows.filter((row) => row.roundId === first.id);
+      const inSecond = rows.filter((row) => row.roundId === second.id);
+      // Round 1: everyone shares the top; the viewer comes first, then one more name.
+      expect(inFirst.map((row) => row.placeholderName)).toEqual(['P005', 'P001']);
+      expect(inFirst[0]).toMatchObject({ roundRank: 1, tiedWith: 200, topCorrect: 1 });
+      // Round 2: P200 leads alone; P005 has 1 point, behind P200 and the 66 players on 2.
+      expect(inSecond).toEqual([
+        expect.objectContaining({ placeholderName: 'P200', roundRank: 1, tiedWith: 1 }),
+        expect.objectContaining({ placeholderName: 'P005', roundRank: 68, tiedWith: 66 }),
+      ]);
+    });
+
+    it('finds the most correct picks in a round and lists one player’s rounds', async () => {
+      const { first, second, pool, id } = await setUpBig();
+      expect(await findMostCorrect(connection.db, pool.id)).toEqual({
+        name: null,
+        placeholderName: 'P200',
+        correct: 9,
+        roundNumber: 2,
+      });
+      expect(await listMemberStandings(connection.db, pool.id, id(3))).toEqual([
+        { roundId: first.id, roundNumber: 1, roundPoints: 1, correct: 1 },
+        { roundId: second.id, roundNumber: 2, roundPoints: 2, correct: 2 },
+      ]);
+    });
   });
 
   it('lists the player’s own row for a round in each league they are still in (#446)', async () => {

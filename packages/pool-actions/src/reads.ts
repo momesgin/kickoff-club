@@ -1,12 +1,15 @@
 import {
   findCurrentRound,
   findPoolSettings,
+  findSeasonTableRow,
   listMyRoundPicks,
   listPlayerPools,
-  listPoolStandings,
+  listRoundBoardPage,
   listRoundMatches,
   listRoundPicks,
+  listScoredRounds,
   listSeasonRounds,
+  listSeasonTablePage,
 } from '@kickoff/db';
 
 import { ActionError } from './context.ts';
@@ -98,15 +101,40 @@ export const myPicks = async (context: ActionContext, poolId: string, round?: nu
   };
 };
 
-/** Every player's picks in a round, like the app's Everyone's picks grid: only once revealed. */
-export const everyonesPicks = async (context: ActionContext, poolId: string, round?: number) => {
+/** Which page of a long list to read (#449): `limit` rows a page (default 50, at most 100). */
+export interface Paging {
+  readonly limit?: number;
+  readonly page?: number;
+}
+
+/** The page size and page asked for, kept inside what there is. */
+const readPage = (paging: Paging, total: number) => {
+  const size = Math.min(Math.max(1, Math.floor(paging.limit ?? 50)), 100);
+  const pages = Math.max(1, Math.ceil(total / size));
+  const page = Math.min(Math.max(1, Math.floor(paging.page ?? 1)), pages);
+  return { size, page, pages, offset: (page - 1) * size };
+};
+
+const nameOf = (row: { name: string | null; placeholderName: string | null }) =>
+  row.name ?? row.placeholderName ?? 'Player';
+
+/**
+ * Players' picks in a round, like the app's Everyone's picks grid: only once revealed. A page of
+ * players at a time (#449), best in the round first, with how many players there are in all.
+ */
+export const everyonesPicks = async (
+  context: ActionContext,
+  poolId: string,
+  round?: number,
+  paging: Paging = {},
+) => {
   const pool = await myPool(context, poolId);
   const chosen = await pickRound(context, pool, round);
-  const table = (await listPoolStandings(context.db, poolId)).filter(
-    (row) => row.roundId === chosen.id,
-  );
   // The reveal job writes the round's table once every pick in it is open.
-  if (table.length === 0) {
+  const scored = (await listScoredRounds(context.db, poolId)).find(
+    (entry) => entry.roundId === chosen.id,
+  );
+  if (scored === undefined) {
     return {
       pool: pool.poolName,
       round: chosen.label,
@@ -115,20 +143,30 @@ export const everyonesPicks = async (context: ActionContext, poolId: string, rou
       matches: [],
     };
   }
+  const { size, page, pages, offset } = readPage(paging, scored.players);
+  const board = await listRoundBoardPage(context.db, poolId, chosen.id, { limit: size, offset });
   const [matches, picks] = await Promise.all([
     listRoundMatches(context.db, chosen.id),
-    listRoundPicks(context.db, poolId, chosen.id),
+    listRoundPicks(
+      context.db,
+      poolId,
+      chosen.id,
+      board.map((row) => row.membershipId),
+    ),
   ]);
   const players = new Map(
-    table.map((row) => [
+    board.map((row) => [
       row.membershipId,
-      { name: row.name ?? row.placeholderName ?? 'Player', you: row.userId === context.userId },
+      { name: nameOf(row), you: row.membershipId === pool.membershipId },
     ]),
   );
   return {
     pool: pool.poolName,
     round: chosen.label,
     revealed: true,
+    totalPlayers: scored.players,
+    page,
+    pages,
     matches: matches.map((match) => ({
       match: `${match.home.name} v ${match.away.name}`,
       picks: picks
@@ -138,30 +176,49 @@ export const everyonesPicks = async (context: ActionContext, poolId: string, rou
   };
 };
 
-export const standings = async (context: ActionContext, poolId: string, round?: number) => {
+/**
+ * The league's table after a round, the latest scored round by default. A page of rows at a time
+ * (#449), with how many players there are in all and your own place.
+ */
+export const standings = async (
+  context: ActionContext,
+  poolId: string,
+  round?: number,
+  paging: Paging = {},
+) => {
   const pool = await myPool(context, poolId);
-  const rows = await listPoolStandings(context.db, poolId);
-  const scored = [...new Set(rows.map((row) => row.roundNumber))];
-  const after = round ?? Math.max(...scored);
-  if (scored.length === 0) return { pool: pool.poolName, afterRound: null, table: [] };
-  if (!scored.includes(after)) {
+  const scored = await listScoredRounds(context.db, poolId);
+  const latest = scored.at(-1);
+  if (latest === undefined) {
+    return { pool: pool.poolName, afterRound: null, totalPlayers: 0, page: 1, pages: 1, table: [] };
+  }
+  const after = round ?? latest.roundNumber;
+  const chosen = scored.find((entry) => entry.roundNumber === after);
+  if (chosen === undefined) {
     throw new ActionError(`${pool.roundLabel} ${String(after)} has no standings yet.`);
   }
+  const { size, page, pages, offset } = readPage(paging, chosen.players);
+  const [rows, mine] = await Promise.all([
+    listSeasonTablePage(context.db, poolId, chosen.roundId, { limit: size, offset }),
+    findSeasonTableRow(context.db, poolId, chosen.roundId, pool.membershipId),
+  ]);
   return {
     pool: pool.poolName,
     afterRound: `${pool.roundLabel} ${String(after)}`,
-    table: rows
-      .filter((row) => row.roundNumber === after)
-      .map((row) => ({
-        rank: row.rank,
-        name: row.name ?? row.placeholderName ?? 'Player',
-        you: row.userId === context.userId,
-        points: row.totalPoints,
-        roundPoints: row.roundPoints,
-        correct: row.correct,
-        wrong: row.wrong,
-        missed: row.missed,
-      })),
+    totalPlayers: chosen.players,
+    page,
+    pages,
+    yourPlace: mine === undefined ? null : { rank: mine.rank, points: mine.totalPoints },
+    table: rows.map((row) => ({
+      rank: row.rank,
+      name: nameOf(row),
+      you: row.membershipId === pool.membershipId,
+      points: row.totalPoints,
+      roundPoints: row.roundPoints,
+      correct: row.correct,
+      wrong: row.wrong,
+      missed: row.missed,
+    })),
   };
 };
 

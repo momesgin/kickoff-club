@@ -299,18 +299,28 @@ describe('liveMinute', () => {
 });
 
 describe('roundStats', () => {
-  const row = (membershipId: string, name: string | null, roundPoints: number) => ({
+  const row = (
+    membershipId: string,
+    name: string | null,
+    roundPoints: number,
+    roundRank: number,
+    tiedWith = 1,
+    topCorrect = roundPoints,
+  ) => ({
     membershipId,
     name,
     placeholderName: name === null ? 'Imported' : null,
     roundPoints,
     correct: roundPoints,
+    roundRank,
+    tiedWith,
+    topCorrect,
   });
 
   it('names the round winner and where the viewer finished', () => {
     const stats = roundStats({
       state: 'final',
-      standings: [row('a', 'Ana', 9), row('b', 'Ben', 8), row('c', 'Cai', 8), row('d', null, 4)],
+      rows: [row('a', 'Ana', 9, 1), row('b', 'Ben', 8, 2, 2)],
       you: 'b',
       counted: 10,
     });
@@ -325,7 +335,7 @@ describe('roundStats', () => {
     expect(
       roundStats({
         state: 'live',
-        standings: [row('a', 'Ana', 3), row('b', null, 3)],
+        rows: [row('a', 'Ana', 3, 1, 2), row('b', null, 3, 1, 2)],
         you: 'x',
         counted: 4,
       }),
@@ -333,18 +343,29 @@ describe('roundStats', () => {
     expect(
       roundStats({
         state: 'final',
-        standings: [row('a', 'Ana', 3), row('b', 'Ben', 3), row('c', 'Cai', 3)],
+        rows: [row('a', 'Ana', 3, 1, 3), row('b', 'Ben', 3, 1, 3)],
         you: 'a',
         counted: 4,
       }).winner?.value,
     ).toBe('3 players');
   });
 
+  it('uses the most correct picks among the leaders', () => {
+    expect(
+      roundStats({
+        state: 'final',
+        rows: [row('a', 'Ana', 6, 1, 2, 4), row('b', 'Ben', 6, 1, 2, 4)],
+        you: 'x',
+        counted: 5,
+      }).winner?.label,
+    ).toBe('Round winner · 4 of 5');
+  });
+
   it('calls the viewer “You” when they share the top spot', () => {
     expect(
       roundStats({
         state: 'final',
-        standings: [row('a', 'Ana', 3), row('b', 'Ben', 3), row('c', 'Cai', 1)],
+        rows: [row('a', 'Ana', 3, 1, 2), row('b', 'Ben', 3, 1, 2)],
         you: 'b',
         counted: 4,
       }).winner?.value,
@@ -353,15 +374,15 @@ describe('roundStats', () => {
 
   it('says who is leading while the round is in progress', () => {
     expect(
-      roundStats({ state: 'ongoing', standings: [row('a', 'Ana', 3)], you: 'x', counted: 4 }),
+      roundStats({ state: 'ongoing', rows: [row('a', 'Ana', 3, 1)], you: 'x', counted: 4 }),
     ).toEqual({ winner: { value: 'Ana', label: 'Leading · 3 of 4' } });
   });
 
   it('has nothing to say before a match has finished or the picks are open', () => {
-    const standings = [row('a', 'Ana', 0)];
-    expect(roundStats({ state: 'live', standings, you: 'a', counted: 0 })).toEqual({});
-    expect(roundStats({ state: 'live', standings: [], you: 'a', counted: 3 })).toEqual({});
-    expect(roundStats({ state: 'sealed', standings, you: 'a', counted: 3 })).toEqual({});
+    const rows = [row('a', 'Ana', 0, 1)];
+    expect(roundStats({ state: 'live', rows, you: 'a', counted: 0 })).toEqual({});
+    expect(roundStats({ state: 'live', rows: [], you: 'a', counted: 3 })).toEqual({});
+    expect(roundStats({ state: 'sealed', rows, you: 'a', counted: 3 })).toEqual({});
   });
 });
 
@@ -403,15 +424,23 @@ describe('everyonesPicks', () => {
   });
   const liv = team('Liverpool', 'LIV', '#C8102E');
   const bre = team('Brentford', 'BRE', '#E30613');
-  const row = (membershipId: string, name: string, roundPoints: number) => ({
+  const row = (
+    membershipId: string,
+    name: string,
+    roundPoints: number,
+    roundRank: number,
+    tiedWith = 1,
+  ) => ({
     membershipId,
     name,
     placeholderName: null,
     roundPoints,
     correct: roundPoints,
+    roundRank,
+    tiedWith,
   });
 
-  it('ranks players by round points and marks finished picks', () => {
+  it('shows players with their places in the round and marks finished picks', () => {
     const { matches, players } = everyonesPicks({
       matches: [
         {
@@ -431,7 +460,7 @@ describe('everyonesPicks', () => {
           result: { homeScore: 1, awayScore: 1 },
         },
       ],
-      standings: [row('b', 'Ben', 0), row('c', 'Cai', 1), row('a', 'Ana', 1)],
+      standings: [row('a', 'Ana', 1, 1, 2), row('c', 'Cai', 1, 1, 2), row('b', 'Ben', 0, 3)],
       picks: [
         { membershipId: 'a', matchId: 'first', side: 'away' },
         { membershipId: 'a', matchId: 'later', side: 'home' },

@@ -33,12 +33,19 @@ export interface SeasonTableProps {
   showGap?: boolean;
   /** Most points a week can give, for the form bars. */
   maxPerWeek?: number;
+  /**
+   * The signed-in player and the players either side of them, shown under the rows after a gap
+   * when the player is not among `rows` (a page of a big table, #449).
+   */
+  aroundYou?: readonly StandingRow[];
   className?: string;
 }
 
 /** "+7" or "−3", with a real minus sign (U+2212), which lines up with the plus. */
 const signed = (value: number) =>
   value > 0 ? `+${String(value)}` : value < 0 ? `\u2212${String(-value)}` : String(value);
+
+const noRows: readonly StandingRow[] = [];
 
 /**
  * The pool's league table (Penpot `table / season-table` and `table / table-row`). A real
@@ -50,8 +57,59 @@ export function SeasonTable({
   showRound = false,
   showGap = false,
   maxPerWeek,
+  aroundYou = noRows,
   className,
 }: SeasonTableProps) {
+  const columns = 4 + Number(showRound) + Number(showGap);
+  const renderRow = (row: StandingRow) => (
+    <tr key={row.id} className={row.you === true ? styles.you : undefined}>
+      <td>
+        <span className={styles.rankCell}>
+          <span className={styles.rank}>
+            <span aria-hidden="true">
+              {row.tied === true ? '=' : ''}
+              {row.rank}
+            </span>
+            <span className={a11y.visuallyHidden}>
+              {row.tied === true ? `${String(row.rank)}, tied` : String(row.rank)}
+            </span>
+          </span>
+          {row.change !== undefined && <Movement change={row.change} />}
+        </span>
+      </td>
+      <th scope="row" className={styles.playerCell}>
+        <span className={styles.player}>
+          <Avatar name={row.name} you={row.you} className={styles.avatar} />
+          <span className={styles.nameLine}>
+            <span className={styles.name} dir="auto">
+              {row.name}
+            </span>
+            {row.you === true && (
+              <>
+                {/* Keeps "Mo (you)" two words for screen readers; the gap does it on screen. */}{' '}
+                <span className={styles.youTag}>(you)</span>
+              </>
+            )}
+          </span>
+        </span>
+      </th>
+      <td>
+        <FormBars points={row.form} max={maxPerWeek} />
+      </td>
+      {showRound && (
+        <td className={styles.number}>
+          {row.roundPoints === undefined ? '–' : signed(row.roundPoints)}
+        </td>
+      )}
+      {showGap && (
+        <td className={styles.number}>
+          {row.gap === undefined || row.gap === 0 ? '–' : signed(-Math.abs(row.gap))}
+        </td>
+      )}
+      <td className={styles.points}>{row.points}</td>
+    </tr>
+  );
+
   return (
     <div className={[styles.card, className].filter(Boolean).join(' ')}>
       <table className={styles.table}>
@@ -82,56 +140,15 @@ export function SeasonTable({
             </th>
           </tr>
         </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.id} className={row.you === true ? styles.you : undefined}>
-              <td>
-                <span className={styles.rankCell}>
-                  <span className={styles.rank}>
-                    <span aria-hidden="true">
-                      {row.tied === true ? '=' : ''}
-                      {row.rank}
-                    </span>
-                    <span className={a11y.visuallyHidden}>
-                      {row.tied === true ? `${String(row.rank)}, tied` : String(row.rank)}
-                    </span>
-                  </span>
-                  {row.change !== undefined && <Movement change={row.change} />}
-                </span>
-              </td>
-              <th scope="row" className={styles.playerCell}>
-                <span className={styles.player}>
-                  <Avatar name={row.name} you={row.you} className={styles.avatar} />
-                  <span className={styles.nameLine}>
-                    <span className={styles.name} dir="auto">
-                      {row.name}
-                    </span>
-                    {row.you === true && (
-                      <>
-                        {/* Keeps "Mo (you)" two words for screen readers; the gap does it on screen. */}{' '}
-                        <span className={styles.youTag}>(you)</span>
-                      </>
-                    )}
-                  </span>
-                </span>
-              </th>
-              <td>
-                <FormBars points={row.form} max={maxPerWeek} />
-              </td>
-              {showRound && (
-                <td className={styles.number}>
-                  {row.roundPoints === undefined ? '–' : signed(row.roundPoints)}
-                </td>
-              )}
-              {showGap && (
-                <td className={styles.number}>
-                  {row.gap === undefined || row.gap === 0 ? '–' : signed(-Math.abs(row.gap))}
-                </td>
-              )}
-              <td className={styles.points}>{row.points}</td>
+        <tbody>{rows.map(renderRow)}</tbody>
+        {aroundYou.length > 0 && (
+          <tbody>
+            <tr className={styles.gapRow}>
+              <td colSpan={columns}>Your place</td>
             </tr>
-          ))}
-        </tbody>
+            {aroundYou.map(renderRow)}
+          </tbody>
+        )}
       </table>
     </div>
   );
