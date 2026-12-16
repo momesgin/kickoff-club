@@ -65,6 +65,10 @@ const what = (details: ActivityDetails, roundLabel: string): string => {
         ? `removed ${details.name}’s ${picks}.`
         : `removed ${details.name}’s ${picks} (${rounds}).`;
     }
+    case 'starting_points_set':
+      return `changed ${details.name}’s starting points from ${String(details.from)} to ${String(details.to)}.`;
+    case 'placeholder_added':
+      return `added ${details.name}, who isn’t on the app yet, with ${count(details.points, 'starting point')}.`;
   }
 };
 
@@ -105,6 +109,8 @@ export const pointChangeKinds = [
   'imported_picks_removed',
   'placeholder_deleted',
   'placeholder_merged',
+  'starting_points_set',
+  'placeholder_added',
 ] as const satisfies readonly ActivityDetails['kind'][];
 
 export interface PointChange {

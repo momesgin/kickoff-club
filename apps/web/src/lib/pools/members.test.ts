@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { membersView } from './members.ts';
+import { membersView, parseStartingPoints } from './members.ts';
 
 import type { MemberInput } from './members.ts';
 
@@ -10,6 +10,7 @@ const base = {
   joinedAt: new Date('2026-12-01T10:00:00Z'),
   leftAt: null,
   totalPoints: 83,
+  startingPoints: 0,
   importedPicks: 0,
 } as const;
 
@@ -63,7 +64,7 @@ describe('membersView', () => {
       },
       {
         name: 'Ali F',
-        meta: 'Imported · not joined yet · 40 pts',
+        meta: 'Not joined yet · 40 pts',
         kind: 'placeholder',
         actions: ['merge', 'rename', 'remove-imports', 'delete'],
       },
@@ -90,9 +91,54 @@ describe('membersView', () => {
     expect(rows[1]?.meta).toBe('83 pts');
   });
 
+  it('lets the admin and co-admins set starting points for everyone still in, until they lock', () => {
+    const withStart = members.map((member) =>
+      member.membershipId === 'm-al' ? { ...member, startingPoints: 40 } : member,
+    );
+    for (const viewer of [
+      { userId: 'u-mo', role: 'admin' },
+      { userId: 'u-ka', role: 'co_admin' },
+    ] as const) {
+      const rows = membersView(withStart, viewer, { startingPointsOpen: true });
+      expect(rows.map((row) => [row.name, row.actions.includes('starting-points')])).toEqual([
+        ['Mo', true],
+        ['Kaveh', true],
+        ['Michael', true],
+        ['Ali F', true],
+        ['Lee', false],
+      ]);
+      expect(rows[3]?.summary).toBe('Not joined yet · 40 pts · started on 40 pts');
+    }
+    expect(
+      membersView(withStart, { userId: 'u-mo', role: 'admin' }).flatMap((row) => row.actions),
+    ).not.toContain('starting-points');
+  });
+
   it('offers nothing once the season is over and the pool is read-only (#412)', () => {
-    const rows = membersView(members, { userId: 'u-mo', role: 'admin' }, { readOnly: true });
+    const rows = membersView(
+      members,
+      { userId: 'u-mo', role: 'admin' },
+      { readOnly: true, startingPointsOpen: true },
+    );
     expect(rows.flatMap((row) => row.actions)).toEqual([]);
     expect(rows[1]?.meta).toBe('83 pts');
+  });
+});
+
+describe('parseStartingPoints', () => {
+  it.each([
+    ['0', 0],
+    [' 42 ', 42],
+    ['9999', 9999],
+  ])('reads %j', (raw, value) => {
+    expect(parseStartingPoints(raw)).toEqual({ ok: true, value });
+  });
+
+  it.each(['', '-3', '2.5', 'ten', '10000'])('refuses %j', (raw) => {
+    expect(parseStartingPoints(raw).ok).toBe(false);
+  });
+
+  it('refuses a missing field', () => {
+    expect(parseStartingPoints(null).ok).toBe(false);
   });
 });

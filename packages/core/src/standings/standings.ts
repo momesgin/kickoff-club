@@ -22,8 +22,8 @@ export interface StandingsInput {
   /** Revealed picks, by membership id, then match id. A missing entry is no pick. */
   readonly picks: ReadonlyMap<string, ReadonlyMap<string, Side>>;
   /**
-   * Each player's total before the first of `rounds`, when the table is worked out from a later
-   * round on. A missing entry is 0.
+   * Each player's total before the first of `rounds`: their starting points (#443), or their
+   * saved total when the table is worked out from a later round on. A missing entry is 0.
    */
   readonly startTotals?: ReadonlyMap<string, number>;
 }

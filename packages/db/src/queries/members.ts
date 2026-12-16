@@ -19,6 +19,7 @@ export const listActiveMembers = (db: Database, poolId: string) => {
       displayName,
       role: memberships.role,
       isPlaceholder: sql<boolean>`${memberships.userId} is null`,
+      startingPoints: memberships.startingPoints,
     })
     .from(memberships)
     .leftJoin(users, eq(users.id, memberships.userId))

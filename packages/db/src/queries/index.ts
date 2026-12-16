@@ -29,6 +29,7 @@ export {
 } from './email-invites.ts';
 export type { AddEmailInvitesResult, EmailInvite } from './email-invites.ts';
 export {
+  addPlaceholder,
   deletePlaceholder,
   handOverAdmin,
   leavePool,
@@ -38,8 +39,14 @@ export {
   removeMember,
   renamePlaceholder,
   setCoAdmin,
+  setStartingPoints,
 } from './manage-members.ts';
-export type { LeavePoolResult, PoolMember } from './manage-members.ts';
+export type {
+  AddPlaceholderResult,
+  LeavePoolResult,
+  PoolMember,
+  SetStartingPointsResult,
+} from './manage-members.ts';
 export { hasMatchOn, listRoundMatches } from './matches.ts';
 export type { LiveWindow, RoundMatch } from './matches.ts';
 export { listActiveMembers } from './members.ts';

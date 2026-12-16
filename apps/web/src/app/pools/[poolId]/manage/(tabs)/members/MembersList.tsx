@@ -4,15 +4,27 @@ import { Button, MemberRow, Notice, OptionItem, Sheet, TextField } from '@kickof
 import { useActionState, useEffect, useState, useTransition } from 'react';
 
 import { maxNameLength } from '../../../../../../lib/auth/session.ts';
+import { maxStartingPoints } from '../../../../../../lib/pools/members.ts';
 import styles from '../../manage.module.css';
-import { mergePlaceholderAction, renamePlaceholderAction, runMemberAction } from './actions.ts';
+import {
+  addPlaceholderAction,
+  mergePlaceholderAction,
+  renamePlaceholderAction,
+  runMemberAction,
+  setStartingPointsAction,
+} from './actions.ts';
 
 import type { MemberAction, MemberView } from '../../../../../../lib/pools/members.ts';
+import type { FormState } from './actions.ts';
 
 const options: Record<
   MemberAction,
   { label: string; description: string; danger?: boolean; confirm?: string }
 > = {
+  'starting-points': {
+    label: 'Set starting points',
+    description: 'Their points from before the app. Added to their total on the table.',
+  },
   'make-co-admin': {
     label: 'Make co-admin',
     description: 'They can invite, remove and remind players. They never see picks early.',
@@ -34,7 +46,7 @@ const options: Record<
   },
   merge: {
     label: 'Merge with a player who joined',
-    description: 'Their imported picks and points move to that player.',
+    description: 'Their imported picks and starting points move to that player.',
   },
   rename: {
     label: 'Rename',
@@ -60,7 +72,8 @@ type Step =
   | { readonly kind: 'confirm'; readonly action: MemberAction }
   | { readonly kind: 'merge' }
   | { readonly kind: 'merge-confirm'; readonly into: MemberView }
-  | { readonly kind: 'rename' };
+  | { readonly kind: 'rename' }
+  | { readonly kind: 'starting-points' };
 
 const confirmNote = (action: MemberAction, member: MemberView) => {
   const { name } = member;
@@ -77,10 +90,17 @@ const confirmNote = (action: MemberAction, member: MemberView) => {
 export function MembersList({
   poolId,
   members,
+  canAddPlaceholder = false,
+  startingPointsNote = null,
 }: {
   readonly poolId: string;
   readonly members: readonly MemberView[];
+  /** The admin can add a player who isn't on the app yet, until the first round locks (#443). */
+  readonly canAddPlaceholder?: boolean;
+  /** Says how starting points work while they can still change. */
+  readonly startingPointsNote?: string | null;
 }) {
+  const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<MemberView | null>(null);
   const [step, setStep] = useState<Step>({ kind: 'options' });
   const [failed, setFailed] = useState(false);
@@ -149,7 +169,8 @@ export function MembersList({
               description={options[action].description}
               kind={options[action].danger ? 'danger' : 'default'}
               onClick={() => {
-                if (action === 'merge' || action === 'rename') setStep({ kind: action });
+                if (action === 'merge' || action === 'rename' || action === 'starting-points')
+                  setStep({ kind: action });
                 else if (options[action].confirm) setStep({ kind: 'confirm', action });
                 else finish(() => runMemberAction(poolId, open.membershipId, action));
               }}
@@ -200,7 +221,7 @@ export function MembersList({
         {open && step.kind === 'merge-confirm' && (
           <div className={styles.confirm}>
             <p className={styles.note}>
-              {`${open.name}’s imported picks move to ${step.into.name}, and the table is worked out again. Where ${step.into.name} already has a pick for a match, theirs stays. ${open.name}’s row goes.`}
+              {`${open.name}’s imported picks${open.startingPoints > 0 ? ` and ${String(open.startingPoints)} starting points` : ''} move to ${step.into.name}, and the table is worked out again. Where ${step.into.name} already has a pick for a match, theirs stays. ${open.name}’s row goes.`}
             </p>
             <Button
               kind="secondary"
@@ -229,8 +250,154 @@ export function MembersList({
             onBack={back}
           />
         )}
+
+        {open && step.kind === 'starting-points' && (
+          <StartingPointsForm
+            key={open.membershipId}
+            poolId={poolId}
+            member={open}
+            onDone={close}
+            onBack={back}
+          />
+        )}
       </Sheet>
+
+      {canAddPlaceholder && (
+        <>
+          <Sheet
+            open={adding}
+            onClose={() => {
+              setAdding(false);
+            }}
+            title="Add a player not on the app yet"
+            subtitle="They show on the table with their starting points. When they join, merge them into their account."
+            variant="options"
+          >
+            {adding && (
+              <AddPlaceholderForm
+                poolId={poolId}
+                onDone={() => {
+                  setAdding(false);
+                }}
+              />
+            )}
+          </Sheet>
+          <Button
+            kind="outline"
+            fullWidth
+            iconStart="plus"
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
+            Add a player not on the app yet
+          </Button>
+        </>
+      )}
+      {startingPointsNote !== null && <p className={styles.note}>{startingPointsNote}</p>}
     </>
+  );
+}
+
+/** Closes the sheet once its form is saved. */
+const useDoneEffect = (state: FormState, onDone: () => void) => {
+  const done = state !== null && 'done' in state;
+  useEffect(() => {
+    if (done) onDone();
+  }, [done, onDone]);
+};
+
+const errorOf = (state: FormState) =>
+  state !== null && 'error' in state ? state.error : undefined;
+
+function StartingPointsForm({
+  poolId,
+  member,
+  onDone,
+  onBack,
+}: {
+  readonly poolId: string;
+  readonly member: MemberView;
+  readonly onDone: () => void;
+  readonly onBack: () => void;
+}) {
+  const [state, action, pending] = useActionState(
+    setStartingPointsAction.bind(null, poolId, member.membershipId),
+    null,
+  );
+  useDoneEffect(state, onDone);
+
+  return (
+    <form action={action} className={styles.confirm}>
+      <TextField
+        label="Starting points"
+        name="points"
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={maxStartingPoints}
+        step={1}
+        defaultValue={member.startingPoints}
+        required
+        hint="Their total before the first round on the app. Everyone sees this change on the Table."
+        error={errorOf(state)}
+        focusOnMount
+      />
+      <Button type="submit" kind="secondary" fullWidth loading={pending}>
+        Save
+      </Button>
+      <Button kind="outline" fullWidth disabled={pending} onClick={onBack}>
+        Back
+      </Button>
+    </form>
+  );
+}
+
+function AddPlaceholderForm({
+  poolId,
+  onDone,
+}: {
+  readonly poolId: string;
+  readonly onDone: () => void;
+}) {
+  const [state, action, pending] = useActionState(addPlaceholderAction.bind(null, poolId), null);
+  useDoneEffect(state, onDone);
+  const error = errorOf(state);
+
+  return (
+    <form action={action} className={styles.confirm}>
+      <TextField
+        label="Name on the table"
+        name="name"
+        required
+        maxLength={maxNameLength}
+        autoComplete="off"
+        dir="auto"
+        focusOnMount
+      />
+      <TextField
+        label="Starting points"
+        name="points"
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={maxStartingPoints}
+        step={1}
+        defaultValue={0}
+        required
+      />
+      {error !== undefined && (
+        <Notice kind="danger" live>
+          {error}
+        </Notice>
+      )}
+      <Button type="submit" kind="secondary" fullWidth loading={pending}>
+        Add player
+      </Button>
+      <Button kind="outline" fullWidth disabled={pending} onClick={onDone}>
+        Cancel
+      </Button>
+    </form>
   );
 }
 
@@ -249,10 +416,7 @@ function RenameForm({
     renamePlaceholderAction.bind(null, poolId, member.membershipId),
     null,
   );
-  const done = state !== null && 'done' in state;
-  useEffect(() => {
-    if (done) onDone();
-  }, [done, onDone]);
+  useDoneEffect(state, onDone);
 
   return (
     <form action={action} className={styles.confirm}>

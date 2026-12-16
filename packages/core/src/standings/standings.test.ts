@@ -142,6 +142,21 @@ describe('computeStandings', () => {
     expect(fromSecond).toEqual(whole.filter((r) => r.roundId === 'r2'));
   });
 
+  it('adds starting points to every total and ranks by them, leaving round points alone', () => {
+    const rows = computeStandings(input({ startTotals: new Map([['cy', 5]]) }));
+
+    expect(
+      rows.map((r) => [r.roundId, r.membershipId, r.roundPoints, r.totalPoints, r.rank]),
+    ).toEqual([
+      ['r1', 'ana', 1, 1, 3],
+      ['r1', 'ben', 2, 2, 2],
+      ['r1', 'cy', 0, 5, 1],
+      ['r2', 'ana', 1, 2, 2],
+      ['r2', 'ben', 0, 2, 2],
+      ['r2', 'cy', 1, 6, 1],
+    ]);
+  });
+
   it('returns nothing with no rounds or no players', () => {
     expect(computeStandings(input({ rounds: [] }))).toEqual([]);
     expect(computeStandings(input({ players: [] }))).toEqual([]);

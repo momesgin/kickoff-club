@@ -1,5 +1,20 @@
 import type { MemberKind } from '@kickoff/ui';
 
+/** The most starting points a player can bring: far more than a season gives. */
+export const maxStartingPoints = 9999;
+
+/** Checks the starting points typed in Manage › Members (#443): a whole number, 0 or more. */
+export const parseStartingPoints = (
+  raw: FormDataEntryValue | null,
+): { ok: true; value: number } | { ok: false; error: string } => {
+  const text = typeof raw === 'string' ? raw.trim() : '';
+  if (!/^\d+$/.test(text)) return { ok: false, error: 'Enter a whole number, 0 or more.' };
+  const value = Number(text);
+  if (value > maxStartingPoints)
+    return { ok: false, error: `Use ${maxStartingPoints.toLocaleString('en-GB')} or fewer.` };
+  return { ok: true, value };
+};
+
 /** What the Members page knows about one row on the pool's table. */
 export interface MemberInput {
   readonly membershipId: string;
@@ -9,13 +24,17 @@ export interface MemberInput {
   readonly status: 'pending' | 'active' | 'left';
   readonly joinedAt: Date | null;
   readonly leftAt: Date | null;
+  /** Their total now, starting points included. */
   readonly totalPoints: number;
+  /** Points brought from before the pool's first counted round (#443). */
+  readonly startingPoints: number;
   /** How many of their picks came from an import. */
   readonly importedPicks: number;
 }
 
 /** Things the viewer may do to a member, shown in that member's ⋮ sheet. */
 export type MemberAction =
+  | 'starting-points'
   | 'make-co-admin'
   | 'remove-co-admin'
   | 'make-admin'
@@ -33,6 +52,7 @@ export interface MemberView {
   readonly you: boolean;
   /** The sheet's subtitle: "Player · 83 pts · joined 1 Dec". */
   readonly summary: string;
+  readonly startingPoints: number;
   readonly importedPicks: number;
   readonly actions: readonly MemberAction[];
 }
@@ -44,15 +64,19 @@ const roleName = { admin: 'Admin', co_admin: 'Co-admin', player: 'Player' } as c
 /**
  * The Members list (Penpot `phone / manage-members`): a line under each name and what the viewer
  * may do. The admin can change roles, hand over the pool and remove anyone but themselves; a
- * co-admin can remove players. Imported rows are the admin's alone: merge into a player who joined,
- * rename or delete. Only the admin can remove anyone's imported picks, to import them again (#301).
- * Otherwise people who left have no actions. Once the season is over the pool is read-only, so
- * nobody has any (#412).
+ * co-admin can remove players. Placeholders (players not on the app yet) are the admin's alone:
+ * merge into a player who joined, rename or delete. Only the admin can remove anyone's imported
+ * picks, to import them again (#301). Until the first counted round locks, the admin and co-admins
+ * can set anyone's starting points, their own included (#443). Otherwise people who left have no
+ * actions. Once the season is over the pool is read-only, so nobody has any (#412).
  */
 export const membersView = (
   members: readonly MemberInput[],
   viewer: { readonly userId: string; readonly role: 'admin' | 'co_admin' },
-  { readOnly = false }: { readonly readOnly?: boolean } = {},
+  {
+    readOnly = false,
+    startingPointsOpen = false,
+  }: { readonly readOnly?: boolean; readonly startingPointsOpen?: boolean } = {},
 ): readonly MemberView[] =>
   members.map((member) => {
     const you = member.userId === viewer.userId;
@@ -67,17 +91,21 @@ export const membersView = (
     let meta = pts(member.totalPoints);
     if (left) {
       meta = `${member.leftAt ? `Left on ${day.format(member.leftAt)}` : 'Left'} · ${pts(member.totalPoints)} kept`;
-    } else if (placeholder) meta = `Imported · not joined yet · ${pts(member.totalPoints)}`;
+    } else if (placeholder) meta = `Not joined yet · ${pts(member.totalPoints)}`;
     // The row already says "(you)", and co-admins carry a badge.
     else if (member.role === 'admin') meta = `Admin · ${meta}`;
 
     const summary = [
-      placeholder ? 'Imported' : left ? 'Left' : roleName[member.role],
+      placeholder ? 'Not joined yet' : left ? 'Left' : roleName[member.role],
       pts(member.totalPoints),
-      ...(member.joinedAt && !left ? [`joined ${day.format(member.joinedAt)}`] : []),
+      ...(member.startingPoints > 0 ? [`started on ${pts(member.startingPoints)}`] : []),
+      ...(member.joinedAt && !left && !placeholder
+        ? [`joined ${day.format(member.joinedAt)}`]
+        : []),
     ].join(' · ');
 
     const actions: MemberAction[] = [];
+    if (!readOnly && startingPointsOpen && !left) actions.push('starting-points');
     const admin = viewer.role === 'admin' && !readOnly;
     if (!readOnly && !you && !placeholder && !left && member.role !== 'admin') {
       if (admin) {
@@ -96,6 +124,7 @@ export const membersView = (
       kind,
       you,
       summary,
+      startingPoints: member.startingPoints,
       importedPicks: member.importedPicks,
       actions,
     };

@@ -63,8 +63,9 @@ export type PoolScoring = StandingsInput & {
  * picks and the results of its locked rounds. Stops before the first round that still has a
  * sealed pick, because every later total depends on it; that round joins once its picks open.
  *
- * With `fromRound`, it starts there instead and carries each player's total on from the saved
- * row of the round before. If a player has no saved row there, it loads the whole table.
+ * Each player's total starts from their starting points (#443). With `fromRound`, it starts
+ * there instead and carries each player's total on from the saved row of the round before, which
+ * already holds them. If a player has no saved row there, it loads the whole table.
  */
 export const loadPoolScoring = async (
   db: Database,
@@ -106,13 +107,16 @@ export const loadPoolScoring = async (
     )
     .orderBy(asc(rounds.number));
 
-  const players = (
-    await db
-      .select({ id: memberships.id })
-      .from(memberships)
-      .where(and(eq(memberships.poolId, poolId), eq(memberships.status, 'active')))
-      .orderBy(asc(memberships.createdAt), asc(memberships.id))
-  ).map((m) => m.id);
+  const playerRows = await db
+    .select({ id: memberships.id, startingPoints: memberships.startingPoints })
+    .from(memberships)
+    .where(and(eq(memberships.poolId, poolId), eq(memberships.status, 'active')))
+    .orderBy(asc(memberships.createdAt), asc(memberships.id));
+  const players = playerRows.map((m) => m.id);
+  // Points brought from before the first counted round (#443): every total starts from them.
+  const startingPoints = new Map(
+    playerRows.filter((m) => m.startingPoints > 0).map((m) => [m.id, m.startingPoints]),
+  );
 
   const rules = {
     pickStyle: pool.pickStyle,
@@ -152,7 +156,8 @@ export const loadPoolScoring = async (
   const toScore = from === null ? ready : ready.filter((r) => r.number >= from);
   const before = from === null ? undefined : ready.filter((r) => r.number < from).at(-1);
 
-  let startTotals: Map<string, number> | undefined;
+  let startTotals: Map<string, number> | undefined =
+    startingPoints.size > 0 ? startingPoints : undefined;
   if (before !== undefined) {
     const saved = await db
       .select({ membershipId: roundStandings.membershipId, total: roundStandings.totalPoints })

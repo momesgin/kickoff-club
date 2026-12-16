@@ -318,6 +318,41 @@ describe('scoring only what changed', () => {
     expect(input?.rounds).toHaveLength(3);
   });
 
+  it('adds starting points to every total, from the start and from a changed round', async () => {
+    const { roundMatches, main } = await setUp();
+    await rescoreChanged(main.pool.id);
+    const before = await savedTable(main.pool.id);
+    const player = main.players[1];
+    const corrected = roundMatches[2]?.[1];
+    if (player === undefined || corrected === undefined) throw new Error('set up');
+
+    await connection.db
+      .update(memberships)
+      .set({ startingPoints: 20 })
+      .where(eq(memberships.id, player.id));
+    expect(await markOf(main.pool.id)).toBe(1);
+    await rescoreChanged(main.pool.id);
+    const after = await savedTable(main.pool.id);
+
+    expect(after.map(({ rank: _rank, ...row }) => row)).toEqual(
+      before.map(({ rank: _rank, ...row }) =>
+        row.membershipId === player.id ? { ...row, totalPoints: row.totalPoints + 20 } : row,
+      ),
+    );
+    expect(after.filter((row) => row.membershipId === player.id).map((row) => row.rank)).toEqual([
+      1, 1, 1,
+    ]);
+
+    // A later change scores from round 3, carrying the starting points on in the saved totals.
+    await connection.db
+      .update(results)
+      .set({ homeScore: 2, awayScore: 2 })
+      .where(eq(results.matchId, corrected.id));
+    expect(await markOf(main.pool.id)).toBe(3);
+    await rescoreChanged(main.pool.id);
+    expect(await savedTable(main.pool.id)).toEqual(sorted(await fullTable(main.pool.id)));
+  });
+
   it('removes a round from the table again when it is unlocked by hand', async () => {
     const { seasonRounds, main } = await setUp();
     await rescoreChanged(main.pool.id);

@@ -190,6 +190,13 @@
       "when": 1797387123038,
       "tag": "0026_rescore_changed_pools",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797389686660,
+      "tag": "0027_starting_points",
+      "breakpoints": true
     }
   ]
 }

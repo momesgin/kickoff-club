@@ -67,6 +67,39 @@ describe('activity log queries (#44)', () => {
     expect(await listPoolActivity(db, pool.id, { limit: 1 })).toHaveLength(1);
   });
 
+  it('keeps starting points changes and added players (#443)', async () => {
+    const { db } = connection;
+    const round = await make.round();
+    const admin = await make.user('Mo');
+    const pool = await make.pool(round.seasonId, admin.id);
+    const details = [
+      { kind: 'starting_points_set', name: 'Sara K', from: 0, to: 42 },
+      { kind: 'placeholder_added', name: 'Reza', points: 31 },
+    ] as const;
+    for (const [i, entry] of details.entries()) {
+      await recordActivity(db, {
+        poolId: pool.id,
+        actorId: admin.id,
+        details: entry,
+        now: new Date(Date.UTC(2026, 11, 10 + i)),
+      });
+    }
+
+    expect(
+      (
+        await listPoolActivity(db, pool.id, { kinds: ['starting_points_set', 'placeholder_added'] })
+      ).map((entry) => entry.details),
+    ).toEqual([...details].reverse());
+    await expect(
+      recordActivity(db, {
+        poolId: pool.id,
+        actorId: admin.id,
+        details: { kind: 'starting_points_set', name: 'Sara K', from: 0, to: -1 },
+        now: new Date(),
+      }),
+    ).rejects.toThrow();
+  });
+
   it('refuses details that don’t fit their kind, and skips odd rows when reading', async () => {
     const { db } = connection;
     const round = await make.round();

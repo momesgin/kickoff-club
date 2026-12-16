@@ -57,6 +57,18 @@ describe('activitySentence (#44)', () => {
       { kind: 'imported_picks_removed', name: 'Sara K', picks: 1, rounds: [4] },
       'Mo removed Sara K’s 1 imported pick (Matchweek 4).',
     ],
+    [
+      { kind: 'starting_points_set', name: 'Sara K', from: 0, to: 42 },
+      'Mo changed Sara K’s starting points from 0 to 42.',
+    ],
+    [
+      { kind: 'placeholder_added', name: 'Reza', points: 31 },
+      'Mo added Reza, who isn’t on the app yet, with 31 starting points.',
+    ],
+    [
+      { kind: 'placeholder_added', name: 'Reza', points: 1 },
+      'Mo added Reza, who isn’t on the app yet, with 1 starting point.',
+    ],
   ])('reads %j', (details, sentence) => {
     expect(activitySentence(entry(details), 'Matchweek')).toBe(sentence);
   });
