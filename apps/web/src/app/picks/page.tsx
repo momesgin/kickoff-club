@@ -1,0 +1,144 @@
+import { deadlineLabel, poolRecap, sidesToOffer } from '@kickoff/core';
+import {
+  findCurrentRound,
+  findFirstDrawJoin,
+  listMyRoundPicks,
+  listPoolLogoVersions,
+  listRecapRows,
+  listRoundMatches,
+} from '@kickoff/db';
+import { BottomNav, EmptyState } from '@kickoff/ui';
+import { redirect } from 'next/navigation';
+
+import { requireUser } from '../../lib/auth/server.ts';
+import { database } from '../../lib/db.ts';
+import { scheduleLiveRefresh } from '../../lib/live/index.ts';
+import { AppLink, mainTabs } from '../../lib/nav.tsx';
+import { groupByKickoff } from '../../lib/picks/view.ts';
+import { poolHref } from '../../lib/pools/current.ts';
+import { scoringRules } from '../../lib/pools/rules.ts';
+import { loadPlayerSeason } from '../../lib/pools/server.ts';
+import { withTeamLogos } from '../../lib/pools/team-logos.ts';
+import { seasonOverView } from '../../lib/season-end/view.ts';
+import { MainHeader } from '../_pool/MainHeader.tsx';
+import { PageTitle } from '../_pool/PageTitle.tsx';
+import styles from './picks.module.css';
+import { PicksForm } from './PicksForm.tsx';
+import { RulesButton } from './RulesButton.tsx';
+import { SeasonOver } from './SeasonOver.tsx';
+
+import type { Side } from '@kickoff/core';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = { title: 'My picks' };
+
+/**
+ * My picks (Penpot `phone / my-picks`): one page for every league. One pick counts in every
+ * league of the season, so no league is chosen here (#446). The buttons fit the league that allows
+ * the most sides (#445).
+ */
+export default async function MyPicksPage() {
+  const user = await requireUser();
+  // While a match is on, brings scores up to date after this page is sent (once a minute at most).
+  scheduleLiveRefresh();
+  const { db } = database();
+  const now = new Date();
+  const season = await loadPlayerSeason(user.id, now);
+  // Nothing to pick without a league: Leagues has Create and Join.
+  if (!season) redirect('/pools');
+  const { pools } = season;
+  const [first] = pools;
+  const round = await findCurrentRound(db, season.seasonId, now);
+
+  // The tab bar sits under the submit bar when there is one (see PicksForm), else on its own.
+  const tabBar = (
+    <BottomNav className={styles.bottomNav} items={mainTabs} active="picks" linkAs={AppLink} />
+  );
+  let nav: typeof tabBar | undefined = tabBar;
+  let content;
+  if (season.finished) {
+    // One league: its recap. More than one: each has its own winner, so on to Leagues.
+    content =
+      pools.length === 1 ? (
+        <SeasonOver
+          view={seasonOverView(poolRecap(await listRecapRows(db, first.poolId)), first)}
+          href={poolHref(first.poolId, 'table')}
+        />
+      ) : (
+        <SeasonOver
+          view={{ winner: null, mine: null }}
+          href="/pools"
+          linkLabel="See your leagues"
+        />
+      );
+  } else if (!round || round.window.state === 'empty') {
+    content = (
+      <EmptyState
+        className={styles.empty}
+        icon="clock"
+        heading="No matches to pick yet"
+        body="The fixtures haven’t been published. Check back closer to the start of the season."
+      />
+    );
+  } else {
+    nav = undefined;
+    const [roundMatches, logos, mine, firstDrawJoin] = await Promise.all([
+      listRoundMatches(db, round.id),
+      // A league's own team logos show to a player in that league alone. With more leagues, each
+      // may have its own, so the shirts show.
+      pools.length === 1 ? listPoolLogoVersions(db, first.poolId) : new Map<string, string>(),
+      listMyRoundPicks(db, user.id, round.id),
+      findFirstDrawJoin(db, user.id, season.seasonId),
+    ]);
+    const matches = withTeamLogos(roundMatches, first.poolId, logos);
+    const threeSides = sidesToOffer(pools.map((p) => p.pickStyle)).length === 3;
+    const revealed: Record<string, Side> = {};
+    for (const pick of mine) if (pick.side) revealed[pick.matchId] = pick.side;
+
+    content = (
+      <PicksForm
+        userId={user.id}
+        // Any membership in the season lets the player pick: the pick belongs to the player.
+        membershipId={first.membershipId}
+        roundId={round.id}
+        title={`${first.roundLabel} ${String(round.number)}`}
+        deadline={round.window.deadline.toISOString()}
+        deadlineLabel={deadlineLabel(round.window, now, user.timeZone) ?? ''}
+        locked={round.window.state === 'locked'}
+        format={threeSides ? 'home-draw-away' : 'home-away'}
+        leagueNames={pools.map((p) => p.poolName)}
+        drawAsAwayPools={pools.filter((p) => p.pickStyle === 'home_away').map((p) => p.poolName)}
+        checkMatchIds={
+          firstDrawJoin === null
+            ? []
+            : mine
+                .filter((pick) => pick.side === null && pick.updatedAt < firstDrawJoin)
+                .map((pick) => pick.matchId)
+        }
+        groups={groupByKickoff(matches, user.timeZone)}
+        sealedMatchIds={mine.map((pick) => pick.matchId)}
+        revealed={revealed}
+        nav={tabBar}
+      />
+    );
+  }
+
+  return (
+    <div className={styles.screen}>
+      <MainHeader user={{ name: user.name }} active="picks" bandBelow="phone" />
+      <main className={styles.main}>
+        <PageTitle
+          title="My picks"
+          badge={
+            <RulesButton
+              leagues={pools.map((p) => ({ poolName: p.poolName, rules: scoringRules(p) }))}
+            />
+          }
+          sameOnWide
+        />
+        {content}
+      </main>
+      {nav}
+    </div>
+  );
+}

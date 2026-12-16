@@ -3,7 +3,7 @@
 import { SegmentedControl } from '@kickoff/ui';
 import { useState } from 'react';
 
-import styles from './results.module.css';
+import styles from '../../../results/results.module.css';
 
 import type { ReactNode } from 'react';
 

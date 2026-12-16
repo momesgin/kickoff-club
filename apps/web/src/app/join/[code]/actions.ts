@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { getCurrentUser } from '../../../lib/auth/server.ts';
-import { poolHref } from '../../../lib/pools/current.ts';
+import { picksHref } from '../../../lib/pools/current.ts';
 import { inviteCookie } from '../../../lib/pools/invite.ts';
 import { askToJoin } from '../../../lib/pools/join.ts';
 
@@ -24,9 +24,5 @@ export async function askToJoinAction(code: string): Promise<AskToJoinState> {
 
   // Answered: `/` stops sending them back here.
   (await cookies()).delete(inviteCookie);
-  redirect(
-    result.status === 'member' || result.status === 'joined'
-      ? poolHref(result.poolId)
-      : `/join/${code}`,
-  );
+  redirect(result.status === 'member' || result.status === 'joined' ? picksHref : `/join/${code}`);
 }

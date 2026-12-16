@@ -64,7 +64,6 @@ export type {
   HeaderBandOptions,
   HeaderBandWidths,
   HomeHeaderProps,
-  PoolHeaderProps,
 } from './AppHeader/AppHeader.tsx';
 export { BottomNav } from './BottomNav/BottomNav.tsx';
 export type { BottomNavItem, BottomNavProps } from './BottomNav/BottomNav.tsx';

@@ -7,6 +7,7 @@ import { poolRules } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
+  listMyRoundStandings,
   listPoolStandings,
   listRoundPickSplits,
   listRoundPicks,
@@ -175,5 +176,62 @@ describe('results queries', () => {
         rank: 2,
       }),
     ]);
+  });
+
+  it('lists the player’s own row for a round in each league they are still in (#446)', async () => {
+    const { round, pool, ana, anaIn, caiIn } = await setUp();
+    const other = await make.pool(round.seasonId, ana.id);
+    const anaInOther = await make.membership({ poolId: other.id, userId: ana.id });
+    const left = await make.pool(round.seasonId, ana.id);
+    const anaLeft = await make.membership({ poolId: left.id, userId: ana.id, status: 'left' });
+    const row = { roundId: round.id, wrong: 0, missed: 0 };
+    await connection.db.insert(roundStandings).values([
+      {
+        ...row,
+        poolId: pool.id,
+        membershipId: anaIn.id,
+        roundPoints: 2,
+        correct: 2,
+        totalPoints: 9,
+        rank: 1,
+      },
+      {
+        ...row,
+        poolId: pool.id,
+        membershipId: caiIn.id,
+        roundPoints: 1,
+        correct: 1,
+        totalPoints: 4,
+        rank: 2,
+      },
+      {
+        ...row,
+        poolId: other.id,
+        membershipId: anaInOther.id,
+        roundPoints: 3,
+        correct: 1,
+        totalPoints: 3,
+        rank: 4,
+      },
+      {
+        ...row,
+        poolId: left.id,
+        membershipId: anaLeft.id,
+        roundPoints: 5,
+        correct: 5,
+        totalPoints: 5,
+        rank: 1,
+      },
+    ]);
+
+    const mine = await listMyRoundStandings(connection.db, ana.id, round.id);
+
+    expect(mine).toHaveLength(2);
+    expect(mine).toEqual(
+      expect.arrayContaining([
+        { poolId: pool.id, roundPoints: 2, correct: 2, rank: 1, totalPoints: 9 },
+        { poolId: other.id, roundPoints: 3, correct: 1, rank: 4, totalPoints: 3 },
+      ]),
+    );
   });
 });

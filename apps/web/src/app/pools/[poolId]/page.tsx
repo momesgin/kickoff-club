@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 
 import { poolHref } from '../../../lib/pools/current.ts';
 
-/** A pool opens on My picks. */
+/** A league opens on its table (#446). */
 export default async function PoolPage({ params }: PageProps<'/pools/[poolId]'>) {
   const { poolId } = await params;
   redirect(poolHref(poolId));

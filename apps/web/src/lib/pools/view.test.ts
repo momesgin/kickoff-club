@@ -36,19 +36,19 @@ const work: PoolOverview = {
 };
 
 describe('yourPools', () => {
-  it('shows every pool as a row, the one opened last first', () => {
-    expect(yourPools([work, sunday], 'sunday', now).rows).toEqual([
+  it('shows every league as a row with the player’s place and points, opening on its table', () => {
+    expect(yourPools([work, sunday], now).rows).toEqual([
       {
         name: 'Sunday Picks',
-        meta: 'Premier League · 1st of 12 · 6 of 10 picked · 1d 16h left',
-        href: '/pools/sunday/picks',
+        meta: 'Premier League · 1st of 12 · 87 pts · 6 of 10 picked · 1d 16h left',
+        href: '/pools/sunday/table',
         leaveHref: '/pools/sunday/leave',
         admin: true,
       },
       {
         name: 'Work pool',
-        meta: 'Premier League · =3rd of 8 · all 10 picked',
-        href: '/pools/work/picks',
+        meta: 'Premier League · =3rd of 8 · 64 pts · all 10 picked',
+        href: '/pools/work/table',
         leaveHref: '/pools/work/leave',
         admin: false,
       },
@@ -61,7 +61,6 @@ describe('yourPools', () => {
         { ...sunday, logo: { fallback: 'premier-league' } },
         { ...work, logo: { fallback: 'premier-league', src: '/pools/work/logo?v=1' } },
       ],
-      'sunday',
       now,
     );
     expect(view.rows.map((row) => row.logo)).toEqual([
@@ -70,39 +69,40 @@ describe('yourPools', () => {
     ]);
   });
 
-  it('keeps the order when the remembered pool is gone', () => {
-    const view = yourPools([sunday, work], 'left-long-ago', now);
-    expect(view.rows.map((row) => row.name)).toEqual(['Sunday Picks', 'Work pool']);
+  it('keeps the given order for leagues that owe no picks', () => {
+    const picked = { ...sunday, round: { ...round, picked: 10 } };
+    const view = yourPools([work, picked], now);
+    expect(view.rows.map((row) => row.name)).toEqual(['Work pool', 'Sunday Picks']);
   });
 
   it('says how long is left only while picks are owed', () => {
     const none = { ...sunday, round: { ...round, picked: 0 } };
-    expect(yourPools([none], 'sunday', now).rows[0]?.meta).toBe(
-      'Premier League · 1st of 12 · 0 of 10 picked · 1d 16h left',
+    expect(yourPools([none], now).rows[0]?.meta).toBe(
+      'Premier League · 1st of 12 · 87 pts · 0 of 10 picked · 1d 16h left',
     );
     const locked = {
       ...sunday,
       round: { ...round, window: { state: 'locked', deadline } },
     } as const;
-    expect(yourPools([locked], 'sunday', now).rows[0]?.meta).toBe('Premier League · 1st of 12');
+    expect(yourPools([locked], now).rows[0]?.meta).toBe('Premier League · 1st of 12 · 87 pts');
   });
 
   it('shows the player count for a new pool with no place yet', () => {
     const { place: _place, round: _round, ...rest } = sunday;
     const fresh: PoolOverview = { ...rest, playerCount: 1 };
-    expect(yourPools([fresh], undefined, now).rows[0]?.meta).toBe('Premier League · 1 player');
+    expect(yourPools([fresh], now).rows[0]?.meta).toBe('Premier League · 1 player');
   });
 
   it('moves a pool whose season is over to the finished list (#412)', () => {
     const last = { ...work, finished: true, round: undefined } satisfies PoolOverview;
-    const view = yourPools([last, sunday], 'work', now);
+    const view = yourPools([last, sunday], now);
     expect(view.rows.map((row) => row.name)).toEqual(['Sunday Picks']);
     expect(view.shown).toBe(1);
     expect(view.finished).toEqual([
       {
         name: 'Work pool',
         meta: 'Premier League 2026/27 · Finished =3rd of 8',
-        href: '/pools/work/picks',
+        href: '/pools/work/table',
         leaveHref: '/pools/work/leave',
         admin: false,
       },
@@ -115,19 +115,19 @@ describe('yourPools', () => {
       poolId: `old-${String(index)}`,
       finished: true,
     }));
-    expect(yourPools(many, undefined, now).finishedShown).toBe(6);
-    expect(yourPools(many.slice(0, 8), undefined, now).finishedShown).toBe(8);
+    expect(yourPools(many, now).finishedShown).toBe(6);
+    expect(yourPools(many.slice(0, 8), now).finishedShown).toBe(8);
   });
 
   it('gives the player count for a finished pool with no place', () => {
     const { place: _place, ...unplaced } = work;
-    const view = yourPools([{ ...unplaced, finished: true }], undefined, now);
+    const view = yourPools([{ ...unplaced, finished: true }], now);
     expect(view.rows).toEqual([]);
     expect(view.finished[0]?.meta).toBe('Premier League 2026/27 · Finished · 8 players');
   });
 
   it('is empty for a player with no pool', () => {
-    expect(yourPools([], undefined, now)).toEqual({
+    expect(yourPools([], now)).toEqual({
       rows: [],
       shown: 0,
       finished: [],
@@ -151,23 +151,22 @@ describe('yourPools', () => {
     });
   const names = (view: ReturnType<typeof yourPools>) => view.rows.map((row) => row.name);
 
-  it('puts the pools that owe picks after the last opened one, soonest deadline first', () => {
+  it('puts the leagues that owe picks first, soonest deadline first', () => {
     const view = yourPools(
       [pool('Alpha'), owing('Bravo', 30), pool('Charlie'), owing('Delta', 2)],
-      'charlie',
       now,
     );
-    expect(names(view)).toEqual(['Charlie', 'Delta', 'Bravo', 'Alpha']);
+    expect(names(view)).toEqual(['Delta', 'Bravo', 'Alpha', 'Charlie']);
   });
 
   it('shows every pool when there are 8 or fewer', () => {
     const pools = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((name) => pool(name));
-    expect(yourPools(pools, 'a', now).shown).toBe(8);
+    expect(yourPools(pools, now).shown).toBe(8);
   });
 
   it('shows the first 6 of many pools', () => {
     const pools = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map((name) => pool(name));
-    const view = yourPools(pools, 'a', now);
+    const view = yourPools(pools, now);
     expect(view.rows).toHaveLength(9);
     expect(view.shown).toBe(6);
   });
@@ -179,8 +178,8 @@ describe('yourPools', () => {
       pool('Z'),
       pool('Y'),
     ];
-    const view = yourPools(pools, 'home', now);
-    expect(view.shown).toBe(8);
-    expect(names(view).slice(view.shown)).toEqual(['Z', 'Y']);
+    const view = yourPools(pools, now);
+    expect(view.shown).toBe(7);
+    expect(names(view).slice(view.shown)).toEqual(['Home', 'Z', 'Y']);
   });
 });

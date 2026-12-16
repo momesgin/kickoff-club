@@ -10,10 +10,7 @@ export interface BottomNavItem<Id extends string = string> extends NavItem<Id> {
 }
 
 export interface BottomNavProps<Id extends string = string> {
-  /**
-   * The tabs, in order. Players get My picks, Results and Table; the app adds Manage for admins
-   * and co-admins only.
-   */
+  /** The tabs, in order: My picks, Results and Leagues in the app. */
   items: readonly BottomNavItem<Id>[];
   /** The current tab's id. Leave out on pages that aren't a tab (e.g. Profile). */
   active?: Id;

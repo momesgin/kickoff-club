@@ -19,7 +19,7 @@ const renderShell = (topLevel?: boolean) =>
   render(
     <ProfileShell
       user={user}
-      switcher={null}
+      inLeague={false}
       title="Connected apps"
       backHref="/profile"
       backLabel="Back to Profile"

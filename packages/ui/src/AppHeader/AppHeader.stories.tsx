@@ -1,9 +1,9 @@
-import { expect, fn, userEvent } from 'storybook/test';
+import { expect } from 'storybook/test';
 
-import { adminTabs } from '../shared/nav-fixtures.ts';
+import { mainTabs } from '../shared/nav-fixtures.ts';
 import { AppHeader, headerBandClassName } from './AppHeader.tsx';
 
-import type { PoolHeaderProps } from './AppHeader.tsx';
+import type { HomeHeaderProps } from './AppHeader.tsx';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 const meta = {
@@ -11,19 +11,16 @@ const meta = {
   component: AppHeader,
   parameters: { layout: 'fullscreen' },
   args: {
-    poolName: 'Sunday League',
-    poolLogo: { fallback: 'premier-league' },
-    tabs: adminTabs,
+    tabs: mainTabs,
     active: 'picks',
     user: { name: 'Mo', href: '#profile' },
-    onPoolClick: fn(),
     homeHref: '#pools',
   },
   globals: { viewport: { value: 'phone' } },
-} satisfies Meta<PoolHeaderProps>;
+} satisfies Meta<HomeHeaderProps>;
 
 export default meta;
-type Story = StoryObj<PoolHeaderProps>;
+type Story = StoryObj<HomeHeaderProps>;
 
 /** Wide screens: every header is 64 tall with 24 at the sides, so the logo doesn't jump. */
 const wideSize = async (canvasElement: HTMLElement) => {
@@ -34,16 +31,15 @@ const wideSize = async (canvasElement: HTMLElement) => {
   await expect(getComputedStyle(header).paddingLeft).toBe('24px');
 };
 
-/** Phone: logo, pool switcher and avatar. The tabs move to the bottom nav. */
+/** Phone: logo and avatar. The tabs move to the bottom nav. */
 export const Phone: Story = {
-  play: async ({ args, canvas }) => {
+  play: async ({ canvas }) => {
     await expect(canvas.queryByRole('navigation')).toBeNull();
-    await userEvent.click(canvas.getByRole('button', { name: 'Sunday League, switch pool' }));
-    await expect(args.onPoolClick).toHaveBeenCalledOnce();
+    await expect(canvas.queryByRole('button')).toBeNull();
   },
 };
 
-/** Desktop: wordmark, pool button and the main tabs with a lime underline on the current one. */
+/** Desktop: wordmark and the main tabs with a lime underline on the current one. */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas, canvasElement }) => {
@@ -57,14 +53,9 @@ export const Desktop: Story = {
   },
 };
 
-/** An uploaded pool logo in place of the default trophy. */
-export const UploadedPoolLogo: Story = {
-  args: { poolLogo: { fallback: 'plain', src: 'https://placehold.co/48x48/png' } },
-};
-
-/** Player without admin rights: no Manage tab. */
-export const DesktopPlayer: Story = {
-  args: { tabs: adminTabs.slice(0, 3), active: 'table' },
+/** Inside a league: the Leagues tab is current. */
+export const DesktopLeagues: Story = {
+  args: { active: 'leagues' },
   globals: { viewport: { value: 'desktop' } },
 };
 
@@ -80,12 +71,7 @@ export const DesktopProfile: Story = {
   },
 };
 
-/** Pool switcher open: screen readers hear "expanded". */
-export const PoolMenuOpen: Story = {
-  args: { poolMenuOpen: true },
-};
-
-/** Landing, sign-in and a player with no pool yet: logo and wordmark only. */
+/** Landing, sign-in and a player with no league yet: logo and wordmark only. */
 export const Home: Story = {
   render: ({ user }) => <AppHeader variant="home" user={user} />,
 };
@@ -105,7 +91,7 @@ export const Back: Story = {
   },
 };
 
-/** Your pools on a wide screen: the same size as the pool header. */
+/** A wide screen with no tabs: the same size as the header with tabs. */
 export const HomeDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   render: ({ user }) => <AppHeader variant="home" user={user} homeHref="#pools" />,
@@ -114,7 +100,7 @@ export const HomeDesktop: Story = {
   },
 };
 
-/** A sub-page on a wide screen, such as Invite players: the same size as the pool header. */
+/** A sub-page on a wide screen, such as Invite players: the same size as the header with tabs. */
 export const BackDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   render: () => (
@@ -194,15 +180,8 @@ export const Close: Story = {
   },
 };
 
-/** 40-character pool name at 320px: it truncates, the avatar keeps its place. */
+/** 320px: the wordmark and avatar keep their places. */
 export const Stress: Story = {
-  args: { poolName: 'The Thursday Night Five-a-Side Prophets' },
-  globals: { viewport: { value: 'narrow' } },
-};
-
-/** A right-to-left pool name keeps its own direction inside the left-to-right header. */
-export const StressRightToLeft: Story = {
-  args: { poolName: 'دوری یکشنبه‌ها' },
   globals: { viewport: { value: 'narrow' } },
 };
 
@@ -218,7 +197,15 @@ export const StressBack: Story = {
   ),
 };
 
+/** Longer tab labels (another language) on a wide screen. */
 export const StressDesktop: Story = {
-  args: { poolName: 'The Thursday Night Five-a-Side Prophets', user: { name: 'Mo', href: '#' } },
+  args: {
+    tabs: [
+      { id: 'picks', label: 'Mis pronósticos', href: '#' },
+      { id: 'results', label: 'Resultados', href: '#' },
+      { id: 'leagues', label: 'Competiciones', href: '#' },
+    ],
+    user: { name: 'Mo', href: '#' },
+  },
   globals: { viewport: { value: 'desktop' } },
 };

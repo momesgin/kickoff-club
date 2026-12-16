@@ -10,9 +10,9 @@ import { Badge, BottomNav, EmptyState, SeasonTable } from '@kickoff/ui';
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
 import { scheduleLiveRefresh } from '../../../../lib/live/index.ts';
-import { AppLink, playerTabs } from '../../../../lib/nav.tsx';
+import { AppLink, mainTabs } from '../../../../lib/nav.tsx';
 import { pointChangeKinds, pointChanges } from '../../../../lib/pools/activity.ts';
-import { poolHref, switcherOf } from '../../../../lib/pools/current.ts';
+import { leagueOf, poolHref } from '../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { summariseRounds } from '../../../../lib/results/view.ts';
 import {
@@ -21,9 +21,9 @@ import {
   startingPointsRows,
   updatedAgo,
 } from '../../../../lib/table/view.ts';
-import { PageTitle } from '../../../_pool/PageTitle.tsx';
-import { PoolHeader } from '../../../_pool/PoolHeader.tsx';
-import { LiveRefresh } from '../results/LiveRefresh.tsx';
+import { LeagueBand } from '../../../_pool/LeagueBand.tsx';
+import { MainHeader } from '../../../_pool/MainHeader.tsx';
+import { LiveRefresh } from '../../../results/LiveRefresh.tsx';
 import styles from './table.module.css';
 
 import type { Metadata } from 'next';
@@ -40,7 +40,7 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
   scheduleLiveRefresh();
   const { db } = database();
   const now = new Date();
-  const { pools, pool } = await loadPool(user.id, (await params).poolId);
+  const { pool } = await loadPool(user.id, (await params).poolId);
 
   const [seasonRounds, standings, changeEntries, members] = await Promise.all([
     listSeasonRounds(db, pool.seasonId),
@@ -76,16 +76,11 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
 
   return (
     <div className={styles.screen}>
-      <PoolHeader
-        user={{ name: user.name }}
-        {...switcherOf(pools, pool)}
-        active="table"
-        bandBelow="phone"
-      />
+      <MainHeader user={{ name: user.name }} active="leagues" bandBelow="phone" />
       <main className={styles.main}>
-        <PageTitle
-          title="Table"
-          className={styles.band}
+        <LeagueBand
+          league={leagueOf(pool)}
+          active="table"
           badge={latest?.live === true && <Badge kind="danger">Live</Badge>}
           aside={
             latest &&
@@ -201,12 +196,7 @@ export default async function TablePage({ params }: PageProps<'/pools/[poolId]/t
           </aside>
         </div>
       </main>
-      <BottomNav
-        className={styles.bottomNav}
-        items={playerTabs(pool.poolId, pool.role !== 'player')}
-        active="table"
-        linkAs={AppLink}
-      />
+      <BottomNav className={styles.bottomNav} items={mainTabs} active="leagues" linkAs={AppLink} />
       {latest?.live === true && <LiveRefresh />}
     </div>
   );

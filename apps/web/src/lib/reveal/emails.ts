@@ -88,7 +88,7 @@ export const sendRevealEmails = async ({
           revealAlert: candidate.revealAlerts,
           ...(candidate.receiptEmails && { groups: await ownPicks(db, candidate) }),
           resultsUrl: new URL(
-            poolHref(candidate.poolId, 'results', `/${String(candidate.roundNumber)}`),
+            poolHref(candidate.poolId, 'everyone', `/${String(candidate.roundNumber)}`),
             appUrl,
           ).toString(),
           settingsUrl: new URL('/profile', appUrl).toString(),

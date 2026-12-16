@@ -1,26 +1,23 @@
 import 'server-only';
 
-import { listPlayerPools } from '@kickoff/db';
-import { cookies } from 'next/headers';
-import { notFound, redirect } from 'next/navigation';
+import { findCurrentRound, isSeasonFinished, listPlayerPools } from '@kickoff/db';
+import { notFound } from 'next/navigation';
 
-import { getCurrentUser } from '../auth/server.ts';
 import { database } from '../db.ts';
-import { choosePool, poolCookie, poolHref } from './current.ts';
+import { chooseSeason } from './season.ts';
 
-import type { PoolTab } from './current.ts';
 import type { PlayerPool } from '@kickoff/db';
 
 export interface PlayerPools {
-  /** Every pool the player is in, for the switcher. */
+  /** Every league the player is in. */
   readonly pools: readonly PlayerPool[];
   /** The one to show. */
   readonly pool: PlayerPool;
 }
 
 /**
- * The pool a page's URL names, with the player's other pools. Not found unless the player is an
- * active member, so a pool id gives nothing away to anyone outside it.
+ * The league a page's URL names, with the player's other leagues. Not found unless the player is
+ * an active member, so a pool id gives nothing away to anyone outside it.
  */
 export const loadPool = async (userId: string, poolId: string): Promise<PlayerPools> => {
   const pools = await listPlayerPools(database().db, userId);
@@ -29,25 +26,43 @@ export const loadPool = async (userId: string, poolId: string): Promise<PlayerPo
   return { pools, pool };
 };
 
-/** The player's pools and the one they opened last (or their first), if any. */
-export const loadLastPool = async (
-  userId: string,
-): Promise<{ readonly pools: readonly PlayerPool[]; readonly pool: PlayerPool | undefined }> => {
-  const [pools, cookieStore] = await Promise.all([
-    listPlayerPools(database().db, userId),
-    cookies(),
-  ]);
-  return { pools, pool: choosePool(pools, cookieStore.get(poolCookie)?.value) };
-};
+export interface PlayerSeason {
+  readonly seasonId: string;
+  /** The player's leagues in that season, A to Z. One pick counts in all of them. */
+  readonly pools: readonly [PlayerPool, ...PlayerPool[]];
+  /** Every match of the season is over. */
+  readonly finished: boolean;
+}
 
 /**
- * For the old pool-less links (`/picks`, `/results/15`, `/table`), which emails sent before pools
- * had their own URLs still point to: on to the same tab of the last pool, Your pools without one,
- * or sign-in when signed out. Route handlers call it, so the redirect is a real HTTP one.
+ * The season My picks and Results show, with the player's leagues in it (#446). Undefined for a
+ * player in no league.
  */
-export const redirectToLastPool = async (tab: PoolTab, rest = ''): Promise<never> => {
-  const user = await getCurrentUser();
-  if (!user) redirect('/sign-in');
-  const { pool } = await loadLastPool(user.id);
-  redirect(pool ? poolHref(pool.poolId, tab, rest) : '/pools');
+export const loadPlayerSeason = async (
+  userId: string,
+  now: Date,
+): Promise<PlayerSeason | undefined> => {
+  const { db } = database();
+  const pools = await listPlayerPools(db, userId);
+  const seasonIds = [...new Set(pools.map((pool) => pool.seasonId))];
+  const seasons = await Promise.all(
+    seasonIds.map(async (seasonId) => {
+      const [finished, round] = await Promise.all([
+        isSeasonFinished(db, seasonId),
+        // One season is the usual case, and its round is all that's needed then.
+        seasonIds.length > 1 ? findCurrentRound(db, seasonId, now) : null,
+      ]);
+      return {
+        seasonId,
+        finished,
+        ...(round?.window.state === 'open' && { openDeadline: round.window.deadline }),
+      };
+    }),
+  );
+  const season = chooseSeason(seasons);
+  if (!season) return undefined;
+  const [first, ...rest] = pools.filter((pool) => pool.seasonId === season.seasonId);
+  // chooseSeason only picks among the seasons of these pools, so the season has one at least.
+  if (!first) return undefined;
+  return { seasonId: season.seasonId, pools: [first, ...rest], finished: season.finished };
 };

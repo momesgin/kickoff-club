@@ -7,7 +7,7 @@ import { notFound } from 'next/navigation';
 import { env } from '../../../../../../env.ts';
 import { requireUser } from '../../../../../../lib/auth/server.ts';
 import { database } from '../../../../../../lib/db.ts';
-import { poolHref } from '../../../../../../lib/pools/current.ts';
+import { picksHref } from '../../../../../../lib/pools/current.ts';
 import { isPoolFinished } from '../../../../../../lib/pools/finished.ts';
 import { groupNudgeUrl, matchweekView } from '../../../../../../lib/pools/matchweek.ts';
 import { nextSeasonOffer } from '../../../../../../lib/pools/next-season.ts';
@@ -97,7 +97,7 @@ export default async function MatchweekPage({
     roundTitle: title,
     deadline,
     names: view.stillToPick.map((row) => row.name),
-    picksUrl: new URL(poolHref(poolId), env().appUrl).toString(),
+    picksUrl: new URL(picksHref, env().appUrl).toString(),
   });
 
   return (

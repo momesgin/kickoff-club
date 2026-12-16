@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: 'Activity' };
  * disconnected, newest first, grouped by day in the person's time zone.
  */
 export default async function AppActivityPage() {
-  const { user, switcher } = await loadSubpage();
+  const { user, inLeague } = await loadSubpage();
   const now = new Date();
   const days = appActivityDays(
     await listAppActivity(database().db, user.id, now),
@@ -28,7 +28,7 @@ export default async function AppActivityPage() {
   return (
     <ProfileShell
       user={user}
-      switcher={switcher}
+      inLeague={inLeague}
       title="Activity"
       backHref="/profile/apps"
       backLabel="Back to Connected apps"

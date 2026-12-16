@@ -66,6 +66,20 @@
   text-align: end;
 }
 
+/* With more than one league, each league's rules under its name. */
+.league + .league {
+  margin-block-start: var(--space-8);
+}
+
+.leagueName {
+  margin: 0;
+  padding: var(--space-8) var(--space-16) 0;
+  color: var(--color-text-secondary);
+  font: var(--text-overline);
+  letter-spacing: var(--text-overline-letter-spacing);
+  text-transform: var(--text-overline-text-transform);
+}
+
 .privacy {
   margin: 0 var(--space-16);
   padding-block-start: var(--space-12);

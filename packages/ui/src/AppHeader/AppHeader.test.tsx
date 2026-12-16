@@ -1,45 +1,31 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 
-import { adminTabs } from '../shared/nav-fixtures.ts';
+import { mainTabs } from '../shared/nav-fixtures.ts';
 import { AppHeader, headerBandClassName } from './AppHeader.tsx';
 
 import type { LinkProps } from '../shared/link.tsx';
 
 const user = { name: 'Mo Mesgin', href: '/profile' };
-const logo = { fallback: 'premier-league' as const };
 
 describe('AppHeader', () => {
   it('is the banner landmark', () => {
-    render(<AppHeader poolName="Sunday League" poolLogo={logo} />);
+    render(<AppHeader />);
     expect(screen.getByRole('banner')).toBeTruthy();
   });
 
-  it('names the pool button and reports whether the switcher is open', () => {
-    const onPoolClick = vi.fn();
-    const { rerender } = render(
-      <AppHeader poolName="Sunday League" poolLogo={logo} onPoolClick={onPoolClick} />,
-    );
-    const button = screen.getByRole('button', { name: 'Sunday League, switch pool' });
-    expect(button.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(button);
-    expect(onPoolClick).toHaveBeenCalledOnce();
-    rerender(<AppHeader poolName="Sunday League" poolLogo={logo} poolMenuOpen />);
-    expect(button.getAttribute('aria-expanded')).toBe('true');
-  });
-
-  it('shows the pool logo inside the pool button, hidden from screen readers', () => {
-    render(<AppHeader poolName="Sunday League" poolLogo={{ src: '/pools/1/logo?v=1' }} />);
-    const button = screen.getByRole('button', { name: 'Sunday League, switch pool' });
-    const image = button.querySelector('img');
-    expect(image?.getAttribute('src')).toBe('/pools/1/logo?v=1');
-    expect(image?.closest('[aria-hidden="true"]')).toBeTruthy();
+  it('shows the main tabs only when given, with no pool button', () => {
+    const { rerender } = render(<AppHeader />);
+    expect(screen.queryByRole('navigation')).toBeNull();
+    rerender(<AppHeader tabs={mainTabs} active="picks" />);
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('links the logo to Your pools only when given a home', () => {
-    const { rerender } = render(<AppHeader poolName="Sunday League" poolLogo={logo} />);
+    const { rerender } = render(<AppHeader />);
     expect(screen.queryByRole('link', { name: 'Kickoff Club, your pools' })).toBeNull();
-    rerender(<AppHeader poolName="Sunday League" poolLogo={logo} homeHref="/pools" />);
+    rerender(<AppHeader homeHref="/pools" />);
     expect(
       screen.getByRole('link', { name: 'Kickoff Club, your pools' }).getAttribute('href'),
     ).toBe('/pools');
@@ -50,9 +36,7 @@ describe('AppHeader', () => {
   });
 
   it('marks only the current tab with aria-current', () => {
-    render(
-      <AppHeader poolName="Sunday League" poolLogo={logo} tabs={adminTabs} active="results" />,
-    );
+    render(<AppHeader tabs={mainTabs} active="results" />);
     const current = screen
       .getAllByRole('link')
       .filter((link) => link.getAttribute('aria-current') === 'page');
@@ -60,22 +44,14 @@ describe('AppHeader', () => {
   });
 
   it('marks the avatar link current on the profile page', () => {
-    render(
-      <AppHeader
-        poolName="Sunday League"
-        poolLogo={logo}
-        tabs={adminTabs}
-        active="profile"
-        user={user}
-      />,
-    );
+    render(<AppHeader tabs={mainTabs} active="profile" user={user} />);
     const profile = screen.getByRole('link', { name: 'Your profile' });
     expect(profile.getAttribute('aria-current')).toBe('page');
     expect(profile.getAttribute('href')).toBe('/profile');
   });
 
   it('shows the avatar at the regular size, not the small one', () => {
-    render(<AppHeader poolName="Sunday League" poolLogo={logo} user={user} />);
+    render(<AppHeader user={user} />);
     const avatar = screen.getByRole('link', { name: 'Your profile' }).firstElementChild;
     expect(avatar?.className).not.toMatch(/\bsm\b|_sm_/);
   });
@@ -107,15 +83,7 @@ describe('AppHeader', () => {
         </a>
       );
     }
-    render(
-      <AppHeader
-        poolName="Sunday League"
-        poolLogo={logo}
-        tabs={adminTabs}
-        linkAs={TestLink}
-        user={user}
-      />,
-    );
+    render(<AppHeader tabs={mainTabs} linkAs={TestLink} user={user} />);
     for (const link of screen.getAllByRole('link')) {
       expect(link.getAttribute('data-router')).toBe('yes');
     }

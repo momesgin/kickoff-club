@@ -1,6 +1,7 @@
 import { formatKickoff, placeLabel, rankByPoints, roundWindow, winningSide } from '@kickoff/core';
 
 import { logoOf, shirtColours } from '../picks/view.ts';
+import { poolHref } from '../pools/current.ts';
 
 import type { MatchStatus, PickStyle, Side } from '@kickoff/core';
 import type {
@@ -11,6 +12,7 @@ import type {
   RoundState,
   ResultsCardProps,
 } from '@kickoff/ui';
+import type { Route } from 'next';
 
 const DAY = 24 * 60 * 60 * 1000;
 /**
@@ -119,8 +121,8 @@ export interface ResultCardsInput {
    * then nobody's picks show, the viewer's included.
    */
   readonly revealed: boolean;
-  /** How the pool picked, per match and side. */
-  readonly splits: readonly { matchId: string; side: Side; players: number }[];
+  /** How the pool picked, per match and side. Left out on Results, which belongs to no league. */
+  readonly splits?: readonly { matchId: string; side: Side; players: number }[];
   /** The viewer's revealed picks by match id. */
   readonly mine: ReadonlyMap<string, Side>;
   readonly timeZone: string;
@@ -163,9 +165,9 @@ const cardState = (
 ): Omit<ResultCardView, 'id' | 'home' | 'away'> => {
   if (input.round.state === 'sealed') return { status: 'sealed', kickoff };
 
-  const picks = input.revealed
+  const picks: Pick<ResultCardView, 'split' | 'yourPick'> = input.revealed
     ? {
-        split: splitOf(input.splits, match.id, input.pickStyle),
+        ...(input.splits && { split: splitOf(input.splits, match.id, input.pickStyle) }),
         yourPick: input.mine.get(match.id) ?? null,
       }
     : {};
@@ -201,7 +203,7 @@ export const liveMinute = (match: Pick<ResultMatch, 'clock'>): string | undefine
 };
 
 const splitOf = (
-  splits: ResultCardsInput['splits'],
+  splits: NonNullable<ResultCardsInput['splits']>,
   matchId: string,
   pickStyle: PickStyle,
 ): { home: number; away: number; draw?: number } => {
@@ -456,3 +458,40 @@ export const matchPicksSheets = (
   }
   return sheets;
 };
+
+/** A league on Results: the player's points in it for the round, and a link to its picks. */
+export interface LeaguePointsRow {
+  readonly poolId: string;
+  readonly name: string;
+  /** "6 points this round · 96 in total", or "Not counted yet" before its picks are open. */
+  readonly meta: string;
+  /** The league's Everyone's picks for the round. */
+  readonly href: Route;
+}
+
+const pointsLabel = (points: number) => `${String(points)} ${points === 1 ? 'point' : 'points'}`;
+
+/**
+ * The player's points for one round in each of their leagues (#446). Results shows the matches
+ * and the player's picks once, then this, since points can differ between leagues.
+ */
+export const leaguePoints = (
+  leagues: readonly { readonly poolId: string; readonly poolName: string }[],
+  mine: readonly {
+    readonly poolId: string;
+    readonly roundPoints: number;
+    readonly totalPoints: number;
+  }[],
+  roundNumber: number,
+): LeaguePointsRow[] =>
+  leagues.map((league) => {
+    const row = mine.find((candidate) => candidate.poolId === league.poolId);
+    return {
+      poolId: league.poolId,
+      name: league.poolName,
+      meta: row
+        ? `${pointsLabel(row.roundPoints)} this round · ${String(row.totalPoints)} in total`
+        : 'Not counted yet',
+      href: poolHref(league.poolId, 'everyone', `/${String(roundNumber)}`),
+    };
+  });

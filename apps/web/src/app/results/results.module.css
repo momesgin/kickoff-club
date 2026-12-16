@@ -82,6 +82,40 @@
   z-index: 1;
 }
 
+/* Your points in each league for the round, above your picks (#446). */
+.leagues {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.leagueList {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overline {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-overline);
+  letter-spacing: var(--text-overline-letter-spacing);
+  text-transform: var(--text-overline-text-transform);
+}
+
+/* On Results, which leagues count a Draw pick as Away. Unlike the section notes, phones show it. */
+.note {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+}
+
+/* Inside a league the matchweek switcher sits on the page, under the league's tabs (#446). */
+.leagueSwitcher {
+  padding: var(--space-16) var(--space-16) 0;
+}
+
 @media (width < 48rem) {
   .phoneHidden,
   .statCards > .wideOnly,
@@ -104,13 +138,6 @@
 }
 
 @media (width >= 48rem) {
-  .band {
-    width: 100%;
-    max-width: 62.5rem;
-    margin-inline: auto;
-    padding: var(--space-32) var(--space-16) 0;
-  }
-
   .switcher {
     padding: 0;
   }
@@ -156,5 +183,20 @@
   .everyone {
     grid-column: 1 / -1;
     grid-row: 2;
+  }
+
+  /* On Results the points go beside the picks, like the round's stats in a league. */
+  .leagues {
+    position: sticky;
+    inset-block-start: var(--space-24);
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .leagueSwitcher {
+    width: 100%;
+    max-width: 62.5rem;
+    margin-inline: auto;
+    padding: var(--space-24) var(--space-24) 0;
   }
 }

@@ -39,8 +39,8 @@ export type PoolListRow = Omit<PoolRowProps, 'linkAs' | 'className' | 'onOptions
 
 export interface YourPoolsView {
   /**
-   * Every pool as a one-line row: the one the player last opened, then those still owing picks
-   * (soonest deadline first), then the rest in the order given (A to Z).
+   * Every pool as a one-line row: those still owing picks (soonest deadline first), then the rest
+   * in the order given (A to Z).
    */
   readonly rows: readonly PoolListRow[];
   /** How many rows show before "Show all": all of them, or the first few when there are many. */
@@ -73,9 +73,12 @@ const rowFor = (pool: PoolOverview, now: Date): YourPoolsView['rows'][number] =>
   const { place, round } = pool;
   const parts = [
     pool.competitionName,
-    place
-      ? `${placeLabel(place.rank, place.shared)} of ${String(pool.playerCount)}`
-      : players(pool.playerCount),
+    ...(place
+      ? [
+          `${placeLabel(place.rank, place.shared)} of ${String(pool.playerCount)}`,
+          `${String(place.totalPoints)} ${place.totalPoints === 1 ? 'pt' : 'pts'}`,
+        ]
+      : [players(pool.playerCount)]),
   ];
   if (round?.window.state === 'open') {
     if (round.picked === round.total) {
@@ -114,28 +117,22 @@ const finishedRowFor = (pool: PoolOverview): YourPoolsView['rows'][number] => ({
 });
 
 /**
- * The Your pools page: every pool as a small row of the same size, so no pool looks more
- * important than the others. The pool the player last opened comes first, then the pools that
- * still owe picks. With many pools only those and the first few show (#414). Pools whose season
- * is over go to a list of their own (#412).
+ * The Leagues page: every league as a small row of the same size, so no league looks more
+ * important than the others, with the player's place and points in it. Leagues that still owe
+ * picks come first. With many leagues only those and the first few show (#414). Leagues whose
+ * season is over go to a list of their own (#412).
  */
-export const yourPools = (
-  overviews: readonly PoolOverview[],
-  currentId: string | undefined,
-  now: Date,
-): YourPoolsView => {
+export const yourPools = (overviews: readonly PoolOverview[], now: Date): YourPoolsView => {
   const pools = overviews.filter((pool) => !pool.finished);
-  const current = pools.find((pool) => pool.poolId === currentId) ?? pools[0];
-  const others = pools.filter((pool) => pool !== current);
-  const owing = others
+  const owing = pools
     .flatMap((pool) => {
       const deadline = owedBy(pool);
       return deadline ? [{ pool, deadline }] : [];
     })
     .sort((a, b) => a.deadline.getTime() - b.deadline.getTime())
     .map(({ pool }) => pool);
-  const rest = others.filter((pool) => !owing.includes(pool));
-  const ordered = current ? [current, ...owing, ...rest] : [];
+  const rest = pools.filter((pool) => !owing.includes(pool));
+  const ordered = [...owing, ...rest];
   const finished = overviews.filter((pool) => pool.finished).map(finishedRowFor);
   return {
     rows: ordered.map((pool) => rowFor(pool, now)),

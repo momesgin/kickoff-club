@@ -3,12 +3,12 @@
 import { Button, Divider, MatchRow, Notice, SubmitBar } from '@kickoff/ui';
 import { Fragment, useState } from 'react';
 
-import { InstallBanner } from '../../../_install/InstallBanner.tsx';
+import { InstallBanner } from '../_install/InstallBanner.tsx';
 import styles from './picks.module.css';
 import { useAutoSave } from './use-auto-save.ts';
 import { useLocalPicks } from './use-local-picks.ts';
 
-import type { KickoffGroup } from '../../../../lib/picks/view.ts';
+import type { KickoffGroup } from '../../lib/picks/view.ts';
 import type { SavePhase } from './use-auto-save.ts';
 import type { Side } from '@kickoff/core';
 import type { ReactNode } from 'react';
@@ -25,6 +25,8 @@ export interface PicksFormProps {
   readonly deadline: string;
   readonly locked: boolean;
   readonly format: 'home-away' | 'home-draw-away';
+  /** Every league the picks count in, A to Z: one pick counts in all of them (#446). */
+  readonly leagueNames?: readonly string[];
   /**
    * With three buttons, the player's home-or-away pools, where a Draw pick counts as Away (#445).
    */
@@ -206,10 +208,14 @@ export function PicksForm(props: PicksFormProps) {
   return (
     <div className={styles.form}>
       {notice}
+      {(props.leagueNames?.length ?? 0) > 0 && (
+        <p className={styles.countsIn} dir="auto">
+          Your picks count in {listNames(props.leagueNames ?? [])}.
+        </p>
+      )}
       {drawAsAway.length > 0 && (
         <Notice className={styles.notice} icon="info">
-          Your picks count in all your pools. In {listNames(drawAsAway)}, a Draw pick counts as
-          Away.
+          In {listNames(drawAsAway)}, a Draw pick counts as Away.
         </Notice>
       )}
       <div className={styles.list}>

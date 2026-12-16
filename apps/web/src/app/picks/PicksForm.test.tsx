@@ -315,6 +315,11 @@ describe('PicksForm', () => {
     expect(screen.getByText('Locked. Not saved in time.')).toBeDefined();
     expect(screen.getByText('Locked. No pick.')).toBeDefined();
   });
+  it('names the leagues the picks count in (#446)', () => {
+    render(<PicksForm {...props({ leagueNames: ['Brothers', 'EPL', 'Office League'] })} />);
+    expect(screen.getByText('Your picks count in Brothers, EPL and Office League.')).toBeDefined();
+  });
+
   it('names the home-or-away pools where a Draw pick counts as Away', () => {
     render(
       <PicksForm {...props({ format: 'home-draw-away', drawAsAwayPools: ['Office', 'Family'] })} />,

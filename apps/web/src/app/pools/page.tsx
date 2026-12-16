@@ -4,11 +4,13 @@ import {
   isSeasonFinished,
   listMyPendingPools,
   listMyPlaces,
+  listPlayerPools,
   listPoolSummaries,
   listRoundMatches,
 } from '@kickoff/db';
 import {
   AppHeader,
+  BottomNav,
   buttonClassName,
   EmptyState,
   headerBandClassName,
@@ -20,10 +22,10 @@ import Link from 'next/link';
 
 import { requireUser } from '../../lib/auth/server.ts';
 import { database } from '../../lib/db.ts';
-import { AppLink } from '../../lib/nav.tsx';
+import { AppLink, mainTabs } from '../../lib/nav.tsx';
 import { poolLogo } from '../../lib/pools/pool-logo.ts';
-import { loadLastPool } from '../../lib/pools/server.ts';
 import { yourPools } from '../../lib/pools/view.ts';
+import { MainHeader } from '../_pool/MainHeader.tsx';
 import { HowItWorks } from './HowItWorks.tsx';
 import { JoinWithCode } from './JoinWithCode.tsx';
 import { PoolList } from './PoolList.tsx';
@@ -35,9 +37,9 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = { title: 'Your pools' };
 
 /**
- * Your pools (Penpot `phone / your-pools`): every pool the player is in, as rows of the same size,
- * the one they last opened first, then those still owing picks, each with where they stand and
- * the picks still owed. With many pools only the first few show (#414). Pools whose season is
+ * Your pools, the Leagues tab (Penpot `phone / your-pools`): every league the player is in, as rows
+ * of the same size, those still owing picks first, each with where they stand, their points and
+ * the picks still owed (#446). With many pools only the first few show (#414). Pools whose season is
  * over show under them as Finished, with the same limit (#412). The logo in the pool header comes
  * here.
  */
@@ -46,8 +48,8 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
   const { join, deleted, left, all, finished } = await searchParams;
   const { db } = database();
   const now = new Date();
-  const [{ pools, pool: current }, summaries, places, pending] = await Promise.all([
-    loadLastPool(user.id),
+  const [pools, summaries, places, pending] = await Promise.all([
+    listPlayerPools(db, user.id),
     listPoolSummaries(db, user.id),
     listMyPlaces(db, user.id),
     listMyPendingPools(db, user.id),
@@ -112,10 +114,10 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
   });
   const view = yourPools(
     overviews.filter((overview) => overview !== undefined),
-    current?.poolId,
     now,
   );
   const hasPools = view.rows.length > 0 || view.finished.length > 0;
+  const inLeague = pools.length > 0;
 
   const main = (
     <main className={styles.main}>
@@ -190,12 +192,16 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
 
   return (
     <div className={styles.screen}>
-      <AppHeader
-        variant="home"
-        user={{ name: user.name, href: '/profile' }}
-        bandBelow="phone"
-        linkAs={AppLink}
-      />
+      {inLeague ? (
+        <MainHeader user={{ name: user.name }} active="leagues" bandBelow="phone" />
+      ) : (
+        <AppHeader
+          variant="home"
+          user={{ name: user.name, href: '/profile' }}
+          bandBelow="phone"
+          linkAs={AppLink}
+        />
+      )}
       <div className={[styles.band, headerBandClassName('phone')].join(' ')}>
         <div className={[styles.bandInner, !hasPools && styles.wide].filter(Boolean).join(' ')}>
           <h1 className={styles.title}>Your pools</h1>
@@ -211,6 +217,15 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/pools'
           {main}
           <HowItWorks />
         </div>
+      )}
+      {/* My picks and Results need a league, so a player in none sees no tabs yet. */}
+      {inLeague && (
+        <BottomNav
+          className={styles.bottomNav}
+          items={mainTabs}
+          active="leagues"
+          linkAs={AppLink}
+        />
       )}
     </div>
   );

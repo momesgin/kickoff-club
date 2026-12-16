@@ -1,9 +1,0 @@
-/* Fills the switcher's 32px slot, like a pool logo, with a plus in the middle. */
-.newPool {
-  display: grid;
-  place-items: center;
-  inline-size: 100%;
-  block-size: 100%;
-  color: var(--color-text-primary);
-  background: var(--color-bg-sunken);
-}

@@ -5,6 +5,7 @@ import {
   everyonesPicks,
   liveMinute,
   matchPicksSheets,
+  leaguePoints,
   resultCards,
   roundDetail,
   roundStats,
@@ -190,6 +191,18 @@ describe('resultCards', () => {
     // A draw goes to the away pick in home/away pools.
     expect(groups[1]?.cards[0]).toMatchObject({ yourPick: 'home', outcome: 'wrong' });
     expect(groups[1]?.cards[1]).toMatchObject({ yourPick: null, outcome: 'wrong' });
+  });
+
+  it('leaves the split out when there is no league to count it in (#446)', () => {
+    const [group] = resultCards(
+      input({
+        matches: [match('m', '2026-12-13T12:30:00Z', 'finished', { homeScore: 2, awayScore: 0 })],
+        splits: undefined,
+        mine: new Map([['m', 'home']]),
+      }),
+    );
+    expect(group?.cards[0]).toMatchObject({ yourPick: 'home', outcome: 'right' });
+    expect(group?.cards[0]).not.toHaveProperty('split');
   });
 
   it('shows nobody’s picks before the deadline', () => {
@@ -539,5 +552,30 @@ describe('matchPicksSheets', () => {
     ];
     expect(matchPicksSheets(drawn, players, 'home_away').d?.winner).toBe('away');
     expect(matchPicksSheets(drawn, players, 'home_draw_away').d?.winner).toBe('draw');
+  });
+});
+
+describe('leaguePoints', () => {
+  const leagues = [
+    { poolId: 'a', poolName: 'Brothers' },
+    { poolId: 'b', poolName: 'Office League' },
+  ];
+
+  it('gives each league the player’s points for the round and in total, linking to the round', () => {
+    expect(leaguePoints(leagues, [{ poolId: 'a', roundPoints: 7, totalPoints: 101 }], 18)).toEqual([
+      {
+        poolId: 'a',
+        name: 'Brothers',
+        meta: '7 points this round · 101 in total',
+        href: '/pools/a/everyone/18',
+      },
+      { poolId: 'b', name: 'Office League', meta: 'Not counted yet', href: '/pools/b/everyone/18' },
+    ]);
+  });
+
+  it('says 1 point, not 1 points', () => {
+    expect(
+      leaguePoints(leagues.slice(0, 1), [{ poolId: 'a', roundPoints: 1, totalPoints: 1 }], 1),
+    ).toMatchObject([{ meta: '1 point this round · 1 in total' }]);
   });
 });

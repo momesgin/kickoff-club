@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import styles from './results.module.css';
 
-import type { MatchPicksView, ResultGroup } from '../../../../lib/results/view.ts';
+import type { MatchPicksView, ResultGroup } from '../../lib/results/view.ts';
 
 export interface ResultsMatchesProps {
   readonly groups: readonly ResultGroup[];

@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: 'Connected apps' };
 
 /** The AI apps that can read this person's Kickoff Club (#48), and how to connect one. */
 export default async function ConnectedAppsPage() {
-  const { user, switcher } = await loadSubpage();
+  const { user, inLeague } = await loadSubpage();
   const { db } = database();
   const now = new Date();
   const [apps, activity] = await Promise.all([
@@ -32,7 +32,7 @@ export default async function ConnectedAppsPage() {
   return (
     <ProfileShell
       user={user}
-      switcher={switcher}
+      inLeague={inLeague}
       title="Connected apps"
       backHref="/profile"
       backLabel="Back to Profile"
