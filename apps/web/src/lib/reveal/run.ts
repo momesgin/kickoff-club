@@ -10,13 +10,12 @@ import {
 import {
   discardInvalidPicks,
   listOpenablePicks,
-  listPoolsToScore,
   lockDueRounds,
   saveRevealedPicks,
   type Database,
 } from '@kickoff/db';
 
-import { rescorePool } from '../pools/rescore.ts';
+import { rescoreChangedPools } from '../pools/rescore.ts';
 
 /**
  * The most picks one run opens. Opening a pick takes about 17 ms once its round's beacon is
@@ -46,8 +45,10 @@ export interface RevealRun {
  * 1. Locks every round whose deadline has passed, recording the deadline.
  * 2. Opens sealed picks whose drand round is out, oldest round first and at most `batch` of them,
  *    and saves their sides. Later runs open the rest.
- * 3. Works out every pool's table again from the picks and results, and saves the rows that
- *    changed. That's how a corrected or late result moves the table.
+ * 3. Works out again the tables of pools that something changed for (a pick opened, a round
+ *    locked, a result or match status changed, a player joined or left), from the earliest round
+ *    that changed, and saves the rows that changed. That's how a corrected or late result moves
+ *    the table.
  */
 export const revealAndScore = async ({
   db,
@@ -93,10 +94,7 @@ export const revealAndScore = async ({
     console.warn('Discarded sealed picks that belong to another row', invalid);
   }
 
-  let standingsChanged = 0;
-  for (const poolId of await listPoolsToScore(db)) {
-    standingsChanged += await rescorePool(db, poolId);
-  }
+  const standingsChanged = await rescoreChangedPools(db);
 
   return {
     locked: locked.length,

@@ -127,6 +127,21 @@ describe('computeStandings', () => {
     ]);
   });
 
+  it('carries totals on from an earlier round, matching the whole table', () => {
+    const whole = computeStandings(input());
+    const firstRound = whole.filter((r) => r.roundId === 'r1');
+    const [, secondRound] = input().rounds;
+
+    const fromSecond = computeStandings(
+      input({
+        rounds: secondRound ? [secondRound] : [],
+        startTotals: new Map(firstRound.map((r) => [r.membershipId, r.totalPoints])),
+      }),
+    );
+
+    expect(fromSecond).toEqual(whole.filter((r) => r.roundId === 'r2'));
+  });
+
   it('returns nothing with no rounds or no players', () => {
     expect(computeStandings(input({ rounds: [] }))).toEqual([]);
     expect(computeStandings(input({ players: [] }))).toEqual([]);
@@ -137,6 +152,8 @@ describe('rankByPoints', () => {
   it('shares a place on equal points and skips the next', () => {
     expect(rankByPoints([10, 8, 8, 5])).toEqual([1, 2, 2, 4]);
     expect(rankByPoints([5, 10, 8, 8])).toEqual([4, 1, 2, 2]);
+    expect(rankByPoints([3, 3, 3])).toEqual([1, 1, 1]);
+    expect(rankByPoints([])).toEqual([]);
   });
 });
 

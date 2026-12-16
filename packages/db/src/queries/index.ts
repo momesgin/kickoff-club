@@ -109,7 +109,14 @@ export {
   saveRevealedPicks,
 } from './reveal.ts';
 export type { SealedPickRow } from './reveal.ts';
-export { listPoolsToScore, loadPoolScoring, saveStandings } from './standings.ts';
+export {
+  clearRescore,
+  listPoolsToRescore,
+  loadPoolScoring,
+  readRescoreVersion,
+  saveStandings,
+} from './standings.ts';
+export type { PoolScoring, PoolToRescore } from './standings.ts';
 export {
   listPoolStandings,
   listRoundPickSplits,

@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 
 import { rounds } from '../schema/competitions.ts';
 import { matches, results } from '../schema/matches.ts';
@@ -9,25 +9,68 @@ import { roundStandings } from '../schema/standings.ts';
 import type { Database } from '../database.ts';
 import type { StandingRow, StandingsInput, StandingsRound, Side } from '@kickoff/core';
 
-/** Pools with at least one locked round: the ones with a table to keep up to date. */
-export const listPoolsToScore = async (db: Database): Promise<string[]> => {
+/** A pool whose table needs working out again from `fromRound` (a round number) on. */
+export interface PoolToRescore {
+  readonly poolId: string;
+  readonly fromRound: number;
+  /** Pass it to `clearRescore`, so a change made meanwhile isn't cleared with it. */
+  readonly version: number;
+}
+
+/**
+ * Pools that something changed for since they were last scored: a pick opened, a round locked, a
+ * result or match status changed, or a player joined or left. Database triggers keep this list
+ * (migration 0026).
+ */
+export const listPoolsToRescore = async (db: Database): Promise<PoolToRescore[]> => {
   const rows = await db
-    .selectDistinct({ poolId: pools.id })
+    .select({ poolId: pools.id, fromRound: pools.rescoreFromRound, version: pools.rescoreVersion })
     .from(pools)
-    .innerJoin(rounds, eq(rounds.seasonId, pools.seasonId))
-    .where(isNotNull(rounds.lockedAt));
-  return rows.map((row) => row.poolId);
+    .where(isNotNull(pools.rescoreFromRound));
+  return rows.flatMap(({ fromRound, ...row }) =>
+    fromRound === null ? [] : [{ ...row, fromRound }],
+  );
+};
+
+/** The pool's change counter now, to clear its mark after scoring it. */
+export const readRescoreVersion = async (db: Database, poolId: string): Promise<number | null> => {
+  const [row] = await db
+    .select({ version: pools.rescoreVersion })
+    .from(pools)
+    .where(eq(pools.id, poolId));
+  return row?.version ?? null;
+};
+
+/**
+ * Marks a pool as scored, unless something changed since `version` was read: then it stays
+ * marked, from the earliest round either change touched, for the next run.
+ */
+export const clearRescore = async (db: Database, poolId: string, version: number) => {
+  await db
+    .update(pools)
+    .set({ rescoreFromRound: null })
+    .where(and(eq(pools.id, poolId), eq(pools.rescoreVersion, version)));
+};
+
+/** What `computeStandings` needs for a pool, and the first round number it covers. */
+export type PoolScoring = StandingsInput & {
+  /** The first round number worked out; earlier rows stay as they are. Absent for the whole table. */
+  readonly fromRound?: number;
 };
 
 /**
  * Everything needed to work out a pool's table: its rules, its active players, their revealed
  * picks and the results of its locked rounds. Stops before the first round that still has a
  * sealed pick, because every later total depends on it; that round joins once its picks open.
+ *
+ * With `fromRound`, it starts there instead and carries each player's total on from the saved
+ * row of the round before. If a player has no saved row there, it loads the whole table.
  */
 export const loadPoolScoring = async (
   db: Database,
   poolId: string,
-): Promise<StandingsInput | null> => {
+  fromRound?: number,
+): Promise<PoolScoring | null> => {
   const [pool] = await db
     .select({
       seasonId: pools.seasonId,
@@ -52,7 +95,7 @@ export const loadPoolScoring = async (
         )[0]?.number ?? 1);
 
   const lockedRounds = await db
-    .select({ id: rounds.id })
+    .select({ id: rounds.id, number: rounds.number })
     .from(rounds)
     .where(
       and(
@@ -76,11 +119,57 @@ export const loadPoolScoring = async (
     pointsPerCorrectPick: pool.pointsPerCorrectPick,
     missedPickPoints: pool.missedPickPoints,
   };
-  if (lockedRounds.length === 0 || players.length === 0) {
-    return { rules, rounds: [], players, picks: new Map() };
-  }
+  const nothing = { rules, rounds: [], players, picks: new Map() };
+  if (lockedRounds.length === 0 || players.length === 0) return nothing;
 
-  const roundIds = lockedRounds.map((r) => r.id);
+  // The first locked round with a sealed pick: it and every round after it wait.
+  const sealedRows = await db
+    .selectDistinct({ roundId: matches.roundId })
+    .from(picks)
+    .innerJoin(matches, eq(matches.id, picks.matchId))
+    .innerJoin(memberships, eq(memberships.id, picks.membershipId))
+    .where(
+      and(
+        isNull(picks.side),
+        eq(memberships.poolId, poolId),
+        eq(memberships.status, 'active'),
+        inArray(
+          matches.roundId,
+          lockedRounds.map((r) => r.id),
+        ),
+      ),
+    );
+  const sealed = new Set(sealedRows.map((r) => r.roundId));
+  const firstSealed = lockedRounds.findIndex((r) => sealed.has(r.id));
+  const ready = firstSealed === -1 ? lockedRounds : lockedRounds.slice(0, firstSealed);
+
+  // Start at the asked round, or earlier if a round before it is still waiting.
+  const waitingFrom = lockedRounds[firstSealed]?.number;
+  const from =
+    fromRound === undefined || fromRound <= firstNumber
+      ? null
+      : Math.min(fromRound, waitingFrom ?? fromRound);
+  const toScore = from === null ? ready : ready.filter((r) => r.number >= from);
+  const before = from === null ? undefined : ready.filter((r) => r.number < from).at(-1);
+
+  let startTotals: Map<string, number> | undefined;
+  if (before !== undefined) {
+    const saved = await db
+      .select({ membershipId: roundStandings.membershipId, total: roundStandings.totalPoints })
+      .from(roundStandings)
+      .where(and(eq(roundStandings.poolId, poolId), eq(roundStandings.roundId, before.id)));
+    startTotals = new Map(saved.map((row) => [row.membershipId, row.total]));
+    if (players.some((player) => !startTotals?.has(player))) {
+      return loadPoolScoring(db, poolId);
+    }
+  }
+  const partial = {
+    ...(from !== null && { fromRound: from }),
+    ...(startTotals && { startTotals }),
+  };
+  if (toScore.length === 0) return { ...nothing, ...partial };
+
+  const roundIds = toScore.map((r) => r.id);
   const matchRows = await db
     .select({
       id: matches.id,
@@ -98,28 +187,27 @@ export const loadPoolScoring = async (
     .select({ membershipId: picks.membershipId, matchId: picks.matchId, side: picks.side })
     .from(picks)
     .innerJoin(matches, eq(matches.id, picks.matchId))
-    .where(and(inArray(picks.membershipId, players), inArray(matches.roundId, roundIds)));
+    .innerJoin(memberships, eq(memberships.id, picks.membershipId))
+    .where(
+      and(
+        eq(memberships.poolId, poolId),
+        eq(memberships.status, 'active'),
+        isNotNull(picks.side),
+        inArray(matches.roundId, roundIds),
+      ),
+    );
 
-  const roundOf = new Map(matchRows.map((m) => [m.id, m.roundId]));
-  const stillSealed = new Set(
-    pickRows.filter((p) => p.side === null).map((p) => roundOf.get(p.matchId)),
-  );
-
-  const scoredRounds: StandingsRound[] = [];
-  for (const { id } of lockedRounds) {
-    if (stillSealed.has(id)) break;
-    scoredRounds.push({
-      id,
-      matches: matchRows
-        .filter((m) => m.roundId === id)
-        .map((m) => ({
-          id: m.id,
-          status: m.status,
-          ...(m.homeScore !== null &&
-            m.awayScore !== null && { score: { home: m.homeScore, away: m.awayScore } }),
-        })),
-    });
-  }
+  const scoredRounds: StandingsRound[] = toScore.map(({ id }) => ({
+    id,
+    matches: matchRows
+      .filter((m) => m.roundId === id)
+      .map((m) => ({
+        id: m.id,
+        status: m.status,
+        ...(m.homeScore !== null &&
+          m.awayScore !== null && { score: { home: m.homeScore, away: m.awayScore } }),
+      })),
+  }));
 
   const byPlayer = new Map<string, Map<string, Side>>();
   for (const pick of pickRows) {
@@ -129,53 +217,84 @@ export const loadPoolScoring = async (
     byPlayer.set(pick.membershipId, mine);
   }
 
-  return { rules, rounds: scoredRounds, players, picks: byPlayer };
+  return {
+    rules,
+    rounds: scoredRounds,
+    players,
+    picks: byPlayer,
+    ...partial,
+  };
 };
 
+// Nine parameters a row, well under Postgres's 65,535 a statement.
+const SAVE_CHUNK = 5_000;
+
 /**
- * Writes a pool's table. Only rows whose numbers changed are rewritten, and rows of players or
- * rounds that are no longer in it are removed. Returns how many rows changed.
+ * Writes a pool's table in a few statements. Only rows whose numbers changed are rewritten, and
+ * rows of players or rounds that are no longer in it are removed. With `fromRound`, rows of
+ * earlier rounds are left as they are. Returns how many rows changed.
  */
 export const saveStandings = async (
   db: Database,
   poolId: string,
   rows: readonly StandingRow[],
+  fromRound?: number,
 ): Promise<number> =>
   db.transaction(async (tx) => {
-    let changed = 0;
-    const keep = new Set(rows.map((row) => `${row.roundId}:${row.membershipId}`));
-    const existing = await tx
-      .select({ roundId: roundStandings.roundId, membershipId: roundStandings.membershipId })
-      .from(roundStandings)
-      .where(eq(roundStandings.poolId, poolId));
-    for (const old of existing) {
-      if (keep.has(`${old.roundId}:${old.membershipId}`)) continue;
-      await tx
-        .delete(roundStandings)
-        .where(
-          and(
-            eq(roundStandings.roundId, old.roundId),
-            eq(roundStandings.membershipId, old.membershipId),
+    const roundIds = [...new Set(rows.map((row) => row.roundId))];
+    const membershipIds = [...new Set(rows.map((row) => row.membershipId))];
+    const removed = await tx
+      .delete(roundStandings)
+      .where(
+        and(
+          eq(roundStandings.poolId, poolId),
+          fromRound === undefined
+            ? undefined
+            : inArray(
+                roundStandings.roundId,
+                tx
+                  .select({ id: rounds.id })
+                  .from(rounds)
+                  .innerJoin(pools, eq(pools.seasonId, rounds.seasonId))
+                  .where(and(eq(pools.id, poolId), gte(rounds.number, fromRound))),
+              ),
+          or(
+            sql`not (${roundStandings.roundId} = any(${sql.param(roundIds)}::uuid[]))`,
+            sql`not (${roundStandings.membershipId} = any(${sql.param(membershipIds)}::uuid[]))`,
           ),
-        );
-      changed += 1;
-    }
+        ),
+      )
+      .returning({ roundId: roundStandings.roundId });
 
-    for (const row of rows) {
-      const values = {
-        roundPoints: row.roundPoints,
-        correct: row.correct,
-        wrong: row.wrong,
-        missed: row.missed,
-        totalPoints: row.totalPoints,
-        rank: row.rank,
-      };
+    let changed = removed.length;
+    const now = new Date();
+    for (let start = 0; start < rows.length; start += SAVE_CHUNK) {
       const saved = await tx
         .insert(roundStandings)
-        .values({ poolId, roundId: row.roundId, membershipId: row.membershipId, ...values })
+        .values(
+          rows.slice(start, start + SAVE_CHUNK).map((row) => ({
+            poolId,
+            roundId: row.roundId,
+            membershipId: row.membershipId,
+            roundPoints: row.roundPoints,
+            correct: row.correct,
+            wrong: row.wrong,
+            missed: row.missed,
+            totalPoints: row.totalPoints,
+            rank: row.rank,
+          })),
+        )
         .onConflictDoUpdate({
           target: [roundStandings.roundId, roundStandings.membershipId],
-          set: { ...values, updatedAt: new Date() },
+          set: {
+            roundPoints: sql`excluded.round_points`,
+            correct: sql`excluded.correct`,
+            wrong: sql`excluded.wrong`,
+            missed: sql`excluded.missed`,
+            totalPoints: sql`excluded.total_points`,
+            rank: sql`excluded.rank`,
+            updatedAt: now,
+          },
           // Leave rows that didn't change alone, so updated_at says when the numbers last moved.
           setWhere: sql`(${roundStandings.roundPoints}, ${roundStandings.correct}, ${roundStandings.wrong}, ${roundStandings.missed}, ${roundStandings.totalPoints}, ${roundStandings.rank}) is distinct from (excluded.round_points, excluded.correct, excluded.wrong, excluded.missed, excluded.total_points, excluded.rank)`,
         })
