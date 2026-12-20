@@ -21,7 +21,7 @@ export const scoringRules = (rules: ScoringRules): readonly RuleLine[] =>
       ]
     : [
         { label: 'Correct pick', value: points(rules.pointsPerCorrectPick) },
-        { label: 'You pick', value: 'Home or away' },
+        { label: 'You pick', value: 'The score, read as home or away' },
         { label: 'A draw', value: 'Counts for the away team' },
         { label: 'Missed pick', value: points(rules.missedPickPoints) },
       ];

@@ -2,7 +2,7 @@
 
 import { tapForScore } from '@kickoff/core';
 import { Button, Divider, MatchRow, Notice, SubmitBar } from '@kickoff/ui';
-import { Fragment, useState } from 'react';
+import { Fragment } from 'react';
 
 import { fullScore } from '../../lib/picks/local-copy.ts';
 import { InstallBanner } from '../_install/InstallBanner.tsx';
@@ -29,7 +29,7 @@ export interface PicksFormProps {
   readonly locked: boolean;
   /** Every league the picks count in, A to Z: one pick counts in all of them (#446). */
   readonly leagueNames?: readonly string[];
-  /** The player's home/away leagues, which read only the Home or Away tap (#467). */
+  /** The player's home/away leagues, which read Home or Away from the score (#483). */
   readonly tapLeagueNames: readonly string[];
   /** The player's score leagues, which read only the typed score. */
   readonly scoreLeagueNames: readonly string[];
@@ -83,9 +83,9 @@ const barDetail = (
  * The My picks list and its bar. Each pick saves on its own a moment after it's made; there is
  * no Submit button. A copy stays on this device so the page can show your picks again.
  *
- * Players in a home/away league tap Home or Away; players in a score league type the score; a
- * player in both does both, and the two never change each other (#468). The first full score
- * typed for a match with no tap fills the tap once.
+ * Every player picks the score (#483). For home/away leagues, each score also sets the Home or
+ * Away tap: a home win is Home, an away win or any draw is Away. The tap is still sealed as its
+ * own part, so those leagues read it as before.
  */
 export function PicksForm(props: PicksFormProps) {
   const { userId, membershipId, roundId, groups, revealed } = props;
@@ -95,8 +95,6 @@ export function PicksForm(props: PicksFormProps) {
   // What this device last saved. Picks saved before this copy existed count as changed, so they
   // are saved once more.
   const [sent, setSent] = useLocalPicks(userId, roundId, 'sent');
-  // Matches whose tap was filled in from the score on this page, to say so under the match.
-  const [filled, setFilled] = useState<ReadonlySet<string>>(() => new Set());
   const pickable = groups.flatMap((g) => g.matches).filter((m) => m.pickable);
   const { phase, locked, heldTaps, heldScores, pendingIds, retry, resume } = useAutoSave({
     userId,
@@ -126,7 +124,7 @@ export function PicksForm(props: PicksFormProps) {
 
   const tapCount = pickable.filter((m) => tapPicked(m.id)).length;
   const scoreCount = pickable.filter((m) => scorePicked(m.id)).length;
-  const picked = taps ? tapCount : scoreCount;
+  const picked = scores ? scoreCount : tapCount;
   const saved = pickable.filter((m) => complete(m.id) && !pendingIds.has(m.id)).length;
   const allSaved = pendingIds.size === 0 && pickable.every((m) => complete(m.id));
   const notSaved = [...pendingIds];
@@ -137,49 +135,34 @@ export function PicksForm(props: PicksFormProps) {
     held: heldCount,
     deadlineLabel: props.deadlineLabel,
   });
-  const [onlyTapLeague] = props.tapLeagueNames;
-  const [onlyScoreLeague] = props.scoreLeagueNames;
-  const counts =
-    taps && scores
-      ? [
-          {
-            label:
-              props.tapLeagueNames.length === 1 && onlyTapLeague ? onlyTapLeague : 'Home or Away',
-            picked: tapCount,
-          },
-          {
-            label:
-              props.scoreLeagueNames.length === 1 && onlyScoreLeague
-                ? `${onlyScoreLeague} scores`
-                : 'Scores',
-            picked: scoreCount,
-          },
-        ]
-      : undefined;
 
-  const chooseTap = (matchId: string, tap: Tap) => {
-    setPicks({ ...picks, [matchId]: { ...picks[matchId], tap } });
-    const rest = new Set(filled);
-    rest.delete(matchId);
-    setFilled(rest);
+  const typeScore = (matchId: string, score: TypedScore) => {
+    const empty = score.home === null && score.away === null;
+    const next: { tap?: Tap; score?: TypedScore } = { ...picks[matchId] };
+    if (empty) {
+      delete next.score;
+      delete next.tap;
+    } else {
+      next.score = score;
+    }
+    // The tap always follows a full score (a draw is Away), so the two never disagree.
+    const full = fullScore(score);
+    if (taps && full !== null) next.tap = tapForScore(full);
+    setPicks({ ...picks, [matchId]: next });
     resume();
   };
 
-  const typeScore = (matchId: string, score: TypedScore) => {
-    const current = picks[matchId];
-    const empty = score.home === null && score.away === null;
-    const next: { tap?: Tap; score?: TypedScore } = { ...current };
-    if (empty) delete next.score;
-    else next.score = score;
-    // The first full score fills an empty tap, once (a draw fills Away). After that the tap and
-    // the score never change each other.
-    const full = fullScore(score);
-    if (taps && full !== null && current?.tap === undefined && !heldTaps.has(matchId)) {
-      next.tap = tapForScore(full);
-      setFilled(new Set(filled).add(matchId));
-    }
-    setPicks({ ...picks, [matchId]: next });
-    resume();
+  const tapNames = listNames(props.tapLeagueNames);
+  /** What the home/away leagues read from this pick: "Local League: Home" (#483). */
+  const tapLineFor = (
+    pick: { tap?: Tap; score?: TypedScore } | undefined,
+  ): { text: ReactNode; tone?: 'warning' } | undefined => {
+    if (pick?.tap === undefined) return undefined;
+    const side = pick.tap === 'home' ? 'Home' : 'Away';
+    const full = fullScore(pick.score);
+    if (full === null) return { text: `${tapNames}: ${side}, saved earlier` };
+    if (full.home === full.away) return { text: `${tapNames}: Away (draw)`, tone: 'warning' };
+    return { text: `${tapNames}: ${side}` };
   };
 
   const noteFor = (
@@ -206,16 +189,15 @@ export function PicksForm(props: PicksFormProps) {
     if (locked)
       return { text: onServer ? 'Locked. Your pick is sealed until kickoff.' : 'Locked. No pick.' };
     const pick = picks[matchId];
-    if (scores && pick?.score !== undefined && fullScore(pick.score) === null)
+    if (pick?.score !== undefined && fullScore(pick.score) === null)
       return { text: 'Type both numbers to save your score.' };
-    if (filled.has(matchId) && pick?.tap !== undefined)
-      return { text: `${pick.tap === 'home' ? 'Home' : 'Away'} filled in from your score.` };
-    if (pendingIds.has(matchId)) return undefined;
+    const tapLine = taps ? tapLineFor(pick) : undefined;
+    if (pendingIds.has(matchId)) return tapLine;
     const elsewhere =
       (taps && heldTaps.has(matchId) && pick?.tap === undefined) ||
       (scores && heldScores.has(matchId) && fullScore(pick?.score) === null);
     if (elsewhere) return { text: 'Picked on another device. Sealed until kickoff.' };
-    return undefined;
+    return tapLine;
   };
 
   let notice: ReactNode = null;
@@ -267,10 +249,9 @@ export function PicksForm(props: PicksFormProps) {
           Your picks count in {listNames(props.leagueNames ?? [])}.
         </p>
       )}
-      {taps && scores && (
+      {taps && (
         <Notice className={styles.notice} icon="info">
-          {listNames(props.tapLeagueNames)}: just tap Home or Away. Scores count for{' '}
-          {listNames(props.scoreLeagueNames)}.
+          {tapNames} reads Home or Away from your score. A draw counts as Away.
         </Notice>
       )}
       <div className={styles.list}>
@@ -288,7 +269,7 @@ export function PicksForm(props: PicksFormProps) {
                   name={`pick-${match.id}`}
                   home={match.home}
                   away={match.away}
-                  taps={taps}
+                  taps={false}
                   status={
                     match.status === 'postponed' || match.status === 'cancelled'
                       ? 'postponed'
@@ -299,14 +280,7 @@ export function PicksForm(props: PicksFormProps) {
                   statusLabel={match.status === 'cancelled' ? 'Cancelled' : undefined}
                   note={note?.text}
                   noteTone={note?.tone}
-                  value={pick?.tap ?? open?.tap ?? null}
-                  onChange={(side) => {
-                    // A home/away row offers no Draw.
-                    if (side !== 'draw') chooseTap(match.id, side);
-                  }}
-                  score={
-                    scores ? (pick?.score ?? open?.score ?? { home: null, away: null }) : undefined
-                  }
+                  score={pick?.score ?? open?.score ?? { home: null, away: null }}
                   onScoreChange={(score) => {
                     typeScore(match.id, score);
                   }}
@@ -330,7 +304,6 @@ export function PicksForm(props: PicksFormProps) {
           total={pickable.length}
           allSaved={allSaved}
           locked={locked}
-          counts={counts}
         />
         {props.nav}
       </div>
