@@ -13,6 +13,21 @@ describe('SubmitBar', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('counts each kind of league on its own line (#468)', () => {
+    const counts = [
+      { label: 'Local League', picked: 4 },
+      { label: 'EPL scores', picked: 12 },
+    ];
+    const { rerender } = render(<SubmitBar {...base} picked={4} counts={counts} />);
+    expect(screen.getByRole('status').textContent).toBe('Local League 4 of 10EPL scores 10 of 10');
+
+    rerender(<SubmitBar {...base} picked={4} counts={counts.slice(0, 1)} />);
+    expect(screen.getByRole('status').textContent).toBe('4 of 10 picked');
+
+    rerender(<SubmitBar {...base} picked={10} counts={counts} allSaved />);
+    expect(screen.getByRole('status').textContent).toBe('All 10 saved');
+  });
+
   it('says every pick is saved only once the server holds them all', () => {
     const { rerender } = render(<SubmitBar {...base} picked={10} saved={9} />);
     expect(screen.getByRole('status').textContent).toBe('10 of 10 picked');

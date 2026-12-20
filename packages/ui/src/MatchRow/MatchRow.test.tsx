@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { MatchRow } from './MatchRow.tsx';
 
@@ -37,6 +37,36 @@ describe('MatchRow', () => {
     render(<MatchRow {...teams} note="Kicks off 17:30" />);
     expect(screen.getByText('Kicks off 17:30')).toBeTruthy();
     expect(radiosDisabled()).toBe(false);
+  });
+
+  it('puts the score boxes between the teams, next to the Home and Away pick', () => {
+    const onScoreChange = vi.fn();
+    render(<MatchRow {...teams} score={{ home: 2, away: null }} onScoreChange={onScoreChange} />);
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Everton goals' }), {
+      target: { value: '1' },
+    });
+    expect(onScoreChange).toHaveBeenCalledWith({ home: 2, away: 1 });
+  });
+
+  it('shows only the teams and the score without taps', () => {
+    render(<MatchRow {...teams} taps={false} score={{ home: null, away: null }} />);
+    expect(screen.queryAllByRole('radio')).toEqual([]);
+    expect(screen.getByRole('group', { name: 'Arsenal vs Everton' })).toBeTruthy();
+    expect(screen.getAllByRole('textbox')).toHaveLength(2);
+  });
+
+  it('locks the score boxes once kicked off', () => {
+    render(
+      <MatchRow
+        {...teams}
+        taps={false}
+        status="locked"
+        score={{ home: 1, away: 1 }}
+        note="Sealed"
+      />,
+    );
+    for (const box of screen.getAllByRole('textbox')) expect(box.matches(':disabled')).toBe(true);
   });
 
   it('can colour a note about a problem', () => {

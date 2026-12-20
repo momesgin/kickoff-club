@@ -3,9 +3,11 @@
 import { createTlockTimelock, QUICKNET, sealPick } from '@kickoff/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { fullScore } from '../../lib/picks/local-copy.ts';
 import { submitSealedPicks } from './actions.ts';
 
-import type { Side } from '@kickoff/core';
+import type { LocalPick, LocalPicks } from '../../lib/picks/local-copy.ts';
+import type { Score, Tap } from '@kickoff/core';
 
 /** Wait this long after a tap, so quick changes go out as one save. */
 export const SAVE_DELAY_MS = 1000;
@@ -41,32 +43,73 @@ export interface AutoSaveInput {
   readonly locked: boolean;
   /** Matches that can still be picked. */
   readonly matchIds: readonly string[];
-  readonly picks: Readonly<Record<string, Side>>;
+  /** Whether the player is in a home/away league, so their Home or Away taps are saved. */
+  readonly taps: boolean;
+  /** Whether the player is in a score league, so their scores are saved. */
+  readonly scores: boolean;
+  readonly picks: LocalPicks;
   /** What this device last saved. */
-  readonly sent: Readonly<Record<string, Side>>;
-  readonly setSent: (sent: Readonly<Record<string, Side>>) => void;
-  /** Matches the server held a pick for when the page loaded (from any device). */
-  readonly heldMatchIds: readonly string[];
+  readonly sent: LocalPicks;
+  readonly setSent: (sent: LocalPicks) => void;
+  /** Matches the server held a tap for when the page loaded (from any device). */
+  readonly heldTapMatchIds: readonly string[];
+  /** Matches the server held a score for when the page loaded (from any device). */
+  readonly heldScoreMatchIds: readonly string[];
 }
 
+/** One part of a pick waiting to be saved. */
+type PendingPart =
+  | { readonly matchId: string; readonly part: 'tap'; readonly tap: Tap }
+  | { readonly matchId: string; readonly part: 'score'; readonly score: Score };
+
+const sameScore = (a: Score | null, b: Score | null) =>
+  a !== null && b !== null && a.home === b.home && a.away === b.away;
+
+/** The parts of one match's pick that differ from what this device last saved. */
+const pendingParts = (
+  matchId: string,
+  pick: LocalPick | undefined,
+  sent: LocalPick | undefined,
+  { taps, scores }: { taps: boolean; scores: boolean },
+): PendingPart[] => {
+  const parts: PendingPart[] = [];
+  if (taps && pick?.tap !== undefined && pick.tap !== sent?.tap) {
+    parts.push({ matchId, part: 'tap', tap: pick.tap });
+  }
+  // A score goes out once both boxes are filled in.
+  const score = fullScore(pick?.score);
+  if (scores && score !== null && !sameScore(score, fullScore(sent?.score))) {
+    parts.push({ matchId, part: 'score', score });
+  }
+  return parts;
+};
+
 /**
- * Saves picks as the player makes them. Each pick is sealed here, in the browser, before it's
- * sent; the server only ever receives ciphertext. A pick counts as saved once this device's last
- * save holds it, so picks left unsaved last time go out again when the page opens.
+ * Saves picks as the player makes them. The tap and the score are separate parts, each sealed
+ * here, in the browser, before it's sent; the server only ever receives ciphertext. A part counts
+ * as saved once this device's last save holds it, so parts left unsaved last time go out again
+ * when the page opens.
  */
 export const useAutoSave = (input: AutoSaveInput) => {
   const { userId, membershipId, roundId, deadline, matchIds, picks, sent, setSent } = input;
+  const { taps, scores } = input;
   const [phase, setPhase] = useState<SavePhase>({ name: 'ready' });
-  const [held, setHeld] = useState(() => new Set(input.heldMatchIds));
+  const [heldTaps, setHeldTaps] = useState(() => new Set(input.heldTapMatchIds));
+  const [heldScores, setHeldScores] = useState(() => new Set(input.heldScoreMatchIds));
   const triesRef = useRef(0);
   const savingRef = useRef(false);
 
-  // Picks on this device that differ from the ones it last saved.
-  const pending = matchIds.flatMap((matchId) => {
-    const side = picks[matchId];
-    return side !== undefined && side !== sent[matchId] ? [{ matchId, side }] : [];
-  });
-  const pendingKey = pending.map((p) => `${p.matchId}:${p.side}`).join(',');
+  // Parts on this device that differ from the ones it last saved.
+  const pending = matchIds.flatMap((matchId) =>
+    pendingParts(matchId, picks[matchId], sent[matchId], { taps, scores }),
+  );
+  const pendingKey = pending
+    .map((p) =>
+      p.part === 'tap'
+        ? `${p.matchId}:${p.tap}`
+        : `${p.matchId}:${String(p.score.home)}-${String(p.score.away)}`,
+    )
+    .join(',');
   const locked = input.locked || phase.name === 'locked';
 
   // The save reads these when it runs, not when it was scheduled.
@@ -88,28 +131,29 @@ export const useAutoSave = (input: AutoSaveInput) => {
       }
       const timelock = createTlockTimelock();
       const sealed = await Promise.all(
-        batch.map(async ({ matchId, side }) => ({
-          matchId,
-          part: 'tap' as const,
-          ciphertext: (
-            await sealPick(
-              timelock,
-              QUICKNET,
-              { userId, matchId, part: 'tap', tap: side === 'home' ? 'home' : 'away' },
-              deadlineAt,
-            )
-          ).ciphertext,
+        batch.map(async (pick) => ({
+          matchId: pick.matchId,
+          part: pick.part,
+          ciphertext: (await sealPick(timelock, QUICKNET, { userId, ...pick }, deadlineAt))
+            .ciphertext,
         })),
       );
       const result = await submitSealedPicks({ membershipId, roundId, picks: sealed });
       switch (result.status) {
         case 'saved':
           triesRef.current = 0;
-          setSent({
-            ...latestRef.current.sent,
-            ...Object.fromEntries(batch.map((p) => [p.matchId, p.side])),
-          });
-          setHeld(new Set(result.heldTapMatchIds));
+          {
+            const next: Record<string, LocalPick> = { ...latestRef.current.sent };
+            for (const pick of batch) {
+              next[pick.matchId] =
+                pick.part === 'tap'
+                  ? { ...next[pick.matchId], tap: pick.tap }
+                  : { ...next[pick.matchId], score: pick.score };
+            }
+            setSent(next);
+          }
+          setHeldTaps(new Set(result.heldTapMatchIds));
+          setHeldScores(new Set(result.heldScoreMatchIds));
           setPhase({ name: 'ready' });
           break;
         case 'rate-limited':
@@ -178,7 +222,8 @@ export const useAutoSave = (input: AutoSaveInput) => {
   return {
     phase,
     locked,
-    held,
+    heldTaps,
+    heldScores,
     pendingIds: new Set(pending.map((p) => p.matchId)),
     retry,
     resume,

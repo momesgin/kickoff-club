@@ -47,7 +47,8 @@ const props = (overrides: Partial<PicksFormProps> = {}): PicksFormProps => ({
   deadlineLabel: 'Locks in 1d 16h',
   deadline,
   locked: false,
-  format: 'home-away',
+  tapLeagueNames: ['Local League'],
+  scoreLeagueNames: [],
   groups: [
     {
       label: 'Sat 13 Dec · 12:30',
@@ -81,7 +82,8 @@ const props = (overrides: Partial<PicksFormProps> = {}): PicksFormProps => ({
       ],
     },
   ],
-  sealedMatchIds: [],
+  heldTapMatchIds: [],
+  heldScoreMatchIds: [],
   revealed: {},
   ...overrides,
 });
@@ -142,7 +144,7 @@ describe('PicksForm', () => {
 
     fireEvent.click(screen.getByLabelText('Everton'));
 
-    expect(stored(picksKey)).toEqual({ [chelseaEverton]: 'away' });
+    expect(stored(picksKey)).toEqual({ [chelseaEverton]: { tap: 'away' } });
     expect(screen.getByText('1 of 2 picked')).toBeDefined();
   });
 
@@ -165,7 +167,7 @@ describe('PicksForm', () => {
     // The server checks which part each sealed pick is.
     expect(sentPicks(0)).toEqual([expect.objectContaining({ part: 'tap' })]);
     expect(screen.getByText('Saved · Locks in 1d 16h')).toBeDefined();
-    expect(stored(sentKey)).toEqual({ [chelseaEverton]: 'away' });
+    expect(stored(sentKey)).toEqual({ [chelseaEverton]: { tap: 'away' } });
   });
 
   it('sends quick taps as one save, and says when every match is saved', async () => {
@@ -187,7 +189,7 @@ describe('PicksForm', () => {
     const saved = JSON.stringify({ [chelseaEverton]: 'home', [arsenalWolves]: 'home' });
     window.localStorage.setItem(picksKey, saved);
     window.localStorage.setItem(sentKey, saved);
-    render(<PicksForm {...props({ sealedMatchIds: [chelseaEverton, arsenalWolves] })} />);
+    render(<PicksForm {...props({ heldTapMatchIds: [chelseaEverton, arsenalWolves] })} />);
 
     await wait(SAVE_DELAY_MS);
     expect(actions.submitSealedPicks).not.toHaveBeenCalled();
@@ -197,7 +199,10 @@ describe('PicksForm', () => {
     await wait(SAVE_DELAY_MS);
 
     expect(sentPicks(0).map((p) => p.matchId)).toEqual([arsenalWolves]);
-    expect(stored(sentKey)).toEqual({ [chelseaEverton]: 'home', [arsenalWolves]: 'away' });
+    expect(stored(sentKey)).toEqual({
+      [chelseaEverton]: { tap: 'home' },
+      [arsenalWolves]: { tap: 'away' },
+    });
   });
 
   it('saves picks that weren’t saved last time when the page opens', async () => {
@@ -267,7 +272,7 @@ describe('PicksForm', () => {
 
   it('says when the deadline passed before a pick was saved', async () => {
     actions.submitSealedPicks.mockResolvedValue({ status: 'locked' });
-    render(<PicksForm {...props({ sealedMatchIds: [chelseaEverton] })} />);
+    render(<PicksForm {...props({ heldTapMatchIds: [chelseaEverton] })} />);
 
     fireEvent.click(screen.getByLabelText('Arsenal'));
     await wait(SAVE_DELAY_MS);
@@ -303,7 +308,7 @@ describe('PicksForm', () => {
   });
 
   it('counts a pick sealed on another device', () => {
-    render(<PicksForm {...props({ sealedMatchIds: [chelseaEverton] })} />);
+    render(<PicksForm {...props({ heldTapMatchIds: [chelseaEverton] })} />);
 
     expect(screen.getByText('1 of 2 picked')).toBeDefined();
     expect(screen.getByText(/Picked on another device/)).toBeDefined();
@@ -323,46 +328,111 @@ describe('PicksForm', () => {
     expect(screen.getByText('Your picks count in Brothers, EPL and Office League.')).toBeDefined();
   });
 
-  it('names the home-or-away leagues where a Draw pick counts as Away', () => {
-    render(
-      <PicksForm {...props({ format: 'home-draw-away', drawAsAwayPools: ['Office', 'Family'] })} />,
-    );
+  describe('score picks (#468)', () => {
+    const scoreOnly = { tapLeagueNames: [], scoreLeagueNames: ['EPL'] };
+    const both = { tapLeagueNames: ['Local League'], scoreLeagueNames: ['EPL'] };
+    const typeGoals = (team: string, goals: string) => {
+      fireEvent.change(screen.getByRole('textbox', { name: `${team} goals` }), {
+        target: { value: goals },
+      });
+    };
+    const scoreResult = (taps: string[], scores: string[]) => ({
+      status: 'saved',
+      saved: taps.length + scores.length,
+      heldTapMatchIds: taps,
+      heldScoreMatchIds: scores,
+    });
 
-    expect(screen.getByText(/In Office and Family, a Draw pick counts as Away/)).toBeDefined();
-  });
+    it('shows score boxes and no circles to a player in score leagues only', () => {
+      render(<PicksForm {...props(scoreOnly)} />);
 
-  it('asks the player to check an Away pick made before Draw was a choice', () => {
-    window.localStorage.setItem(picksKey, JSON.stringify({ [chelseaEverton]: 'away' }));
-    window.localStorage.setItem(sentKey, JSON.stringify({ [chelseaEverton]: 'away' }));
-    render(
-      <PicksForm
-        {...props({
-          format: 'home-draw-away',
-          sealedMatchIds: [chelseaEverton],
-          checkMatchIds: [chelseaEverton],
-        })}
-      />,
-    );
-    expect(screen.getByText(/before Draw was a choice/)).toBeDefined();
+      expect(screen.queryAllByRole('radio')).toEqual([]);
+      expect(screen.getAllByRole('textbox')).toHaveLength(6);
+      expect(screen.queryByText(/just tap Home or Away/)).toBeNull();
+    });
 
-    fireEvent.click(screen.getAllByLabelText('Draw')[0] ?? document.body);
+    it('saves a score once both boxes are filled in, as the score part', async () => {
+      actions.submitSealedPicks.mockResolvedValue(scoreResult([], [chelseaEverton]));
+      render(<PicksForm {...props(scoreOnly)} />);
 
-    expect(screen.queryByText(/before Draw was a choice/)).toBeNull();
-  });
+      typeGoals('Chelsea', '2');
+      expect(screen.getByText('Type both numbers to save your score.')).toBeDefined();
+      await wait(SAVE_DELAY_MS);
+      expect(actions.submitSealedPicks).not.toHaveBeenCalled();
 
-  it('doesn’t ask about a Home pick', () => {
-    window.localStorage.setItem(picksKey, JSON.stringify({ [chelseaEverton]: 'home' }));
-    window.localStorage.setItem(sentKey, JSON.stringify({ [chelseaEverton]: 'home' }));
-    render(
-      <PicksForm
-        {...props({
-          format: 'home-draw-away',
-          sealedMatchIds: [chelseaEverton],
-          checkMatchIds: [chelseaEverton],
-        })}
-      />,
-    );
+      typeGoals('Everton', '1');
+      await wait(SAVE_DELAY_MS);
 
-    expect(screen.queryByText(/before Draw was a choice/)).toBeNull();
+      expect(sentPicks(0).map((p) => [p.part, unseal(p.ciphertext).pick])).toEqual([
+        ['score', { userId, matchId: chelseaEverton, part: 'score', score: { home: 2, away: 1 } }],
+      ]);
+      expect(stored(sentKey)).toEqual({ [chelseaEverton]: { score: { home: 2, away: 1 } } });
+      expect(screen.getByText('1 of 2 picked')).toBeDefined();
+    });
+
+    it('fills an empty tap from the first full score, once, and saves both', async () => {
+      actions.submitSealedPicks.mockResolvedValue(scoreResult([chelseaEverton], [chelseaEverton]));
+      render(<PicksForm {...props(both)} />);
+
+      typeGoals('Chelsea', '1');
+      typeGoals('Everton', '1');
+
+      expect(screen.getByText('Away filled in from your score.')).toBeDefined();
+      expect(stored(picksKey)).toEqual({
+        [chelseaEverton]: { tap: 'away', score: { home: 1, away: 1 } },
+      });
+      await wait(SAVE_DELAY_MS);
+      expect(
+        sentPicks(0)
+          .map((p) => p.part)
+          .sort(),
+      ).toEqual(['score', 'tap']);
+
+      // A new score leaves the tap alone, and a new tap leaves the score alone.
+      typeGoals('Chelsea', '3');
+      expect(stored(picksKey)).toEqual({
+        [chelseaEverton]: { tap: 'away', score: { home: 3, away: 1 } },
+      });
+      fireEvent.click(screen.getByLabelText('Chelsea'));
+      expect(stored(picksKey)).toEqual({
+        [chelseaEverton]: { tap: 'home', score: { home: 3, away: 1 } },
+      });
+      expect(screen.queryByText(/filled in from your score/)).toBeNull();
+    });
+
+    it('doesn’t fill a tap that was picked on another device', () => {
+      render(<PicksForm {...props({ ...both, heldTapMatchIds: [chelseaEverton] })} />);
+
+      typeGoals('Chelsea', '2');
+      typeGoals('Everton', '0');
+
+      expect(stored(picksKey)).toEqual({ [chelseaEverton]: { score: { home: 2, away: 0 } } });
+    });
+
+    it('tells a player in both kinds of league what each part is for, and counts each', () => {
+      render(<PicksForm {...props({ ...both, heldScoreMatchIds: [arsenalWolves] })} />);
+
+      expect(
+        screen.getByText('Local League: just tap Home or Away. Scores count for EPL.'),
+      ).toBeDefined();
+      expect(screen.getByRole('status').textContent).toBe('Local League 0 of 2EPL scores 1 of 2');
+    });
+
+    it('shows revealed taps and scores after the deadline', () => {
+      render(
+        <PicksForm
+          {...props({
+            ...both,
+            locked: true,
+            heldTapMatchIds: [chelseaEverton],
+            heldScoreMatchIds: [chelseaEverton],
+            revealed: { [chelseaEverton]: { tap: 'home', score: { home: 2, away: 2 } } },
+          })}
+        />,
+      );
+
+      expect(screen.getByRole('textbox', { name: 'Chelsea goals' })).toHaveProperty('value', '2');
+      expect(screen.getByLabelText('Chelsea')).toHaveProperty('checked', true);
+    });
   });
 });

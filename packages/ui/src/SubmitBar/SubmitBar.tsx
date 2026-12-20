@@ -27,6 +27,12 @@ export interface SubmitBarProps {
   savedLabel?: (saved: number, total: number) => string;
   /** Builds the text once every pick is saved. Defaults to "All 10 saved". */
   allSavedLabel?: (total: number) => string;
+  /**
+   * Two or more counts, one line each, in place of the single picked count, for a player whose
+   * leagues need different parts of a pick (#468): "Local League 4 of 10" and "EPL scores 2 of
+   * 10". The saved and all saved counts still take their place.
+   */
+  counts?: readonly { readonly label: string; readonly picked: number }[];
   className?: string;
 }
 
@@ -53,6 +59,7 @@ export function SubmitBar({
   countLabel = defaultCountLabel,
   savedLabel = defaultSavedLabel,
   allSavedLabel = defaultAllSavedLabel,
+  counts,
   className,
 }: SubmitBarProps) {
   const done = !locked && allSaved && total > 0;
@@ -62,9 +69,11 @@ export function SubmitBar({
   else if (problem) count = savedLabel(Math.min(saved, total), total);
   else count = countLabel(Math.min(picked, total), total);
   const toneClass = problem ? styles[tone] : undefined;
+  const lines = !done && !problem && counts !== undefined && counts.length > 1 ? counts : null;
 
   return (
     <div className={[styles.bar, className].filter(Boolean).join(' ')}>
+      {/* The info column shrinks first, so the count lines keep their width. */}
       <div className={styles.info}>
         <p className={styles.title}>{title}</p>
         <p className={[styles.detail, toneClass].filter(Boolean).join(' ')}>{detail}</p>
@@ -76,7 +85,16 @@ export function SubmitBar({
         role="status"
       >
         {done && <Icon name="check" size="sm" />}
-        {count}
+        {lines === null
+          ? count
+          : lines.map((line) => (
+              <span key={line.label} className={styles.line}>
+                <span className={styles.lineLabel} dir="auto">
+                  {line.label}
+                </span>{' '}
+                {String(Math.min(line.picked, total))} of {String(total)}
+              </span>
+            ))}
       </p>
     </div>
   );

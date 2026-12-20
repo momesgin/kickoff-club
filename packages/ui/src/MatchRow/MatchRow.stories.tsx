@@ -52,6 +52,46 @@ export const NotSaved: Story = {
   args: { defaultValue: 'home', note: 'Not saved yet. Trying again.', noteTone: 'warning' },
 };
 
+/** A player in a home/away league: the Home and Away pick, with score boxes between (#468). */
+export const WithScore: Story = {
+  args: { defaultValue: 'home', score: { home: 2, away: 1 }, onScoreChange: fn() },
+  play: async ({ args, canvas }) => {
+    await userEvent.clear(canvas.getByRole('textbox', { name: 'Everton goals' }));
+    await expect(args.onScoreChange).toHaveBeenLastCalledWith({ home: 2, away: null });
+  },
+};
+
+/** A player in score leagues only: no circles, just the teams and the boxes. */
+export const ScoreOnly: Story = {
+  args: { taps: false, score: { home: null, away: null }, onScoreChange: fn() },
+  play: async ({ args, canvas }) => {
+    await expect(canvas.queryAllByRole('radio')).toEqual([]);
+    await userEvent.type(canvas.getByRole('textbox', { name: 'Arsenal goals' }), '4');
+    await expect(args.onScoreChange).toHaveBeenLastCalledWith({ home: 4, away: null });
+  },
+};
+
+export const ScoreLocked: Story = {
+  args: {
+    taps: false,
+    status: 'locked',
+    score: { home: 1, away: 1 },
+    note: 'Locked. Your score is sealed until kickoff.',
+  },
+};
+
+/** Long names and score boxes at 320px: the names truncate, the boxes keep their size. */
+export const ScoreStress: Story = {
+  args: {
+    home: { name: 'Wolverhampton Wanderers', colour: '#fdb913' },
+    away: { name: 'Brighton & Hove Albion', colour: '#0057b8' },
+    defaultValue: 'away',
+    score: { home: 20, away: 12 },
+    note: 'Away filled in from your score.',
+  },
+  globals: { viewport: { value: 'narrow' } },
+};
+
 /** Long names and a long note wrap under the toggle at 320px. */
 export const Stress: Story = {
   args: {

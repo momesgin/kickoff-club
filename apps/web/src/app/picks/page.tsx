@@ -26,14 +26,19 @@ import { PicksForm } from './PicksForm.tsx';
 import { RulesButton } from './RulesButton.tsx';
 import { SeasonOver } from './SeasonOver.tsx';
 
-import type { Side } from '@kickoff/core';
+import type { Score, Tap } from '@kickoff/core';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'My picks' };
 
+/** "A", "A and B", "A, B and C". */
+const listNames = (names: readonly string[]) =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
+
 /**
  * My picks (Penpot `phone / my-picks`): one page for every league. One pick counts in every
- * league of the season, so no league is chosen here (#446).
+ * league of the season, so no league is chosen here (#446). Players type the score for their
+ * score leagues, and tap Home or Away for a home/away league (#468).
  */
 export default async function MyPicksPage() {
   const user = await requireUser();
@@ -46,6 +51,22 @@ export default async function MyPicksPage() {
   if (!season) redirect('/leagues');
   const { pools } = season;
   const [first] = pools;
+  // A home/away league reads the Home or Away tap, a score league the score (#467).
+  const tapLeagues = pools.filter((p) => p.pickStyle === 'home_away');
+  const scoreLeagues = pools.filter((p) => p.pickStyle === 'score');
+  const [firstScoreLeague] = scoreLeagues;
+  // Score leagues share one rule, so they share one block; each home/away league keeps its own.
+  const ruleBlocks = [
+    ...(firstScoreLeague
+      ? [
+          {
+            poolName: listNames(scoreLeagues.map((p) => p.poolName)),
+            rules: scoringRules(firstScoreLeague),
+          },
+        ]
+      : []),
+    ...tapLeagues.map((p) => ({ poolName: p.poolName, rules: scoringRules(p) })),
+  ];
   const round = await findCurrentRound(db, season.seasonId, now);
 
   // The tab bar sits under the submit bar when there is one (see PicksForm), else on its own.
@@ -88,8 +109,10 @@ export default async function MyPicksPage() {
       listMyRoundPicks(db, user.id, round.id),
     ]);
     const matches = withTeamLogos(roundMatches, first.poolId, logos);
-    const revealed: Record<string, Side> = {};
-    for (const pick of mine) if (pick.side) revealed[pick.matchId] = pick.side;
+    const revealed: Record<string, { tap: Tap | null; score: Score | null }> = {};
+    for (const pick of mine) {
+      if (pick.side || pick.score) revealed[pick.matchId] = { tap: pick.side, score: pick.score };
+    }
 
     content = (
       <PicksForm
@@ -101,12 +124,12 @@ export default async function MyPicksPage() {
         deadline={round.window.deadline.toISOString()}
         deadlineLabel={deadlineLabel(round.window, now, user.timeZone) ?? ''}
         locked={round.window.state === 'locked'}
-        format="home-away"
         leagueNames={pools.map((p) => p.poolName)}
-        drawAsAwayPools={pools.filter((p) => p.pickStyle === 'home_away').map((p) => p.poolName)}
-        checkMatchIds={[]}
+        tapLeagueNames={tapLeagues.map((p) => p.poolName)}
+        scoreLeagueNames={scoreLeagues.map((p) => p.poolName)}
         groups={groupByKickoff(matches, user.timeZone)}
-        sealedMatchIds={mine.filter((pick) => pick.hasTap).map((pick) => pick.matchId)}
+        heldTapMatchIds={mine.filter((pick) => pick.hasTap).map((pick) => pick.matchId)}
+        heldScoreMatchIds={mine.filter((pick) => pick.hasScore).map((pick) => pick.matchId)}
         revealed={revealed}
         nav={tabBar}
       />
@@ -121,7 +144,12 @@ export default async function MyPicksPage() {
           title="My picks"
           badge={
             <RulesButton
-              leagues={pools.map((p) => ({ poolName: p.poolName, rules: scoringRules(p) }))}
+              leagues={ruleBlocks}
+              note={
+                tapLeagues.length > 0 && scoreLeagues.length > 0
+                  ? 'Your tap and your score are separate. Changing one never changes the other.'
+                  : undefined
+              }
             />
           }
           sameOnWide

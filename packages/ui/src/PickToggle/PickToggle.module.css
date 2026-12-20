@@ -1,6 +1,7 @@
 .toggle {
   --gap: var(--space-4);
   --draw-width: var(--space-64);
+  --middle-width: calc(2 * var(--size-tap) + var(--space-16));
 
   /* Fieldsets default to min-content width, which would stop long names from truncating. */
   min-inline-size: 0;
@@ -23,6 +24,17 @@
 
 .withDraw .track {
   grid-template-columns: 1fr var(--draw-width) 1fr;
+}
+
+.withMiddle .track {
+  grid-template-columns: 1fr var(--middle-width) 1fr;
+}
+
+/* The score boxes between the teams (#468). They sit above the sliding box. */
+.middle {
+  position: relative;
+  display: grid;
+  place-items: center;
 }
 
 /* One picked box that slides to the chosen option. Its position comes from :has(), so it is
@@ -77,6 +89,10 @@
 
 .withDraw .thumb {
   --side: calc((100% - var(--draw-width) - 2 * var(--gap)) / 2);
+}
+
+.withMiddle .thumb {
+  --side: calc((100% - var(--middle-width) - 2 * var(--gap)) / 2);
 }
 
 .track:has(:checked) .thumb {

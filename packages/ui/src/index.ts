@@ -40,6 +40,8 @@ export { Divider } from './Divider/Divider.tsx';
 export type { DividerProps } from './Divider/Divider.tsx';
 export { MatchRow } from './MatchRow/MatchRow.tsx';
 export type { MatchRowProps, MatchStatus } from './MatchRow/MatchRow.tsx';
+export { readGoals, ScoreInput } from './ScoreInput/ScoreInput.tsx';
+export type { ScoreInputProps, ScoreValue } from './ScoreInput/ScoreInput.tsx';
 export { SubmitBar } from './SubmitBar/SubmitBar.tsx';
 export type { SubmitBarProps } from './SubmitBar/SubmitBar.tsx';
 export { SplitBar } from './SplitBar/SplitBar.tsx';

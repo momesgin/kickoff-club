@@ -8,6 +8,8 @@ import motion from '../shared/motion.module.css';
 import { Shirt } from '../Shirt/Shirt.tsx';
 import styles from './PickToggle.module.css';
 
+import type { ReactNode } from 'react';
+
 export type Pick = 'home' | 'draw' | 'away';
 
 export interface PickTeam {
@@ -33,6 +35,11 @@ export interface PickToggleProps {
   /** What the group is called for screen readers. Defaults to "Home vs Away". */
   legend?: string;
   drawLabel?: string;
+  /**
+   * Something between the two teams in place of "VS", such as the boxes for a typed score
+   * (#468). It isn't part of the pick, so tapping it picks nothing. Not with `home-draw-away`.
+   */
+  middle?: ReactNode;
   /** Ids of elements that describe the match, e.g. a "Postponed" note under it. */
   'aria-describedby'?: string;
   /** Form field name. Generated when left out. */
@@ -58,6 +65,7 @@ export function PickToggle({
   legend,
   drawLabel = 'Draw',
   name,
+  middle,
   className,
   'aria-describedby': describedBy,
 }: PickToggleProps) {
@@ -69,6 +77,7 @@ export function PickToggle({
   const [popped, setPopped] = useState<Pick | null>(null);
   const pick = value === undefined ? ownPick : value;
   const withDraw = format === 'home-draw-away';
+  const withMiddle = !withDraw && middle !== undefined;
 
   const radio = (option: Pick) => (
     <input
@@ -104,7 +113,13 @@ export function PickToggle({
 
   return (
     <fieldset
-      className={[styles.toggle, motion.settle, withDraw && styles.withDraw, className]
+      className={[
+        styles.toggle,
+        motion.settle,
+        withDraw && styles.withDraw,
+        withMiddle && styles.withMiddle,
+        className,
+      ]
         .filter(Boolean)
         .join(' ')}
       disabled={locked}
@@ -134,6 +149,7 @@ export function PickToggle({
             <span className={styles.drawLabel}>{drawLabel}</span>
           </label>
         )}
+        {withMiddle && <div className={styles.middle}>{middle}</div>}
         <label className={[styles.option, styles.away].join(' ')}>
           {radio('away')}
           <span className={styles.team} dir="auto">
@@ -142,7 +158,7 @@ export function PickToggle({
           {shirt('away')}
           {circle('away')}
         </label>
-        {!withDraw && (
+        {!withDraw && !withMiddle && (
           <span className={styles.vs} aria-hidden="true">
             VS
           </span>

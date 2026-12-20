@@ -1,0 +1,50 @@
+/* Home is always on the left, also on right-to-left pages. */
+.score {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.box {
+  box-sizing: border-box;
+  width: var(--size-shirt);
+  min-width: var(--size-tap);
+  height: var(--size-tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-strong);
+  color: var(--color-text-primary);
+  font: var(--font-weight-semibold) var(--font-size-17) / 1 var(--font-family-body);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.box::placeholder {
+  color: var(--color-text-secondary);
+}
+
+/* A typed number gets the pick colour, so a filled score reads as picked. */
+.box:not(:placeholder-shown) {
+  box-shadow: inset 0 0 0 var(--border-width-ring) var(--color-pick-box-edge);
+}
+
+.box:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
+}
+
+.box:disabled {
+  cursor: not-allowed;
+}
+
+.box:disabled:placeholder-shown {
+  opacity: var(--opacity-disabled);
+}
+
+.colon {
+  color: var(--color-text-secondary);
+  font: var(--font-weight-bold) var(--font-size-15) / 1 var(--font-family-body);
+}

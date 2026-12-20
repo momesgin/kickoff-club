@@ -58,6 +58,23 @@ export const SaveFailed: Story = {
 };
 
 /** After the first kickoff: the count stays as it was. */
+/** A player in a home/away league and a score league: a count for each (#468). */
+export const TwoCounts: Story = {
+  args: {
+    picked: 4,
+    detail: 'Locks in 2d 6h',
+    counts: [
+      { label: 'Local League', picked: 4 },
+      { label: 'EPL scores', picked: 2 },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('status')).toHaveTextContent(
+      'Local League 4 of 10EPL scores 2 of 10',
+    );
+  },
+};
+
 export const DeadlinePassed: Story = {
   args: { picked: 9, saved: 9, locked: true, detail: 'Locked at 15:00 Sat' },
 };
