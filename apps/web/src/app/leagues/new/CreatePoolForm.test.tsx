@@ -62,6 +62,19 @@ describe('CreatePoolForm', () => {
     );
   });
 
+  it('says every league uses score picks, with no choice of points (#470)', () => {
+    render(<CreatePoolForm seasons={seasons} userName="Mo" />);
+    fireEvent.click(screen.getByRole('button', { name: /Next/u }));
+    fireEvent.change(screen.getByLabelText('League name'), { target: { value: 'Sunday' } });
+    fireEvent.click(screen.getByRole('button', { name: /Next/u }));
+
+    expect(
+      screen.getByText('Score picks: 3 for the exact score, 1 for the right result.'),
+    ).toBeTruthy();
+    expect(screen.queryByText('What players pick')).toBeNull();
+    expect(screen.queryByLabelText('Points per correct pick')).toBeNull();
+  });
+
   it('offers the Premier League trophy as the league image, with an upload', () => {
     render(<CreatePoolForm seasons={seasons} userName="Mo" />);
     fireEvent.click(screen.getByRole('button', { name: /Next/u }));

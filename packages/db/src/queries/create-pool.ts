@@ -8,7 +8,6 @@ import { newInviteCode } from './invite-code.ts';
 import { findCurrentRound } from './my-picks.ts';
 
 import type { Database } from '../database.ts';
-import type { PickStyle } from '@kickoff/core';
 
 /**
  * Competitions a pool can be created for: each one's latest season that hasn't ended and has
@@ -60,8 +59,6 @@ export interface CreatePoolInput {
   readonly name: string;
   readonly description?: string;
   readonly prizeNote?: string;
-  readonly pickStyle: PickStyle;
-  readonly pointsPerCorrectPick: number;
   /** `season`: every round counts. `next`: from the first round still open for picks. */
   readonly startFrom: 'season' | 'next';
   readonly adminId: string;
@@ -123,9 +120,7 @@ export const createPool = (db: Database, input: CreatePoolInput): Promise<Create
 
     await tx.insert(poolRules).values({
       poolId: pool.id,
-      pickStyle: input.pickStyle,
-      pointsPerCorrectPick: input.pointsPerCorrectPick,
-      missedPickPoints: 0,
+      pickStyle: 'score',
       startsFromRoundId,
     });
     await tx.insert(memberships).values({

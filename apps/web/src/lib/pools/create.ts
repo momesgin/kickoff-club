@@ -1,8 +1,6 @@
 import { consumeRequestLimit, createPool, type Database } from '@kickoff/db';
 import { z } from 'zod';
 
-import { MAX_POINTS } from './rules.ts';
-
 /** Optional free text: trimmed, and an empty box counts as left out. */
 const optionalText = (max: number) =>
   z
@@ -22,9 +20,6 @@ export const createPoolSchema = z.object({
     .max(40, 'Keep the name to 40 characters.'),
   description: optionalText(120),
   prizeNote: optionalText(120),
-  // Every new league uses score picks (#467).
-  pickStyle: z.literal('score'),
-  pointsPerCorrectPick: z.int().min(1).max(MAX_POINTS),
   startFrom: z.enum(['season', 'next']),
 });
 

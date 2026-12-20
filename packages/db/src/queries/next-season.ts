@@ -139,16 +139,8 @@ export const startNextSeason = (
       .returning({ id: pools.id });
     if (!created) throw new Error('The league was not created.');
 
-    // The rules can change again until the new season's first kickoff, as for a new pool.
-    const [rules] = await tx.select().from(poolRules).where(eq(poolRules.poolId, pool.id));
-    await tx.insert(poolRules).values({
-      poolId: created.id,
-      ...(rules && {
-        pickStyle: rules.pickStyle,
-        pointsPerCorrectPick: rules.pointsPerCorrectPick,
-        missedPickPoints: rules.missedPickPoints,
-      }),
-    });
+    // Every new season uses score picks, also after a home or away season (#470).
+    await tx.insert(poolRules).values({ poolId: created.id, pickStyle: 'score' });
 
     const players = await tx
       .select({ userId: memberships.userId, role: memberships.role, email: users.email })

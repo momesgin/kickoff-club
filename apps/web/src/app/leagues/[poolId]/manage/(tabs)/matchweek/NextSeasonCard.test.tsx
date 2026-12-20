@@ -21,6 +21,26 @@ describe('NextSeasonCard', () => {
     expect(screen.getByText('12 players, in the same roles')).toBeTruthy();
     expect(screen.getByText('Invite link (a new one)')).toBeTruthy();
     expect(screen.getByText('This season stays as a finished league.')).toBeTruthy();
+    expect(
+      screen.getByText('Score picks: 3 for the exact score, 1 for the right result'),
+    ).toBeTruthy();
+  });
+
+  it('says a home or away league moves to score picks', () => {
+    render(
+      <NextSeasonCard
+        poolName="Friends"
+        seasonName="2027/28"
+        players={8}
+        fromHomeAway
+        action={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText(
+        'The new season uses score picks: 3 for the exact score, 1 for the right result.',
+      ),
+    ).toBeTruthy();
   });
 
   it('counts one player as one', () => {

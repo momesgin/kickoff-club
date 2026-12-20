@@ -174,8 +174,6 @@ describe('competition league queries', () => {
       createPool(connection.db, {
         seasonId: round.seasonId,
         name,
-        pickStyle: 'home_away',
-        pointsPerCorrectPick: 1,
         startFrom: 'season',
         adminId: admin.id,
         now,
