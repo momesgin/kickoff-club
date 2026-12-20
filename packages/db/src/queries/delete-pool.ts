@@ -1,10 +1,9 @@
-import { poolRecap } from '@kickoff/core';
 import { and, asc, eq } from 'drizzle-orm';
 
 import { competitions, seasons } from '../schema/competitions.ts';
 import { memberships, pools } from '../schema/pools.ts';
 import { users } from '../schema/users.ts';
-import { listRecapRows } from './season-end.ts';
+import { loadPoolRecap } from './season-end.ts';
 
 import type { Database } from '../database.ts';
 import type { RecapStanding } from '@kickoff/core';
@@ -78,7 +77,7 @@ export const deletePool = (
       .where(and(eq(memberships.poolId, poolId), eq(memberships.status, 'active')))
       .orderBy(asc(users.name));
 
-    const recap = poolRecap(await listRecapRows(tx, poolId));
+    const recap = await loadPoolRecap(tx, poolId);
     const players = people.map(({ membershipId, ...person }): PlayerRecap => ({
       ...person,
       standing: recap.standings.get(membershipId) ?? null,

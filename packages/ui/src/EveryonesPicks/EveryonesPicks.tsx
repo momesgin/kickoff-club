@@ -31,7 +31,20 @@ export interface PlayerPick {
   side: Pick;
   /** Leave out while the match is still to play. */
   outcome?: 'right' | 'wrong';
+  /** The typed score, in a score league (#469): shown in place of the side. */
+  score?: { home: number; away: number };
+  /** What the score earned at full time: 3, 1 or 0. */
+  points?: number;
 }
+
+const scoreText = (score: { home: number; away: number }) =>
+  `${String(score.home)}–${String(score.away)}`;
+
+/** "2–1, 3 points" for screen readers, "2–1" otherwise. */
+const scoreLabel = (pick: PlayerPick & { score: { home: number; away: number } }) =>
+  pick.points === undefined
+    ? scoreText(pick.score)
+    : `${scoreText(pick.score)}, ${String(pick.points)} ${pick.points === 1 ? 'point' : 'points'}`;
 
 export interface PlayerPicks {
   /** Stable id for the row (the membership id). */
@@ -94,6 +107,23 @@ function PickMark({ match, pick }: { match: PicksMatch; pick: PlayerPick | undef
       <span className={styles.none}>
         <span aria-hidden="true">–</span>
         <span className={a11y.visuallyHidden}>No pick</span>
+      </span>
+    );
+  }
+  if (pick.score !== undefined) {
+    return (
+      <span
+        className={[
+          styles.scorePick,
+          pick.points === 3 && styles.exact,
+          pick.points === 1 && styles.right,
+          pick.points === 0 && styles.wrongScore,
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
+        <span aria-hidden="true">{scoreText(pick.score)}</span>
+        <span className={a11y.visuallyHidden}>{scoreLabel({ ...pick, score: pick.score })}</span>
       </span>
     );
   }
@@ -194,7 +224,17 @@ export function EveryonesPicks({
                       >
                         {pick?.outcome === 'right' && <Icon name="check" size="sm" />}
                         {pick?.outcome === 'wrong' && <Icon name="close" size="sm" />}
-                        {pick === undefined ? 'No pick' : sideName(match, pick.side)}
+                        {pick === undefined
+                          ? 'No pick'
+                          : pick.score === undefined
+                            ? sideName(match, pick.side)
+                            : scoreText(pick.score)}
+                        {pick?.score !== undefined && pick.points !== undefined && (
+                          <span className={styles.pointsTag}>
+                            {pick.points > 0 ? `+${String(pick.points)}` : '0'}
+                            <span className={a11y.visuallyHidden}> points</span>
+                          </span>
+                        )}
                         {pick?.outcome !== undefined && (
                           <span className={a11y.visuallyHidden}>, {outcomeWord[pick.outcome]}</span>
                         )}

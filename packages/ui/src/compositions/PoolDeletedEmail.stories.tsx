@@ -25,6 +25,7 @@ const recap = ({ poolName, deletedBy, revealed }: Args): PoolDeletedInput => ({
         tableSize: 12,
         points: 41,
         correct: 63,
+        exact: null,
         picks: 150,
         rounds: 15,
       }

@@ -1,10 +1,10 @@
-import { deadlineLabel, poolRecap } from '@kickoff/core';
+import { deadlineLabel } from '@kickoff/core';
 import {
   findCurrentRound,
   listMyRoundPicks,
   listPoolLogoVersions,
-  listRecapRows,
   listRoundMatches,
+  loadPoolRecap,
 } from '@kickoff/db';
 import { BottomNav, EmptyState } from '@kickoff/ui';
 import { redirect } from 'next/navigation';
@@ -80,7 +80,7 @@ export default async function MyPicksPage() {
     content =
       pools.length === 1 ? (
         <SeasonOver
-          view={seasonOverView(poolRecap(await listRecapRows(db, first.poolId)), first)}
+          view={seasonOverView(await loadPoolRecap(db, first.poolId), first)}
           href={poolHref(first.poolId, 'table')}
         />
       ) : (

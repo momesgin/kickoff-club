@@ -15,6 +15,10 @@ export interface MatchPicker {
   you?: boolean;
   /** Left out if they didn't pick this match. */
   pick?: Pick;
+  /** The score they typed, in a score league (#469). */
+  score?: { home: number; away: number };
+  /** What the score earned, at full time. */
+  points?: 'exact' | 'result' | 'wrong';
 }
 
 export interface MatchPicksProps {
@@ -23,8 +27,22 @@ export interface MatchPicksProps {
   players: readonly MatchPicker[];
   /** The side that won, at full time. Its group goes first with a tick, the others get a cross. */
   winner?: Pick;
+  /**
+   * `scores` for a score league (#469): each player's typed score, grouped by what it earned at
+   * full time (exact score, right result, wrong), or in one list before then.
+   */
+  mode?: 'sides' | 'scores';
   className?: string;
 }
+
+const scoreGroups = [
+  { points: 'exact', label: 'Exact score', value: '+3' },
+  { points: 'result', label: 'Right result', value: '+1' },
+  { points: 'wrong', label: 'Wrong', value: '0' },
+] as const;
+
+const scoreText = (score: { home: number; away: number }) =>
+  `${String(score.home)} – ${String(score.away)}`;
 
 const sideOrder: readonly Pick[] = ['home', 'draw', 'away'];
 
@@ -33,7 +51,15 @@ const sideOrder: readonly Pick[] = ['home', 'draw', 'away'];
  * that opens from a result card. At full time the winning side comes first; players who didn't
  * pick come last.
  */
-export function MatchPicks({ home, away, players, winner, className }: MatchPicksProps) {
+export function MatchPicks({
+  home,
+  away,
+  players,
+  winner,
+  mode = 'sides',
+  className,
+}: MatchPicksProps) {
+  if (mode === 'scores') return <ScorePicks players={players} className={className} />;
   const sides =
     winner === undefined ? sideOrder : [winner, ...sideOrder.filter((s) => s !== winner)];
   const byName = (a: MatchPicker, b: MatchPicker) =>
@@ -117,6 +143,89 @@ export function MatchPicks({ home, away, players, winner, className }: MatchPick
           </section>
         );
       })}
+    </div>
+  );
+}
+
+/** A score league's sheet (#469): players by points, best first, each with their score. */
+function ScorePicks({
+  players,
+  className,
+}: {
+  players: readonly MatchPicker[];
+  className: string | undefined;
+}) {
+  const byName = (a: MatchPicker, b: MatchPicker) =>
+    Number(b.you === true) - Number(a.you === true) || a.name.localeCompare(b.name);
+  const picked = players.filter((p) => p.score !== undefined);
+  const scored = picked.some((p) => p.points !== undefined);
+  const groups = [
+    ...(scored
+      ? scoreGroups.map((group) => ({
+          key: group.points,
+          label: group.label,
+          value: group.value,
+          players: picked.filter((p) => p.points === group.points),
+        }))
+      : [{ key: 'picks', label: 'Picks', value: undefined, players: picked }]),
+    {
+      key: 'none',
+      label: 'No pick',
+      value: undefined,
+      players: players.filter((p) => p.score === undefined),
+    },
+  ].filter((group) => group.players.length > 0);
+
+  return (
+    <div className={[styles.groups, className].filter(Boolean).join(' ')}>
+      {groups.map((group) => (
+        <section key={group.key} className={styles.group}>
+          <h3
+            className={[
+              styles.header,
+              group.key === 'exact' || group.key === 'result' ? styles.right : undefined,
+              group.key === 'wrong' && styles.wrong,
+              group.key === 'none' && styles.none,
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          >
+            <span className={styles.label}>{group.label}</span>
+            <span className={styles.count}>
+              <span className={a11y.visuallyHidden}>, </span>
+              {group.players.length}
+              <span className={a11y.visuallyHidden}>
+                {group.players.length === 1 ? ' player' : ' players'}
+              </span>
+            </span>
+            {group.value !== undefined && (
+              <span className={styles.points}>
+                {group.value}
+                <span className={a11y.visuallyHidden}> points</span>
+              </span>
+            )}
+          </h3>
+          <ul className={styles.rows}>
+            {[...group.players].sort(byName).map((player) => (
+              <li
+                key={player.id}
+                className={[styles.row, player.you === true && styles.you]
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                <Avatar name={player.name} size="sm" you={player.you} />
+                <span className={styles.name} dir="auto">
+                  {player.name}
+                  {player.you === true && <span className={styles.youTag}> (you)</span>}
+                </span>
+                {player.score !== undefined && (
+                  <span className={styles.score}>{scoreText(player.score)}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

@@ -60,6 +60,20 @@ const latestRows = [
 ];
 
 describe('seasonTable', () => {
+  it('gives a score league’s rows their exact scores and other right results (#469)', () => {
+    const [first] = latestRows;
+    if (!first) throw new Error('rows');
+    const table = seasonTable({
+      scored: [scored(1), scored(2)],
+      rows: [{ ...first, seasonExact: 3, seasonCorrect: 8 }],
+      history,
+      rounds: [summary(1, 'final'), summary(2, 'final')],
+      you: 'b',
+    });
+
+    expect(table.rows[0]).toMatchObject({ exact: 3, results: 5 });
+  });
+
   it('shows the table after the latest round with movement, form and gap', () => {
     const table = seasonTable({
       scored: [scored(1), scored(2)],

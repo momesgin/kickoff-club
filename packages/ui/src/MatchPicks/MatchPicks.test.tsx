@@ -66,4 +66,41 @@ describe('MatchPicks', () => {
     render(<MatchPicks {...base} players={base.players.filter((p) => p.pick !== 'draw')} />);
     expect(screen.queryByRole('heading', { name: /^Draw/ })).toBeNull();
   });
+
+  it('groups a score league by points at full time, each player with their score (#469)', () => {
+    render(
+      <MatchPicks
+        home={{ name: 'Brentford', colour: '#e30613' }}
+        away={{ name: 'Newcastle', colour: '#241f20' }}
+        mode="scores"
+        players={[
+          { id: 'a', name: 'Ali', score: { home: 1, away: 0 }, points: 'result' },
+          { id: 'm', name: 'Mo', you: true, score: { home: 2, away: 1 }, points: 'exact' },
+          { id: 'r', name: 'Reza', score: { home: 1, away: 1 }, points: 'wrong' },
+          { id: 'j', name: 'Jen' },
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual([
+      'Exact score, 1 player+3 points',
+      'Right result, 1 player+1 points',
+      'Wrong, 1 player0 points',
+      'No pick, 1 player',
+    ]);
+    expect(screen.getByText('2 – 1')).toBeTruthy();
+  });
+
+  it('lists a score league’s picks in one group before full time', () => {
+    render(
+      <MatchPicks
+        home={{ name: 'Brentford', colour: '#e30613' }}
+        away={{ name: 'Newcastle', colour: '#241f20' }}
+        mode="scores"
+        players={[{ id: 'a', name: 'Ali', score: { home: 1, away: 0 } }]}
+      />,
+    );
+
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Picks, 1 player']);
+  });
 });

@@ -10,8 +10,9 @@ export interface PicksOpenInput extends PicksOpenProps {
   readonly to: string;
 }
 
-const pickText = ({ home, away, pick, note }: ReceiptMatch): string => {
+const pickText = ({ home, away, pick, score, note }: ReceiptMatch): string => {
   if (note) return `${note}: not part of this round's picks`;
+  if (score) return `You picked ${home} ${String(score.home)}–${String(score.away)} ${away}`;
   if (pick === 'home') return `You picked ${home}`;
   if (pick === 'away') return `You picked ${away}`;
   if (pick === 'draw') return 'You picked a draw';

@@ -18,7 +18,6 @@ import { withTeamLogos } from '../../lib/pools/team-logos.ts';
 import {
   defaultRound,
   leaguePoints,
-  readMyPick,
   resultCards,
   roundDetail,
   summariseRounds,
@@ -31,7 +30,7 @@ import { ResultsMatches } from './ResultsMatches.tsx';
 import { RoundSwitcher } from './RoundSwitcher.tsx';
 
 import type { RoundSummary } from '../../lib/results/view.ts';
-import type { PickStyle, Side } from '@kickoff/core';
+import type { PickStyle, Score, Tap } from '@kickoff/core';
 
 /**
  * Results (#446): one round's matches with the player's own picks, shown once, and their points
@@ -48,15 +47,10 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
   if (!season) redirect('/leagues');
   const { pools } = season;
   const [first] = pools;
-  // Score leagues show the result of each typed score, Draw included; a home/away league is named
-  // below.
+  // Results belongs to no league, so it shows no split; this only shapes the cards.
   const pickStyle: PickStyle = pools.some((pool) => pool.pickStyle === 'score')
     ? 'score'
     : 'home_away';
-  const drawAsAway =
-    pickStyle === 'score'
-      ? pools.filter((pool) => pool.pickStyle === 'home_away').map((pool) => pool.poolName)
-      : [];
 
   const header = <MainHeader user={{ name: user.name }} active="results" bandBelow="phone" />;
 
@@ -97,18 +91,23 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
   const matches = withTeamLogos(roundMatches, first.poolId, logos);
   // The reveal job writes the round's tables once every pick in it is open.
   const revealed = standings.length > 0;
-  const myPicks = new Map<string, Side>();
+  // Taps show for a player in a home/away league, scores for a player in a score league (#469).
+  const myTaps = new Map<string, Tap>();
+  const myScores = new Map<string, Score>();
   for (const pick of mine) {
-    const side = readMyPick(pickStyle, pick);
-    if (side) myPicks.set(pick.matchId, side);
+    if (pick.side) myTaps.set(pick.matchId, pick.side);
+    if (pick.score) myScores.set(pick.matchId, pick.score);
   }
+  const hasTapLeague = pools.some((pool) => pool.pickStyle === 'home_away');
+  const hasScoreLeague = pools.some((pool) => pool.pickStyle === 'score');
 
   const groups = resultCards({
     round,
     matches,
     pickStyle,
     revealed,
-    mine: myPicks,
+    ...(hasTapLeague && { myTaps }),
+    ...(hasScoreLeague && { myScores }),
     timeZone: user.timeZone,
   });
   const points = revealed ? leaguePoints(pools, standings, round.number) : [];
@@ -171,9 +170,6 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
             <h2 id="your-picks" className={styles.overline}>
               Your picks
             </h2>
-            {drawAsAway.length > 0 && revealed && (
-              <p className={styles.note}>In {drawAsAway.join(', ')}, a Draw pick counts as Away.</p>
-            )}
             <ResultsMatches groups={groups} />
           </section>
         </div>

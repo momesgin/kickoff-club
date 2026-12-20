@@ -10,6 +10,8 @@ export interface SeasonOverView {
     readonly place: string;
     readonly points: string;
     readonly correct: string;
+    /** Null in a league that reads taps. */
+    readonly exact: string | null;
   } | null;
 }
 
@@ -45,6 +47,7 @@ export const seasonOverView = (
             place: `${placeLabel(standing.rank, standing.shared)} of ${String(recap.tableSize)}`,
             points: String(standing.points),
             correct: `${String(standing.correct)} of ${String(standing.picks)}`,
+            exact: standing.exact === null ? null : String(standing.exact),
           },
   };
 };

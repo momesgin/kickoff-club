@@ -20,6 +20,7 @@ export const emailRecap = (
           tableSize,
           points: standing.points,
           correct: standing.correct,
+          exact: standing.exact,
           picks: standing.picks,
           rounds: standing.rounds,
         },

@@ -90,3 +90,17 @@ export const Stress: Story = {
   },
   globals: { viewport: { value: 'narrow' } },
 };
+
+/** A score league at full time (#469): exact scores first, each player with their score. */
+export const Scores: Story = {
+  args: {
+    mode: 'scores',
+    players: [
+      { id: 'm', name: 'Mo', you: true, score: { home: 2, away: 1 }, points: 'exact' },
+      { id: 'n', name: 'Neda', score: { home: 2, away: 1 }, points: 'exact' },
+      { id: 'a', name: 'Ali', score: { home: 1, away: 0 }, points: 'result' },
+      { id: 'r', name: 'Reza', score: { home: 1, away: 1 }, points: 'wrong' },
+      { id: 'j', name: 'Jen' },
+    ],
+  },
+};

@@ -59,6 +59,8 @@ export default async function TablePage({
   const { db } = database();
   const now = new Date();
   const { pool } = await loadPool(user.id, (await params).poolId);
+  // A score league's table has Exact and Result columns (#469).
+  const scoreLeague = pool.pickStyle === 'score';
   const requested = parsePage((await searchParams).page);
 
   const scored = await listScoredRounds(db, pool.poolId);
@@ -157,6 +159,7 @@ export default async function TablePage({
                   aroundYou={table.aroundYou}
                   caption={caption}
                   maxPerWeek={maxPerWeek}
+                  showCounts={scoreLeague}
                 />
                 <SeasonTable
                   className={styles.wideOnly}
@@ -166,6 +169,7 @@ export default async function TablePage({
                   maxPerWeek={maxPerWeek}
                   showRound
                   showGap
+                  showCounts={scoreLeague}
                 />
                 {pages > 1 && latestRound && (
                   <Pager
@@ -177,6 +181,8 @@ export default async function TablePage({
                 )}
                 <p className={styles.note}>
                   Last 5 shows each player’s points in their last five rounds. Ties share the place.
+                  {scoreLeague &&
+                    ' Exact counts exact scores (3 points each). Result counts right results that weren’t the exact score (1 point each).'}
                 </p>
               </>
             )}

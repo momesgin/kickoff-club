@@ -198,6 +198,27 @@
   opacity: var(--opacity-disabled);
 }
 
+/* A typed score in the grid (#469): green for a right result, the pick colour for an exact one. */
+.scorePick {
+  font: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.exact {
+  color: var(--color-accent-picked);
+}
+
+/* Muted by colour, not by fading, so the text keeps its contrast. */
+.wrongScore {
+  color: var(--color-text-secondary);
+}
+
+.pointsTag {
+  font-variant-numeric: tabular-nums;
+}
+
 .table .you > th,
 .table .you > td {
   background: var(--color-bg-you);

@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { sendRevealEmails } from './emails.ts';
 
+import type { PickStyle } from '@kickoff/core';
 import type { DatabaseConnection } from '@kickoff/db';
 import type { EmailMessage, EmailSender } from '@kickoff/email';
 
@@ -37,7 +38,10 @@ describe('sendRevealEmails', () => {
   });
 
   /** A locked round of one match, with Sam's revealed pick and Sam in the round's table. */
-  const setUp = async (changes: { receiptEmails?: boolean; revealAlerts?: boolean } = {}) => {
+  const setUp = async (
+    changes: { receiptEmails?: boolean; revealAlerts?: boolean } = {},
+    pickStyle: PickStyle = 'home_away',
+  ) => {
     // A round in a fresh season, then the round under test in it, locked at kickoff.
     const first = await make.round(14);
     const [round] = await connection.db
@@ -55,13 +59,16 @@ describe('sendRevealEmails', () => {
     });
     const user = await make.user('Sam');
     await updateEmailPreferences(connection.db, { userId: user.id, changes, now });
-    const pool = await make.pool(round.seasonId, user.id);
+    const pool = await make.pool(round.seasonId, user.id, pickStyle);
     const membership = await make.membership({ poolId: pool.id, userId: user.id });
     await connection.db.insert(schema.picks).values({
       userId: user.id,
       matchId: match.id,
       side: 'home',
       sideRevealedAt: kickoff,
+      homeGoals: 2,
+      awayGoals: 1,
+      scoreRevealedAt: kickoff,
     });
     await connection.db.insert(schema.roundStandings).values({
       poolId: pool.id,
@@ -92,6 +99,16 @@ describe('sendRevealEmails', () => {
     expect(mine[0]?.subject).toBe('Matchweek 15 picks are open');
     expect(mine[0]?.text).toContain('- Chelsea v Everton: You picked Chelsea');
     expect(mine[0]?.text).toMatch(/https:\/\/kickoff\.test\/leagues\/[0-9a-f-]{36}\/everyone\/15/);
+  });
+
+  it('shows the typed score in a score league', async () => {
+    const { user } = await setUp({}, 'score');
+    const mail = inbox();
+
+    await sendRevealEmails({ db: connection.db, email: mail.sender, appUrl, now });
+
+    const mine = mail.sent.find((message) => message.to === user.email);
+    expect(mine?.text).toContain('- Chelsea v Everton: You picked Chelsea 2–1 Everton');
   });
 
   it('leaves out the picks when receipts are off', async () => {

@@ -53,6 +53,7 @@ const row = (
   correct = 0,
   wrong = 0,
   missed = 0,
+  exact = 0,
 ): RecapRow => ({
   roundNumber,
   membershipId,
@@ -60,18 +61,22 @@ const row = (
   rank,
   totalPoints,
   correct,
+  exact,
   wrong,
   missed,
 });
 
 describe('poolRecap', () => {
   it('gives the leader, the table size and each player’s place and picks', () => {
-    const recap = poolRecap([
-      row(1, 'sara', 1, 2, 2, 1, 0),
-      row(1, 'kim', 2, 1, 1, 2, 0),
-      row(2, 'sara', 2, 3, 1, 2, 0),
-      row(2, 'kim', 1, 4, 3, 0, 0),
-    ]);
+    const recap = poolRecap(
+      [
+        row(1, 'sara', 1, 2, 2, 1, 0),
+        row(1, 'kim', 2, 1, 1, 2, 0),
+        row(2, 'sara', 2, 3, 1, 2, 0),
+        row(2, 'kim', 1, 4, 3, 0, 0),
+      ],
+      'home_away',
+    );
 
     expect(recap.tableSize).toBe(2);
     expect(recap.leaders).toEqual({ names: ['KIM'], points: 4 });
@@ -80,13 +85,26 @@ describe('poolRecap', () => {
       shared: false,
       points: 3,
       correct: 3,
+      exact: null,
       picks: 6,
       rounds: 2,
     });
   });
 
+  it('counts exact scores in a score league', () => {
+    const recap = poolRecap(
+      [row(1, 'sara', 1, 4, 2, 1, 0, 1), row(2, 'sara', 1, 7, 2, 0, 1, 1)],
+      'score',
+    );
+
+    expect(recap.standings.get('sara')).toMatchObject({ correct: 4, exact: 2, picks: 6 });
+  });
+
   it('names everyone who shares first place, and marks a shared place', () => {
-    const recap = poolRecap([row(1, 'sara', 1, 5), row(1, 'kim', 1, 5), row(1, 'ali', 3, 2)]);
+    const recap = poolRecap(
+      [row(1, 'sara', 1, 5), row(1, 'kim', 1, 5), row(1, 'ali', 3, 2)],
+      'score',
+    );
 
     expect(recap.leaders).toEqual({ names: ['KIM', 'SARA'], points: 5 });
     expect(recap.standings.get('kim')?.shared).toBe(true);
@@ -94,14 +112,17 @@ describe('poolRecap', () => {
   });
 
   it('keeps a player who left before the last round, without a shared place', () => {
-    const recap = poolRecap([row(1, 'sara', 1, 3), row(1, 'kim', 1, 3), row(2, 'sara', 1, 4)]);
+    const recap = poolRecap(
+      [row(1, 'sara', 1, 3), row(1, 'kim', 1, 3), row(2, 'sara', 1, 4)],
+      'score',
+    );
 
     expect(recap.tableSize).toBe(1);
     expect(recap.standings.get('kim')).toMatchObject({ rank: 1, shared: false, rounds: 1 });
   });
 
   it('has no leader and no standings before the first table', () => {
-    const recap = poolRecap([]);
+    const recap = poolRecap([], 'score');
 
     expect(recap).toEqual({ tableSize: 0, leaders: null, standings: new Map() });
   });

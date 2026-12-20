@@ -59,6 +59,7 @@ export function ResultsMatches({ groups, sheets }: ResultsMatchesProps) {
             home={card.home}
             away={card.away}
             players={sheet.players}
+            mode={sheet.mode}
             {...(sheet.winner && { winner: sheet.winner })}
           />
         </Sheet>

@@ -45,6 +45,12 @@ export function SeasonOver({
               <dt className={styles.statLabel}>Right picks</dt>
               <dd className={styles.statValue}>{view.mine.correct}</dd>
             </div>
+            {view.mine.exact !== null && (
+              <div className={styles.stat}>
+                <dt className={styles.statLabel}>Exact scores</dt>
+                <dd className={styles.statValue}>{view.mine.exact}</dd>
+              </div>
+            )}
           </dl>
         )}
       </section>

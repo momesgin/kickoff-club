@@ -7,6 +7,8 @@ export interface SeasonStanding {
   readonly tableSize: number;
   readonly points: number;
   readonly correct: number;
+  /** Exact scores, also counted in `correct`. Null in a league that reads taps. */
+  readonly exact: number | null;
   /** Every pick that counted: correct, wrong and missed. */
   readonly picks: number;
   readonly rounds: number;
@@ -42,7 +44,7 @@ export const seasonRecapLines = ({
   if (standing === null) return [];
   const lines = [
     `You finished ${standing.shared ? 'joint ' : ''}${standing.place} of ${String(standing.tableSize)} with ${plural(standing.points, 'point')}.`,
-    `You got ${String(standing.correct)} of ${plural(standing.picks, 'pick')} right over ${plural(standing.rounds, roundWord)}.`,
+    `You got ${String(standing.correct)} of ${plural(standing.picks, 'pick')} right over ${plural(standing.rounds, roundWord)}${standing.exact === null ? '' : `, ${String(standing.exact)} with the exact score`}.`,
   ];
   if (leaders !== null && leaders.names.length > 0) {
     lines.push(

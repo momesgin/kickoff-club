@@ -151,7 +151,7 @@ describe('resultCards', () => {
     pickStyle: 'home_away',
     revealed: true,
     splits: [],
-    mine: new Map(),
+    myTaps: new Map(),
     timeZone: 'Europe/London',
     ...overrides,
   });
@@ -168,7 +168,7 @@ describe('resultCards', () => {
           { matchId: 'early', side: 'home', players: 12 },
           { matchId: 'late', side: 'away', players: 3 },
         ],
-        mine: new Map([
+        myTaps: new Map([
           ['early', 'home'],
           ['late', 'home'],
         ]),
@@ -198,7 +198,7 @@ describe('resultCards', () => {
       input({
         matches: [match('m', '2026-12-13T12:30:00Z', 'finished', { homeScore: 2, awayScore: 0 })],
         splits: undefined,
-        mine: new Map([['m', 'home']]),
+        myTaps: new Map([['m', 'home']]),
       }),
     );
     expect(group?.cards[0]).toMatchObject({ yourPick: 'home', outcome: 'right' });
@@ -210,7 +210,7 @@ describe('resultCards', () => {
       input({
         round: { id: 'r', number: 15, state: 'sealed', deadline: at('2026-12-20T15:00:00Z') },
         matches: [match('m', '2026-12-20T15:00:00Z', 'scheduled')],
-        mine: new Map([['m', 'home']]),
+        myTaps: new Map([['m', 'home']]),
       }),
     );
     expect(group?.cards[0]).toEqual({
@@ -264,12 +264,51 @@ describe('resultCards', () => {
     ]);
   });
 
+  it('shows the viewer’s typed score and its points in a score league (#469)', () => {
+    const [group] = resultCards(
+      input({
+        pickStyle: 'score',
+        myTaps: undefined,
+        myScores: new Map([
+          ['a', { home: 2, away: 1 }],
+          ['b', { home: 3, away: 0 }],
+          ['c', { home: 1, away: 1 }],
+        ]),
+        matches: [
+          match('a', '2026-12-13T12:30:00Z', 'finished', { homeScore: 2, awayScore: 1 }),
+          match('b', '2026-12-13T12:30:00Z', 'finished', { homeScore: 1, awayScore: 0 }),
+          match('c', '2026-12-13T12:30:00Z', 'finished', { homeScore: 0, awayScore: 1 }),
+          match('d', '2026-12-13T12:30:00Z', 'finished', { homeScore: 0, awayScore: 1 }),
+          match('e', '2026-12-13T12:30:00Z', 'live', { homeScore: 0, awayScore: 0 }),
+        ],
+      }),
+    );
+    expect(group?.cards.map((card) => [card.yourScore, card.scorePoints])).toEqual([
+      [
+        { home: 2, away: 1 },
+        { kind: 'exact', points: 3 },
+      ],
+      [
+        { home: 3, away: 0 },
+        { kind: 'result', points: 1 },
+      ],
+      [
+        { home: 1, away: 1 },
+        { kind: 'wrong', points: 0 },
+      ],
+      [null, undefined],
+      [null, undefined],
+    ]);
+    // No home/away league, so no tap.
+    expect(group?.cards[0]).not.toHaveProperty('yourPick');
+  });
+
   it('holds back picks until the round has been revealed', () => {
     const [group] = resultCards(
       input({
         revealed: false,
         matches: [match('m', '2026-12-13T12:30:00Z', 'finished', { homeScore: 2, awayScore: 0 })],
-        mine: new Map([['m', 'home']]),
+        myTaps: new Map([['m', 'home']]),
       }),
     );
     expect(group?.cards[0]).not.toHaveProperty('split');
@@ -438,6 +477,76 @@ describe('everyonesPicks', () => {
     correct: roundPoints,
     roundRank,
     tiedWith,
+  });
+
+  it('shows typed scores and their points in a score league (#469)', () => {
+    const { players } = everyonesPicks({
+      matches: [
+        {
+          id: 'm',
+          kickoffAt: at('2026-12-13T12:30:00Z'),
+          status: 'finished',
+          home: liv,
+          away: bre,
+          result: { homeScore: 2, awayScore: 1 },
+        },
+        {
+          id: 'n',
+          kickoffAt: at('2026-12-13T15:00:00Z'),
+          status: 'live',
+          home: bre,
+          away: liv,
+          result: { homeScore: 0, awayScore: 0 },
+        },
+      ],
+      standings: [row('a', 'Ana', 3, 1), row('b', 'Ben', 1, 2)],
+      picks: [
+        { membershipId: 'a', matchId: 'm', side: 'home', score: { home: 2, away: 1 } },
+        { membershipId: 'a', matchId: 'n', side: 'draw', score: { home: 1, away: 1 } },
+        { membershipId: 'b', matchId: 'm', side: 'home', score: { home: 1, away: 0 } },
+      ],
+      pickStyle: 'score',
+      you: 'b',
+    });
+
+    expect(players.map((player) => player.picks)).toEqual([
+      {
+        m: { side: 'home', score: { home: 2, away: 1 }, points: 3, outcome: 'right' },
+        n: { side: 'draw', score: { home: 1, away: 1 } },
+      },
+      { m: { side: 'home', score: { home: 1, away: 0 }, points: 1, outcome: 'right' } },
+    ]);
+
+    const sheets = matchPicksSheets(
+      [
+        {
+          label: 'x',
+          cards: [
+            {
+              id: 'm',
+              home: { name: 'Liverpool', colour: '#C8102E' },
+              away: { name: 'Brentford', colour: '#FFFFFF' },
+              status: 'final',
+              score: { home: 2, away: 1 },
+            },
+          ],
+        },
+      ],
+      players,
+      'score',
+    );
+    expect(sheets.m?.mode).toBe('scores');
+    expect(sheets.m?.players).toEqual([
+      { id: 'a', name: 'Ana', pick: 'home', score: { home: 2, away: 1 }, points: 'exact' },
+      {
+        id: 'b',
+        name: 'Ben',
+        you: true,
+        pick: 'home',
+        score: { home: 1, away: 0 },
+        points: 'result',
+      },
+    ]);
   });
 
   it('shows players with their places in the round and marks finished picks', () => {

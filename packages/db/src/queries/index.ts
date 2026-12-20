@@ -177,6 +177,7 @@ export {
   isSeasonFinished,
   listRecapRows,
   listSeasonEndPools,
+  loadPoolRecap,
   releaseSeasonEndEmail,
 } from './season-end.ts';
 export type { SeasonEndPool } from './season-end.ts';

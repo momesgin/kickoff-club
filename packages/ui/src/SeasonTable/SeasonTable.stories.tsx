@@ -151,3 +151,23 @@ export const AroundYou: Story = {
     await expect(canvas.getByRole('rowheader', { name: 'Mo (you)' })).toBeVisible();
   },
 };
+
+/** A score league (#469): exact scores and other right results before the points. */
+export const ScoreLeague: Story = {
+  args: {
+    showCounts: true,
+    rows: [
+      { id: '1', name: 'Neda', rank: 1, form: [6, 4, 7, 3, 5], points: 41, exact: 9, results: 14 },
+      {
+        id: '2',
+        name: 'Mo',
+        rank: 2,
+        form: [3, 5, 2, 6, 4],
+        points: 36,
+        exact: 8,
+        results: 12,
+        you: true,
+      },
+    ],
+  },
+};

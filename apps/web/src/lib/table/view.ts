@@ -15,6 +15,10 @@ export interface TableRowInput {
   readonly tiedWith: number;
   /** The leader's total, for the gap. */
   readonly leaderPoints: number;
+  /** Exact scores so far (#469). */
+  readonly seasonExact?: number;
+  /** Right results so far, exact scores included. */
+  readonly seasonCorrect?: number;
 }
 
 /** A round the table has rows for, oldest first. */
@@ -104,6 +108,9 @@ export const seasonTable = ({
     points: row.totalPoints,
     roundPoints: row.roundPoints,
     gap: row.leaderPoints - row.totalPoints,
+    ...(row.seasonExact !== undefined && { exact: row.seasonExact }),
+    ...(row.seasonExact !== undefined &&
+      row.seasonCorrect !== undefined && { results: row.seasonCorrect - row.seasonExact }),
     you: row.membershipId === you,
   });
 

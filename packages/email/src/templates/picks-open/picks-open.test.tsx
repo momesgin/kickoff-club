@@ -60,4 +60,21 @@ describe('picksOpenEmail', () => {
     const email = await picksOpenEmail({ ...input, revealAlert: false });
     expect(email.text).toContain('because pick receipts are on');
   });
+
+  it('shows the typed score in a score league', async () => {
+    const email = await picksOpenEmail({
+      ...input,
+      groups: [
+        {
+          label: 'Sat 13 Dec · 12:30',
+          matches: [
+            { home: 'Chelsea', away: 'Everton', pick: 'home', score: { home: 2, away: 1 } },
+          ],
+        },
+      ],
+    });
+
+    expect(email.text).toContain('- Chelsea v Everton: You picked Chelsea 2–1 Everton');
+    expect(email.html).toContain('2 – 1');
+  });
 });
