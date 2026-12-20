@@ -95,6 +95,7 @@ export type {
   SeasonFixtures,
 } from './fixtures.ts';
 export {
+  clearSealedPicks,
   countMyRoundPicks,
   findCurrentRound,
   listMyRoundPicks,
@@ -102,6 +103,7 @@ export {
   saveSealedPicks,
 } from './my-picks.ts';
 export type {
+  ClearPicksInput,
   MyRoundPick,
   PlayerPool,
   SavePicksResult,

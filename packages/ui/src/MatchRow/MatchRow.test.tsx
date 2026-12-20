@@ -142,6 +142,33 @@ describe('MatchRow', () => {
     expect(card.className).not.toMatch(/noAwayGlowOnLight/);
   });
 
+  it('takes a picked score back with the x, but not once locked (#484)', () => {
+    const onClear = vi.fn();
+    const { rerender } = render(
+      <MatchRow
+        {...teams}
+        taps={false}
+        score={{ home: 2, away: 1 }}
+        onScoreChange={vi.fn()}
+        onClear={onClear}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Clear pick: Arsenal v Everton' }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <MatchRow
+        {...teams}
+        taps={false}
+        status="locked"
+        score={{ home: 2, away: 1 }}
+        onScoreChange={vi.fn()}
+        onClear={onClear}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: /^Clear pick/ })).toBeNull();
+  });
+
   it('can colour a note about a problem', () => {
     render(<MatchRow {...teams} note="Not saved yet" noteTone="warning" />);
     expect(screen.getByText('Not saved yet').className).toMatch(/noteWarning/);

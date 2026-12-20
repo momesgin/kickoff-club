@@ -24,3 +24,13 @@ export const submitPicksSchema = z.object({
 });
 
 export type SubmitPicksInput = z.infer<typeof submitPicksSchema>;
+
+/** What the browser sends to take picks back before the deadline (#484): match ids only. */
+export const clearPicksSchema = z.object({
+  membershipId: uuid,
+  roundId: uuid,
+  // Every match of a full round, with room to spare.
+  matchIds: z.array(uuid).min(1).max(40),
+});
+
+export type ClearPicksInput = z.infer<typeof clearPicksSchema>;

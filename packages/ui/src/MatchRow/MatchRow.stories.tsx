@@ -71,12 +71,14 @@ export const ScoreOnly: Story = {
   },
 };
 
-/** A picked score: plus above and minus below each number. */
+/** A picked score: plus above and minus below each number, and the x that takes it back. */
 export const ScoreOnlyPicked: Story = {
-  args: { taps: false, score: { home: 2, away: 1 }, onScoreChange: fn() },
+  args: { taps: false, score: { home: 2, away: 1 }, onScoreChange: fn(), onClear: fn() },
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Everton goals, increase' }));
     await expect(args.onScoreChange).toHaveBeenLastCalledWith({ home: 2, away: 2 });
+    await userEvent.click(canvas.getByRole('button', { name: 'Clear pick: Arsenal v Everton' }));
+    await expect(args.onClear).toHaveBeenCalledOnce();
   },
 };
 

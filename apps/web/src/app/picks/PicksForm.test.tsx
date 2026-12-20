@@ -8,7 +8,7 @@ import { SAVE_DELAY_MS } from './use-auto-save.ts';
 import type { PicksFormProps } from './PicksForm.tsx';
 import type * as Core from '@kickoff/core';
 
-const actions = vi.hoisted(() => ({ submitSealedPicks: vi.fn() }));
+const actions = vi.hoisted(() => ({ submitSealedPicks: vi.fn(), clearSealedPicks: vi.fn() }));
 vi.mock('./actions.ts', () => actions);
 
 // jsdom's Uint8Array isn't Node's, which trips tlock-js's crypto here (real browsers are fine, and
@@ -137,6 +137,7 @@ describe('PicksForm', () => {
     vi.setSystemTime(new Date('2026-12-12T10:00:00.000Z'));
     window.localStorage.clear();
     actions.submitSealedPicks.mockReset();
+    actions.clearSealedPicks.mockReset();
   });
   afterEach(() => {
     cleanup();
@@ -436,6 +437,41 @@ describe('PicksForm', () => {
         screen.getByText('Local League reads Home or Away from your score. A draw counts as Away.'),
       ).toBeDefined();
       expect(screen.getByText('1 of 2 picked')).toBeDefined();
+    });
+
+    it('takes a saved pick back with the x, on this device and on the server (#484)', async () => {
+      actions.clearSealedPicks.mockResolvedValue(scoreResult([], []));
+      const saved = JSON.stringify({ [chelseaEverton]: { score: { home: 2, away: 1 } } });
+      window.localStorage.setItem(picksKey, saved);
+      window.localStorage.setItem(sentKey, saved);
+      render(<PicksForm {...props({ ...scoreOnly, heldScoreMatchIds: [chelseaEverton] })} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Clear pick: Chelsea v Everton' }));
+      expect(stored(picksKey)).toEqual({});
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Pick a score: Chelsea v Everton' }),
+      );
+      await wait(SAVE_DELAY_MS);
+
+      expect(actions.clearSealedPicks).toHaveBeenCalledWith({
+        membershipId,
+        roundId,
+        matchIds: [chelseaEverton],
+      });
+      expect(actions.submitSealedPicks).not.toHaveBeenCalled();
+      expect(stored(sentKey)).toEqual({});
+      expect(screen.getByText('0 of 2 picked')).toBeDefined();
+    });
+
+    it('takes back a pick that was never saved without asking the server', async () => {
+      render(<PicksForm {...props(scoreOnly)} />);
+
+      start('Chelsea', 'Everton');
+      fireEvent.click(screen.getByRole('button', { name: 'Clear pick: Chelsea v Everton' }));
+      await wait(SAVE_DELAY_MS);
+
+      expect(actions.clearSealedPicks).not.toHaveBeenCalled();
+      expect(actions.submitSealedPicks).not.toHaveBeenCalled();
     });
 
     it('shows revealed taps and scores after the deadline', () => {

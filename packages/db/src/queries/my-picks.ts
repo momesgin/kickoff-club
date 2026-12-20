@@ -209,6 +209,94 @@ export type SavePicksResult =
   | { readonly status: 'locked' }
   | { readonly status: 'invalid'; readonly reason: string };
 
+type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
+/**
+ * The checks every change to a player's picks shares: the round is still open, the player has an
+ * active membership in a league of its season, and every match named is in the round, scheduled
+ * and not revealed. Returns the matches that can still be picked, or why the change is refused.
+ *
+ * The round and its matches are read with a share lock, so a kickoff or status change can't land
+ * between the deadline check and the write.
+ */
+const checkOpenRound = async (
+  tx: Transaction,
+  { userId, roundId, now }: { userId: string; roundId: string; now: Date },
+  matchIds: readonly string[],
+): Promise<
+  { readonly status: 'open'; readonly pickable: ReadonlySet<string> } | SavePicksResult
+> => {
+  const [round] = await tx
+    .select({ lockedAt: rounds.lockedAt, seasonId: rounds.seasonId })
+    .from(rounds)
+    .where(eq(rounds.id, roundId))
+    .for('share');
+  const [membership] = round
+    ? await tx
+        .select({ id: memberships.id })
+        .from(memberships)
+        .innerJoin(pools, eq(pools.id, memberships.poolId))
+        .where(
+          and(
+            eq(memberships.userId, userId),
+            eq(memberships.status, 'active'),
+            eq(pools.seasonId, round.seasonId),
+          ),
+        )
+        .limit(1)
+    : [];
+  if (!membership) return { status: 'invalid', reason: 'Not an active member of a league.' };
+
+  const roundMatches = await tx
+    .select({ id: matches.id, kickoffAt: matches.kickoffAt, status: matches.status })
+    .from(matches)
+    .where(eq(matches.roundId, roundId))
+    .for('share');
+  // A round the reveal job has locked stays locked, even if its first match moved later.
+  const lockedAt = round?.lockedAt ?? null;
+  if (roundWindow(roundMatches, now, lockedAt).state !== 'open') return { status: 'locked' };
+
+  const pickable = new Set(roundMatches.filter((m) => m.status === 'scheduled').map((m) => m.id));
+  if (matchIds.some((matchId) => !pickable.has(matchId))) {
+    return { status: 'invalid', reason: 'A pick is for a match that can’t be picked.' };
+  }
+
+  const named = [...new Set(matchIds)];
+  if (named.length > 0) {
+    const revealed = await tx
+      .select({ matchId: picks.matchId })
+      .from(picks)
+      .where(
+        and(
+          eq(picks.userId, userId),
+          inArray(picks.matchId, named),
+          or(isNotNull(picks.sideRevealedAt), isNotNull(picks.scoreRevealedAt)),
+        ),
+      );
+    if (revealed.length > 0) return { status: 'locked' };
+  }
+  return { status: 'open', pickable };
+};
+
+/** The matches that can still be picked that the player holds a tap and a score for. */
+const heldParts = async (tx: Transaction, userId: string, pickable: ReadonlySet<string>) => {
+  const held =
+    pickable.size === 0
+      ? []
+      : await tx
+          .select({
+            matchId: picks.matchId,
+            tap: isNotNull(picks.sideCiphertext),
+            score: isNotNull(picks.scoreCiphertext),
+          })
+          .from(picks)
+          .where(and(eq(picks.userId, userId), inArray(picks.matchId, [...pickable])));
+  return {
+    heldTapMatchIds: held.filter((row) => row.tap).map((row) => row.matchId),
+    heldScoreMatchIds: held.filter((row) => row.score).map((row) => row.matchId),
+  };
+};
+
 /**
  * Stores a player's sealed taps and scores for a round, all or nothing. A tap and a score are
  * separate parts of one pick: saving one never touches the other. One pick counts in every
@@ -218,69 +306,22 @@ export type SavePicksResult =
  *
  * Says which matches that can still be picked the player now holds a tap and a score for, from
  * any device, so the page can show when every pick is saved.
- *
- * The round's matches are read with a share lock, so a kickoff or status change can't land
- * between the deadline check and the write.
  */
 export const saveSealedPicks = async (
   db: Database,
   input: SealedPicksInput,
 ): Promise<SavePicksResult> =>
   db.transaction(async (tx) => {
-    const [round] = await tx
-      .select({ lockedAt: rounds.lockedAt, seasonId: rounds.seasonId })
-      .from(rounds)
-      .where(eq(rounds.id, input.roundId))
-      .for('share');
-    const [membership] = round
-      ? await tx
-          .select({ id: memberships.id })
-          .from(memberships)
-          .innerJoin(pools, eq(pools.id, memberships.poolId))
-          .where(
-            and(
-              eq(memberships.userId, input.userId),
-              eq(memberships.status, 'active'),
-              eq(pools.seasonId, round.seasonId),
-            ),
-          )
-          .limit(1)
-      : [];
-    if (!membership) return { status: 'invalid', reason: 'Not an active member of a league.' };
-
-    const roundMatches = await tx
-      .select({ id: matches.id, kickoffAt: matches.kickoffAt, status: matches.status })
-      .from(matches)
-      .where(eq(matches.roundId, input.roundId))
-      .for('share');
-    // A round the reveal job has locked stays locked, even if its first match moved later.
-    const lockedAt = round?.lockedAt ?? null;
-    if (roundWindow(roundMatches, input.now, lockedAt).state !== 'open')
-      return { status: 'locked' };
-
-    const pickable = new Set(roundMatches.filter((m) => m.status === 'scheduled').map((m) => m.id));
     const keys = input.picks.map((p) => `${p.part}:${p.matchId}`);
     if (new Set(keys).size !== keys.length) {
       return { status: 'invalid', reason: 'A match was picked twice.' };
     }
-    if (input.picks.some((p) => !pickable.has(p.matchId))) {
-      return { status: 'invalid', reason: 'A pick is for a match that can’t be picked.' };
-    }
-
-    const matchIds = [...new Set(input.picks.map((p) => p.matchId))];
-    if (matchIds.length > 0) {
-      const revealed = await tx
-        .select({ matchId: picks.matchId })
-        .from(picks)
-        .where(
-          and(
-            eq(picks.userId, input.userId),
-            inArray(picks.matchId, matchIds),
-            or(isNotNull(picks.sideRevealedAt), isNotNull(picks.scoreRevealedAt)),
-          ),
-        );
-      if (revealed.length > 0) return { status: 'locked' };
-    }
+    const check = await checkOpenRound(
+      tx,
+      input,
+      input.picks.map((p) => p.matchId),
+    );
+    if (check.status !== 'open') return check;
 
     const base = { userId: input.userId, createdAt: input.now, updatedAt: input.now };
     const taps = input.picks.filter((p) => p.part === 'tap');
@@ -326,21 +367,45 @@ export const saveSealedPicks = async (
         });
     }
 
-    const held =
-      pickable.size === 0
-        ? []
-        : await tx
-            .select({
-              matchId: picks.matchId,
-              tap: isNotNull(picks.sideCiphertext),
-              score: isNotNull(picks.scoreCiphertext),
-            })
-            .from(picks)
-            .where(and(eq(picks.userId, input.userId), inArray(picks.matchId, [...pickable])));
     return {
       status: 'saved',
       saved: input.picks.length,
-      heldTapMatchIds: held.filter((row) => row.tap).map((row) => row.matchId),
-      heldScoreMatchIds: held.filter((row) => row.score).map((row) => row.matchId),
+      ...(await heldParts(tx, input.userId, check.pickable)),
+    };
+  });
+
+export interface ClearPicksInput {
+  readonly userId: string;
+  readonly roundId: string;
+  readonly matchIds: readonly string[];
+  /** Server time of the request. Passed in so tests are deterministic. */
+  readonly now: Date;
+}
+
+/**
+ * Removes a player's picks for some matches of a round, both the tap and the score (#484), so
+ * they no longer count in any league. The same checks as saving: refused once the deadline has
+ * passed, for a match that can't be picked, for a revealed pick, and for a player with no active
+ * membership. Only ever touches the player's own rows.
+ */
+export const clearSealedPicks = async (
+  db: Database,
+  input: ClearPicksInput,
+): Promise<SavePicksResult> =>
+  db.transaction(async (tx) => {
+    const check = await checkOpenRound(tx, input, input.matchIds);
+    if (check.status !== 'open') return check;
+    const named = [...new Set(input.matchIds)];
+    const removed =
+      named.length === 0
+        ? []
+        : await tx
+            .delete(picks)
+            .where(and(eq(picks.userId, input.userId), inArray(picks.matchId, named)))
+            .returning({ matchId: picks.matchId });
+    return {
+      status: 'saved',
+      saved: removed.length,
+      ...(await heldParts(tx, input.userId, check.pickable)),
     };
   });

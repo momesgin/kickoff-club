@@ -154,3 +154,53 @@
   grid-column: 1 / -1;
   text-align: center;
 }
+
+/* The small x that takes a pick back (#484), in the card's top corner. Its tap area is full
+   size; the round face inside it is small, so it stays out of the way. */
+.clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: var(--size-tap);
+  height: var(--size-tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  place-items: center;
+}
+
+.clear::before {
+  width: var(--space-24);
+  height: var(--space-24);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-sunken);
+  content: '';
+  grid-area: 1 / 1;
+}
+
+.clear:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: calc(var(--space-4) * -1);
+}
+
+.cross,
+.cross::after {
+  width: var(--space-10);
+  height: var(--border-width-ring);
+  border-radius: var(--radius-xs);
+  background: currentcolor;
+  grid-area: 1 / 1;
+  rotate: 45deg;
+}
+
+.cross {
+  display: grid;
+}
+
+.cross::after {
+  content: '';
+  rotate: 90deg;
+}
