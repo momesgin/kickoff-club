@@ -25,6 +25,33 @@ describe('ResultsCard', () => {
     expect(screen.queryByText('7 backed Arsenal, 3 Chelsea')).toBeNull();
   });
 
+  it('shows the score you typed and what it earned (#469)', () => {
+    const { rerender } = render(
+      <ResultsCard
+        {...base}
+        yourScore={{ home: 2, away: 1 }}
+        scorePoints={{ kind: 'exact', points: 3 }}
+      />,
+    );
+    expect(screen.getByText('Your score').parentElement?.textContent).toBe(
+      'Your score2 – 1+3 exact',
+    );
+
+    rerender(
+      <ResultsCard
+        {...base}
+        yourScore={{ home: 1, away: 1 }}
+        scorePoints={{ kind: 'wrong', points: 0 }}
+      />,
+    );
+    expect(screen.getByText('Your score').parentElement?.textContent).toBe(
+      'Your score1 – 10 points',
+    );
+
+    rerender(<ResultsCard {...base} yourScore={null} />);
+    expect(screen.getByText('None')).toBeTruthy();
+  });
+
   it('marks your team right or wrong with an icon and words, not just colour', () => {
     const { rerender } = render(<ResultsCard {...base} yourPick="home" outcome="right" />);
     expect(markOf('Arsenal')?.className).toMatch(/picked.*right/);

@@ -228,6 +228,20 @@ const seasonTableRows = (db: Database, poolId: string, roundId: string) =>
         .mapWith(Number)
         .as('leader_points'),
       players: sql<number>`count(*) over ()`.mapWith(Number).as('players'),
+      // Exact scores and right results (exact included) up to this round, for a score league's
+      // Exact and Result columns (#469).
+      seasonExact: sql<number>`(select coalesce(sum(s.exact), 0) from round_standings s
+        join rounds r on r.id = s.round_id
+        where s.membership_id = ${roundStandings.membershipId} and s.pool_id = ${poolId}
+          and r.number <= (select number from rounds where id = ${roundId}))`
+        .mapWith(Number)
+        .as('season_exact'),
+      seasonCorrect: sql<number>`(select coalesce(sum(s.correct), 0) from round_standings s
+        join rounds r on r.id = s.round_id
+        where s.membership_id = ${roundStandings.membershipId} and s.pool_id = ${poolId}
+          and r.number <= (select number from rounds where id = ${roundId}))`
+        .mapWith(Number)
+        .as('season_correct'),
     })
     .from(roundStandings)
     .innerJoin(memberships, eq(memberships.id, roundStandings.membershipId))

@@ -1,4 +1,4 @@
-import type { MatchStatus } from '../scoring/types.ts';
+import type { MatchStatus, PickStyle } from '../scoring/types.ts';
 
 /** One round of a season, as the season-end check needs it. */
 export interface SeasonEndRound {
@@ -35,6 +35,8 @@ export interface RecapRow {
   readonly rank: number;
   readonly totalPoints: number;
   readonly correct: number;
+  /** Exact scores, also counted in `correct`. */
+  readonly exact: number;
   readonly wrong: number;
   readonly missed: number;
 }
@@ -46,6 +48,8 @@ export interface RecapStanding {
   readonly shared: boolean;
   readonly points: number;
   readonly correct: number;
+  /** Exact scores, also counted in `correct`. Null in a league that reads taps. */
+  readonly exact: number | null;
   /** Every pick that counted: correct, wrong and missed. */
   readonly picks: number;
   readonly rounds: number;
@@ -64,7 +68,7 @@ export interface PoolRecap {
  * How a pool's season stands from its table rows (every round): who is first on the last table
  * and, for each player, their place there and their picks over the rounds they played.
  */
-export function poolRecap(rows: readonly RecapRow[]): PoolRecap {
+export function poolRecap(rows: readonly RecapRow[], pickStyle: PickStyle): PoolRecap {
   const lastRound = Math.max(...rows.map((row) => row.roundNumber));
   const lastTable = rows.filter((row) => row.roundNumber === lastRound);
   const rankCounts = new Map<number, number>();
@@ -82,6 +86,7 @@ export function poolRecap(rows: readonly RecapRow[]): PoolRecap {
       shared: last.roundNumber === lastRound && (rankCounts.get(last.rank) ?? 0) > 1,
       points: last.totalPoints,
       correct: mine.reduce((sum, row) => sum + row.correct, 0),
+      exact: pickStyle === 'score' ? mine.reduce((sum, row) => sum + row.exact, 0) : null,
       picks: mine.reduce((sum, row) => sum + row.correct + row.wrong + row.missed, 0),
       rounds: mine.length,
     });

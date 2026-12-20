@@ -20,6 +20,10 @@ export interface StandingRow {
   roundPoints?: number;
   /** Points behind the leader, for the optional "Gap" column. */
   gap?: number;
+  /** Exact scores so far, for the optional "Exact" column (#469). */
+  exact?: number;
+  /** Right results that weren't exact, for the optional "Result" column. */
+  results?: number;
   /** The signed-in player's row. */
   you?: boolean;
 }
@@ -31,6 +35,8 @@ export interface SeasonTableProps {
   /** Show this matchweek's points ("Wk") and the gap to the leader ("Gap"). Desktop has room. */
   showRound?: boolean;
   showGap?: boolean;
+  /** Show exact scores ("Exact") and other right results ("Result"), for a score league (#469). */
+  showCounts?: boolean;
   /** Most points a week can give, for the form bars. */
   maxPerWeek?: number;
   /**
@@ -56,11 +62,12 @@ export function SeasonTable({
   caption,
   showRound = false,
   showGap = false,
+  showCounts = false,
   maxPerWeek,
   aroundYou = noRows,
   className,
 }: SeasonTableProps) {
-  const columns = 4 + Number(showRound) + Number(showGap);
+  const columns = 4 + Number(showRound) + Number(showGap) + 2 * Number(showCounts);
   const renderRow = (row: StandingRow) => (
     <tr key={row.id} className={row.you === true ? styles.you : undefined}>
       <td>
@@ -106,6 +113,12 @@ export function SeasonTable({
           {row.gap === undefined || row.gap === 0 ? '–' : signed(-Math.abs(row.gap))}
         </td>
       )}
+      {showCounts && (
+        <>
+          <td className={styles.number}>{row.exact ?? '–'}</td>
+          <td className={styles.number}>{row.results ?? '–'}</td>
+        </>
+      )}
       <td className={styles.points}>{row.points}</td>
     </tr>
   );
@@ -134,6 +147,16 @@ export function SeasonTable({
               <th scope="col" className={styles.numberCol}>
                 Gap
               </th>
+            )}
+            {showCounts && (
+              <>
+                <th scope="col" className={styles.numberCol}>
+                  Exact
+                </th>
+                <th scope="col" className={styles.numberCol}>
+                  Result
+                </th>
+              </>
             )}
             <th scope="col" className={[styles.numberCol, styles.pointsCol].join(' ')}>
               Pts

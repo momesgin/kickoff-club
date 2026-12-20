@@ -12,6 +12,8 @@ export interface ReceiptMatch {
   readonly home: string;
   readonly away: string;
   readonly pick: ReceiptPick;
+  /** The typed score in a league that reads scores; `pick` is then its result. */
+  readonly score?: { readonly home: number; readonly away: number };
   /** "Postponed", "Cancelled": the match can't be picked this round. */
   readonly note?: string;
 }
@@ -84,8 +86,9 @@ const statusLine = (match: ReceiptMatch): string | undefined => {
 };
 
 export function MatchLine({ match }: { readonly match: ReceiptMatch }) {
+  const { score } = match;
   const cell = (side: 'home' | 'draw' | 'away', base: CSSProperties) => {
-    const isPicked = match.pick === side;
+    const isPicked = score ? side === 'draw' : match.pick === side;
     return {
       style: isPicked ? { ...base, ...s.picked } : base,
       className: isPicked ? 'kc-picked' : side === 'draw' ? 'kc-muted' : 'kc-text',
@@ -110,7 +113,11 @@ export function MatchLine({ match }: { readonly match: ReceiptMatch }) {
             id: 'middle',
             ...draw,
             align: 'center',
-            children: match.pick === 'draw' ? `${check}Draw` : 'v',
+            children: score
+              ? `${String(score.home)} – ${String(score.away)}`
+              : match.pick === 'draw'
+                ? `${check}Draw`
+                : 'v',
           },
           { id: 'away', ...away, align: 'right', children: `${away.mark}${match.away}` },
         ]}

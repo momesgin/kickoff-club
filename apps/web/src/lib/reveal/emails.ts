@@ -39,7 +39,7 @@ const ownPicks = async (
     listRoundMatches(db, roundId),
     listMyRoundPicks(db, userId, roundId),
   ]);
-  const sides = new Map(mine.map((pick) => [pick.matchId, readMyPick(pickStyle, pick)]));
+  const byMatch = new Map(mine.map((pick) => [pick.matchId, pick]));
   return groupByKickoff(matches, timeZone).map((group) => ({
     label: group.label,
     matches: group.matches.map((match) => {
@@ -47,10 +47,13 @@ const ownPicks = async (
         match.status === 'postponed' || match.status === 'cancelled'
           ? NOTES[match.status]
           : undefined;
+      const pick = byMatch.get(match.id);
+      const score = pickStyle === 'score' ? pick?.score : undefined;
       return {
         home: match.home.name,
         away: match.away.name,
-        pick: sides.get(match.id) ?? null,
+        pick: pick ? readMyPick(pickStyle, pick) : null,
+        ...(score && { score }),
         ...(note && { note }),
       };
     }),

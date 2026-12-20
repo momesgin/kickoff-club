@@ -103,3 +103,29 @@ export const Stress: Story = {
     ],
   },
 };
+
+/** A score league (#469): each pick is the typed score, coloured by what it earned. */
+export const Scores: Story = {
+  args: {
+    players: [
+      {
+        id: 'mo',
+        name: 'Mo',
+        rank: 1,
+        correct: 2,
+        points: 4,
+        you: true,
+        picks: Object.fromEntries(
+          matches.slice(0, 3).map((match, index) => [
+            match.id,
+            {
+              side: 'home' as const,
+              score: { home: 2, away: index },
+              points: [3, 1, 0][index] ?? 0,
+            },
+          ]),
+        ),
+      },
+    ],
+  },
+};

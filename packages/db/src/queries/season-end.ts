@@ -3,7 +3,7 @@ import { and, asc, eq, gt, max, sql } from 'drizzle-orm';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
-import { memberships, pools } from '../schema/pools.ts';
+import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { seasonEndEmailsSent } from '../schema/reminders.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { users } from '../schema/users.ts';
@@ -36,6 +36,7 @@ export const listRecapRows = async (db: Database, poolId: string): Promise<Recap
       rank: roundStandings.rank,
       totalPoints: roundStandings.totalPoints,
       correct: roundStandings.correct,
+      exact: roundStandings.exact,
       wrong: roundStandings.wrong,
       missed: roundStandings.missed,
     })
@@ -48,6 +49,18 @@ export const listRecapRows = async (db: Database, poolId: string): Promise<Recap
     ...row,
     name: name ?? placeholderName ?? 'A player',
   }));
+};
+
+/** A pool's recap, with exact scores counted when the league reads scores. */
+export const loadPoolRecap = async (db: Database, poolId: string): Promise<PoolRecap> => {
+  const [rows, [rules]] = await Promise.all([
+    listRecapRows(db, poolId),
+    db
+      .select({ pickStyle: poolRules.pickStyle })
+      .from(poolRules)
+      .where(eq(poolRules.poolId, poolId)),
+  ]);
+  return poolRecap(rows, rules?.pickStyle ?? 'score');
 };
 
 /** A pool whose season just ended, with the players still owed the recap email. */
@@ -128,7 +141,7 @@ export const listSeasonEndPools = async (db: Database, now: Date): Promise<Seaso
         .orderBy(asc(memberships.id));
       if (players.length === 0) continue;
 
-      result.push({ ...pool, recap: poolRecap(await listRecapRows(db, pool.poolId)), players });
+      result.push({ ...pool, recap: await loadPoolRecap(db, pool.poolId), players });
     }
   }
   return result;

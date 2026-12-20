@@ -83,6 +83,31 @@ describe('EveryonesPicks', () => {
     expect(screen.getByRole('img', { name: 'Man United, wrong' })).toBeTruthy();
   });
 
+  it('shows typed scores and their points in a score league (#469)', () => {
+    render(
+      <EveryonesPicks
+        matches={matches}
+        counted={2}
+        caption="Everyone’s picks"
+        players={[
+          player(1, {
+            picks: {
+              m1: { side: 'home', score: { home: 2, away: 1 }, points: 3 },
+              m2: { side: 'draw', score: { home: 0, away: 0 }, points: 0 },
+            },
+          }),
+        ]}
+      />,
+    );
+
+    const list = within(phoneList());
+    expect(list.getByText('2–1')).toBeTruthy();
+    expect(list.getByText('+3')).toBeTruthy();
+    const grid = within(screen.getByRole('table'));
+    expect(grid.getByText('2–1, 3 points')).toBeTruthy();
+    expect(grid.getByText('0–0, 0 points')).toBeTruthy();
+  });
+
   it('shows the first players, then all of them on request', () => {
     const players = Array.from({ length: 12 }, (_, i) => player(i + 1));
     render(

@@ -112,10 +112,16 @@ describe('deletePool', () => {
     });
     if (!result.deleted) return;
     expect(result.players.map((player) => [player.name, player.standing])).toEqual([
-      ['Kim', { rank: 3, shared: true, points: 7, correct: 7, picks: 20, rounds: 2 }],
+      ['Kim', { rank: 3, shared: true, points: 7, correct: 7, exact: null, picks: 20, rounds: 2 }],
       ['Late', null],
-      ['Mo', { rank: 2, shared: false, points: 10, correct: 10, picks: 20, rounds: 2 }],
-      ['Sara', { rank: 1, shared: false, points: 12, correct: 12, picks: 20, rounds: 2 }],
+      [
+        'Mo',
+        { rank: 2, shared: false, points: 10, correct: 10, exact: null, picks: 20, rounds: 2 },
+      ],
+      [
+        'Sara',
+        { rank: 1, shared: false, points: 12, correct: 12, exact: null, picks: 20, rounds: 2 },
+      ],
     ]);
     expect(result.players.every((player) => player.email.endsWith('@example.com'))).toBe(true);
 

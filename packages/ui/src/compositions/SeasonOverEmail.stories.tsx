@@ -20,6 +20,7 @@ const standing = (place: Args['place']): SeasonOverInput['standing'] => {
     tableSize: 12,
     points: place === 'third' ? 71 : 84,
     correct: place === 'third' ? 142 : 168,
+    exact: place === 'third' ? 31 : 40,
     picks: 380,
     rounds: 38,
   };

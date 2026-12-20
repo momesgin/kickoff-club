@@ -21,6 +21,7 @@ describe('poolDeletedEmails', () => {
     shared,
     points: 10 - rank,
     correct: 10 - rank,
+    exact: 0,
     picks: 20,
     rounds: 2,
   });
@@ -49,7 +50,15 @@ describe('poolDeletedEmails', () => {
     ]);
     expect(emails[0]).toMatchObject({
       roundWord: 'matchweek',
-      standing: { place: '2nd', tableSize: 3, points: 8, correct: 8, picks: 20, rounds: 2 },
+      standing: {
+        place: '2nd',
+        tableSize: 3,
+        points: 8,
+        correct: 8,
+        exact: 0,
+        picks: 20,
+        rounds: 2,
+      },
       leaders: { names: ['Sara'], points: 9 },
       poolsUrl: 'https://k.test/leagues',
     });

@@ -26,7 +26,6 @@ import {
   defaultRound,
   everyonesPicks,
   matchPicksSheets,
-  readMyPick,
   resultCards,
   roundDetail,
   roundStats,
@@ -41,7 +40,7 @@ import { RoundSwitcher } from '../../../results/RoundSwitcher.tsx';
 import { ResultsViews } from './ResultsViews.tsx';
 
 import type { RoundSummary } from '../../../../lib/results/view.ts';
-import type { Side } from '@kickoff/core';
+import type { Score, Tap } from '@kickoff/core';
 
 /**
  * A league's Everyone's picks (#446): one round's matches with how the league picked them, who
@@ -147,10 +146,13 @@ export async function EveryoneScreen({
         boardRows.map((row) => row.membershipId),
       )
     : [];
-  const myPicks = new Map<string, Side>();
+  // This league reads the tap or the score, so only that part shows (#469).
+  const readsTap = pool.pickStyle === 'home_away';
+  const myTaps = new Map<string, Tap>();
+  const myScores = new Map<string, Score>();
   for (const pick of mine) {
-    const side = readMyPick(pool.pickStyle, pick);
-    if (side) myPicks.set(pick.matchId, side);
+    if (pick.side) myTaps.set(pick.matchId, pick.side);
+    if (pick.score) myScores.set(pick.matchId, pick.score);
   }
 
   const groups = resultCards({
@@ -159,7 +161,7 @@ export async function EveryoneScreen({
     pickStyle: pool.pickStyle,
     revealed,
     splits,
-    mine: myPicks,
+    ...(readsTap ? { myTaps } : { myScores }),
     timeZone: user.timeZone,
   });
   const stats = statsFor(round);

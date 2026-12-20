@@ -63,6 +63,7 @@ describe('sendSeasonEndEmails', () => {
         membershipId: membership.id,
         roundPoints: 3 - rank,
         correct: 3 - rank,
+        exact: 0,
         wrong: rank - 1,
         missed: 0,
         totalPoints: 3 - rank,

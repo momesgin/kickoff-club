@@ -1,4 +1,13 @@
-import { formatKickoff, outcomeOf, placeLabel, roundWindow, winningSide } from '@kickoff/core';
+import {
+  EXACT_SCORE_POINTS,
+  formatKickoff,
+  outcomeOf,
+  placeLabel,
+  RIGHT_RESULT_POINTS,
+  roundWindow,
+  scorePick,
+  winningSide,
+} from '@kickoff/core';
 
 import { logoOf, shirtColours } from '../picks/view.ts';
 import { poolHref } from '../pools/current.ts';
@@ -11,6 +20,7 @@ import type {
   PlayerPicks,
   RoundState,
   ResultsCardProps,
+  ScorePoints,
 } from '@kickoff/ui';
 import type { Route } from 'next';
 
@@ -101,7 +111,17 @@ export interface ResultMatch {
 
 export interface ResultCardView extends Pick<
   ResultsCardProps,
-  'home' | 'away' | 'status' | 'score' | 'minute' | 'kickoff' | 'split' | 'yourPick' | 'outcome'
+  | 'home'
+  | 'away'
+  | 'status'
+  | 'score'
+  | 'minute'
+  | 'kickoff'
+  | 'split'
+  | 'yourPick'
+  | 'outcome'
+  | 'yourScore'
+  | 'scorePoints'
 > {
   readonly id: string;
 }
@@ -123,8 +143,16 @@ export interface ResultCardsInput {
   readonly revealed: boolean;
   /** How the pool picked, per match and side. Left out on Results, which belongs to no league. */
   readonly splits?: readonly { matchId: string; side: Side; players: number }[];
-  /** The viewer's revealed picks by match id. */
-  readonly mine: ReadonlyMap<string, Side>;
+  /**
+   * The viewer's revealed Home or Away taps by match id, for a player in a home/away league.
+   * Leave it out for a player in no home/away league.
+   */
+  readonly myTaps?: ReadonlyMap<string, Tap>;
+  /**
+   * The viewer's revealed scores by match id, for a player in a score league (#469). Leave it out
+   * for a player in no score league.
+   */
+  readonly myScores?: ReadonlyMap<string, Score>;
   readonly timeZone: string;
 }
 
@@ -165,10 +193,12 @@ const cardState = (
 ): Omit<ResultCardView, 'id' | 'home' | 'away'> => {
   if (input.round.state === 'sealed') return { status: 'sealed', kickoff };
 
-  const picks: Pick<ResultCardView, 'split' | 'yourPick'> = input.revealed
+  const yourScore = input.myScores?.get(match.id) ?? null;
+  const picks: Pick<ResultCardView, 'split' | 'yourPick' | 'yourScore'> = input.revealed
     ? {
         ...(input.splits && { split: splitOf(input.splits, match.id, input.pickStyle) }),
-        yourPick: input.mine.get(match.id) ?? null,
+        ...(input.myTaps && { yourPick: input.myTaps.get(match.id) ?? null }),
+        ...(input.myScores && { yourScore }),
       }
     : {};
   const note = notPlayed[match.status];
@@ -181,13 +211,21 @@ const cardState = (
     return { status: 'live', score, ...(minute !== undefined && { minute }), ...picks };
   }
 
+  // A tap counts in a home/away league, where a draw goes to Away.
   const outcome =
     picks.yourPick === undefined
       ? undefined
-      : picks.yourPick === winningSide(input.pickStyle, score)
+      : picks.yourPick === winningSide('home_away', score)
         ? 'right'
         : 'wrong';
-  return { status: 'final', score, ...picks, ...(outcome && { outcome }) };
+  const scorePoints = picks.yourScore === undefined ? undefined : pointsFor(score, picks.yourScore);
+  return {
+    status: 'final',
+    score,
+    ...picks,
+    ...(outcome && { outcome }),
+    ...(scorePoints && { scorePoints }),
+  };
 };
 
 /**
@@ -200,6 +238,21 @@ export const liveMinute = (match: Pick<ResultMatch, 'clock'>): string | undefine
   if (clock === undefined || clock.minute === null) return undefined;
   const added = clock.addedMinutes ? `+${String(clock.addedMinutes)}` : '';
   return `${String(clock.minute)}${added}'`;
+};
+
+const SCORE_RULES = { pickStyle: 'score', pointsPerCorrectPick: 1, missedPickPoints: 0 } as const;
+
+/** What a typed score earned against the final score: exact (3), right result (1) or wrong (0). */
+export const pointsFor = (final: Score, picked: Score | null): ScorePoints | undefined => {
+  if (picked === null) return undefined;
+  const scored = scorePick(
+    SCORE_RULES,
+    { status: 'finished', score: final },
+    { tap: null, score: picked },
+  );
+  if (scored.kind === 'exact') return { kind: 'exact', points: EXACT_SCORE_POINTS };
+  if (scored.kind === 'result') return { kind: 'result', points: RIGHT_RESULT_POINTS };
+  return { kind: 'wrong', points: 0 };
 };
 
 /**
@@ -349,7 +402,12 @@ export interface EveryonesPicksInput {
   })[];
   /** One page of the round's leaderboard, in order, and the viewer's row if it is elsewhere. */
   readonly standings: readonly BoardRowInput[];
-  readonly picks: readonly { membershipId: string; matchId: string; side: Side }[];
+  readonly picks: readonly {
+    membershipId: string;
+    matchId: string;
+    side: Side;
+    score?: Score | null;
+  }[];
   readonly pickStyle: PickStyle;
   readonly you: string;
 }
@@ -382,18 +440,10 @@ export const everyonesPicks = (
       },
     };
   });
-  const winners = new Map(
+  const finals = new Map(
     sorted.flatMap((match) =>
       match.status === 'finished' && match.result !== null
-        ? [
-            [
-              match.id,
-              winningSide(input.pickStyle, {
-                home: match.result.homeScore,
-                away: match.result.awayScore,
-              }),
-            ] as const,
-          ]
+        ? [[match.id, { home: match.result.homeScore, away: match.result.awayScore }] as const]
         : [],
     ),
   );
@@ -402,7 +452,21 @@ export const everyonesPicks = (
     const picks: Record<string, PlayerPick> = {};
     for (const pick of input.picks) {
       if (pick.membershipId !== row.membershipId) continue;
-      const winner = winners.get(pick.matchId);
+      const final = finals.get(pick.matchId);
+      if (input.pickStyle === 'score' && pick.score) {
+        // A score league shows the typed score and its points (#469).
+        const earned = final === undefined ? undefined : pointsFor(final, pick.score);
+        picks[pick.matchId] = {
+          side: pick.side,
+          score: pick.score,
+          ...(earned && {
+            points: earned.points,
+            outcome: earned.kind === 'wrong' ? 'wrong' : 'right',
+          }),
+        };
+        continue;
+      }
+      const winner = final === undefined ? undefined : winningSide(input.pickStyle, final);
       picks[pick.matchId] =
         winner === undefined
           ? { side: pick.side }
@@ -431,7 +495,18 @@ export interface MatchPicksView {
   readonly players: readonly MatchPicker[];
   /** The side that won, at full time. */
   readonly winner?: Side;
+  /** `scores` in a score league: players grouped by what their score earned (#469). */
+  readonly mode: 'sides' | 'scores';
 }
+
+const pointsKind = (points: number | undefined): MatchPicker['points'] =>
+  points === undefined
+    ? undefined
+    : points === EXACT_SCORE_POINTS
+      ? 'exact'
+      : points === RIGHT_RESULT_POINTS
+        ? 'result'
+        : 'wrong';
 
 /**
  * One picks sheet per match card, by match id, from everyone's revealed picks. Only for revealed
@@ -445,12 +520,15 @@ export const matchPicksSheets = (
   const sheets: Record<string, MatchPicksView> = {};
   for (const card of groups.flatMap((group) => group.cards)) {
     const pickers = players.map((player): MatchPicker => {
-      const side = player.picks[card.id]?.side;
+      const pick = player.picks[card.id];
+      const points = pointsKind(pick?.points);
       return {
         id: player.id,
         name: player.name,
         ...(player.you === true && { you: true }),
-        ...(side !== undefined && { pick: side }),
+        ...(pick !== undefined && { pick: pick.side }),
+        ...(pick?.score !== undefined && { score: pick.score }),
+        ...(points !== undefined && { points }),
       };
     });
     const picked = pickers.filter((player) => player.pick !== undefined).length;
@@ -475,6 +553,7 @@ export const matchPicksSheets = (
       title,
       subtitle: [when, count].filter(Boolean).join(' · '),
       players: pickers,
+      mode: pickStyle === 'score' ? 'scores' : 'sides',
       ...(finished && { winner: winningSide(pickStyle, score) }),
     };
   }

@@ -98,4 +98,23 @@ describe('SeasonTable', () => {
     render(<SeasonTable rows={rows} caption="Season table" />);
     expect(screen.queryByText('Your place')).toBeNull();
   });
+
+  it('can show exact scores and other right results, for a score league (#469)', () => {
+    render(
+      <SeasonTable
+        caption="Table"
+        showCounts
+        rows={[{ id: 'a', name: 'Neda', rank: 1, form: [], points: 41, exact: 9, results: 14 }]}
+      />,
+    );
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      '#',
+      'Player',
+      'Last 5',
+      'Exact',
+      'Result',
+      'Pts',
+    ]);
+    expect(screen.getByRole('row', { name: /Neda/ }).textContent).toContain('91441');
+  });
 });

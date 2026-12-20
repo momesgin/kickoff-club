@@ -164,6 +164,32 @@ describe('results queries', () => {
     expect(caiInScore.poolId).toBe(scorePool.id);
   });
 
+  it('adds up exact scores and right results up to the round, for a score league (#469)', async () => {
+    const { round, pool, anaIn } = await setUp();
+    const [next] = await connection.db
+      .insert(rounds)
+      .values({ seasonId: round.seasonId, number: round.number + 1 })
+      .returning();
+    if (!next) throw new Error('inserted');
+    const row = { poolId: pool.id, membershipId: anaIn.id, wrong: 0, missed: 0, rank: 1 };
+    await connection.db.insert(roundStandings).values([
+      { ...row, roundId: round.id, roundPoints: 4, exact: 1, correct: 2, totalPoints: 4 },
+      { ...row, roundId: next.id, roundPoints: 7, exact: 2, correct: 3, totalPoints: 11 },
+    ]);
+
+    const [first] = await listSeasonTablePage(connection.db, pool.id, round.id, {
+      limit: 50,
+      offset: 0,
+    });
+    const [second] = await listSeasonTablePage(connection.db, pool.id, next.id, {
+      limit: 50,
+      offset: 0,
+    });
+
+    expect([first?.seasonExact, first?.seasonCorrect]).toEqual([1, 2]);
+    expect([second?.seasonExact, second?.seasonCorrect]).toEqual([3, 5]);
+  });
+
   it('lists the pool’s table rows with names, imported players included', async () => {
     const { round, pool, anaIn, benIn, devIn } = await setUp();
     const row = { poolId: pool.id, roundId: round.id, wrong: 0, missed: 0 };

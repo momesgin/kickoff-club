@@ -97,3 +97,20 @@
   color: var(--color-text-secondary);
   font-weight: var(--font-weight-medium);
 }
+
+/* A score league's group points, after the count (#469). */
+.points {
+  flex: none;
+  font: var(--text-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* A player's typed score, at the end of their row (#469). */
+.score {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--color-text-primary);
+  font: var(--text-body-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

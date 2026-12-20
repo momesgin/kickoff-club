@@ -42,6 +42,20 @@ export const FullTimeWrong: Story = { args: { yourPick: 'away', outcome: 'wrong'
 
 export const Missed: Story = { args: { yourPick: null, outcome: 'wrong' } };
 
+/** A typed score and its points (#469), with the friends' league tap marked on the team. */
+export const YourScore: Story = {
+  args: {
+    yourPick: 'home',
+    outcome: 'right',
+    yourScore: { home: 2, away: 1 },
+    scorePoints: { kind: 'exact', points: 3 },
+  },
+};
+
+export const YourScoreResult: Story = {
+  args: { yourScore: { home: 3, away: 0 }, scorePoints: { kind: 'result', points: 1 } },
+};
+
 export const Live: Story = {
   args: { status: 'live', score: { home: 1, away: 1 }, minute: "67'", outcome: undefined },
 };

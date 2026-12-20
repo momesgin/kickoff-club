@@ -10,6 +10,7 @@ const standing = {
   tableSize: 12,
   points: 71,
   correct: 142,
+  exact: null,
   picks: 380,
   rounds: 38,
 };
@@ -64,5 +65,13 @@ describe('seasonOverEmail', () => {
 
     expect(email.text).not.toContain('You finished');
     expect(email.text).not.toContain('how your season went');
+  });
+
+  it('counts exact scores in a score league', async () => {
+    const email = await seasonOverEmail({ ...input, standing: { ...standing, exact: 9 } });
+
+    expect(email.text).toContain(
+      'You got 142 of 380 picks right over 38 matchweeks, 9 with the exact score.',
+    );
   });
 });

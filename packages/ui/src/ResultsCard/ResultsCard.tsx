@@ -16,6 +16,22 @@ import type { ReactNode } from 'react';
  */
 export type ResultStatus = 'sealed' | 'upcoming' | 'live' | 'final' | 'corrected';
 
+/** What a typed score earned (#469): 3 for the exact score, 1 for the right result, 0 else. */
+export interface ScorePoints {
+  kind: 'exact' | 'result' | 'wrong';
+  points: number;
+}
+
+const pointsBadge = {
+  exact: { kind: 'strong', word: 'exact' },
+  result: { kind: 'success', word: 'result' },
+  wrong: { kind: 'danger', word: '' },
+} as const;
+
+/** "+3 exact", "+1 result", or "0". */
+export const pointsLabel = ({ kind, points }: ScorePoints): string =>
+  points === 0 ? '0' : `+${String(points)} ${pointsBadge[kind].word}`.trim();
+
 export interface ResultsCardProps {
   home: SplitTeam;
   away: SplitTeam;
@@ -35,6 +51,13 @@ export interface ResultsCardProps {
   yourPick?: Pick | null;
   /** Whether the viewer's pick won. Leave out while the match is live. */
   outcome?: 'right' | 'wrong';
+  /**
+   * The score the viewer typed, for a player in a score league (#469); `null` if they typed none.
+   * Leave it out for a player in no score league.
+   */
+  yourScore?: { home: number; away: number } | null;
+  /** What `yourScore` earned, at full time. */
+  scorePoints?: ScorePoints;
   /** Who changed the result and why, for `corrected`. */
   correction?: ReactNode;
   /**
@@ -62,7 +85,7 @@ function splitSentence(
 
 /**
  * One match on the Results page (Penpot `results / results-card`): teams and score, then how the
- * pool split. The team you picked (or the score, for a draw) is in the picked colour, then green
+ * pool split, and the score the viewer typed with its points (#469). The team you picked (or the score, for a draw) is in the picked colour, then green
  * with a tick or red with a cross at full time. Picks stay sealed until kickoff.
  */
 export function ResultsCard({
@@ -75,6 +98,8 @@ export function ResultsCard({
   split,
   yourPick,
   outcome,
+  yourScore,
+  scorePoints,
   correction,
   onSelect,
   selectLabel,
@@ -158,6 +183,22 @@ export function ResultsCard({
               drawCount={split.draw}
               label={splitSentence(home.name, away.name, split)}
             />
+          )}
+          {yourScore !== undefined && (
+            <p className={styles.yourScore}>
+              <span className={styles.yourScoreLabel}>Your score</span>
+              <span className={styles.yourScoreValue}>
+                {yourScore === null
+                  ? 'None'
+                  : `${String(yourScore.home)} – ${String(yourScore.away)}`}
+              </span>
+              {scorePoints !== undefined && (
+                <Badge kind={pointsBadge[scorePoints.kind].kind} className={styles.points}>
+                  {pointsLabel(scorePoints)}
+                  {scorePoints.points === 0 && <span className={a11y.visuallyHidden}> points</span>}
+                </Badge>
+              )}
+            </p>
           )}
           {yourPick === null && <p className={a11y.visuallyHidden}>You didn’t pick</p>}
           {status === 'corrected' && (

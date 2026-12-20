@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { rounds } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
+import { poolRules } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { users } from '../schema/users.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
@@ -11,6 +12,7 @@ import {
   isPoolSeasonFinished,
   isSeasonFinished,
   listSeasonEndPools,
+  loadPoolRecap,
   releaseSeasonEndEmail,
 } from './season-end.ts';
 
@@ -77,6 +79,7 @@ describe('season end', () => {
       membershipId,
       roundPoints: 1,
       correct: 1,
+      exact: 1,
       wrong: 0,
       missed: 0,
       totalPoints: total,
@@ -115,6 +118,19 @@ describe('season end', () => {
     expect(found?.players.map((player) => player.membershipId).sort()).toEqual(
       [rows.mo.id, rows.sara.id].sort(),
     );
+  });
+
+  it('counts exact scores only in a league that reads scores', async () => {
+    const { pool, rows } = await setup();
+
+    expect((await loadPoolRecap(connection.db, pool.id)).standings.get(rows.mo.id)?.exact).toBe(
+      null,
+    );
+    await connection.db
+      .update(poolRules)
+      .set({ pickStyle: 'score' })
+      .where(eq(poolRules.poolId, pool.id));
+    expect((await loadPoolRecap(connection.db, pool.id)).standings.get(rows.mo.id)?.exact).toBe(2);
   });
 
   it('waits while a match is still to be played', async () => {
