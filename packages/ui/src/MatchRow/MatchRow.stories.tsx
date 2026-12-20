@@ -80,6 +80,28 @@ export const ScoreOnlyPicked: Story = {
   },
 };
 
+/** Raised cards with kit colours (#482): bright, white and very dark kits, picked and empty. */
+export const ScoreOnlyKits: Story = {
+  args: { taps: false, score: { home: 2, away: 1 }, onScoreChange: fn() },
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 'var(--space-12)' }}>
+      <MatchRow {...args} />
+      <MatchRow
+        {...args}
+        home={{ name: 'Fulham', colour: '#ffffff' }}
+        away={{ name: 'Newcastle', colour: '#241f20' }}
+        score={{ home: 0, away: 0 }}
+      />
+      <MatchRow
+        {...args}
+        home={{ name: 'Wolves', colour: '#fdb913' }}
+        away={{ name: 'Man City', colour: '#6cabdd' }}
+        score={{ home: null, away: null }}
+      />
+    </div>
+  ),
+};
+
 export const ScoreLocked: Story = {
   args: {
     taps: false,
