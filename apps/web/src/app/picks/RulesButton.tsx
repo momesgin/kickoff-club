@@ -10,6 +10,8 @@ import type { RuleLine } from '../../lib/pools/rules.ts';
 export interface RulesButtonProps {
   /** The player's leagues that the picks count in, each with its own scoring (#446). */
   readonly leagues: readonly { readonly poolName: string; readonly rules: readonly RuleLine[] }[];
+  /** A line under the rules, e.g. that the tap and the score are separate (#468). */
+  readonly note?: string;
 }
 
 const RuleList = ({ rules }: { readonly rules: readonly RuleLine[] }) => (
@@ -29,7 +31,7 @@ const RuleList = ({ rules }: { readonly rules: readonly RuleLine[] }) => (
  * name, or each league's under a heading of its own, since one pick counts in all of them (#446).
  * A note on how picks are kept private ends the sheet (#407).
  */
-export function RulesButton({ leagues }: RulesButtonProps) {
+export function RulesButton({ leagues, note }: RulesButtonProps) {
   const [only] = leagues;
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -70,6 +72,7 @@ export function RulesButton({ leagues }: RulesButtonProps) {
             </section>
           ))
         )}
+        {note !== undefined && <p className={styles.note}>{note}</p>}
         <p className={styles.privacy}>
           Your picks are encrypted on this device before they’re sent. Nobody can read them, not
           even the league admin, until the first kickoff. Until then, only this device can show

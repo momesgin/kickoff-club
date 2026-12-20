@@ -48,6 +48,25 @@
   white-space: nowrap;
 }
 
+/* Two counts, one under the other (#468). */
+.count:has(.line) {
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-end;
+  padding-block: var(--space-6);
+  font: var(--text-caption);
+}
+
+.line {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.lineLabel {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-regular);
+}
+
 .done {
   background: var(--color-status-success-bg);
   color: var(--color-status-success-text);

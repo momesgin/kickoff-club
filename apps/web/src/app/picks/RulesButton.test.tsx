@@ -55,6 +55,20 @@ describe('RulesButton', () => {
     expect(sheet.getByRole('heading', { name: 'Sunday Picks' })).toBeTruthy();
   });
 
+  it('can say that the tap and the score are separate (#468)', () => {
+    render(
+      <RulesButton
+        leagues={[{ poolName: 'EPL', rules }]}
+        note="Your tap and your score are separate. Changing one never changes the other."
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Scoring rules' }));
+
+    const sheet = within(screen.getByRole('dialog', { name: 'Scoring rules' }));
+    expect(sheet.getByText(/Your tap and your score are separate/)).toBeTruthy();
+  });
+
   it('ends with how picks are kept private (#407)', () => {
     render(<RulesButton leagues={[{ poolName: 'Sunday Picks', rules }]} />);
 
