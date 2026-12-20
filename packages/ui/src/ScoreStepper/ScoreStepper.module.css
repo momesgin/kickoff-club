@@ -62,12 +62,6 @@
   color: var(--color-text-secondary);
 }
 
-.input:focus-visible,
-.step:focus-visible {
-  outline: var(--border-width-ring) solid var(--color-focus-ring);
-  outline-offset: var(--space-2);
-}
-
 .step {
   display: grid;
   width: var(--size-tap);
@@ -89,6 +83,12 @@
   background: var(--color-bg-sunken);
   content: '';
   grid-area: 1 / 1;
+}
+
+.input:focus-visible,
+.step:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
 }
 
 .step:active:not(:disabled)::before {
