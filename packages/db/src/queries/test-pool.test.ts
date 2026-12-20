@@ -25,7 +25,7 @@ describe('test pool picks', () => {
   });
 
   /** A season with two locked rounds of five matches, one open round, and a pool of 12 players. */
-  const league = async (pickStyle: 'home_away' | 'home_draw_away' = 'home_away') => {
+  const league = async (pickStyle: 'home_away' | 'score' = 'home_away') => {
     const first = await make.round(1);
     await connection.db.update(rounds).set({ lockedAt }).where(eq(rounds.id, first.id));
     const [second, open] = await connection.db
@@ -70,7 +70,7 @@ describe('test pool picks', () => {
     expect(sides).toEqual(new Set(['home', 'away']));
 
     const [pick] = await connection.db.select().from(picks).limit(1);
-    expect(pick?.revealedAt).toEqual(lockedAt);
+    expect(pick?.sideRevealedAt).toEqual(lockedAt);
   });
 
   it('changes nothing when run again with the same seed', async () => {
@@ -82,9 +82,20 @@ describe('test pool picks', () => {
     expect(await loadTestPoolPicks(connection.db, poolId)).toEqual(before);
   });
 
+  it('gives a score league typed scores, open at the deadline', async () => {
+    await connection.db.delete(picks);
+    const poolId = await league('score');
+    await fillTestPicks(connection.db, { poolId, seed: 2 });
+
+    const rows = await connection.db.select().from(picks);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((row) => row.side === null && row.homeGoals !== null)).toBe(true);
+    expect(rows.every((row) => row.scoreRevealedAt?.getTime() === lockedAt.getTime())).toBe(true);
+  });
+
   it('gives the same picks for the same seed', async () => {
-    const one = await league('home_draw_away');
-    const two = await league('home_draw_away');
+    const one = await league('score');
+    const two = await league('score');
     await fillTestPicks(connection.db, { poolId: one, seed: 7 });
     await fillTestPicks(connection.db, { poolId: two, seed: 7 });
 

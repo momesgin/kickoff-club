@@ -53,7 +53,7 @@ describe('create pool queries', () => {
       seasonId,
       name: 'Sunday Picks',
       prizeNote: 'Winner buys nothing',
-      pickStyle: 'home_draw_away',
+      pickStyle: 'score',
       pointsPerCorrectPick: 2,
       startFrom: 'season',
       adminId,
@@ -92,7 +92,7 @@ describe('create pool queries', () => {
       .from(poolRules)
       .where(eq(poolRules.poolId, result.poolId));
     expect(rules).toMatchObject({
-      pickStyle: 'home_draw_away',
+      pickStyle: 'score',
       pointsPerCorrectPick: 2,
       missedPickPoints: 0,
       startsFromRoundId: null,

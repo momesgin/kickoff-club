@@ -1,5 +1,5 @@
 import { roundWindow, type MatchStatus, type RoundWindow } from '@kickoff/core';
-import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
@@ -47,6 +47,9 @@ export const listPlayerPools = async (db: Database, userId: string) => {
 };
 
 export type PlayerPool = Awaited<ReturnType<typeof listPlayerPools>>[number];
+
+const heldTap = or(isNotNull(picks.sideCiphertext), isNotNull(picks.side));
+const heldScore = or(isNotNull(picks.scoreCiphertext), isNotNull(picks.homeGoals));
 
 /**
  * The round to pick now: the open round with the earliest deadline. Between rounds, when none is
@@ -112,46 +115,40 @@ export const findCurrentRound = async (
 };
 
 /**
- * A player's picks for a round, as the server knows them: whether each match has a sealed pick,
- * and the side only once it has been revealed after the deadline. One pick counts in all the
- * player's pools (#445).
+ * A player's picks for a round, as the server knows them: whether each part (the tap and the
+ * score) is held, sealed or open, and its value only once it has been revealed after the
+ * deadline. One pick counts in all the player's leagues (#445).
  */
-export const listMyRoundPicks = (db: Database, userId: string, roundId: string) =>
-  db
-    .select({ matchId: picks.matchId, side: picks.side, updatedAt: picks.updatedAt })
+export const listMyRoundPicks = async (db: Database, userId: string, roundId: string) => {
+  const rows = await db
+    .select({
+      matchId: picks.matchId,
+      side: picks.side,
+      sideCiphertext: picks.sideCiphertext,
+      homeGoals: picks.homeGoals,
+      awayGoals: picks.awayGoals,
+      scoreCiphertext: picks.scoreCiphertext,
+      updatedAt: picks.updatedAt,
+    })
     .from(picks)
     .innerJoin(matches, eq(matches.id, picks.matchId))
     .where(and(eq(picks.userId, userId), eq(matches.roundId, roundId)));
-
-/**
- * When the player joined their first home-draw-away pool of a season, or null when they are in
- * none. A pick saved before then was made with only Home and Away to choose from (#445).
- */
-export const findFirstDrawJoin = async (
-  db: Database,
-  userId: string,
-  seasonId: string,
-): Promise<Date | null> => {
-  const rows = await db
-    .select({ joinedAt: memberships.joinedAt, createdAt: memberships.createdAt })
-    .from(memberships)
-    .innerJoin(pools, eq(pools.id, memberships.poolId))
-    .innerJoin(poolRules, eq(poolRules.poolId, pools.id))
-    .where(
-      and(
-        eq(memberships.userId, userId),
-        eq(memberships.status, 'active'),
-        eq(pools.seasonId, seasonId),
-        eq(poolRules.pickStyle, 'home_draw_away'),
-      ),
-    );
-  const times = rows.map((row) => (row.joinedAt ?? row.createdAt).getTime());
-  return times.length === 0 ? null : new Date(Math.min(...times));
+  return rows.map(({ side, sideCiphertext, homeGoals, awayGoals, scoreCiphertext, ...row }) => ({
+    ...row,
+    // The match_side enum has a draw, but the check on picks keeps it out of the tap.
+    side: side === 'draw' ? null : side,
+    hasTap: side !== null || sideCiphertext !== null,
+    score: homeGoals === null || awayGoals === null ? null : { home: homeGoals, away: awayGoals },
+    hasScore: homeGoals !== null || scoreCiphertext !== null,
+  }));
 };
+
+export type MyRoundPick = Awaited<ReturnType<typeof listMyRoundPicks>>[number];
 
 /**
  * How many matches a player has picked in each of several rounds, one membership and round per
- * pool, in one query for Your pools (#415). Keyed by `membershipId:roundId`; a pair with no
+ * league, in one query for Your leagues (#415). Counts the part each league reads: scores in a
+ * score league, taps in a home/away league. Keyed by `membershipId:roundId`; a pair with no
  * picks is left out.
  */
 export const countMyRoundPicks = async (
@@ -165,8 +162,13 @@ export const countMyRoundPicks = async (
     .from(picks)
     .innerJoin(matches, eq(matches.id, picks.matchId))
     .innerJoin(memberships, eq(memberships.userId, picks.userId))
+    .innerJoin(poolRules, eq(poolRules.poolId, memberships.poolId))
     .where(
       and(
+        or(
+          and(eq(poolRules.pickStyle, 'score'), heldScore),
+          and(eq(poolRules.pickStyle, 'home_away'), heldTap),
+        ),
         inArray(memberships.id, [...new Set(pairs.map((pair) => pair.membershipId))]),
         inArray(matches.roundId, [...new Set(pairs.map((pair) => pair.roundId))]),
       ),
@@ -179,10 +181,18 @@ export const countMyRoundPicks = async (
   );
 };
 
+/** One sealed part of a pick, as the browser sends it. */
+export interface SealedPartInput {
+  readonly matchId: string;
+  readonly part: 'tap' | 'score';
+  readonly ciphertext: string;
+  readonly drandRound: number;
+}
+
 export interface SealedPicksInput {
   readonly userId: string;
   readonly roundId: string;
-  readonly picks: readonly { matchId: string; ciphertext: string; drandRound: number }[];
+  readonly picks: readonly SealedPartInput[];
   /** Server time of the request. Passed in so tests are deterministic. */
   readonly now: Date;
 }
@@ -191,20 +201,23 @@ export type SavePicksResult =
   | {
       readonly status: 'saved';
       readonly saved: number;
-      /** Matches that can still be picked that the player now has a pick for, from any device. */
-      readonly heldMatchIds: readonly string[];
+      /** Matches that can still be picked that the player now holds a tap for, from any device. */
+      readonly heldTapMatchIds: readonly string[];
+      /** The same for scores. */
+      readonly heldScoreMatchIds: readonly string[];
     }
   | { readonly status: 'locked' }
   | { readonly status: 'invalid'; readonly reason: string };
 
 /**
- * Stores a player's sealed picks for a round, all or nothing. One pick counts in every pool the
- * player is in (#445). Refuses them all once the round's deadline (its first kickoff) has passed,
- * a match that isn't in the round or isn't scheduled, and a player with no active membership in a
- * pool of the round's season. Never overwrites a revealed pick.
+ * Stores a player's sealed taps and scores for a round, all or nothing. A tap and a score are
+ * separate parts of one pick: saving one never touches the other. One pick counts in every
+ * league the player is in (#445). Refuses them all once the round's deadline (its first kickoff)
+ * has passed, a match that isn't in the round or isn't scheduled, and a player with no active
+ * membership in a league of the round's season. Never overwrites a revealed part.
  *
- * Says which matches that can still be picked the player now holds a pick for, from any device,
- * so the page can show when every pick is saved.
+ * Says which matches that can still be picked the player now holds a tap and a score for, from
+ * any device, so the page can show when every pick is saved.
  *
  * The round's matches are read with a share lock, so a kickoff or status change can't land
  * between the deadline check and the write.
@@ -246,14 +259,15 @@ export const saveSealedPicks = async (
       return { status: 'locked' };
 
     const pickable = new Set(roundMatches.filter((m) => m.status === 'scheduled').map((m) => m.id));
-    const matchIds = input.picks.map((p) => p.matchId);
-    if (new Set(matchIds).size !== matchIds.length) {
+    const keys = input.picks.map((p) => `${p.part}:${p.matchId}`);
+    if (new Set(keys).size !== keys.length) {
       return { status: 'invalid', reason: 'A match was picked twice.' };
     }
-    if (matchIds.some((id) => !pickable.has(id))) {
+    if (input.picks.some((p) => !pickable.has(p.matchId))) {
       return { status: 'invalid', reason: 'A pick is for a match that can’t be picked.' };
     }
 
+    const matchIds = [...new Set(input.picks.map((p) => p.matchId))];
     if (matchIds.length > 0) {
       const revealed = await tx
         .select({ matchId: picks.matchId })
@@ -262,28 +276,51 @@ export const saveSealedPicks = async (
           and(
             eq(picks.userId, input.userId),
             inArray(picks.matchId, matchIds),
-            sql`${picks.revealedAt} is not null`,
+            or(isNotNull(picks.sideRevealedAt), isNotNull(picks.scoreRevealedAt)),
           ),
         );
       if (revealed.length > 0) return { status: 'locked' };
+    }
 
+    const base = { userId: input.userId, createdAt: input.now, updatedAt: input.now };
+    const taps = input.picks.filter((p) => p.part === 'tap');
+    if (taps.length > 0) {
       await tx
         .insert(picks)
         .values(
-          input.picks.map((p) => ({
-            userId: input.userId,
+          taps.map((p) => ({
+            ...base,
             matchId: p.matchId,
-            ciphertext: p.ciphertext,
-            drandRound: p.drandRound,
-            createdAt: input.now,
-            updatedAt: input.now,
+            sideCiphertext: p.ciphertext,
+            sideDrandRound: p.drandRound,
           })),
         )
         .onConflictDoUpdate({
           target: [picks.userId, picks.matchId],
           set: {
-            ciphertext: sql`excluded.ciphertext`,
-            drandRound: sql`excluded.drand_round`,
+            sideCiphertext: sql`excluded.side_ciphertext`,
+            sideDrandRound: sql`excluded.side_drand_round`,
+            updatedAt: input.now,
+          },
+        });
+    }
+    const scores = input.picks.filter((p) => p.part === 'score');
+    if (scores.length > 0) {
+      await tx
+        .insert(picks)
+        .values(
+          scores.map((p) => ({
+            ...base,
+            matchId: p.matchId,
+            scoreCiphertext: p.ciphertext,
+            scoreDrandRound: p.drandRound,
+          })),
+        )
+        .onConflictDoUpdate({
+          target: [picks.userId, picks.matchId],
+          set: {
+            scoreCiphertext: sql`excluded.score_ciphertext`,
+            scoreDrandRound: sql`excluded.score_drand_round`,
             updatedAt: input.now,
           },
         });
@@ -293,12 +330,17 @@ export const saveSealedPicks = async (
       pickable.size === 0
         ? []
         : await tx
-            .select({ matchId: picks.matchId })
+            .select({
+              matchId: picks.matchId,
+              tap: isNotNull(picks.sideCiphertext),
+              score: isNotNull(picks.scoreCiphertext),
+            })
             .from(picks)
             .where(and(eq(picks.userId, input.userId), inArray(picks.matchId, [...pickable])));
     return {
       status: 'saved',
-      saved: matchIds.length,
-      heldMatchIds: held.map((row) => row.matchId),
+      saved: input.picks.length,
+      heldTapMatchIds: held.filter((row) => row.tap).map((row) => row.matchId),
+      heldScoreMatchIds: held.filter((row) => row.score).map((row) => row.matchId),
     };
   });

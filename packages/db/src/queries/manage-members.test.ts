@@ -133,8 +133,8 @@ describe('manage members queries', () => {
     const lee = rows.lee.userId;
     if (!kim || !lee) throw new Error('No user');
     await connection.db.insert(picks).values([
-      { userId: kim, matchId: match.id, side: 'home', revealedAt: now },
-      { userId: lee, matchId: match.id, side: 'away', revealedAt: now },
+      { userId: kim, matchId: match.id, side: 'home', sideRevealedAt: now },
+      { userId: lee, matchId: match.id, side: 'away', sideRevealedAt: now },
     ]);
 
     await removeMember(connection.db, {

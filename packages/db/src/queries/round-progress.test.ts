@@ -46,7 +46,7 @@ describe('round progress queries', () => {
     };
     await make.membership({ poolId: pool.id, userId: gone.id, status: 'left' });
     await connection.db.update(users).set({ reminder: 'off' }).where(eq(users.id, lee.id));
-    const sealed = { ciphertext: 'sealed', drandRound: 1 } as const;
+    const sealed = { sideCiphertext: 'sealed', sideDrandRound: 1 } as const;
     await connection.db.insert(picks).values([
       { ...sealed, userId: kim.id, matchId: first.id },
       { ...sealed, userId: kim.id, matchId: second.id },

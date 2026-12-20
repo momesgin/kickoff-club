@@ -177,8 +177,8 @@ describe('deleteAccount', () => {
     await connection.db.insert(picks).values({
       userId: player.id,
       matchId: match.id,
-      ciphertext: 'sealed',
-      drandRound: 1,
+      sideCiphertext: 'sealed',
+      sideDrandRound: 1,
     });
     await connection.db.insert(sessions).values({
       userId: player.id,

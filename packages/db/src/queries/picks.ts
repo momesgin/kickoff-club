@@ -8,6 +8,8 @@ import type { Database } from '../database.ts';
 export interface SealedPickInput {
   readonly userId: string;
   readonly matchId: string;
+  /** Which part of the pick this is: the Home or Away tap, or the score. */
+  readonly part: 'tap' | 'score';
   /** Timelock ciphertext produced in the browser. The plain pick never reaches the server. */
   readonly ciphertext: string;
   readonly drandRound: number;
@@ -18,7 +20,7 @@ export interface SealedPickInput {
 export type SavePickResult = 'saved' | 'locked';
 
 /**
- * Stores or replaces a sealed pick. Refuses once the match has kicked off or is no longer
+ * Stores or replaces one sealed part of a pick, leaving the other part as it is. Refuses once the match has kicked off or is no longer
  * scheduled, and never overwrites a pick that has been revealed.
  *
  * The match row is read with a share lock inside the transaction, so a status change (say, to
@@ -26,7 +28,7 @@ export type SavePickResult = 'saved' | 'locked';
  */
 export const saveSealedPick = async (
   db: Database,
-  { userId, matchId, ciphertext, drandRound, now }: SealedPickInput,
+  { userId, matchId, part, ciphertext, drandRound, now }: SealedPickInput,
 ): Promise<SavePickResult> =>
   db.transaction(async (tx) => {
     const [open] = await tx
@@ -38,13 +40,17 @@ export const saveSealedPick = async (
       .for('share');
     if (!open) return 'locked';
 
+    const sealed =
+      part === 'tap'
+        ? { sideCiphertext: ciphertext, sideDrandRound: drandRound }
+        : { scoreCiphertext: ciphertext, scoreDrandRound: drandRound };
     const saved = await tx
       .insert(picks)
-      .values({ userId, matchId, ciphertext, drandRound, createdAt: now, updatedAt: now })
+      .values({ userId, matchId, ...sealed, createdAt: now, updatedAt: now })
       .onConflictDoUpdate({
         target: [picks.userId, picks.matchId],
-        set: { ciphertext, drandRound, updatedAt: now },
-        setWhere: isNull(picks.revealedAt),
+        set: { ...sealed, updatedAt: now },
+        setWhere: isNull(part === 'tap' ? picks.sideRevealedAt : picks.scoreRevealedAt),
       })
       .returning({ id: picks.id });
 

@@ -3,7 +3,7 @@ export type { TlockOptions } from './adapters/tlock.ts';
 export { latestRound, QUICKNET, roundAt, roundTime } from './chain.ts';
 export type { DrandChain } from './chain.ts';
 export { decodePick, encodePick, SealedPickError } from './payload.ts';
-export type { PickPayload } from './payload.ts';
+export type { PickPart, PickPayload } from './payload.ts';
 export { checkSealedPick, openPick, sealPick } from './picks.ts';
 export type { SealedPick } from './picks.ts';
 export { readSealedHeader, TooEarlyError } from './timelock.ts';

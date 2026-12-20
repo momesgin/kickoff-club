@@ -7,7 +7,7 @@ import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
 
 import type { Database } from '../database.ts';
-import type { StandingRow, StandingsInput, StandingsRound, Side } from '@kickoff/core';
+import type { PlayerPick, StandingRow, StandingsInput, StandingsRound } from '@kickoff/core';
 
 /** A pool whose table needs working out again from `fromRound` (a round number) on. */
 export interface PoolToRescore {
@@ -108,6 +108,9 @@ export const loadPoolScoring = async (
     )
     .orderBy(asc(rounds.number));
 
+  // A league reads one part of each pick: the score, or the Home or Away tap (#467).
+  const readsTap = pool.pickStyle === 'home_away';
+  const openPart = readsTap ? sql`${picks.side} is not null` : sql`${picks.homeGoals} is not null`;
   // A competition league like EPL leaves out players with no picks yet (#450): anyone can join
   // it with one tap, so its table would fill with players on 0.
   const hasPicked = sql`exists (
@@ -115,7 +118,7 @@ export const loadPoolScoring = async (
     join ${matches} on ${matches.id} = ${picks.matchId}
     join ${rounds} on ${rounds.id} = ${matches.roundId}
     where ${picks.userId} = ${memberships.userId}
-      and ${picks.side} is not null
+      and ${openPart}
       and ${rounds.seasonId} = ${pool.seasonId}
       and ${rounds.number} >= ${firstNumber}
   )`;
@@ -144,7 +147,8 @@ export const loadPoolScoring = async (
   const nothing = { rules, rounds: [], players, picks: new Map() };
   if (lockedRounds.length === 0 || players.length === 0) return nothing;
 
-  // The first locked round with a sealed pick: it and every round after it wait.
+  // The first locked round with a sealed part this league reads: it and every round after it
+  // wait. A sealed part the league doesn't read holds nothing back.
   const sealedRows = await db
     .selectDistinct({ roundId: matches.roundId })
     .from(picks)
@@ -152,7 +156,9 @@ export const loadPoolScoring = async (
     .innerJoin(memberships, eq(memberships.userId, picks.userId))
     .where(
       and(
-        isNull(picks.side),
+        readsTap
+          ? and(isNull(picks.side), isNotNull(picks.sideCiphertext))
+          : and(isNull(picks.homeGoals), isNotNull(picks.scoreCiphertext)),
         eq(memberships.poolId, poolId),
         eq(memberships.status, 'active'),
         inArray(
@@ -207,7 +213,13 @@ export const loadPoolScoring = async (
     .orderBy(asc(matches.kickoffAt), asc(matches.id));
 
   const pickRows = await db
-    .select({ membershipId: memberships.id, matchId: picks.matchId, side: picks.side })
+    .select({
+      membershipId: memberships.id,
+      matchId: picks.matchId,
+      side: picks.side,
+      homeGoals: picks.homeGoals,
+      awayGoals: picks.awayGoals,
+    })
     .from(picks)
     .innerJoin(matches, eq(matches.id, picks.matchId))
     .innerJoin(memberships, eq(memberships.userId, picks.userId))
@@ -215,7 +227,7 @@ export const loadPoolScoring = async (
       and(
         eq(memberships.poolId, poolId),
         eq(memberships.status, 'active'),
-        isNotNull(picks.side),
+        sql`${openPart}`,
         inArray(matches.roundId, roundIds),
       ),
     );
@@ -232,11 +244,17 @@ export const loadPoolScoring = async (
       })),
   }));
 
-  const byPlayer = new Map<string, Map<string, Side>>();
+  const byPlayer = new Map<string, Map<string, PlayerPick>>();
   for (const pick of pickRows) {
-    if (pick.side === null) continue;
-    const mine = byPlayer.get(pick.membershipId) ?? new Map<string, Side>();
-    mine.set(pick.matchId, pick.side);
+    const mine = byPlayer.get(pick.membershipId) ?? new Map<string, PlayerPick>();
+    mine.set(pick.matchId, {
+      // The check on picks keeps a draw out of the tap.
+      tap: pick.side === 'home' || pick.side === 'away' ? pick.side : null,
+      score:
+        pick.homeGoals === null || pick.awayGoals === null
+          ? null
+          : { home: pick.homeGoals, away: pick.awayGoals },
+    });
     byPlayer.set(pick.membershipId, mine);
   }
 
@@ -249,7 +267,7 @@ export const loadPoolScoring = async (
   };
 };
 
-// Nine parameters a row, well under Postgres's 65,535 a statement.
+// Ten parameters a row, well under Postgres's 65,535 a statement.
 const SAVE_CHUNK = 5_000;
 
 /**
@@ -300,6 +318,7 @@ export const saveStandings = async (
             roundId: row.roundId,
             membershipId: row.membershipId,
             roundPoints: row.roundPoints,
+            exact: row.exact,
             correct: row.correct,
             wrong: row.wrong,
             missed: row.missed,
@@ -311,6 +330,7 @@ export const saveStandings = async (
           target: [roundStandings.roundId, roundStandings.membershipId],
           set: {
             roundPoints: sql`excluded.round_points`,
+            exact: sql`excluded.exact`,
             correct: sql`excluded.correct`,
             wrong: sql`excluded.wrong`,
             missed: sql`excluded.missed`,
@@ -319,7 +339,7 @@ export const saveStandings = async (
             updatedAt: now,
           },
           // Leave rows that didn't change alone, so updated_at says when the numbers last moved.
-          setWhere: sql`(${roundStandings.roundPoints}, ${roundStandings.correct}, ${roundStandings.wrong}, ${roundStandings.missed}, ${roundStandings.totalPoints}, ${roundStandings.rank}) is distinct from (excluded.round_points, excluded.correct, excluded.wrong, excluded.missed, excluded.total_points, excluded.rank)`,
+          setWhere: sql`(${roundStandings.roundPoints}, ${roundStandings.exact}, ${roundStandings.correct}, ${roundStandings.wrong}, ${roundStandings.missed}, ${roundStandings.totalPoints}, ${roundStandings.rank}) is distinct from (excluded.round_points, excluded.exact, excluded.correct, excluded.wrong, excluded.missed, excluded.total_points, excluded.rank)`,
         })
         .returning({ roundId: roundStandings.roundId });
       changed += saved.length;

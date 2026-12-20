@@ -4,12 +4,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { rounds } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
-import { memberships, poolRules } from '../schema/pools.ts';
+import { memberships } from '../schema/pools.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
   countMyRoundPicks,
   findCurrentRound,
-  findFirstDrawJoin,
   listMyRoundPicks,
   listPlayerPools,
   saveSealedPicks,
@@ -44,8 +43,9 @@ describe('my picks queries', () => {
     return { round, user, pool, membership, early, late };
   };
 
-  const sealed = (matchId: string, ciphertext = 'sealed') => ({
+  const sealed = (matchId: string, ciphertext = 'sealed', part: 'tap' | 'score' = 'tap') => ({
     matchId,
+    part,
     ciphertext,
     drandRound: 5_000_000,
   });
@@ -150,10 +150,13 @@ describe('my picks queries', () => {
       });
 
       expect(result).toMatchObject({ status: 'saved', saved: 2 });
-      const held = result.status === 'saved' ? [...result.heldMatchIds].sort() : [];
+      const held = result.status === 'saved' ? [...result.heldTapMatchIds].sort() : [];
       expect(held).toEqual([early.id, late.id].sort());
       const mine = await listMyRoundPicks(connection.db, user.id, round.id);
-      expect(mine.map((p) => p.side)).toEqual([null, null]);
+      expect(mine.map((p) => [p.side, p.hasTap, p.score, p.hasScore])).toEqual([
+        [null, true, null, false],
+        [null, true, null, false],
+      ]);
       expect(mine.map((p) => p.matchId).sort()).toEqual([early.id, late.id].sort());
     });
 
@@ -175,11 +178,12 @@ describe('my picks queries', () => {
       expect(await save(early.id)).toEqual({
         status: 'saved',
         saved: 1,
-        heldMatchIds: [early.id],
+        heldTapMatchIds: [early.id],
+        heldScoreMatchIds: [],
       });
       // The postponed match can't be picked, so it isn't listed.
       const second = await save(late.id);
-      const held = second.status === 'saved' ? [...second.heldMatchIds].sort() : [];
+      const held = second.status === 'saved' ? [...second.heldTapMatchIds].sort() : [];
       expect(held).toEqual([early.id, late.id].sort());
     });
 
@@ -197,7 +201,7 @@ describe('my picks queries', () => {
       await save('second');
 
       const stored = await connection.db.select().from(picks).where(eq(picks.matchId, early.id));
-      expect(stored.map((p) => p.ciphertext)).toEqual(['second']);
+      expect(stored.map((p) => p.sideCiphertext)).toEqual(['second']);
     });
 
     it('locks every match at the round’s first kickoff, even ones that start later', async () => {
@@ -290,7 +294,7 @@ describe('my picks queries', () => {
         userId: user.id,
         matchId: early.id,
         side: 'home',
-        revealedAt: friday,
+        sideRevealedAt: friday,
       });
 
       const result = await saveSealedPicks(connection.db, {
@@ -312,7 +316,7 @@ describe('my picks queries', () => {
           picks: [],
           now: friday,
         }),
-      ).toEqual({ status: 'saved', saved: 0, heldMatchIds: [] });
+      ).toEqual({ status: 'saved', saved: 0, heldTapMatchIds: [], heldScoreMatchIds: [] });
     });
 
     it('saves one pick that counts in every pool of the season (#445)', async () => {
@@ -356,25 +360,94 @@ describe('my picks queries', () => {
     });
   });
 
-  describe('findFirstDrawJoin', () => {
-    it('is null while the player is only in home-or-away pools', async () => {
-      const { round, user } = await setUp();
-      expect(await findFirstDrawJoin(connection.db, user.id, round.seasonId)).toBeNull();
+  describe('the tap and the score (#467)', () => {
+    it('saves them as separate parts: changing one never touches the other', async () => {
+      const { round, user, early } = await setUp();
+      const save = (list: ReturnType<typeof sealed>[]) =>
+        saveSealedPicks(connection.db, {
+          userId: user.id,
+          roundId: round.id,
+          picks: list,
+          now: friday,
+        });
+
+      await save([sealed(early.id, 'tap-1'), sealed(early.id, 'score-1', 'score')]);
+      await save([sealed(early.id, 'tap-2')]);
+      let [row] = await connection.db.select().from(picks).where(eq(picks.matchId, early.id));
+      expect([row?.sideCiphertext, row?.scoreCiphertext]).toEqual(['tap-2', 'score-1']);
+
+      const result = await save([sealed(early.id, 'score-2', 'score')]);
+      [row] = await connection.db.select().from(picks).where(eq(picks.matchId, early.id));
+      expect([row?.sideCiphertext, row?.scoreCiphertext]).toEqual(['tap-2', 'score-2']);
+      expect(result).toMatchObject({ heldTapMatchIds: [early.id], heldScoreMatchIds: [early.id] });
     });
 
-    it('gives when the player joined their first home-draw-away pool of the season', async () => {
-      const { round, user } = await setUp();
-      const joinedAt = new Date('2026-12-10T09:00:00Z');
-      for (const at of [new Date('2026-12-11T09:00:00Z'), joinedAt]) {
-        const pool = await make.pool(round.seasonId, user.id);
-        await connection.db
-          .update(poolRules)
-          .set({ pickStyle: 'home_draw_away' })
-          .where(eq(poolRules.poolId, pool.id));
-        await make.membership({ poolId: pool.id, userId: user.id, joinedAt: at });
-      }
+    it('saves a score alone, and lists it as held with no tap', async () => {
+      const { round, user, early } = await setUp();
+      await saveSealedPicks(connection.db, {
+        userId: user.id,
+        roundId: round.id,
+        picks: [sealed(early.id, 'score', 'score')],
+        now: friday,
+      });
 
-      expect(await findFirstDrawJoin(connection.db, user.id, round.seasonId)).toEqual(joinedAt);
+      expect(await listMyRoundPicks(connection.db, user.id, round.id)).toMatchObject([
+        { matchId: early.id, side: null, hasTap: false, score: null, hasScore: true },
+      ]);
+    });
+
+    it('lists open parts once revealed', async () => {
+      const { round, user, early } = await setUp();
+      await connection.db.insert(picks).values({
+        userId: user.id,
+        matchId: early.id,
+        side: 'away',
+        sideRevealedAt: saturday,
+        homeGoals: 2,
+        awayGoals: 1,
+        scoreRevealedAt: saturday,
+      });
+
+      expect(await listMyRoundPicks(connection.db, user.id, round.id)).toMatchObject([
+        { side: 'away', hasTap: true, score: { home: 2, away: 1 }, hasScore: true },
+      ]);
+    });
+
+    it('accepts the same match once as a tap and once as a score, but not twice as one', async () => {
+      const { round, user, early } = await setUp();
+      const save = (list: ReturnType<typeof sealed>[]) =>
+        saveSealedPicks(connection.db, {
+          userId: user.id,
+          roundId: round.id,
+          picks: list,
+          now: friday,
+        });
+
+      expect(
+        await save([sealed(early.id, 'a', 'score'), sealed(early.id, 'b', 'score')]),
+      ).toMatchObject({ status: 'invalid' });
+      expect(await save([sealed(early.id, 'a'), sealed(early.id, 'b', 'score')])).toMatchObject({
+        status: 'saved',
+        saved: 2,
+      });
+    });
+
+    it('refuses a goal count the database can’t hold', async () => {
+      const { user, early } = await setUp();
+      await expect(
+        connection.db.insert(picks).values({
+          userId: user.id,
+          matchId: early.id,
+          homeGoals: 21,
+          awayGoals: 0,
+          scoreRevealedAt: saturday,
+        }),
+      ).rejects.toThrow();
+      await expect(
+        connection.db
+          .insert(picks)
+          .values({ userId: user.id, matchId: early.id, side: 'draw', sideRevealedAt: saturday }),
+      ).rejects.toThrow();
     });
   });
 
@@ -406,6 +479,25 @@ describe('my picks queries', () => {
       expect(counts.get(`${first.membership.id}:${first.round.id}`)).toBe(2);
       expect(counts.get(`${second.membership.id}:${second.round.id}`)).toBe(1);
       expect(counts.get(`${first.membership.id}:${second.round.id}`)).toBeUndefined();
+    });
+
+    it('counts scores in a score league and taps in a home/away league', async () => {
+      const { round, user, membership, early, late } = await setUp();
+      const scorePool = await make.pool(round.seasonId, user.id, 'score');
+      const inScore = await make.membership({ poolId: scorePool.id, userId: user.id });
+      await saveSealedPicks(connection.db, {
+        userId: user.id,
+        roundId: round.id,
+        picks: [sealed(early.id), sealed(late.id), sealed(late.id, 'score', 'score')],
+        now: friday,
+      });
+
+      const counts = await countMyRoundPicks(connection.db, [
+        { membershipId: membership.id, roundId: round.id },
+        { membershipId: inScore.id, roundId: round.id },
+      ]);
+      expect(counts.get(`${membership.id}:${round.id}`)).toBe(2);
+      expect(counts.get(`${inScore.id}:${round.id}`)).toBe(1);
     });
 
     it('asks nothing for no pools', async () => {

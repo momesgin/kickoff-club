@@ -6,6 +6,7 @@ import { users } from '../schema/users.ts';
 import { newInviteCode } from './invite-code.ts';
 
 import type { Database } from '../database.ts';
+import type { PickStyle } from '@kickoff/core';
 
 export interface SeedPerson {
   /** Starting display name; the person can change it on the welcome step. */
@@ -20,7 +21,7 @@ export interface SeedPoolInput {
   readonly description?: string;
   readonly prizeNote?: string;
   readonly rules: {
-    readonly pickStyle: 'home_away' | 'home_draw_away';
+    readonly pickStyle: PickStyle;
     readonly pointsPerCorrectPick: number;
     readonly missedPickPoints: number;
   };

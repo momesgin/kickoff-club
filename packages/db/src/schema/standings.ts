@@ -25,6 +25,9 @@ export const roundStandings = pgTable(
       .references(() => memberships.id, { onDelete: 'cascade' }),
     /** Points in this round alone. */
     roundPoints: integer('round_points').notNull(),
+    /** Exact scores. Always 0 in a home/away league. */
+    exact: integer('exact').notNull().default(0),
+    /** Right results, exact scores included, or right taps in a home/away league. */
     correct: integer('correct').notNull(),
     wrong: integer('wrong').notNull(),
     missed: integer('missed').notNull(),
@@ -40,7 +43,7 @@ export const roundStandings = pgTable(
     index('round_standings_membership_idx').on(t.membershipId),
     check(
       'round_standings_counts_not_negative',
-      sql`${t.correct} >= 0 and ${t.wrong} >= 0 and ${t.missed} >= 0 and ${t.rank} >= 1`,
+      sql`${t.exact} >= 0 and ${t.correct} >= 0 and ${t.wrong} >= 0 and ${t.missed} >= 0 and ${t.rank} >= 1`,
     ),
   ],
 );

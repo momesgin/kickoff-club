@@ -79,7 +79,8 @@ export const fixtures = (db: Database) => ({
     return must(user);
   },
 
-  async pool(seasonId: string, createdBy: string) {
+  /** A league. Home/away unless `pickStyle` says otherwise, so tap picks score in it. */
+  async pool(seasonId: string, createdBy: string, pickStyle: 'score' | 'home_away' = 'home_away') {
     const [pool] = await db
       .insert(pools)
       .values({
@@ -89,7 +90,7 @@ export const fixtures = (db: Database) => ({
         createdBy,
       })
       .returning();
-    await db.insert(poolRules).values({ poolId: must(pool).id });
+    await db.insert(poolRules).values({ poolId: must(pool).id, pickStyle });
     return must(pool);
   },
 

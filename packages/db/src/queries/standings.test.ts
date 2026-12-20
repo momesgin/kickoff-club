@@ -1,11 +1,11 @@
 import { computeStandings } from '@kickoff/core';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { rounds } from '../schema/competitions.ts';
 import { results } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
-import { poolRules } from '../schema/pools.ts';
+import { poolRules, pools } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import { listPoolsToRescore, loadPoolScoring, saveStandings } from './standings.ts';
@@ -47,7 +47,7 @@ describe('standings queries', () => {
     });
     const m2 = await make.match({ roundId: second.id, kickoffAt: at('2026-08-29T14:00:00Z') });
     await connection.db.insert(results).values({ matchId: m1.id, homeScore: 2, awayScore: 0 });
-    const reveal = { revealedAt: at('2026-08-22T14:00:00Z') };
+    const reveal = { sideRevealedAt: at('2026-08-22T14:00:00Z') };
     await connection.db.insert(picks).values([
       { userId: ana.id, matchId: m1.id, side: 'home', ...reveal },
       { userId: ben.id, matchId: m1.id, side: 'away', ...reveal },
@@ -77,8 +77,8 @@ describe('standings queries', () => {
         { id: first.id, matches: [{ id: m1.id, status: 'finished', score: { home: 2, away: 0 } }] },
       ],
       picks: new Map([
-        [anaIn.id, new Map([[m1.id, 'home']])],
-        [benIn.id, new Map([[m1.id, 'away']])],
+        [anaIn.id, new Map([[m1.id, { tap: 'home', score: null }]])],
+        [benIn.id, new Map([[m1.id, { tap: 'away', score: null }]])],
       ]),
     });
   });
@@ -89,11 +89,68 @@ describe('standings queries', () => {
     await lock(second.id, at('2026-08-29T14:00:00Z'));
     await connection.db
       .insert(picks)
-      .values({ userId: ana.id, matchId: m2.id, ciphertext: 'c', drandRound: 1 });
+      .values({ userId: ana.id, matchId: m2.id, sideCiphertext: 'c', sideDrandRound: 1 });
 
     const input = await loadPoolScoring(connection.db, pool.id);
 
     expect(input?.rounds.map((r) => r.id)).toEqual([first.id]);
+  });
+
+  it('scores typed scores in a score league, and waits only on sealed scores', async () => {
+    const { first, second, pool, ana, anaIn, benIn, m1, m2 } = await setUp();
+    await connection.db
+      .update(poolRules)
+      .set({ pickStyle: 'score' })
+      .where(eq(poolRules.poolId, pool.id));
+    await lock(first.id, at('2026-08-22T14:00:00Z'));
+    await lock(second.id, at('2026-08-29T14:00:00Z'));
+    await connection.db
+      .update(picks)
+      .set({ homeGoals: 2, awayGoals: 0, scoreRevealedAt: at('2026-08-22T14:00:00Z') })
+      .where(eq(picks.userId, ana.id));
+    // A sealed tap holds nothing back in a score league.
+    await connection.db
+      .insert(picks)
+      .values({ userId: ana.id, matchId: m2.id, sideCiphertext: 'c', sideDrandRound: 1 });
+
+    let input = await loadPoolScoring(connection.db, pool.id);
+    expect(input?.rounds.map((r) => r.id)).toEqual([first.id, second.id]);
+    expect(input?.picks).toEqual(
+      new Map([[anaIn.id, new Map([[m1.id, { tap: 'home', score: { home: 2, away: 0 } }]])]]),
+    );
+    if (!input) throw new Error('pool exists');
+    const rows = computeStandings(input).filter((row) => row.roundId === first.id);
+    expect(rows.map((r) => [r.membershipId, r.roundPoints, r.exact])).toEqual([
+      [anaIn.id, 3, 1],
+      [benIn.id, 0, 0],
+    ]);
+    await saveStandings(connection.db, pool.id, rows);
+    const [saved] = await connection.db
+      .select({ exact: roundStandings.exact })
+      .from(roundStandings)
+      .where(eq(roundStandings.membershipId, anaIn.id));
+    expect(saved?.exact).toBe(1);
+
+    // A sealed score does.
+    await connection.db
+      .update(picks)
+      .set({ scoreCiphertext: 'g', scoreDrandRound: 1 })
+      .where(eq(picks.matchId, m2.id));
+    input = await loadPoolScoring(connection.db, pool.id);
+    expect(input?.rounds.map((r) => r.id)).toEqual([first.id]);
+  });
+
+  it('marks the league to score again when a score opens', async () => {
+    const { first, pool, ana, m1 } = await setUp();
+    await lock(first.id, at('2026-08-22T14:00:00Z'));
+    await connection.db.update(pools).set({ rescoreFromRound: null }).where(eq(pools.id, pool.id));
+
+    await connection.db
+      .update(picks)
+      .set({ homeGoals: 1, awayGoals: 0, scoreRevealedAt: at('2026-08-22T14:00:00Z') })
+      .where(and(eq(picks.userId, ana.id), eq(picks.matchId, m1.id)));
+
+    expect((await listPoolsToRescore(connection.db)).map((p) => p.poolId)).toContain(pool.id);
   });
 
   it('starts from the pool’s first counted round', async () => {

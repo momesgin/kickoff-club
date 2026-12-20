@@ -12,7 +12,7 @@ import type { Database } from '../database.ts';
  * correct pick, 0 for a missed one), over the whole season.
  */
 export const COMPETITION_LEAGUE_RULES = {
-  pickStyle: 'home_draw_away',
+  pickStyle: 'score',
   pointsPerCorrectPick: 1,
   missedPickPoints: 0,
 } as const;
