@@ -9,9 +9,17 @@ describe('scoringRules', () => {
       scoringRules({ pickStyle: 'home_away', pointsPerCorrectPick: 1, missedPickPoints: 0 }),
     ).toEqual([
       { label: 'Correct pick', value: '1 point' },
-      { label: 'You pick', value: 'The score, read as home or away' },
-      { label: 'A draw', value: 'Counts for the away team' },
-      { label: 'Missed pick', value: '0 points' },
+      { label: 'A draw', value: 'Counts as Away' },
+    ]);
+  });
+
+  it('names the points for a missed pick only when there are some', () => {
+    expect(
+      scoringRules({ pickStyle: 'home_away', pointsPerCorrectPick: 2, missedPickPoints: 1 }),
+    ).toEqual([
+      { label: 'Correct pick', value: '2 points' },
+      { label: 'A draw', value: 'Counts as Away' },
+      { label: 'Missed pick', value: '1 point' },
     ]);
   });
 
@@ -19,10 +27,8 @@ describe('scoringRules', () => {
     expect(
       scoringRules({ pickStyle: 'score', pointsPerCorrectPick: 3, missedPickPoints: 1 }),
     ).toEqual([
-      { label: 'You pick', value: 'The score' },
       { label: 'Exact score', value: '3 points' },
       { label: 'Right result', value: '1 point' },
-      { label: 'Missed pick', value: '0 points' },
     ]);
   });
 });

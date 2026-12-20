@@ -27,8 +27,6 @@ export interface PicksFormProps {
   /** ISO time of the deadline: picks are sealed to the drand round at this moment. */
   readonly deadline: string;
   readonly locked: boolean;
-  /** Every league the picks count in, A to Z: one pick counts in all of them (#446). */
-  readonly leagueNames?: readonly string[];
   /** The player's home/away leagues, which read Home or Away from the score (#483). */
   readonly tapLeagueNames: readonly string[];
   /** The player's score leagues, which read only the typed score. */
@@ -247,11 +245,6 @@ export function PicksForm(props: PicksFormProps) {
   return (
     <div className={styles.form}>
       {notice}
-      {(props.leagueNames?.length ?? 0) > 0 && (
-        <p className={styles.countsIn} dir="auto">
-          Your picks count in {listNames(props.leagueNames ?? [])}.
-        </p>
-      )}
       {taps && (
         <Notice className={styles.notice} icon="info">
           {tapNames} reads Home or Away from your score. A draw counts as Away.
