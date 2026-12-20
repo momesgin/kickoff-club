@@ -125,7 +125,7 @@ export function MatchRow({
         <button
           type="button"
           className={[styles.scoreOnly, styles.start].join(' ')}
-          aria-labelledby={['prefix', 'home', 'v', 'away', 'hint']
+          aria-labelledby={['prefix', 'home', 'away', 'hint']
             .map((part) => `${nameId}-${part}`)
             .join(' ')}
           aria-describedby={describedBy}
@@ -134,15 +134,12 @@ export function MatchRow({
             onScoreChange({ home: 0, away: 0 });
           }}
         >
-          {/* The name is the text on the row, so it matches what's seen: "Pick a score: Arsenal v
-              Everton Tap to pick". The prefix and the "v" are for screen readers only. */}
+          {/* The name is the text on the row, so it holds what's seen: "Pick a score: Arsenal
+              Everton Tap to pick". The prefix is for screen readers only. */}
           <span className={a11y.visuallyHidden} id={`${nameId}-prefix`}>
             {startPrefix}
           </span>
           {team('home', `${nameId}-home`)}
-          <span className={a11y.visuallyHidden} id={`${nameId}-v`}>
-            v
-          </span>
           {capsules(true)}
           {team('away', `${nameId}-away`)}
           <span className={styles.hint} id={`${nameId}-hint`}>
