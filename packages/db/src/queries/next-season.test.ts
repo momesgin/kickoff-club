@@ -73,7 +73,7 @@ describe('next season', () => {
       .where(eq(pools.id, pool.id));
     await db
       .update(poolRules)
-      .set({ pickStyle: 'score', pointsPerCorrectPick: 3, startsFromRoundId: last.id })
+      .set({ pickStyle: 'home_away', pointsPerCorrectPick: 3, startsFromRoundId: last.id })
       .where(eq(poolRules.poolId, pool.id));
     await make.membership({ poolId: pool.id, userId: mo.id, role: 'admin' });
     await make.membership({ poolId: pool.id, userId: sara.id });
@@ -123,9 +123,9 @@ describe('next season', () => {
     expect(created?.inviteCode).not.toBe(pool.inviteCode);
 
     const [rules] = await db.select().from(poolRules).where(eq(poolRules.poolId, result.poolId));
+    // Score picks, also after a home or away season (#470).
     expect(rules).toMatchObject({
       pickStyle: 'score',
-      pointsPerCorrectPick: 3,
       startsFromRoundId: null,
       lockedAt: null,
     });

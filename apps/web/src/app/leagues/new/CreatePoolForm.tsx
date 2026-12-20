@@ -10,14 +10,12 @@ import {
   SettingsRow,
   Sheet,
   StepProgress,
-  Stepper,
   TextField,
 } from '@kickoff/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 
 import { defaultLogoLabel, poolLogoDefault } from '../../../lib/pools/pool-logo.ts';
-import { MAX_POINTS } from '../../../lib/pools/rules.ts';
 import { PoolLogoField } from '../PoolLogoField.tsx';
 import { createPoolAction } from './actions.ts';
 import styles from './create.module.css';
@@ -39,7 +37,6 @@ export interface SeasonChoice {
 
 const STEPS = ['Competition', 'Name and prize', 'Rules'] as const;
 
-type PickStyle = 'score';
 type StartFrom = 'season' | 'next';
 
 const failure = (state: CreatePoolState): string => {
@@ -73,8 +70,6 @@ export function CreatePoolForm({
   const [nameError, setNameError] = useState<string>();
   const [description, setDescription] = useState('');
   const [prizeNote, setPrizeNote] = useState('');
-  const [pickStyle, setPickStyle] = useState<PickStyle>('score');
-  const [points, setPoints] = useState(1);
   const [startFrom, setStartFrom] = useState<StartFrom>('season');
   /** The picture the admin picked for the pool's logo, drawn small, and its preview. */
   const [logo, setLogo] = useState<{ readonly blob: Blob; readonly url: string }>();
@@ -104,7 +99,6 @@ export function CreatePoolForm({
     description.trim() !== '' ||
     prizeNote.trim() !== '' ||
     logo !== undefined ||
-    points !== 1 ||
     startFrom !== 'season';
 
   const next = () => {
@@ -126,8 +120,6 @@ export function CreatePoolForm({
           name,
           description,
           prizeNote,
-          pickStyle,
-          pointsPerCorrectPick: points,
           startFrom,
         },
         logo ? picture : undefined,
@@ -242,33 +234,11 @@ export function CreatePoolForm({
 
           {step === 2 && (
             <>
-              <ChoiceCards
-                legend="What players pick"
-                options={[
-                  {
-                    value: 'score',
-                    label: 'Score picks',
-                    description: '3 points for the exact score, 1 for the right result.',
-                  },
-                ]}
-                value={pickStyle}
-                onChange={setPickStyle}
-              />
               <section className={styles.section} aria-labelledby="scoring">
                 <h2 id="scoring" className={styles.overline}>
                   Scoring and deadlines
                 </h2>
                 <div className={styles.card}>
-                  <div className={styles.row}>
-                    <Stepper
-                      label="Points per correct pick"
-                      layout="row"
-                      value={points}
-                      min={1}
-                      max={MAX_POINTS}
-                      onChange={setPoints}
-                    />
-                  </div>
                   <SettingsRow
                     control="choice"
                     label="Season start"
@@ -284,6 +254,10 @@ export function CreatePoolForm({
                 <FixedRules
                   note="Same for every league"
                   rules={[
+                    {
+                      label: 'Points',
+                      value: 'Score picks: 3 for the exact score, 1 for the right result.',
+                    },
                     {
                       label: 'Deadline',
                       value: `All picks for a ${roundLabel} lock when its first match kicks off.`,

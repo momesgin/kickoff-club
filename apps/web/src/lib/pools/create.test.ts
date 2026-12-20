@@ -27,8 +27,6 @@ describe('createPoolFor', () => {
     name: '  Sunday Picks  ',
     description: '',
     prizeNote: 'Bragging rights',
-    pickStyle: 'score',
-    pointsPerCorrectPick: 1,
     startFrom: 'season',
   });
 
@@ -56,8 +54,18 @@ describe('createPoolFor', () => {
       status: 'invalid',
       reason: 'Give the league a name.',
     });
-    const greedy = { ...form(round.seasonId), pointsPerCorrectPick: 50 };
-    expect((await createPoolFor(connection.db, me.id, greedy, now)).status).toBe('invalid');
+  });
+
+  it('makes a score league whatever the form sends (#470)', async () => {
+    const round = await make.round();
+    const me = await make.user();
+    const old = { ...form(round.seasonId), pickStyle: 'home_away', pointsPerCorrectPick: 5 };
+
+    await createPoolFor(connection.db, me.id, old, now);
+
+    expect(await listPlayerPools(connection.db, me.id)).toEqual([
+      expect.objectContaining({ pickStyle: 'score' }),
+    ]);
   });
 
   it('won’t use a competition’s name or short name (#450)', async () => {

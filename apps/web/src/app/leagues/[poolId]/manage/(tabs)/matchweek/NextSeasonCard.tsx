@@ -15,6 +15,7 @@ export function NextSeasonCard({
   poolName,
   seasonName,
   players,
+  fromHomeAway = false,
   action,
 }: {
   readonly poolName: string;
@@ -22,6 +23,8 @@ export function NextSeasonCard({
   readonly seasonName: string;
   /** Players carried over, the admin included. */
   readonly players: number;
+  /** This season's players tap Home or Away. The new one uses score picks, like every league. */
+  readonly fromHomeAway?: boolean;
   readonly action: (
     previous: StartNextSeasonState,
     form: FormData,
@@ -45,10 +48,12 @@ export function NextSeasonCard({
               <Icon name="check" />
               Name, logo and team logos
             </li>
-            <li>
-              <Icon name="check" />
-              Scoring rules (you can change them until the first kickoff)
-            </li>
+            {!fromHomeAway && (
+              <li>
+                <Icon name="check" />
+                Score picks: 3 for the exact score, 1 for the right result
+              </li>
+            )}
             <li>
               <Icon name="check" />
               {`${String(players)} ${players === 1 ? 'player' : 'players'}, in the same roles`}
@@ -72,6 +77,11 @@ export function NextSeasonCard({
             </li>
           </ul>
         </div>
+        {fromHomeAway && (
+          <p className={styles.note}>
+            The new season uses score picks: 3 for the exact score, 1 for the right result.
+          </p>
+        )}
         <p className={styles.note}>
           Each player gets an email. Anyone not playing can leave the league from there.
         </p>

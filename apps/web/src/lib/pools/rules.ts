@@ -2,9 +2,6 @@ import { EXACT_SCORE_POINTS, RIGHT_RESULT_POINTS } from '@kickoff/core';
 
 import type { ScoringRules } from '@kickoff/core';
 
-/** Highest points per correct pick the Create a pool form offers. Shared by the form and the check. */
-export const MAX_POINTS = 5;
-
 /** One line of the rules sheet on My picks (#261), e.g. "Correct pick" and "1 point". */
 export interface RuleLine {
   readonly label: string;

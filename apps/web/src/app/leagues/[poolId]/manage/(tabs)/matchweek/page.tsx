@@ -44,6 +44,7 @@ export default async function MatchweekPage({
           poolName={pool.poolName}
           seasonName={offer.seasonName}
           players={offer.players}
+          fromHomeAway={pool.pickStyle === 'home_away'}
           action={startNextSeasonAction.bind(null, poolId)}
         />
       );
