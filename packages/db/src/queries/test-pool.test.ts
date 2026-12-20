@@ -35,11 +35,12 @@ describe('test pool picks', () => {
         { seasonId: first.seasonId, number: 3 },
       ])
       .returning();
-    for (const round of [first, second, open]) {
+    // Each round on its own day, so matches sort the same way in every league.
+    for (const [week, round] of [first, second, open].entries()) {
       for (let n = 0; n < 5; n += 1) {
         await make.match({
           roundId: round?.id ?? '',
-          kickoffAt: new Date(Date.UTC(2026, 11, 6, 12 + n)),
+          kickoffAt: new Date(Date.UTC(2026, 11, 6 + 7 * week, 12 + n)),
         });
       }
     }
