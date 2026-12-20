@@ -42,6 +42,8 @@ export { MatchRow } from './MatchRow/MatchRow.tsx';
 export type { MatchRowProps, MatchStatus } from './MatchRow/MatchRow.tsx';
 export { readGoals, ScoreInput } from './ScoreInput/ScoreInput.tsx';
 export type { ScoreInputProps, ScoreValue } from './ScoreInput/ScoreInput.tsx';
+export { ScoreStepper } from './ScoreStepper/ScoreStepper.tsx';
+export type { ScoreStepperProps } from './ScoreStepper/ScoreStepper.tsx';
 export { SubmitBar } from './SubmitBar/SubmitBar.tsx';
 export type { SubmitBarProps } from './SubmitBar/SubmitBar.tsx';
 export { SplitBar } from './SplitBar/SplitBar.tsx';

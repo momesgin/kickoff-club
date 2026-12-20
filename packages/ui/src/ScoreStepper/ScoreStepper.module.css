@@ -1,0 +1,133 @@
+/* Home is always on the left, also on right-to-left pages. */
+.score {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-12);
+  align-items: center;
+}
+
+.capsule {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: var(--size-tap);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-page);
+  box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-strong);
+}
+
+/* No pick yet, or a locked score: a short capsule with just the number or a dash. */
+.capsule:not(.picked) {
+  justify-content: center;
+  height: calc(var(--size-tap) + var(--space-12));
+}
+
+.empty {
+  box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-default);
+}
+
+/* A picked score gets the pick colour, so it reads as picked. Plus on top, minus below, with
+   room around the number so a thumb doesn't press the wrong one. */
+.picked {
+  height: calc(var(--size-tap) * 2 + var(--space-32));
+  box-shadow: inset 0 0 0 var(--border-width-ring) var(--color-pick-box-edge);
+}
+
+.number,
+.input {
+  color: var(--color-text-primary);
+  font: var(--font-weight-bold) var(--font-size-28) / 1 var(--font-family-display);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.number:empty::before {
+  content: '–';
+}
+
+.empty .number {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-24);
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+}
+
+.input::placeholder {
+  color: var(--color-text-secondary);
+}
+
+.step {
+  display: grid;
+  width: var(--size-tap);
+  height: var(--size-tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  place-items: center;
+}
+
+/* The round face of the button sits inside its full-size tap area. */
+.step::before {
+  width: calc(var(--size-tap) - var(--space-12));
+  height: calc(var(--size-tap) - var(--space-12));
+  border-radius: var(--radius-full);
+  background: var(--color-bg-sunken);
+  content: '';
+  grid-area: 1 / 1;
+}
+
+.input:focus-visible,
+.step:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
+}
+
+.step:active:not(:disabled)::before {
+  opacity: var(--opacity-pressed);
+}
+
+.step:disabled {
+  cursor: not-allowed;
+  opacity: var(--opacity-disabled);
+}
+
+.plus,
+.minus {
+  position: relative;
+  width: var(--space-12);
+  height: var(--border-width-ring);
+  border-radius: var(--radius-xs);
+  background: currentcolor;
+  grid-area: 1 / 1;
+}
+
+.plus::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  content: '';
+  rotate: 90deg;
+}
+
+.colon::before {
+  content: ':';
+}
+
+.colon {
+  color: var(--color-text-secondary);
+  font: var(--font-weight-bold) var(--font-size-17) / 1 var(--font-family-display);
+}

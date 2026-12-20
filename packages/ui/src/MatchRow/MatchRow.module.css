@@ -63,3 +63,28 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* An empty score-only row is one button (#481): a tap anywhere on it starts the pick at 0 : 0. */
+.start {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.start:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
+}
+
+.start:active {
+  opacity: var(--opacity-pressed);
+}
+
+.hint {
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  grid-column: 1 / -1;
+  text-align: center;
+}

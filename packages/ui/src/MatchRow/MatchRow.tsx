@@ -1,10 +1,11 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
 
 import { Badge } from '../Badge/Badge.tsx';
 import { PickToggle } from '../PickToggle/PickToggle.tsx';
 import { ScoreInput } from '../ScoreInput/ScoreInput.tsx';
+import { ScoreStepper } from '../ScoreStepper/ScoreStepper.tsx';
 import a11y from '../shared/a11y.module.css';
 import { Shirt } from '../Shirt/Shirt.tsx';
 import styles from './MatchRow.module.css';
@@ -38,6 +39,10 @@ export interface MatchRowProps extends Omit<
   noteTone?: 'default' | 'warning' | 'danger';
   /** Override the badge text, for translations. Defaults to "Locked" / "Postponed". */
   statusLabel?: string;
+  /** The hint on an empty score-only row, for translations. Defaults to "Tap to pick". */
+  startHint?: string;
+  /** Read before the team names on an empty row, for translations. Defaults to "Pick a score:". */
+  startPrefix?: string;
 }
 
 const noteTones = {
@@ -55,12 +60,17 @@ const badges = {
  * One match on the My picks list (Penpot `match / match-row`): the pick toggle, the score boxes
  * between the teams (#468), or both, plus a status line once the match is locked or postponed.
  * Both lock the row; the status line describes it to screen readers.
+ *
+ * A row with only the score uses the plus and minus capsules (#481). While it has no score, the
+ * whole row is one button: the first tap anywhere on it gives 0 : 0 and shows the buttons.
  */
 export function MatchRow({
   status = 'open',
   note,
   noteTone = 'default',
   statusLabel,
+  startHint = 'Tap to pick',
+  startPrefix = 'Pick a score:',
   score,
   onScoreChange,
   taps = true,
@@ -72,6 +82,8 @@ export function MatchRow({
   const hasMeta = badge !== undefined || note !== undefined;
   const locked = status !== 'open';
   const describedBy = hasMeta ? metaId : undefined;
+  // Set by the first tap on an empty row, so the focus moves on to the plus button.
+  const [started, setStarted] = useState(false);
   const boxes = score && (
     <ScoreInput
       homeName={toggle.home.name}
@@ -94,19 +106,58 @@ export function MatchRow({
     );
   };
 
+  const scoreOnly = (value: ScoreValue) => {
+    const capsules = (isStatic: boolean) => (
+      <ScoreStepper
+        homeName={toggle.home.name}
+        awayName={toggle.away.name}
+        value={value}
+        onChange={onScoreChange}
+        disabled={locked}
+        static={isStatic}
+        focusOnStart={started}
+        aria-describedby={describedBy}
+      />
+    );
+    if (!locked && onScoreChange && value.home === null && value.away === null) {
+      return (
+        <button
+          type="button"
+          className={[styles.scoreOnly, styles.start].join(' ')}
+          aria-describedby={describedBy}
+          onClick={() => {
+            setStarted(true);
+            onScoreChange({ home: 0, away: 0 });
+          }}
+        >
+          {/* The button's name comes from its text, "Pick a score: Arsenal Everton Tap to pick", so
+              it always holds what's seen. The prefix is for screen readers only. */}
+          <span className={a11y.visuallyHidden}>{startPrefix}</span>
+          {team('home')}
+          {capsules(true)}
+          {team('away')}
+          <span className={styles.hint}>{startHint}</span>
+        </button>
+      );
+    }
+    return (
+      <fieldset className={styles.scoreOnly} disabled={locked} aria-describedby={describedBy}>
+        <legend className={a11y.visuallyHidden}>
+          {toggle.legend ?? `${toggle.home.name} vs ${toggle.away.name}`}
+        </legend>
+        {team('home')}
+        {capsules(false)}
+        {team('away')}
+      </fieldset>
+    );
+  };
+
   return (
     <div className={[styles.row, className].filter(Boolean).join(' ')}>
-      {taps || !boxes ? (
+      {taps || !score ? (
         <PickToggle {...toggle} middle={boxes} locked={locked} aria-describedby={describedBy} />
       ) : (
-        <fieldset className={styles.scoreOnly} disabled={locked} aria-describedby={describedBy}>
-          <legend className={a11y.visuallyHidden}>
-            {toggle.legend ?? `${toggle.home.name} vs ${toggle.away.name}`}
-          </legend>
-          {team('home')}
-          {boxes}
-          {team('away')}
-        </fieldset>
+        scoreOnly(score)
       )}
       {hasMeta && (
         <p className={styles.meta} id={metaId}>
