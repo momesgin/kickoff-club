@@ -43,6 +43,10 @@
   text-align: center;
 }
 
+.number:empty::before {
+  content: '–';
+}
+
 .empty .number {
   color: var(--color-text-secondary);
   font-size: var(--font-size-24);
@@ -117,6 +121,10 @@
   background: inherit;
   content: '';
   rotate: 90deg;
+}
+
+.colon::before {
+  content: ':';
 }
 
 .colon {

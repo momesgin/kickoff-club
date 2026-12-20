@@ -77,7 +77,9 @@ export function ScoreStepper({
   const capsule = (side: 'home' | 'away') => {
     const team = side === 'home' ? homeName : awayName;
     const goals = value[side];
-    const shown = goals === null ? '–' : String(goals);
+    // An empty side draws its dash in CSS, so the dash isn't text: inside the button that starts a
+    // pick, the button's name then matches the words seen on it.
+    const shown = goals === null ? '' : String(goals);
     if (!withButtons) {
       return (
         <span className={[styles.capsule, empty && styles.empty].filter(Boolean).join(' ')}>
@@ -85,7 +87,7 @@ export function ScoreStepper({
             {shown}
           </span>
           {!isStatic && !empty && (
-            <span className={a11y.visuallyHidden}>{`${goalsLabel(team)}: ${shown}`}</span>
+            <span className={a11y.visuallyHidden}>{`${goalsLabel(team)}: ${shown || '–'}`}</span>
           )}
         </span>
       );
@@ -143,9 +145,7 @@ export function ScoreStepper({
   return (
     <span className={[styles.score, className].filter(Boolean).join(' ')} dir="ltr">
       {capsule('home')}
-      <span className={styles.colon} aria-hidden="true">
-        :
-      </span>
+      <span className={styles.colon} aria-hidden="true" />
       {capsule('away')}
       {withButtons && (
         <span className={a11y.visuallyHidden} aria-live="polite">

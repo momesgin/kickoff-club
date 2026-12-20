@@ -25,7 +25,8 @@ describe('ScoreStepper', () => {
     setUp({ home: null, away: null });
     expect(screen.queryAllByRole('button')).toEqual([]);
     expect(screen.queryAllByRole('textbox')).toEqual([]);
-    expect(screen.getAllByText('–')).toHaveLength(2);
+    // The dashes and the colon are drawn in CSS, so no text is read out.
+    expect(document.body.textContent).toBe('');
   });
 
   it('has a plus and a minus button for each side once picked', () => {
