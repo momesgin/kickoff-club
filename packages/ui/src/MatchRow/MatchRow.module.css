@@ -118,6 +118,18 @@
   white-space: nowrap;
 }
 
+/* On a score-only card each team's shirt or logo sits above its name, both centred (#482). */
+.scoreOnly .team {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-4);
+  text-align: center;
+}
+
+.scoreOnly .teamName {
+  max-width: 100%;
+}
+
 /* An empty score-only row is one button (#481): a tap anywhere on it starts the pick at 0 : 0. */
 .start {
   width: 100%;
