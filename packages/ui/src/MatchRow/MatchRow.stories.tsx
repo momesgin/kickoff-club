@@ -61,13 +61,22 @@ export const WithScore: Story = {
   },
 };
 
-/** A player in score leagues only: no circles, just the teams and the boxes. */
+/** A player in score leagues only: no circles. An empty row starts at 0 : 0 with one tap (#481). */
 export const ScoreOnly: Story = {
   args: { taps: false, score: { home: null, away: null }, onScoreChange: fn() },
   play: async ({ args, canvas }) => {
     await expect(canvas.queryAllByRole('radio')).toEqual([]);
-    await userEvent.type(canvas.getByRole('textbox', { name: 'Arsenal goals' }), '4');
-    await expect(args.onScoreChange).toHaveBeenLastCalledWith({ home: 4, away: null });
+    await userEvent.click(canvas.getByText('Tap to pick'));
+    await expect(args.onScoreChange).toHaveBeenLastCalledWith({ home: 0, away: 0 });
+  },
+};
+
+/** A picked score: plus above and minus below each number. */
+export const ScoreOnlyPicked: Story = {
+  args: { taps: false, score: { home: 2, away: 1 }, onScoreChange: fn() },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Everton goals, increase' }));
+    await expect(args.onScoreChange).toHaveBeenLastCalledWith({ home: 2, away: 2 });
   },
 };
 
@@ -78,6 +87,20 @@ export const ScoreLocked: Story = {
     score: { home: 1, away: 1 },
     note: 'Locked. Your score is sealed until kickoff.',
   },
+};
+
+/** Long names at 320px next to the capsules: the names truncate, the capsules keep their size. */
+export const ScoreOnlyStress: Story = {
+  args: {
+    taps: false,
+    home: { name: 'Wolverhampton Wanderers', colour: '#fdb913' },
+    away: { name: 'Brighton & Hove Albion', colour: '#0057b8' },
+    score: { home: 20, away: 12 },
+    onScoreChange: fn(),
+    note: 'Not saved yet. Trying again.',
+    noteTone: 'warning',
+  },
+  globals: { viewport: { value: 'narrow' } },
 };
 
 /** Long names and score boxes at 320px: the names truncate, the boxes keep their size. */

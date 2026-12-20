@@ -50,23 +50,77 @@ describe('MatchRow', () => {
   });
 
   it('shows only the teams and the score without taps', () => {
-    render(<MatchRow {...teams} taps={false} score={{ home: null, away: null }} />);
+    render(
+      <MatchRow {...teams} taps={false} score={{ home: 2, away: 1 }} onScoreChange={vi.fn()} />,
+    );
     expect(screen.queryAllByRole('radio')).toEqual([]);
     expect(screen.getByRole('group', { name: 'Arsenal vs Everton' })).toBeTruthy();
     expect(screen.getAllByRole('textbox')).toHaveLength(2);
+    expect(screen.getAllByRole('button')).toHaveLength(4);
   });
 
-  it('locks the score boxes once kicked off', () => {
+  it('starts an empty score-only row at 0 : 0 with one tap anywhere on it (#481)', () => {
+    const onScoreChange = vi.fn();
+    render(
+      <MatchRow
+        {...teams}
+        taps={false}
+        score={{ home: null, away: null }}
+        onScoreChange={onScoreChange}
+      />,
+    );
+    expect(screen.queryAllByRole('textbox')).toEqual([]);
+    expect(screen.getByText('Tap to pick')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Pick a score: Arsenal v Everton' }));
+    expect(onScoreChange).toHaveBeenCalledWith({ home: 0, away: 0 });
+  });
+
+  it('moves the focus to the home plus button once the pick starts', () => {
+    const { rerender } = render(
+      <MatchRow
+        {...teams}
+        taps={false}
+        score={{ home: null, away: null }}
+        onScoreChange={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Pick a score: Arsenal v Everton' }));
+    rerender(
+      <MatchRow {...teams} taps={false} score={{ home: 0, away: 0 }} onScoreChange={vi.fn()} />,
+    );
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Arsenal goals, increase' }),
+    );
+  });
+
+  it('shows a locked score with no buttons once kicked off', () => {
     render(
       <MatchRow
         {...teams}
         taps={false}
         status="locked"
         score={{ home: 1, away: 1 }}
+        onScoreChange={vi.fn()}
         note="Sealed"
       />,
     );
-    for (const box of screen.getAllByRole('textbox')) expect(box.matches(':disabled')).toBe(true);
+    expect(screen.queryAllByRole('button')).toEqual([]);
+    expect(screen.queryAllByRole('textbox')).toEqual([]);
+    expect(screen.getByText('Arsenal goals: 1')).toBeTruthy();
+  });
+
+  it('keeps a locked empty score from starting', () => {
+    render(
+      <MatchRow
+        {...teams}
+        taps={false}
+        status="locked"
+        score={{ home: null, away: null }}
+        onScoreChange={vi.fn()}
+      />,
+    );
+    expect(screen.queryAllByRole('button')).toEqual([]);
+    expect(screen.queryByText('Tap to pick')).toBeNull();
   });
 
   it('can colour a note about a problem', () => {
