@@ -97,7 +97,7 @@ export function MatchRow({
   // Set by the x button, so the focus lands on the empty row that replaces the buttons.
   const [cleared, setCleared] = useState(false);
   const startRef = useRef<HTMLButtonElement>(null);
-  const empty = score !== undefined && score.home === null && score.away === null;
+  const empty = score?.home === null && score.away === null;
   useEffect(() => {
     if (cleared && empty) startRef.current?.focus();
   }, [cleared, empty]);
