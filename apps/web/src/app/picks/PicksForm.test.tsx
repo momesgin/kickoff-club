@@ -449,7 +449,7 @@ describe('PicksForm', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Clear pick: Chelsea v Everton' }));
       expect(stored(picksKey)).toEqual({});
       expect(document.activeElement).toBe(
-        screen.getByRole('button', { name: /^Pick a score: Chelsea Everton/ }),
+        screen.getByRole('button', { name: /^Pick a score:\s*Chelsea\s*Everton/ }),
       );
       await wait(SAVE_DELAY_MS);
 
