@@ -123,6 +123,25 @@ describe('MatchRow', () => {
     expect(screen.queryByText('Tap to pick')).toBeNull();
   });
 
+  it('gives a score-only card each team’s kit colour, except where it would blend in (#482)', () => {
+    render(
+      <MatchRow
+        home={{ name: 'Fulham', colour: '#ffffff' }}
+        away={{ name: 'Newcastle', colour: '#241f20' }}
+        taps={false}
+        score={{ home: 1, away: 0 }}
+        onScoreChange={vi.fn()}
+      />,
+    );
+    const card = screen.getByRole('group', { name: 'Fulham vs Newcastle' });
+    expect(card.style.getPropertyValue('--kit-home')).toBe('#ffffff');
+    expect(card.style.getPropertyValue('--kit-away')).toBe('#241f20');
+    expect(card.className).toMatch(/noHomeGlowOnLight/);
+    expect(card.className).not.toMatch(/noHomeGlowOnDark/);
+    expect(card.className).toMatch(/noAwayGlowOnDark/);
+    expect(card.className).not.toMatch(/noAwayGlowOnLight/);
+  });
+
   it('can colour a note about a problem', () => {
     render(<MatchRow {...teams} note="Not saved yet" noteTone="warning" />);
     expect(screen.getByText('Not saved yet').className).toMatch(/noteWarning/);

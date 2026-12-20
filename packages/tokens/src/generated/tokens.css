@@ -100,6 +100,7 @@
   --text-overline-text-transform: uppercase;
   --opacity-pressed: 0.85;
   --opacity-disabled: 0.4;
+  --opacity-kit-glow: 0.22;
   --border-width-thin: 1px;
   --border-width-ring: 2px;
   --border-width-edge: 3px;
@@ -112,9 +113,12 @@
   --color-bg-you: var(--color-lime-50);
   --color-bg-scrim: #17171c66;
   --color-bg-pool-logo-premier-league: var(--color-purple-900);
+  --color-bg-card-raised-start: var(--color-gray-0);
+  --color-bg-card-raised-end: var(--color-gray-50);
   --color-border-default: var(--color-gray-200);
   --color-border-strong: var(--color-gray-300);
   --color-border-on-header: var(--color-gray-600);
+  --color-border-card-raised-edge: var(--color-gray-200);
   --color-text-primary: var(--color-gray-925);
   --color-text-secondary: var(--color-gray-600);
   --color-text-on-header: var(--color-gray-0);
@@ -145,6 +149,7 @@
   --color-switch-on-border: var(--color-lime-600);
   --shadow-overlay: 0 8px 24px 0 #00000029;
   --shadow-pick-box: 0 0 0 0 #00000000;
+  --shadow-card-raised: 0 4px 14px 0 #17171c1f;
 }
 
 /* Dark: chosen explicitly, or "system" (no data-theme) on a device set to dark. */
@@ -160,9 +165,12 @@
     --color-bg-you: var(--color-lime-950);
     --color-bg-scrim: #00000099;
     --color-bg-pool-logo-premier-league: var(--color-purple-900);
+    --color-bg-card-raised-start: var(--color-gray-850);
+    --color-bg-card-raised-end: var(--color-gray-925);
     --color-border-default: var(--color-gray-750);
     --color-border-strong: var(--color-gray-700);
     --color-border-on-header: var(--color-gray-600);
+    --color-border-card-raised-edge: var(--color-gray-700);
     --color-text-primary: var(--color-gray-50);
     --color-text-secondary: var(--color-gray-400);
     --color-text-on-header: var(--color-gray-0);
@@ -193,6 +201,7 @@
     --color-switch-on-border: var(--color-lime-600);
     --shadow-overlay: 0 8px 24px 0 #00000080;
     --shadow-pick-box: 0 3px 10px 0 #00000080;
+    --shadow-card-raised: 0 6px 18px 0 #000000a6;
   }
 }
 
@@ -207,9 +216,12 @@
   --color-bg-you: var(--color-lime-950);
   --color-bg-scrim: #00000099;
   --color-bg-pool-logo-premier-league: var(--color-purple-900);
+  --color-bg-card-raised-start: var(--color-gray-850);
+  --color-bg-card-raised-end: var(--color-gray-925);
   --color-border-default: var(--color-gray-750);
   --color-border-strong: var(--color-gray-700);
   --color-border-on-header: var(--color-gray-600);
+  --color-border-card-raised-edge: var(--color-gray-700);
   --color-text-primary: var(--color-gray-50);
   --color-text-secondary: var(--color-gray-400);
   --color-text-on-header: var(--color-gray-0);
@@ -240,4 +252,5 @@
   --color-switch-on-border: var(--color-lime-600);
   --shadow-overlay: 0 8px 24px 0 #00000080;
   --shadow-pick-box: 0 3px 10px 0 #00000080;
+  --shadow-card-raised: 0 6px 18px 0 #000000a6;
 }

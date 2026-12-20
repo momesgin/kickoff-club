@@ -58,9 +58,12 @@ export const light = {
   bgYou: '#f4ffd6',
   bgScrim: '#17171c66',
   bgPoolLogoPremierLeague: '#3d195b',
+  bgCardRaisedStart: '#ffffff',
+  bgCardRaisedEnd: '#f4f4f5',
   borderDefault: '#e4e4e7',
   borderStrong: '#d4d4d8',
   borderOnHeader: '#52525b',
+  borderCardRaisedEdge: '#e4e4e7',
   textPrimary: '#17171c',
   textSecondary: '#52525b',
   textOnHeader: '#ffffff',
@@ -102,9 +105,12 @@ export const dark = {
   bgYou: '#2b3314',
   bgScrim: '#00000099',
   bgPoolLogoPremierLeague: '#3d195b',
+  bgCardRaisedStart: '#26262e',
+  bgCardRaisedEnd: '#17171c',
   borderDefault: '#303038',
   borderStrong: '#3f3f46',
   borderOnHeader: '#52525b',
+  borderCardRaisedEdge: '#3f3f46',
   textPrimary: '#f4f4f5',
   textSecondary: '#a1a1aa',
   textOnHeader: '#ffffff',
@@ -188,6 +194,7 @@ export const borderWidth = {
 export const opacity = {
   pressed: 0.85,
   disabled: 0.4,
+  'kit-glow': 0.22,
 } as const;
 
 /** Font family names (without fallbacks). */
