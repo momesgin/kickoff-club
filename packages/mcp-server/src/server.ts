@@ -66,7 +66,7 @@ const answerWith =
 
 /**
  * Kickoff Club as an MCP server (#47): read-only tools for one signed-in person's pools, picks,
- * fixtures, standings and rules. It never returns another player's pick, and a pick's own side
+ * fixtures, standings and rules. It never returns another player's pick, and a pick's tap or score
  * only once it has been revealed.
  */
 export const createKickoffMcpServer = ({
@@ -111,7 +111,7 @@ export const createKickoffMcpServer = ({
     {
       title: 'My picks',
       description:
-        'Which matches of a round you have picked. A pick’s side shows only after the deadline.',
+        'Your own picks in a round: the Home or Away tap and the score, each shown only after the deadline. Before it, only whether you made each one.',
       inputSchema: { poolId, round },
       annotations: readOnly,
     },
@@ -123,7 +123,7 @@ export const createKickoffMcpServer = ({
     {
       title: 'Everyone’s picks',
       description:
-        'Players’ picks for each match of a round, once the round is revealed after its deadline. One page of players at a time, best in the round first, with how many players there are in all.',
+        'Players’ picks for each match of a round, once the round is revealed after its deadline: scores and points in a score league, taps in a Home or Away league. One page of players at a time, best in the round first, with how many players there are in all.',
       inputSchema: { poolId, round, limit, page },
       annotations: readOnly,
     },
@@ -144,7 +144,7 @@ export const createKickoffMcpServer = ({
     {
       title: 'Standings',
       description:
-        'The league’s table after a round, the latest scored round by default. One page of players at a time, with how many players there are in all and your own place.',
+        'The league’s table after a round, the latest scored round by default, with exact scores and right results in a score league. One page of players at a time, with how many players there are in all and your own place.',
       inputSchema: { poolId, round, limit, page },
       annotations: readOnly,
     },

@@ -1,30 +1,28 @@
 {
   "case": "table-top",
   "model": "claude-haiku-5-5",
-  "fingerprint": "09d32f709189ccf4",
+  "fingerprint": "62552231e580dedb",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_01WbfvjYjAUfAD8pr6sz8sCT",
+          "id": "toolu_01Ww1eZeS1TWJiV6FLUoP1YX",
           "name": "standings",
-          "input": {
-            "limit": 5
-          }
+          "input": {}
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1381,
-        "outputTokens": 47
+        "inputTokens": 1414,
+        "outputTokens": 25
       }
     },
     {
-      "text": "Ana is top of the table on 3 points after Matchweek 1. You're in first place, and Cleo and Dev are joint second on 2 points.",
+      "text": "Ana is top of the table with 7 points after Matchweek 1. Cleo and Dev are tied for second on 4 points each.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1769,
-        "outputTokens": 49
+        "inputTokens": 1860,
+        "outputTokens": 44
       }
     }
   ]

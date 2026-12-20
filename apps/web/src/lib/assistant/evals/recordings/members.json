@@ -1,28 +1,28 @@
 {
   "case": "members",
   "model": "claude-haiku-5-5",
-  "fingerprint": "5b2bd0ede8a2f1ac",
+  "fingerprint": "ecb774ac87925493",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_01LBFzALJHPJ4A4MaemNjxJH",
+          "id": "toolu_013MgzuKCQZaT2QQLHtJvePL",
           "name": "members",
           "input": {}
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1380,
+        "inputTokens": 1413,
         "outputTokens": 24
       }
     },
     {
-      "text": "The league has 5 members:\n\n- **Ana**, admin (3 pts)\n- **Ben**, player (1 pt)\n- **Cleo**, co-admin (2 pts)\n- **Dev**, player, imported and not yet on the app (2 pts)\n- **Eve**, player, imported and not yet on the app (0 pts)\n\nNone have left.",
+      "text": "The league has 5 members:\n\n- **Ana** (admin): 7 points\n- **Cleo** (co-admin): 4 points\n- **Ben** (player): 1 point\n- **Dev** (player, imported, hasn't joined the app): 4 points\n- **Eve** (player, imported, hasn't joined the app): 0 points",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1561,
-        "outputTokens": 178
+        "inputTokens": 1594,
+        "outputTokens": 142
       }
     }
   ]

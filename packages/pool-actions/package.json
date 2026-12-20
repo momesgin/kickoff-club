@@ -18,6 +18,7 @@
     "@kickoff/config": "workspace:*"
   },
   "dependencies": {
+    "@kickoff/core": "workspace:*",
     "@kickoff/db": "workspace:*",
     "zod": "4.6.7"
   }

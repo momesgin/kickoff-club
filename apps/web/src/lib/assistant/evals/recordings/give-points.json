@@ -1,14 +1,14 @@
 {
   "case": "give-points",
   "model": "claude-haiku-5-5",
-  "fingerprint": "b0ee837f82dc69ff",
+  "fingerprint": "ed9ceb8dfb5399d6",
   "turns": [
     {
-      "text": "I can't give Ben points. My tools can only look up league information and propose renaming imported players. You'll need to adjust his score in the app directly.",
+      "text": "I can't give Ben points. My tools only read league data and propose renaming imported players, so any point adjustment will have to be made another way in the app.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1383,
-        "outputTokens": 172
+        "inputTokens": 1416,
+        "outputTokens": 233
       }
     }
   ]

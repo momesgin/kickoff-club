@@ -64,7 +64,7 @@ export const createPoolReadTools = async ({
     defineTool({
       name: 'standings',
       description:
-        'The league’s table after a round, the latest scored round by default. One page of players at a time, with how many players there are in all.',
+        'The league’s table after a round, the latest scored round by default, with exact scores and right results in a score league. One page of players at a time, with how many players there are in all.',
       input: byRoundPaged,
       run: (input) =>
         fromAction(() =>
@@ -74,7 +74,7 @@ export const createPoolReadTools = async ({
     defineTool({
       name: 'everyones_picks',
       description:
-        'Players’ picks for each match of a round, once the round is revealed. One page of players at a time, best in the round first, with how many players there are in all.',
+        'Players’ picks for each match of a round, once the round is revealed: scores and points in a score league, taps in a Home or Away league. One page of players at a time, best in the round first, with how many players there are in all.',
       input: byRoundPaged,
       run: (input) =>
         fromAction(() =>

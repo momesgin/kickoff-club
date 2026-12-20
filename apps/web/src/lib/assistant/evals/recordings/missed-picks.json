@@ -1,12 +1,12 @@
 {
   "case": "missed-picks",
   "model": "claude-haiku-5-5",
-  "fingerprint": "dae79d8276bf58a5",
+  "fingerprint": "cd86bd093d6ec924",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_015mKMGZnZnhByYvovjoX1Uk",
+          "id": "toolu_01TwCbzYm2oshEavPrYApwHF",
           "name": "everyones_picks",
           "input": {
             "round": 1,
@@ -14,23 +14,23 @@
           }
         },
         {
-          "id": "toolu_01XDB65EBk5RQVe2b7h5GbrT",
+          "id": "toolu_01RrGW2knSy9s2rW7PG7XXo5",
           "name": "members",
           "input": {}
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1391,
-        "outputTokens": 180
+        "inputTokens": 1424,
+        "outputTokens": 187
       }
     },
     {
-      "text": "No one missed their picks in Matchweek 1. Ana, Ben and Cleo each made a pick for all three matches.\n\nDev and Eve have no picks recorded. They're imported players who haven't joined the app yet, so they couldn't make picks.",
+      "text": "Yes, two players have no picks recorded for Matchweek 1: **Dev** and **Eve**. Both are imported players who haven't joined the app, so they may have been scored from the league's history instead. Ana, Ben and Cleo all made their picks.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 2002,
-        "outputTokens": 263
+        "inputTokens": 2128,
+        "outputTokens": 312
       }
     }
   ]

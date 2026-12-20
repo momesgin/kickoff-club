@@ -1,28 +1,28 @@
 {
   "case": "scoring",
   "model": "claude-haiku-5-5",
-  "fingerprint": "822f017c5d60e31c",
+  "fingerprint": "14d1df5e6fccac46",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_012Z8VfGcM1NyZh4bS3v6RYm",
+          "id": "toolu_01CJJ7r9ipKFhT64fU4PXuny",
           "name": "pool_rules",
           "input": {}
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1385,
+        "inputTokens": 1417,
         "outputTokens": 28
       }
     },
     {
-      "text": "A correct pick is worth 1 point. Missed picks score 0.",
+      "text": "An exact score is worth 3 points in this league. A right result (correct winner or draw, without the exact score) is worth 1 point.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 1572,
-        "outputTokens": 24
+        "inputTokens": 1605,
+        "outputTokens": 43
       }
     }
   ]

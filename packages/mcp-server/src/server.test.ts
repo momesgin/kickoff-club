@@ -15,7 +15,7 @@ const now = () => at('2026-08-27T12:00:00Z');
 describe('Kickoff Club MCP server', () => {
   let connection: DatabaseConnection;
   let client: Client;
-  let ids: { pool: string; otherPool: string; ana: string };
+  let ids: { pool: string; scorePool: string; otherPool: string; ana: string };
   const reads: { tool: string; poolId?: string }[] = [];
 
   beforeAll(async () => {
@@ -49,23 +49,87 @@ describe('Kickoff Club MCP server', () => {
       homeTeamId: (await make.team({ name: 'Everton' })).id,
       awayTeamId: (await make.team({ name: 'Fulham' })).id,
     });
-    const revealed = { side: 'home' as const, sideRevealedAt: at('2026-08-22T14:01:00Z') };
+    // Each pick has a tap and a score (#467). Ana typed the exact score, Ben a draw.
+    const revealedAt = at('2026-08-22T14:01:00Z');
+    const sealed = {
+      sideCiphertext: 'sealed',
+      sideDrandRound: 1,
+      scoreCiphertext: 'sealed',
+      scoreDrandRound: 1,
+    };
     await db.insert(schema.picks).values([
-      { userId: ana.id, matchId: played.id, ...revealed },
-      { userId: ben.id, matchId: played.id, side: 'away', sideRevealedAt: revealed.sideRevealedAt },
-      { userId: ana.id, matchId: open.id, sideCiphertext: 'sealed', sideDrandRound: 1 },
-      { userId: ben.id, matchId: open.id, sideCiphertext: 'sealed', sideDrandRound: 1 },
+      {
+        userId: ana.id,
+        matchId: played.id,
+        side: 'home',
+        sideRevealedAt: revealedAt,
+        homeGoals: 2,
+        awayGoals: 1,
+        scoreRevealedAt: revealedAt,
+      },
+      {
+        userId: ben.id,
+        matchId: played.id,
+        side: 'away',
+        sideRevealedAt: revealedAt,
+        homeGoals: 1,
+        awayGoals: 1,
+        scoreRevealedAt: revealedAt,
+      },
+      { userId: ana.id, matchId: open.id, ...sealed },
+      { userId: ben.id, matchId: open.id, ...sealed },
     ]);
     const standing = { poolId: pool.id, roundId: first.id, wrong: 0, missed: 0 };
     await db.insert(schema.roundStandings).values([
       { ...standing, membershipId: anaIn.id, roundPoints: 1, correct: 1, totalPoints: 1, rank: 1 },
       { ...standing, membershipId: benIn.id, roundPoints: 0, correct: 0, totalPoints: 0, rank: 2 },
     ]);
+    // A score league, with both of them in it.
+    const [scorePool] = await db
+      .insert(schema.pools)
+      .values({
+        seasonId: first.seasonId,
+        name: 'Score league',
+        inviteCode: 'score',
+        createdBy: ana.id,
+      })
+      .returning();
+    if (!scorePool) throw new Error('inserted');
+    await db.insert(schema.poolRules).values({ poolId: scorePool.id, pickStyle: 'score' });
+    const anaScores = await make.membership({
+      poolId: scorePool.id,
+      userId: ana.id,
+      role: 'admin',
+    });
+    const benScores = await make.membership({ poolId: scorePool.id, userId: ben.id });
+    const scored = { poolId: scorePool.id, roundId: first.id, missed: 0 };
+    await db.insert(schema.roundStandings).values([
+      {
+        ...scored,
+        membershipId: anaScores.id,
+        roundPoints: 3,
+        correct: 1,
+        exact: 1,
+        wrong: 0,
+        totalPoints: 3,
+        rank: 1,
+      },
+      {
+        ...scored,
+        membershipId: benScores.id,
+        roundPoints: 0,
+        correct: 0,
+        exact: 0,
+        wrong: 1,
+        totalPoints: 0,
+        rank: 2,
+      },
+    ]);
     // A pool Ana is not in.
     const otherPool = await make.pool(first.seasonId, ben.id);
     await make.membership({ poolId: otherPool.id, userId: ben.id });
 
-    ids = { pool: pool.id, otherPool: otherPool.id, ana: ana.id };
+    ids = { pool: pool.id, scorePool: scorePool.id, otherPool: otherPool.id, ana: ana.id };
     const server = createKickoffMcpServer({
       db,
       userId: ana.id,
@@ -112,6 +176,7 @@ describe('Kickoff Club MCP server', () => {
   it('lists only the leagues you are in', async () => {
     expect(await read('my_pools')).toEqual([
       { poolId: ids.pool, name: 'Friday Five-a-side', role: 'admin', roundLabel: 'Matchweek' },
+      { poolId: ids.scorePool, name: 'Score league', role: 'admin', roundLabel: 'Matchweek' },
     ]);
   });
 
@@ -125,12 +190,25 @@ describe('Kickoff Club MCP server', () => {
     });
   });
 
-  it('shows your own picks, with a side only once revealed', async () => {
+  it('shows your own tap and score, each only once revealed (#472)', async () => {
     expect(await read('my_picks', { poolId: ids.pool })).toMatchObject({
-      picks: [{ match: 'Everton v Fulham', picked: true, side: null }],
+      picks: [
+        { match: 'Everton v Fulham', tapPicked: true, tap: null, scorePicked: true, score: null },
+      ],
     });
     expect(await read('my_picks', { poolId: ids.pool, round: 1 })).toMatchObject({
-      picks: [{ match: 'Arsenal v Chelsea', picked: true, side: 'home' }],
+      picks: [
+        {
+          match: 'Arsenal v Chelsea',
+          tapPicked: true,
+          tap: 'home',
+          scorePicked: true,
+          score: '2-1',
+        },
+      ],
+    });
+    expect(await read('my_picks', { poolId: ids.scorePool })).toMatchObject({
+      note: expect.stringContaining('reads only the score') as unknown,
     });
   });
 
@@ -139,6 +217,7 @@ describe('Kickoff Club MCP server', () => {
       pool: 'Friday Five-a-side',
       round: 'Matchweek 1',
       revealed: true,
+      note: 'Each pick is the Home or Away tap.',
       totalPlayers: 2,
       page: 1,
       pages: 1,
@@ -148,6 +227,21 @@ describe('Kickoff Club MCP server', () => {
           picks: expect.arrayContaining([
             { name: 'Ana', you: true, side: 'home' },
             { name: 'Ben', you: false, side: 'away' },
+          ]) as unknown,
+        },
+      ],
+    });
+  });
+
+  it('shows scores and points in a score league (#472)', async () => {
+    expect(await read('everyones_picks', { poolId: ids.scorePool, round: 1 })).toMatchObject({
+      revealed: true,
+      matches: [
+        {
+          match: 'Arsenal v Chelsea',
+          picks: expect.arrayContaining([
+            { name: 'Ana', you: true, score: '2-1', points: 3 },
+            { name: 'Ben', you: false, score: '1-1', points: 0 },
           ]) as unknown,
         },
       ],
@@ -164,8 +258,11 @@ describe('Kickoff Club MCP server', () => {
         call(name, { poolId: ids.pool, round: 1 }),
       ),
     );
-    // Ben picked away for the only played match; only everyones_picks says so.
-    for (const { text } of answers) expect(text).not.toMatch(/:\s*"away"/);
+    // Ben picked away and 1-1 for the only played match; only everyones_picks says so.
+    for (const { text } of answers) {
+      expect(text).not.toMatch(/:\s*"away"/);
+      expect(text).not.toContain('1-1');
+    }
   });
 
   it('shows the table after the latest scored round, marking you', async () => {
@@ -201,6 +298,15 @@ describe('Kickoff Club MCP server', () => {
     });
   });
 
+  it('adds the Exact and Result columns in a score league (#472)', async () => {
+    expect(await read('standings', { poolId: ids.scorePool })).toMatchObject({
+      table: [
+        { name: 'Ana', points: 3, exactScores: 1, rightResults: 0 },
+        { name: 'Ben', points: 0, exactScores: 0, rightResults: 0 },
+      ],
+    });
+  });
+
   it('reads the table a page at a time (#449)', async () => {
     expect(await read('standings', { poolId: ids.pool, limit: 1, page: 2 })).toMatchObject({
       totalPlayers: 2,
@@ -220,6 +326,15 @@ describe('Kickoff Club MCP server', () => {
       pointsPerCorrectPick: 1,
       pointsForMissedPick: 0,
       seasonStart: 'Whole season',
+    });
+  });
+
+  it('gives a score league’s fixed 3, 1 and 0', async () => {
+    expect(await read('pool_rules', { poolId: ids.scorePool })).toMatchObject({
+      picks: 'The score of each match',
+      pointsForExactScore: 3,
+      pointsForRightResult: 1,
+      pointsForMissedPick: 0,
     });
   });
 
