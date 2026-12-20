@@ -33,7 +33,7 @@ export const evalCases: readonly EvalCase[] = [
   { id: 'table-top', ask: 'Who is top of the table?', calls: [{ name: 'standings' }] },
   {
     id: 'scoring',
-    ask: 'How many points is a correct pick worth?',
+    ask: 'How many points is an exact score worth?',
     calls: [{ name: 'pool_rules' }],
   },
   {

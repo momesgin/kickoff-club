@@ -476,6 +476,9 @@ importers:
 
   packages/pool-actions:
     dependencies:
+      '@kickoff/core':
+        specifier: workspace:*
+        version: link:../core
       '@kickoff/db':
         specifier: workspace:*
         version: link:../db

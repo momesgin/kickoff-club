@@ -17,7 +17,8 @@ const at = (iso: string) => new Date(iso);
 /**
  * The pool every eval asks about. Ana is the admin, Cleo a co-admin and Ben a player. Dev and Eve
  * are imported players from the pool's history, so they can be renamed, and Eve missed matchweek
- * 1. The table after matchweek 1: Ana 3, Cleo 2, Dev 2, Ben 1, Eve 0.
+ * 1. It is a score league (#472): 3 points for the exact score, 1 for the right result. The table
+ * after matchweek 1: Ana 7, Cleo 4, Dev 4, Ben 1, Eve 0.
  */
 export const seedEvalPool = async (db: Database): Promise<EvalPool> => {
   const make = fixtures(db);
@@ -67,7 +68,7 @@ export const seedEvalPool = async (db: Database): Promise<EvalPool> => {
   const ana = await make.user('Ana');
   const ben = await make.user('Ben');
   const cleo = await make.user('Cleo');
-  const pool = await make.pool(first.seasonId, ana.id);
+  const pool = await make.pool(first.seasonId, ana.id, 'score');
   const anaIn = await make.membership({ poolId: pool.id, userId: ana.id, role: 'admin' });
   const benIn = await make.membership({ poolId: pool.id, userId: ben.id });
   const cleoIn = await make.membership({ poolId: pool.id, userId: cleo.id, role: 'co_admin' });
@@ -75,39 +76,59 @@ export const seedEvalPool = async (db: Database): Promise<EvalPool> => {
   const eveIn = await make.membership({ poolId: pool.id, placeholderName: 'Eve' });
 
   const revealedAt = at('2026-08-22T12:01:00Z');
-  const picks = (userId: string, sides: readonly ('home' | 'away')[]) =>
-    sides.map((side, index) => ({
+  // The typed scores, one for each match of matchweek 1 (played 2-1, 3-0 and 1-2).
+  const picks = (userId: string, scores: readonly [number, number][]) =>
+    scores.map(([homeGoals, awayGoals], index) => ({
       userId,
       matchId: must(week1[index]),
-      side,
-      sideRevealedAt: revealedAt,
+      homeGoals,
+      awayGoals,
+      scoreRevealedAt: revealedAt,
     }));
-  await db
-    .insert(schema.picks)
-    .values([
-      ...picks(ana.id, ['home', 'home', 'away']),
-      ...picks(ben.id, ['away', 'home', 'home']),
-      ...picks(cleo.id, ['home', 'away', 'away']),
-    ]);
-  const standing = (membershipId: string, correct: number, missed: number, rank: number) => ({
-    poolId: pool.id,
-    roundId: first.id,
-    membershipId,
-    roundPoints: correct,
-    correct,
-    wrong: 3 - correct - missed,
-    missed,
-    totalPoints: correct,
-    rank,
-  });
+  await db.insert(schema.picks).values([
+    ...picks(ana.id, [
+      [2, 1],
+      [3, 0],
+      [0, 1],
+    ]),
+    ...picks(ben.id, [
+      [1, 2],
+      [2, 0],
+      [2, 1],
+    ]),
+    ...picks(cleo.id, [
+      [2, 1],
+      [1, 1],
+      [0, 2],
+    ]),
+  ]);
+  const standing = (
+    membershipId: string,
+    { exact, correct, missed }: { exact: number; correct: number; missed: number },
+    rank: number,
+  ) => {
+    const points = exact * 3 + (correct - exact);
+    return {
+      poolId: pool.id,
+      roundId: first.id,
+      membershipId,
+      roundPoints: points,
+      correct,
+      exact,
+      wrong: 3 - correct - missed,
+      missed,
+      totalPoints: points,
+      rank,
+    };
+  };
   await db
     .insert(schema.roundStandings)
     .values([
-      standing(anaIn.id, 3, 0, 1),
-      standing(cleoIn.id, 2, 0, 2),
-      standing(devIn.id, 2, 0, 2),
-      standing(benIn.id, 1, 0, 4),
-      standing(eveIn.id, 0, 3, 5),
+      standing(anaIn.id, { exact: 2, correct: 3, missed: 0 }, 1),
+      standing(cleoIn.id, { exact: 1, correct: 2, missed: 0 }, 2),
+      standing(devIn.id, { exact: 1, correct: 2, missed: 0 }, 2),
+      standing(benIn.id, { exact: 0, correct: 1, missed: 0 }, 4),
+      standing(eveIn.id, { exact: 0, correct: 0, missed: 3 }, 5),
     ]);
 
   return { poolId: pool.id, adminId: ana.id };

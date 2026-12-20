@@ -1,3 +1,4 @@
+import { scorePick } from '@kickoff/core';
 import {
   findCurrentRound,
   findPoolSettings,
@@ -71,6 +72,17 @@ export const fixtures = async (context: ActionContext, poolId: string, round?: n
   };
 };
 
+/** A score league's rules: only the pick style counts, 3 / 1 / 0 (#466). */
+const scoreRules = { pickStyle: 'score', pointsPerCorrectPick: 1, missedPickPoints: 0 } as const;
+
+const scoreText = (score: { readonly home: number; readonly away: number }) =>
+  `${String(score.home)}-${String(score.away)}`;
+
+/**
+ * The person's own picks in a round. A pick has two parts, the Home or Away tap and the score
+ * (#467), and the league reads one of them. Before the deadline the parts are sealed, so only
+ * whether each one was made shows.
+ */
 export const myPicks = async (context: ActionContext, poolId: string, round?: number) => {
   const pool = await myPool(context, poolId);
   const chosen = await pickRound(context, pool, round);
@@ -82,22 +94,20 @@ export const myPicks = async (context: ActionContext, poolId: string, round?: nu
   return {
     pool: pool.poolName,
     round: chosen.label,
-    // Picks are sealed in the browser, so even the server can't read a side before the deadline.
-    note:
+    note: `${
       pool.pickStyle === 'home_away'
-        ? 'A pick shows only after the deadline, when it is revealed. This home-or-away league reads only the Home or Away tap.'
-        : 'A pick shows only after the deadline, when it is revealed. This league reads only the score: 3 points for the exact score, 1 for the right result.',
+        ? 'This league reads only the Home or Away tap.'
+        : 'This league reads only the score: 3 points for the exact score, 1 for the right result.'
+    } Each part shows only after the deadline, when it is revealed. Before that, only whether it was made.`,
     picks: matches.map((match) => {
       const pick = byMatch.get(match.id);
-      const readsTap = pool.pickStyle === 'home_away';
       return {
         match: `${match.home.name} v ${match.away.name}`,
         kickoff: match.kickoffAt.toISOString(),
-        // The part this league reads.
-        picked: readsTap ? pick?.hasTap === true : pick?.hasScore === true,
-        side: readsTap ? (pick?.side ?? null) : null,
-        score:
-          readsTap || !pick?.score ? null : `${String(pick.score.home)}-${String(pick.score.away)}`,
+        tapPicked: pick?.hasTap === true,
+        tap: pick?.side ?? null,
+        scorePicked: pick?.hasScore === true,
+        score: pick?.score ? scoreText(pick.score) : null,
       };
     }),
   };
@@ -156,6 +166,7 @@ export const everyonesPicks = async (
       board.map((row) => row.membershipId),
     ),
   ]);
+  const readsTap = pool.pickStyle === 'home_away';
   const players = new Map(
     board.map((row) => [
       row.membershipId,
@@ -166,6 +177,9 @@ export const everyonesPicks = async (
     pool: pool.poolName,
     round: chosen.label,
     revealed: true,
+    note: readsTap
+      ? 'Each pick is the Home or Away tap.'
+      : 'Each pick is a typed score, with its points once the match is over: 3 for the exact score, 1 for the right result, 0 otherwise.',
     totalPlayers: scored.players,
     page,
     pages,
@@ -173,7 +187,25 @@ export const everyonesPicks = async (
       match: `${match.home.name} v ${match.away.name}`,
       picks: picks
         .filter((pick) => pick.matchId === match.id && players.has(pick.membershipId))
-        .map((pick) => ({ ...players.get(pick.membershipId), side: pick.side })),
+        .map((pick) => {
+          const player = players.get(pick.membershipId);
+          if (readsTap || pick.score === null) return { ...player, side: pick.side };
+          const final =
+            match.result === null
+              ? undefined
+              : { home: match.result.homeScore, away: match.result.awayScore };
+          return {
+            ...player,
+            score: scoreText(pick.score),
+            ...(final && {
+              points: scorePick(
+                scoreRules,
+                { status: match.status, score: final },
+                { tap: null, score: pick.score },
+              ).points,
+            }),
+          };
+        }),
     })),
   };
 };
@@ -220,6 +252,11 @@ export const standings = async (
       correct: row.correct,
       wrong: row.wrong,
       missed: row.missed,
+      // A score league's Exact and Result columns, over the season so far (#469).
+      ...(pool.pickStyle === 'score' && {
+        exactScores: row.seasonExact,
+        rightResults: row.seasonCorrect - row.seasonExact,
+      }),
     })),
   };
 };
