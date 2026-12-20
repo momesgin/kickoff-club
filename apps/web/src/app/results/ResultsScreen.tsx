@@ -1,4 +1,3 @@
-import { readPick } from '@kickoff/core';
 import {
   listMyRoundPicks,
   listMyRoundStandings,
@@ -19,6 +18,7 @@ import { withTeamLogos } from '../../lib/pools/team-logos.ts';
 import {
   defaultRound,
   leaguePoints,
+  readMyPick,
   resultCards,
   roundDetail,
   summariseRounds,
@@ -48,12 +48,13 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
   if (!season) redirect('/leagues');
   const { pools } = season;
   const [first] = pools;
-  // A Draw pick shows as Draw when any league offers it; leagues without Draw are named below.
-  const pickStyle: PickStyle = pools.some((pool) => pool.pickStyle === 'home_draw_away')
-    ? 'home_draw_away'
+  // Score leagues show the result of each typed score, Draw included; a home/away league is named
+  // below.
+  const pickStyle: PickStyle = pools.some((pool) => pool.pickStyle === 'score')
+    ? 'score'
     : 'home_away';
   const drawAsAway =
-    pickStyle === 'home_draw_away'
+    pickStyle === 'score'
       ? pools.filter((pool) => pool.pickStyle === 'home_away').map((pool) => pool.poolName)
       : [];
 
@@ -97,7 +98,10 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
   // The reveal job writes the round's tables once every pick in it is open.
   const revealed = standings.length > 0;
   const myPicks = new Map<string, Side>();
-  for (const pick of mine) if (pick.side) myPicks.set(pick.matchId, readPick(pickStyle, pick.side));
+  for (const pick of mine) {
+    const side = readMyPick(pickStyle, pick);
+    if (side) myPicks.set(pick.matchId, side);
+  }
 
   const groups = resultCards({
     round,

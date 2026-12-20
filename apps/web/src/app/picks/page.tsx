@@ -1,7 +1,6 @@
-import { deadlineLabel, poolRecap, sidesToOffer } from '@kickoff/core';
+import { deadlineLabel, poolRecap } from '@kickoff/core';
 import {
   findCurrentRound,
-  findFirstDrawJoin,
   listMyRoundPicks,
   listPoolLogoVersions,
   listRecapRows,
@@ -34,8 +33,7 @@ export const metadata: Metadata = { title: 'My picks' };
 
 /**
  * My picks (Penpot `phone / my-picks`): one page for every league. One pick counts in every
- * league of the season, so no league is chosen here (#446). The buttons fit the league that allows
- * the most sides (#445).
+ * league of the season, so no league is chosen here (#446).
  */
 export default async function MyPicksPage() {
   const user = await requireUser();
@@ -82,16 +80,14 @@ export default async function MyPicksPage() {
     );
   } else {
     nav = undefined;
-    const [roundMatches, logos, mine, firstDrawJoin] = await Promise.all([
+    const [roundMatches, logos, mine] = await Promise.all([
       listRoundMatches(db, round.id),
       // A league's own team logos show to a player in that league alone. With more leagues, each
       // may have its own, so the shirts show.
       pools.length === 1 ? listPoolLogoVersions(db, first.poolId) : new Map<string, string>(),
       listMyRoundPicks(db, user.id, round.id),
-      findFirstDrawJoin(db, user.id, season.seasonId),
     ]);
     const matches = withTeamLogos(roundMatches, first.poolId, logos);
-    const threeSides = sidesToOffer(pools.map((p) => p.pickStyle)).length === 3;
     const revealed: Record<string, Side> = {};
     for (const pick of mine) if (pick.side) revealed[pick.matchId] = pick.side;
 
@@ -105,18 +101,12 @@ export default async function MyPicksPage() {
         deadline={round.window.deadline.toISOString()}
         deadlineLabel={deadlineLabel(round.window, now, user.timeZone) ?? ''}
         locked={round.window.state === 'locked'}
-        format={threeSides ? 'home-draw-away' : 'home-away'}
+        format="home-away"
         leagueNames={pools.map((p) => p.poolName)}
         drawAsAwayPools={pools.filter((p) => p.pickStyle === 'home_away').map((p) => p.poolName)}
-        checkMatchIds={
-          firstDrawJoin === null
-            ? []
-            : mine
-                .filter((pick) => pick.side === null && pick.updatedAt < firstDrawJoin)
-                .map((pick) => pick.matchId)
-        }
+        checkMatchIds={[]}
         groups={groupByKickoff(matches, user.timeZone)}
-        sealedMatchIds={mine.map((pick) => pick.matchId)}
+        sealedMatchIds={mine.filter((pick) => pick.hasTap).map((pick) => pick.matchId)}
         revealed={revealed}
         nav={tabBar}
       />

@@ -113,7 +113,7 @@ describe('sendDeadlineReminders', () => {
     await joinSecondLeague(user.id, round.seasonId);
     await connection.db
       .insert(schema.picks)
-      .values({ userId: user.id, matchId: match.id, ciphertext: 'sealed', drandRound: 1 });
+      .values({ userId: user.id, matchId: match.id, sideCiphertext: 'sealed', sideDrandRound: 1 });
     const mail = inbox();
 
     await run(mail.sender, hoursBefore(1));

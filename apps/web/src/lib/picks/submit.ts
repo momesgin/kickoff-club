@@ -1,6 +1,7 @@
 import { checkSealedPick, QUICKNET, roundWindow, SealedPickError } from '@kickoff/core';
 import {
   consumeRequestLimit,
+  type SealedPartInput,
   listPlayerPools,
   listRoundMatches,
   saveSealedPicks,
@@ -21,7 +22,7 @@ export type SubmitPicksResult = SavePicksResult | { readonly status: 'rate-limit
 export const SUBMIT_LIMIT = { limit: 30, windowMs: 60_000 } as const;
 
 /**
- * Checks and stores a player's sealed picks. A server action is a public endpoint, so everything
+ * Checks and stores a player's sealed taps and scores. A server action is a public endpoint, so everything
  * the browser sent is checked again here: the shape, that the membership is the caller’s own,
  * the rate limit, the deadline, and that every pick is sealed to quicknet at the deadline's round.
  */
@@ -49,7 +50,7 @@ export const submitPicks = async (
   const window = roundWindow(await listRoundMatches(db, roundId), now);
   if (window.state !== 'open') return { status: 'locked' };
 
-  const sealed: { matchId: string; ciphertext: string; drandRound: number }[] = [];
+  const sealed: SealedPartInput[] = [];
   for (const pick of picks) {
     try {
       const drandRound = checkSealedPick(chain, pick.ciphertext, window.deadline);

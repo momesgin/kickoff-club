@@ -27,7 +27,7 @@ describe('createPoolFor', () => {
     name: '  Sunday Picks  ',
     description: '',
     prizeNote: 'Bragging rights',
-    pickStyle: 'home_away',
+    pickStyle: 'score',
     pointsPerCorrectPick: 1,
     startFrom: 'season',
   });

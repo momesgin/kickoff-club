@@ -41,8 +41,8 @@ describe('createPoolReadTools (#375)', () => {
     await db.insert(schema.results).values({ matchId: played.id, homeScore: 2, awayScore: 1 });
     const revealedAt = at('2026-08-22T14:01:00Z');
     await db.insert(schema.picks).values([
-      { userId: ana.id, matchId: played.id, side: 'home', revealedAt },
-      { userId: ben.id, matchId: played.id, side: 'away', revealedAt },
+      { userId: ana.id, matchId: played.id, side: 'home', sideRevealedAt: revealedAt },
+      { userId: ben.id, matchId: played.id, side: 'away', sideRevealedAt: revealedAt },
     ]);
     const standing = { poolId: pool.id, roundId: first.id, wrong: 0, missed: 0 };
     await db.insert(schema.roundStandings).values([

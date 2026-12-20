@@ -225,7 +225,7 @@ describe('resultCards', () => {
   it('shows live scores, later kickoffs and matches that won’t be played', () => {
     const [early, first, lateFeed, second] = resultCards(
       input({
-        pickStyle: 'home_draw_away',
+        pickStyle: 'score',
         matches: [
           {
             ...match('live', '2026-12-13T15:00:00Z', 'live', { homeScore: 1, awayScore: 0 }),
@@ -542,7 +542,7 @@ describe('matchPicksSheets', () => {
   ];
 
   it('names each match and says where it stands and how many picked', () => {
-    const sheets = matchPicksSheets(groups, players, 'home_draw_away');
+    const sheets = matchPicksSheets(groups, players, 'score');
     expect(sheets.ft).toMatchObject({
       title: 'Fulham 0 – 2 Brentford',
       subtitle: 'Full time · 2 picks',
@@ -559,7 +559,7 @@ describe('matchPicksSheets', () => {
   });
 
   it('gives each player their pick for the match, and the winner only at full time', () => {
-    const sheets = matchPicksSheets(groups, players, 'home_draw_away');
+    const sheets = matchPicksSheets(groups, players, 'score');
     expect(sheets.ft?.winner).toBe('away');
     expect(sheets.ft?.players).toEqual([
       { id: 'm1', name: 'Mo', you: true, pick: 'away' },
@@ -580,7 +580,7 @@ describe('matchPicksSheets', () => {
       },
     ];
     expect(matchPicksSheets(drawn, players, 'home_away').d?.winner).toBe('away');
-    expect(matchPicksSheets(drawn, players, 'home_draw_away').d?.winner).toBe('draw');
+    expect(matchPicksSheets(drawn, players, 'score').d?.winner).toBe('draw');
   });
 });
 

@@ -4,7 +4,6 @@ import {
   SealedPickError,
   TooEarlyError,
   type DrandChain,
-  type Side,
   type Timelock,
 } from '@kickoff/core';
 import {
@@ -13,12 +12,13 @@ import {
   lockDueRounds,
   saveRevealedPicks,
   type Database,
+  type RevealedPick,
 } from '@kickoff/db';
 
 import { rescoreChangedPools } from '../pools/rescore.ts';
 
 /**
- * The most picks one run opens. Opening a pick takes about 17 ms once its round's beacon is
+ * The most sealed parts of picks (taps and scores together) one run opens. Opening one takes about 17 ms once its round's beacon is
  * checked (measured on a 2.3 GHz Xeon for #441), so a full batch takes about 35 seconds. That
  * leaves room for saving the picks, the tables and the emails within the 120 seconds the workflow
  * waits, even on a machine half as fast. Later runs open the rest.
@@ -43,8 +43,8 @@ export interface RevealRun {
  * The reveal job (#35). Safe to run as often as wanted; each step only does what's left:
  *
  * 1. Locks every round whose deadline has passed, recording the deadline.
- * 2. Opens sealed picks whose drand round is out, oldest round first and at most `batch` of them,
- *    and saves their sides. Later runs open the rest.
+ * 2. Opens sealed taps and scores whose drand round is out, oldest round first and at most `batch`
+ *    of them together, and saves what they say. Later runs open the rest.
  * 3. Works out again the tables of pools that something changed for (a pick opened, a round
  *    locked, a result or match status changed, a player joined or left), from the earliest round
  *    that changed, and saves the rows that changed. That's how a corrected or late result moves
@@ -66,16 +66,16 @@ export const revealAndScore = async ({
 }): Promise<RevealRun> => {
   const locked = await lockDueRounds(db, now);
 
-  const revealed: { id: string; side: Side }[] = [];
-  const invalid: string[] = [];
+  const revealed: RevealedPick[] = [];
+  const invalid: { id: string; part: 'tap' | 'score' }[] = [];
   let failed = 0;
   // One more than the batch, to know whether any are left.
   const openable = await listOpenablePicks(db, latestRound(chain, now), batch + 1);
   for (const pick of openable.slice(0, batch)) {
     try {
-      revealed.push({ id: pick.id, side: await openPick(timelock, pick.ciphertext, pick) });
+      revealed.push({ id: pick.id, ...(await openPick(timelock, pick.ciphertext, pick)) });
     } catch (error) {
-      if (error instanceof SealedPickError) invalid.push(pick.id);
+      if (error instanceof SealedPickError) invalid.push({ id: pick.id, part: pick.part });
       // Only possible if the clock and the chain disagree; it opens on a later run.
       else if (error instanceof TooEarlyError) continue;
       else {
@@ -91,7 +91,10 @@ export const revealAndScore = async ({
   await discardInvalidPicks(db, invalid);
   if (invalid.length > 0) {
     // Ids only: never anything that could say what a pick was.
-    console.warn('Discarded sealed picks that belong to another row', invalid);
+    console.warn(
+      'Discarded sealed picks that belong to another row',
+      invalid.map((pick) => `${pick.id}:${pick.part}`),
+    );
   }
 
   const standingsChanged = await rescoreChangedPools(db);

@@ -36,14 +36,14 @@ describe('submitPicks', () => {
         await sealPick(
           timelock,
           QUICKNET,
-          { userId: user.id, matchId: match.id, side: 'home' },
+          { userId: user.id, matchId: match.id, part: 'tap', tap: 'home' },
           deadline,
         )
       ).ciphertext;
     const input = async (ciphertext?: string) => ({
       membershipId: membership.id,
       roundId: round.id,
-      picks: [{ matchId: match.id, ciphertext: ciphertext ?? (await seal()) }],
+      picks: [{ matchId: match.id, part: 'tap', ciphertext: ciphertext ?? (await seal()) }],
     });
     return { round, user, membership, match, seal, input };
   };
@@ -54,7 +54,8 @@ describe('submitPicks', () => {
     expect(await submitPicks(connection.db, user.id, await input(), friday)).toEqual({
       status: 'saved',
       saved: 1,
-      heldMatchIds: [match.id],
+      heldTapMatchIds: [match.id],
+      heldScoreMatchIds: [],
     });
     const [stored] = await listMyRoundPicks(connection.db, user.id, round.id);
     expect(stored?.side).toBeNull();
@@ -82,6 +83,31 @@ describe('submitPicks', () => {
     expect(await submitPicks(connection.db, stranger.id, await input(), friday)).toMatchObject({
       status: 'invalid',
     });
+  });
+
+  it('stores a sealed score as its own part', async () => {
+    const { user, round, match, membership } = await setUp();
+    const { ciphertext } = await sealPick(
+      timelock,
+      QUICKNET,
+      { userId: user.id, matchId: match.id, part: 'score', score: { home: 2, away: 2 } },
+      kickoff,
+    );
+
+    expect(
+      await submitPicks(
+        connection.db,
+        user.id,
+        {
+          membershipId: membership.id,
+          roundId: round.id,
+          picks: [{ matchId: match.id, part: 'score', ciphertext }],
+        },
+        friday,
+      ),
+    ).toEqual({ status: 'saved', saved: 1, heldTapMatchIds: [], heldScoreMatchIds: [match.id] });
+    const [stored] = await listMyRoundPicks(connection.db, user.id, round.id);
+    expect(stored).toMatchObject({ hasTap: false, hasScore: true, score: null });
   });
 
   it('refuses input in the wrong shape', async () => {
@@ -114,7 +140,7 @@ describe('submitPicks', () => {
     const otherChain = { ...QUICKNET, hash: 'a'.repeat(64) };
     const ciphertext = await timelock.seal(
       roundAt(QUICKNET, kickoff),
-      encodePick({ userId: user.id, matchId: match.id, side: 'away' }),
+      encodePick({ userId: user.id, matchId: match.id, part: 'tap', tap: 'away' }),
     );
     const result = await submitPicks(
       connection.db,
@@ -122,7 +148,7 @@ describe('submitPicks', () => {
       {
         membershipId: membership.id,
         roundId: round.id,
-        picks: [{ matchId: match.id, ciphertext }],
+        picks: [{ matchId: match.id, part: 'tap', ciphertext }],
       },
       friday,
       otherChain,

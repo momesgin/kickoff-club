@@ -80,7 +80,7 @@ export const seedEvalPool = async (db: Database): Promise<EvalPool> => {
       userId,
       matchId: must(week1[index]),
       side,
-      revealedAt,
+      sideRevealedAt: revealedAt,
     }));
   await db
     .insert(schema.picks)

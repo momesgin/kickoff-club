@@ -101,7 +101,8 @@ const wait = async (ms: number) => {
 const savedResult = (heldMatchIds: string[]) => ({
   status: 'saved',
   saved: heldMatchIds.length,
-  heldMatchIds,
+  heldTapMatchIds: heldMatchIds,
+  heldScoreMatchIds: [],
 });
 
 const sentPicks = (call: number) =>
@@ -158,7 +159,7 @@ describe('PicksForm', () => {
     expect(sentPicks(0).map((p) => unseal(p.ciphertext))).toEqual([
       {
         round: roundAt(QUICKNET, new Date(deadline)),
-        pick: { userId, matchId: chelseaEverton, side: 'away' },
+        pick: { userId, matchId: chelseaEverton, part: 'tap', tap: 'away' },
       },
     ]);
     expect(screen.getByText('Saved · Locks in 1d 16h')).toBeDefined();

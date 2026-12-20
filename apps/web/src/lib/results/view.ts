@@ -1,9 +1,9 @@
-import { formatKickoff, placeLabel, roundWindow, winningSide } from '@kickoff/core';
+import { formatKickoff, outcomeOf, placeLabel, roundWindow, winningSide } from '@kickoff/core';
 
 import { logoOf, shirtColours } from '../picks/view.ts';
 import { poolHref } from '../pools/current.ts';
 
-import type { MatchStatus, PickStyle, Side } from '@kickoff/core';
+import type { MatchStatus, PickStyle, Score, Side, Tap } from '@kickoff/core';
 import type {
   MatchPicker,
   PicksMatch,
@@ -202,6 +202,18 @@ export const liveMinute = (match: Pick<ResultMatch, 'clock'>): string | undefine
   return `${String(clock.minute)}${added}'`;
 };
 
+/**
+ * The side a player's own pick stands for in a league: a score league reads the typed score by
+ * its result, a home/away league the tap. Null when they have no such part open.
+ */
+export const readMyPick = (
+  pickStyle: PickStyle,
+  pick: { readonly side: Tap | null; readonly score: Score | null },
+): Side | null => {
+  if (pickStyle === 'home_away') return pick.side;
+  return pick.score === null ? null : outcomeOf(pick.score);
+};
+
 const splitOf = (
   splits: NonNullable<ResultCardsInput['splits']>,
   matchId: string,
@@ -209,7 +221,7 @@ const splitOf = (
 ): { home: number; away: number; draw?: number } => {
   const count = (side: Side) =>
     splits.find((split) => split.matchId === matchId && split.side === side)?.players ?? 0;
-  return pickStyle === 'home_draw_away'
+  return pickStyle === 'score'
     ? { home: count('home'), away: count('away'), draw: count('draw') }
     : { home: count('home'), away: count('away') };
 };

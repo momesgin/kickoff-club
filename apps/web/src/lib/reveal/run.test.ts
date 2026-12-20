@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { revealAndScore } from './run.ts';
 
-import type { DrandChain, Side, Timelock } from '@kickoff/core';
+import type { DrandChain, Tap, Timelock } from '@kickoff/core';
 import type { DatabaseConnection } from '@kickoff/db';
 
 const chain: DrandChain = {
@@ -53,7 +53,7 @@ describe('revealAndScore', () => {
   });
 
   /** One round of two matches and two players, each with sealed picks for both. */
-  const setUp = async () => {
+  const setUp = async (pickStyle: 'score' | 'home_away' = 'home_away') => {
     const round = await make.round(15);
     const first = await make.match({ roundId: round.id, kickoffAt: kickoff });
     const second = await make.match({
@@ -61,20 +61,27 @@ describe('revealAndScore', () => {
       kickoffAt: new Date(kickoff.getTime() + 2.5 * 3_600_000),
     });
     const ana = await make.user('Ana');
-    const pool = await make.pool(round.seasonId, ana.id);
+    const pool = await make.pool(round.seasonId, ana.id, pickStyle);
     const anaIn = await make.membership({ poolId: pool.id, userId: ana.id });
     const ben = await make.user('Ben');
     const benIn = await make.membership({ poolId: pool.id, userId: ben.id });
-    const seal = async (userId: string, matchId: string, side: Side, sealedTo = deadlineRound) => ({
+    const seal = async (userId: string, matchId: string, tap: Tap, sealedTo = deadlineRound) => ({
       userId,
       matchId,
-      drandRound: sealedTo,
-      ciphertext: await fakeTimelock(() => kickoff).seal(
+      sideDrandRound: sealedTo,
+      sideCiphertext: await fakeTimelock(() => kickoff).seal(
         sealedTo,
-        encodePick({ userId, matchId, side }),
+        encodePick({ userId, matchId, part: 'tap', tap }),
       ),
     });
-    return { round, first, second, pool, ana, ben, anaIn, benIn, seal };
+    const sealScore = async (userId: string, matchId: string, home: number, away: number) => ({
+      scoreDrandRound: deadlineRound,
+      scoreCiphertext: await fakeTimelock(() => kickoff).seal(
+        deadlineRound,
+        encodePick({ userId, matchId, part: 'score', score: { home, away } }),
+      ),
+    });
+    return { round, first, second, pool, ana, ben, anaIn, benIn, seal, sealScore };
   };
 
   const setScore = (matchId: string, homeScore: number, awayScore: number) =>
@@ -213,11 +220,57 @@ describe('revealAndScore', () => {
     errors.mockRestore();
   });
 
+  it('opens taps and scores in the same run, and scores a score league by the score', async () => {
+    const { first, pool, ana, ben, anaIn, benIn, seal, sealScore } = await setUp('score');
+    await connection.db.insert(schema.picks).values([
+      { ...(await seal(ana.id, first.id, 'away')), ...(await sealScore(ana.id, first.id, 2, 1)) },
+      { userId: ben.id, matchId: first.id, ...(await sealScore(ben.id, first.id, 1, 0)) },
+    ]);
+    await connection.db
+      .insert(schema.matches)
+      .values({ ...first, status: 'finished' })
+      .onConflictDoUpdate({ target: schema.matches.id, set: { status: 'finished' } });
+    await setScore(first.id, 2, 1);
+
+    expect(await run(afterKickoff)).toMatchObject({ revealed: 3, discarded: 0 });
+    const opened = await connection.db.query.picks.findMany({
+      columns: { userId: true, side: true, homeGoals: true, awayGoals: true },
+      where: (p, { eq }) => eq(p.matchId, first.id),
+    });
+    expect(opened).toEqual(
+      expect.arrayContaining([
+        { userId: ana.id, side: 'away', homeGoals: 2, awayGoals: 1 },
+        { userId: ben.id, side: null, homeGoals: 1, awayGoals: 0 },
+      ]),
+    );
+    // Ana's exact score is worth 3, Ben's right result 1. Ana's Away tap counts for nothing here.
+    const table = await tableOf(pool.id);
+    expect(table.map((r) => [r.membershipId, r.totalPoints, r.exact])).toEqual(
+      expect.arrayContaining([
+        [anaIn.id, 3, 1],
+        [benIn.id, 1, 0],
+      ]),
+    );
+  });
+
+  it('discards a tap stored as the score', async () => {
+    const { first, ana, seal } = await setUp();
+    const tap = await seal(ana.id, first.id, 'home');
+    await connection.db.insert(schema.picks).values({
+      userId: ana.id,
+      matchId: first.id,
+      scoreCiphertext: tap.sideCiphertext,
+      scoreDrandRound: tap.sideDrandRound,
+    });
+
+    expect(await run(afterKickoff)).toMatchObject({ revealed: 0, discarded: 1 });
+  });
+
   it('leaves a pick sealed to a later round for a later run', async () => {
     const { first, ana, seal } = await setUp();
     // The column says it can open, but the ciphertext is sealed further ahead.
     const late = await seal(ana.id, first.id, 'home', deadlineRound + 100);
-    await connection.db.insert(schema.picks).values({ ...late, drandRound: deadlineRound });
+    await connection.db.insert(schema.picks).values({ ...late, sideDrandRound: deadlineRound });
 
     expect(await run(afterKickoff)).toMatchObject({ revealed: 0, failed: 0, discarded: 0 });
   });

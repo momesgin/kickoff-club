@@ -88,7 +88,7 @@ describe('league reads', () => {
       userId: owner.id,
       matchId: match.id,
       side: 'home',
-      revealedAt: new Date('2026-08-22T14:00:00Z'),
+      sideRevealedAt: new Date('2026-08-22T14:00:00Z'),
     });
     const context = { db, userId: owner.id, now: () => new Date('2026-08-27T12:00:00Z') };
 

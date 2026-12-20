@@ -28,7 +28,7 @@ const invite: PoolInvite = {
   competitionName: 'Premier League',
   seasonName: '2026/27',
   roundLabel: 'Matchweek',
-  pickStyle: 'home_draw_away',
+  pickStyle: 'score',
   pointsPerCorrectPick: 1,
   prizeNote: '£10 each, winner takes all',
   competitionSlug: 'premier-league',
@@ -102,7 +102,7 @@ describe('Landing', () => {
     const card = screen.getByRole('region', { name: 'Your invite' });
     expect(within(card).getByText('Dan P invited you to')).toBeTruthy();
     expect(within(card).getByText('Office League')).toBeTruthy();
-    expect(within(card).getByText('8 players · Premier League · Home, Draw or Away')).toBeTruthy();
+    expect(within(card).getByText('8 players · Premier League · Score picks')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sign in. Pick. Join in.');
     expect(screen.getByText(/Then Dan P approves your request/u)).toBeTruthy();
   });
