@@ -101,14 +101,18 @@ describe('test pool picks', () => {
     await fillTestPicks(connection.db, { poolId: one, seed: 7 });
     await fillTestPicks(connection.db, { poolId: two, seed: 7 });
 
-    // Players who joined in the same millisecond can come in either order, so compare each
-    // player's picks without the order of players.
-    const sidesOf = async (poolId: string) =>
-      (await loadTestPoolPicks(connection.db, poolId)).players
-        .map((player) => [...player.picks.values()])
+    // Each player's picks in match order, since the picks map keeps the order the rows came
+    // back in. Players who joined in the same millisecond can come in either order, so the
+    // players are compared without their order.
+    const sidesOf = async (poolId: string) => {
+      const data = await loadTestPoolPicks(connection.db, poolId);
+      const matchIds = data.rounds.flatMap((round) => round.matches.map((match) => match.id));
+      return data.players
+        .map((player) => matchIds.map((id) => player.picks.get(id) ?? 'none'))
         .sort((a, b) => a.join().localeCompare(b.join()));
+    };
     const first = await sidesOf(one);
     expect(await sidesOf(two)).toEqual(first);
-    expect(new Set(first.flat())).toEqual(new Set(['home', 'draw', 'away']));
+    expect(new Set(first.flat())).toEqual(new Set(['home', 'draw', 'away', 'none']));
   });
 });
