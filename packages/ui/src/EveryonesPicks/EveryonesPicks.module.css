@@ -210,6 +210,11 @@
   color: var(--color-accent-picked);
 }
 
+/* Muted by colour, not by fading, so the text keeps its contrast. */
+.wrongScore {
+  color: var(--color-text-secondary);
+}
+
 .pointsTag {
   font-variant-numeric: tabular-nums;
 }

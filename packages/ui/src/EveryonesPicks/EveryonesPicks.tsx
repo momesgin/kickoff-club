@@ -117,7 +117,7 @@ function PickMark({ match, pick }: { match: PicksMatch; pick: PlayerPick | undef
           styles.scorePick,
           pick.points === 3 && styles.exact,
           pick.points === 1 && styles.right,
-          pick.points === 0 && styles.wrong,
+          pick.points === 0 && styles.wrongScore,
         ]
           .filter(Boolean)
           .join(' ')}
