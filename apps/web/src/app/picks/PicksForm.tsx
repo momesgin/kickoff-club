@@ -136,15 +136,18 @@ export function PicksForm(props: PicksFormProps) {
     deadlineLabel: props.deadlineLabel,
   });
 
+  /** Takes the pick back (#484): auto-save then removes it from the server too. */
+  const clearPick = (matchId: string) => {
+    setPicks(Object.fromEntries(Object.entries(picks).filter(([id]) => id !== matchId)));
+    resume();
+  };
+
   const typeScore = (matchId: string, score: TypedScore) => {
-    const empty = score.home === null && score.away === null;
-    const next: { tap?: Tap; score?: TypedScore } = { ...picks[matchId] };
-    if (empty) {
-      delete next.score;
-      delete next.tap;
-    } else {
-      next.score = score;
+    if (score.home === null && score.away === null) {
+      clearPick(matchId);
+      return;
     }
+    const next: { tap?: Tap; score?: TypedScore } = { ...picks[matchId], score };
     // The tap always follows a full score (a draw is Away), so the two never disagree.
     const full = fullScore(score);
     if (taps && full !== null) next.tap = tapForScore(full);
@@ -283,6 +286,9 @@ export function PicksForm(props: PicksFormProps) {
                   score={pick?.score ?? open?.score ?? { home: null, away: null }}
                   onScoreChange={(score) => {
                     typeScore(match.id, score);
+                  }}
+                  onClear={() => {
+                    clearPick(match.id);
                   }}
                 />
               );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { Badge } from '../Badge/Badge.tsx';
 import { PickToggle } from '../PickToggle/PickToggle.tsx';
@@ -44,6 +44,15 @@ export interface MatchRowProps extends Omit<
   startHint?: string;
   /** Read before the team names on an empty row, for translations. Defaults to "Pick a score:". */
   startPrefix?: string;
+  /**
+   * Takes the pick back (#484). A score-only row with a score then shows a "Clear" button in its
+   * bottom corner; pressing it calls this, and the row goes back to its empty state.
+   */
+  onClear?: () => void;
+  /** The Clear button's text, for translations. Defaults to "Clear". */
+  clearText?: string;
+  /** The Clear button's full name, for translations. Defaults to "Clear pick: Arsenal v Everton". */
+  clearLabel?: string;
 }
 
 const noteTones = {
@@ -72,6 +81,9 @@ export function MatchRow({
   statusLabel,
   startHint = 'Tap to pick',
   startPrefix = 'Pick a score:',
+  onClear,
+  clearText = 'Clear',
+  clearLabel,
   score,
   onScoreChange,
   taps = true,
@@ -85,6 +97,13 @@ export function MatchRow({
   const describedBy = hasMeta ? metaId : undefined;
   // Set by the first tap on an empty row, so the focus moves on to the plus button.
   const [started, setStarted] = useState(false);
+  // Set by the Clear button, so the focus lands on the empty row that replaces the buttons.
+  const [cleared, setCleared] = useState(false);
+  const startRef = useRef<HTMLButtonElement>(null);
+  const empty = score?.home === null && score.away === null;
+  useEffect(() => {
+    if (cleared && empty) startRef.current?.focus();
+  }, [cleared, empty]);
   const boxes = score && (
     <ScoreInput
       homeName={toggle.home.name}
@@ -140,12 +159,14 @@ export function MatchRow({
     if (!locked && onScoreChange && value.home === null && value.away === null) {
       return (
         <button
+          ref={startRef}
           type="button"
           className={[card.className, styles.start].join(' ')}
           style={card.style}
           aria-describedby={describedBy}
           onClick={() => {
             setStarted(true);
+            setCleared(false);
             onScoreChange({ home: 0, away: 0 });
           }}
         >
@@ -172,6 +193,20 @@ export function MatchRow({
         {team('home')}
         {capsules(false)}
         {team('away')}
+        {!locked && onClear && (
+          <button
+            type="button"
+            className={styles.clear}
+            aria-label={clearLabel ?? `Clear pick: ${toggle.home.name} v ${toggle.away.name}`}
+            onClick={() => {
+              setStarted(false);
+              setCleared(true);
+              onClear();
+            }}
+          >
+            {clearText}
+          </button>
+        )}
       </fieldset>
     );
   };

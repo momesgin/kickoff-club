@@ -1,5 +1,6 @@
 import { checkSealedPick, QUICKNET, roundWindow, SealedPickError } from '@kickoff/core';
 import {
+  clearSealedPicks,
   consumeRequestLimit,
   type SealedPartInput,
   listPlayerPools,
@@ -9,7 +10,7 @@ import {
   type SavePicksResult,
 } from '@kickoff/db';
 
-import { submitPicksSchema } from './validate.ts';
+import { clearPicksSchema, submitPicksSchema } from './validate.ts';
 
 import type { DrandChain } from '@kickoff/core';
 
@@ -62,4 +63,32 @@ export const submitPicks = async (
   }
 
   return saveSealedPicks(db, { userId, roundId, picks: sealed, now });
+};
+
+/**
+ * Takes back a player's picks for some matches (#484): the tap and the score both go. Checked
+ * like a save, with the same rate limit: the shape, that the membership is the caller’s own and
+ * that the round is still open. The database query checks the matches and the deadline again.
+ */
+export const clearPicks = async (
+  db: Database,
+  userId: string,
+  input: unknown,
+  now: Date,
+): Promise<SubmitPicksResult> => {
+  const parsed = clearPicksSchema.safeParse(input);
+  if (!parsed.success)
+    return { status: 'invalid', reason: 'The picks to clear were not in the right shape.' };
+  const { membershipId, roundId, matchIds } = parsed.data;
+
+  const mine = await listPlayerPools(db, userId);
+  if (!mine.some((pool) => pool.membershipId === membershipId)) {
+    return { status: 'invalid', reason: 'That league isn’t one of yours.' };
+  }
+
+  if (!(await consumeRequestLimit(db, `submit-picks:${userId}`, SUBMIT_LIMIT, now))) {
+    return { status: 'rate-limited' };
+  }
+
+  return clearSealedPicks(db, { userId, roundId, matchIds, now });
 };

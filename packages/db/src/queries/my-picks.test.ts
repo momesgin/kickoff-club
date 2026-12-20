@@ -7,6 +7,7 @@ import { picks } from '../schema/picks.ts';
 import { memberships } from '../schema/pools.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
+  clearSealedPicks,
   countMyRoundPicks,
   findCurrentRound,
   listMyRoundPicks,
@@ -448,6 +449,100 @@ describe('my picks queries', () => {
           .insert(picks)
           .values({ userId: user.id, matchId: early.id, side: 'draw', sideRevealedAt: saturday }),
       ).rejects.toThrow();
+    });
+  });
+
+  describe('clearSealedPicks (#484)', () => {
+    it('removes the tap and the score of the matches named, and nothing else', async () => {
+      const { round, user, early, late } = await setUp();
+      await saveSealedPicks(connection.db, {
+        userId: user.id,
+        roundId: round.id,
+        picks: [sealed(early.id), sealed(early.id, 's', 'score'), sealed(late.id)],
+        now: friday,
+      });
+
+      const result = await clearSealedPicks(connection.db, {
+        userId: user.id,
+        roundId: round.id,
+        matchIds: [early.id],
+        now: friday,
+      });
+
+      expect(result).toEqual({
+        status: 'saved',
+        saved: 1,
+        heldTapMatchIds: [late.id],
+        heldScoreMatchIds: [],
+      });
+      const mine = await listMyRoundPicks(connection.db, user.id, round.id);
+      expect(mine.map((p) => p.matchId)).toEqual([late.id]);
+    });
+
+    it('only touches the player’s own picks', async () => {
+      const { round, user, pool, early } = await setUp();
+      const friend = await make.user('Neda');
+      await make.membership({ poolId: pool.id, userId: friend.id });
+      for (const userId of [user.id, friend.id]) {
+        await saveSealedPicks(connection.db, {
+          userId,
+          roundId: round.id,
+          picks: [sealed(early.id)],
+          now: friday,
+        });
+      }
+
+      await clearSealedPicks(connection.db, {
+        userId: user.id,
+        roundId: round.id,
+        matchIds: [early.id],
+        now: friday,
+      });
+
+      expect(await listMyRoundPicks(connection.db, user.id, round.id)).toEqual([]);
+      expect(await listMyRoundPicks(connection.db, friend.id, round.id)).toHaveLength(1);
+    });
+
+    it('refuses once the deadline has passed, and keeps the pick', async () => {
+      const { round, user, early } = await setUp();
+      await saveSealedPicks(connection.db, {
+        userId: user.id,
+        roundId: round.id,
+        picks: [sealed(early.id)],
+        now: friday,
+      });
+
+      const result = await clearSealedPicks(connection.db, {
+        userId: user.id,
+        roundId: round.id,
+        matchIds: [early.id],
+        now: saturday,
+      });
+
+      expect(result).toEqual({ status: 'locked' });
+      expect(await listMyRoundPicks(connection.db, user.id, round.id)).toHaveLength(1);
+    });
+
+    it('refuses a revealed pick and a match that isn’t in the round', async () => {
+      const { round, user, early } = await setUp();
+      const otherRound = await make.round(16);
+      const elsewhere = await make.match({ roundId: otherRound.id, kickoffAt: sunday });
+      await connection.db.insert(picks).values({
+        userId: user.id,
+        matchId: early.id,
+        side: 'home',
+        sideRevealedAt: friday,
+      });
+      const clear = (matchId: string) =>
+        clearSealedPicks(connection.db, {
+          userId: user.id,
+          roundId: round.id,
+          matchIds: [matchId],
+          now: friday,
+        });
+
+      expect(await clear(early.id)).toEqual({ status: 'locked' });
+      expect(await clear(elsewhere.id)).toMatchObject({ status: 'invalid' });
     });
   });
 

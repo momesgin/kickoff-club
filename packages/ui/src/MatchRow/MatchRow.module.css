@@ -154,3 +154,28 @@
   grid-column: 1 / -1;
   text-align: center;
 }
+
+/* The "Clear" button that takes a pick back (#484), in the card's bottom corner. Its tap area
+   is full height; the text stays small and quiet. */
+.clear {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  min-height: var(--size-tap);
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font: var(--text-caption);
+}
+
+.clear:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: calc(var(--space-4) * -1);
+}
+
+.clear:active {
+  opacity: var(--opacity-pressed);
+}

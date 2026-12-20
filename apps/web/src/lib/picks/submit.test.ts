@@ -4,7 +4,7 @@ import { listMyRoundPicks } from '@kickoff/db';
 import { createTestDatabase, fixtures } from '@kickoff/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { SUBMIT_LIMIT, submitPicks } from './submit.ts';
+import { clearPicks, SUBMIT_LIMIT, submitPicks } from './submit.ts';
 
 import type { DatabaseConnection } from '@kickoff/db';
 
@@ -154,5 +154,38 @@ describe('submitPicks', () => {
       otherChain,
     );
     expect(result).toMatchObject({ status: 'invalid' });
+  });
+
+  describe('clearPicks (#484)', () => {
+    it('takes back a saved pick before the deadline', async () => {
+      const { user, round, match, membership, input } = await setUp();
+      await submitPicks(connection.db, user.id, await input(), friday);
+
+      expect(
+        await clearPicks(
+          connection.db,
+          user.id,
+          { membershipId: membership.id, roundId: round.id, matchIds: [match.id] },
+          friday,
+        ),
+      ).toEqual({ status: 'saved', saved: 1, heldTapMatchIds: [], heldScoreMatchIds: [] });
+      expect(await listMyRoundPicks(connection.db, user.id, round.id)).toEqual([]);
+    });
+
+    it('refuses someone else’s membership, the wrong shape and a locked round', async () => {
+      const { user, round, match, membership } = await setUp();
+      const stranger = await make.user();
+      const body = { membershipId: membership.id, roundId: round.id, matchIds: [match.id] };
+
+      expect(await clearPicks(connection.db, stranger.id, body, friday)).toMatchObject({
+        status: 'invalid',
+      });
+      expect(
+        await clearPicks(connection.db, user.id, { ...body, matchIds: ['home'] }, friday),
+      ).toMatchObject({ status: 'invalid' });
+      expect(await clearPicks(connection.db, user.id, body, kickoff)).toEqual({
+        status: 'locked',
+      });
+    });
   });
 });
