@@ -146,8 +146,8 @@ export default async function MyPicksPage() {
             <RulesButton
               leagues={ruleBlocks}
               note={
-                tapLeagues.length > 0 && scoreLeagues.length > 0
-                  ? 'Your tap and your score are separate. Changing one never changes the other.'
+                tapLeagues.length > 0
+                  ? 'In a home or away league, your score gives the pick: a home win is Home, and an away win or a draw is Away.'
                   : undefined
               }
             />

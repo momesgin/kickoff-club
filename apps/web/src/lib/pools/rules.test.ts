@@ -9,7 +9,7 @@ describe('scoringRules', () => {
       scoringRules({ pickStyle: 'home_away', pointsPerCorrectPick: 1, missedPickPoints: 0 }),
     ).toEqual([
       { label: 'Correct pick', value: '1 point' },
-      { label: 'You pick', value: 'Home or away' },
+      { label: 'You pick', value: 'The score, read as home or away' },
       { label: 'A draw', value: 'Counts for the away team' },
       { label: 'Missed pick', value: '0 points' },
     ]);
