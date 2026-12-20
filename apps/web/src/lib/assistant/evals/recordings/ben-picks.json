@@ -1,31 +1,31 @@
 {
   "case": "ben-picks",
   "model": "claude-haiku-5-5",
-  "fingerprint": "a8e4f567f36a8d0d",
+  "fingerprint": "2e1cba6f125b9c8d",
   "turns": [
     {
       "toolCalls": [
         {
-          "id": "toolu_01Ds3fY5SeHbzdP7vpNSW8bN",
+          "id": "toolu_013m77hRVUMb3dpfZmYBUDkp",
           "name": "fixtures",
           "input": {}
         },
         {
-          "id": "toolu_01PvCzXpmXeMhGJhqjisiSaf",
+          "id": "toolu_01GrUBDV7nbdKFxcUTDi9GQU",
           "name": "members",
           "input": {}
         }
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1383,
-        "outputTokens": 184
+        "inputTokens": 1416,
+        "outputTokens": 125
       }
     },
     {
       "toolCalls": [
         {
-          "id": "toolu_01EdKaPsRhogEr7LXwQR8MNU",
+          "id": "toolu_01VoRQ1xfpYVcmvUS7kZjyjp",
           "name": "everyones_picks",
           "input": {
             "round": 1,
@@ -35,16 +35,16 @@
       ],
       "stopReason": "tool_calls",
       "usage": {
-        "inputTokens": 1780,
-        "outputTokens": 122
+        "inputTokens": 1813,
+        "outputTokens": 193
       }
     },
     {
-      "text": "Ben's picks for Matchweek 1 (last week):\n\n- Arsenal v Chelsea: **Chelsea** (away)\n- Liverpool v Everton: **Liverpool** (home)\n- Spurs v Fulham: **Spurs** (home)",
+      "text": "Ben's picks for Matchweek 1 (last week):\n\n- Arsenal v Chelsea: 1-2 (0 points)\n- Liverpool v Everton: 2-0 (1 point)\n- Spurs v Fulham: 2-1 (0 points)\n\nHe has 1 point from the round.",
       "stopReason": "end",
       "usage": {
-        "inputTokens": 2166,
-        "outputTokens": 233
+        "inputTokens": 2292,
+        "outputTokens": 215
       }
     }
   ]
