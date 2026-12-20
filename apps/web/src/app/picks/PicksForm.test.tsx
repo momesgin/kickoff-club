@@ -343,24 +343,28 @@ describe('PicksForm', () => {
       heldScoreMatchIds: scores,
     });
 
-    it('shows score boxes and no circles to a player in score leagues only', () => {
+    it('shows the capsules and no circles to a player in score leagues only (#481)', () => {
       render(<PicksForm {...props(scoreOnly)} />);
 
       expect(screen.queryAllByRole('radio')).toEqual([]);
-      expect(screen.getAllByRole('textbox')).toHaveLength(6);
+      expect(screen.queryAllByRole('textbox')).toEqual([]);
+      expect(screen.getAllByRole('button', { name: /^Pick a score: / })).toHaveLength(2);
       expect(screen.queryByText(/just tap Home or Away/)).toBeNull();
     });
 
-    it('saves a score once both boxes are filled in, as the score part', async () => {
+    it('starts a score at 0 : 0 and saves it once both sides are filled in', async () => {
       actions.submitSealedPicks.mockResolvedValue(scoreResult([], [chelseaEverton]));
       render(<PicksForm {...props(scoreOnly)} />);
 
+      fireEvent.click(screen.getByRole('button', { name: 'Pick a score: Chelsea v Everton' }));
+      expect(stored(picksKey)).toEqual({ [chelseaEverton]: { score: { home: 0, away: 0 } } });
       typeGoals('Chelsea', '2');
+      typeGoals('Everton', '');
       expect(screen.getByText('Type both numbers to save your score.')).toBeDefined();
       await wait(SAVE_DELAY_MS);
       expect(actions.submitSealedPicks).not.toHaveBeenCalled();
 
-      typeGoals('Everton', '1');
+      fireEvent.click(screen.getByRole('button', { name: 'Everton goals, increase' }));
       await wait(SAVE_DELAY_MS);
 
       expect(sentPicks(0).map((p) => [p.part, unseal(p.ciphertext).pick])).toEqual([
