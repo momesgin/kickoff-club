@@ -51,7 +51,9 @@ describe('deadline reminders', () => {
   };
 
   const pick = (userId: string, matchId: string) =>
-    connection.db.insert(picks).values({ userId, matchId, ciphertext: 'sealed', drandRound: 1 });
+    connection.db
+      .insert(picks)
+      .values({ userId, matchId, sideCiphertext: 'sealed', sideDrandRound: 1 });
 
   const forRound = async (roundId: string) =>
     (await listReminderCandidates(connection.db, now)).filter((c) => c.roundId === roundId);

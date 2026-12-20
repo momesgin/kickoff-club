@@ -39,7 +39,7 @@ export interface SeasonChoice {
 
 const STEPS = ['Competition', 'Name and prize', 'Rules'] as const;
 
-type PickStyle = 'home_away' | 'home_draw_away';
+type PickStyle = 'score';
 type StartFrom = 'season' | 'next';
 
 const failure = (state: CreatePoolState): string => {
@@ -73,7 +73,7 @@ export function CreatePoolForm({
   const [nameError, setNameError] = useState<string>();
   const [description, setDescription] = useState('');
   const [prizeNote, setPrizeNote] = useState('');
-  const [pickStyle, setPickStyle] = useState<PickStyle>('home_away');
+  const [pickStyle, setPickStyle] = useState<PickStyle>('score');
   const [points, setPoints] = useState(1);
   const [startFrom, setStartFrom] = useState<StartFrom>('season');
   /** The picture the admin picked for the pool's logo, drawn small, and its preview. */
@@ -100,7 +100,6 @@ export function CreatePoolForm({
   const started =
     step > 0 ||
     seasonId !== seasons[0]?.seasonId ||
-    pickStyle !== 'home_away' ||
     name.trim() !== '' ||
     description.trim() !== '' ||
     prizeNote.trim() !== '' ||
@@ -247,14 +246,9 @@ export function CreatePoolForm({
                 legend="What players pick"
                 options={[
                   {
-                    value: 'home_away',
-                    label: 'Home or Away',
-                    description: 'Two choices per match. A draw counts for the away team.',
-                  },
-                  {
-                    value: 'home_draw_away',
-                    label: 'Home, Draw or Away',
-                    description: 'Three choices per match. Harder, and draws pay off.',
+                    value: 'score',
+                    label: 'Score picks',
+                    description: '3 points for the exact score, 1 for the right result.',
                   },
                 ]}
                 value={pickStyle}

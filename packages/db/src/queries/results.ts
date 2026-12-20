@@ -1,4 +1,4 @@
-import { readPick } from '@kickoff/core';
+import { outcomeOf } from '@kickoff/core';
 import { and, asc, count, desc, eq, inArray, isNotNull, lte, max, or, sql } from 'drizzle-orm';
 
 import { rounds } from '../schema/competitions.ts';
@@ -9,7 +9,7 @@ import { roundStandings } from '../schema/standings.ts';
 import { users } from '../schema/users.ts';
 
 import type { Database } from '../database.ts';
-import type { MatchStatus, PickStyle, Side } from '@kickoff/core';
+import type { MatchStatus, PickStyle, Score, Side } from '@kickoff/core';
 
 /** A season's rounds in order, each with its matches' kickoffs and statuses. */
 export const listSeasonRounds = async (
@@ -60,86 +60,111 @@ export const listSeasonRounds = async (
 
 export type SeasonRound = Awaited<ReturnType<typeof listSeasonRounds>>[number];
 
-/** The pick style a pool reads its players' picks with: a home/away pool reads a draw as away. */
+/** The pick style a league reads its players' picks with: the score, or the Home or Away tap. */
 const loadPickStyle = async (db: Database, poolId: string): Promise<PickStyle> => {
   const [rules] = await db
     .select({ pickStyle: poolRules.pickStyle })
     .from(poolRules)
     .where(eq(poolRules.poolId, poolId));
-  return rules?.pickStyle ?? 'home_draw_away';
+  return rules?.pickStyle ?? 'score';
 };
 
+/** The part of a revealed pick a league reads, and the side it stands for. */
+const readRevealed = (
+  pickStyle: PickStyle,
+  row: { side: Side | null; homeGoals: number | null; awayGoals: number | null },
+): { side: Side; score: Score | null } | null => {
+  if (pickStyle === 'home_away') return row.side === null ? null : { side: row.side, score: null };
+  if (row.homeGoals === null || row.awayGoals === null) return null;
+  const score = { home: row.homeGoals, away: row.awayGoals };
+  return { side: outcomeOf(score), score };
+};
+
+/** Picks that hold the revealed part a league reads. */
+const revealedFor = (pickStyle: PickStyle) =>
+  pickStyle === 'home_away' ? isNotNull(picks.side) : isNotNull(picks.homeGoals);
+
 /**
- * How a pool's active players picked each match of a round: one row per match and side. Only
+ * How a league's active players picked each match of a round: one row per match and side. Only
  * revealed picks count, so nothing shows before the deadline. A pick is shared by all the
- * player's pools (#445), and a home/away pool reads a draw pick as away.
+ * player's leagues (#445): a score league counts each typed score by its result, a home/away
+ * league counts the taps.
  */
 export const listRoundPickSplits = async (
   db: Database,
   poolId: string,
   roundId: string,
 ): Promise<{ matchId: string; side: Side; players: number }[]> => {
-  const [pickStyle, rows] = await Promise.all([
-    loadPickStyle(db, poolId),
-    db
-      .select({ matchId: picks.matchId, side: picks.side, players: count() })
-      .from(picks)
-      .innerJoin(matches, eq(matches.id, picks.matchId))
-      .innerJoin(memberships, eq(memberships.userId, picks.userId))
-      .where(
-        and(
-          eq(matches.roundId, roundId),
-          eq(memberships.poolId, poolId),
-          eq(memberships.status, 'active'),
-          isNotNull(picks.side),
-        ),
-      )
-      .groupBy(picks.matchId, picks.side),
-  ]);
+  const pickStyle = await loadPickStyle(db, poolId);
+  const rows = await db
+    .select({
+      matchId: picks.matchId,
+      side: picks.side,
+      homeGoals: picks.homeGoals,
+      awayGoals: picks.awayGoals,
+      players: count(),
+    })
+    .from(picks)
+    .innerJoin(matches, eq(matches.id, picks.matchId))
+    .innerJoin(memberships, eq(memberships.userId, picks.userId))
+    .where(
+      and(
+        eq(matches.roundId, roundId),
+        eq(memberships.poolId, poolId),
+        eq(memberships.status, 'active'),
+        revealedFor(pickStyle),
+      ),
+    )
+    .groupBy(picks.matchId, picks.side, picks.homeGoals, picks.awayGoals);
   const splits = new Map<string, { matchId: string; side: Side; players: number }>();
   for (const row of rows) {
-    if (row.side === null) continue;
-    const side = readPick(pickStyle, row.side);
-    const key = `${row.matchId}:${side}`;
+    const read = readRevealed(pickStyle, row);
+    if (read === null) continue;
+    const key = `${row.matchId}:${read.side}`;
     const split = splits.get(key);
     if (split) split.players += row.players;
-    else splits.set(key, { matchId: row.matchId, side, players: row.players });
+    else splits.set(key, { matchId: row.matchId, side: read.side, players: row.players });
   }
   return [...splits.values()];
 };
 
 /**
  * Active players' revealed picks in a round, for the Everyone's picks grid: everyone's, or only
- * the players given (the rows of one page, #449). Sealed picks have no side yet, so they never
- * show. A home/away pool reads a draw pick as away (#445).
+ * the players given (the rows of one page, #449). Sealed picks have no value yet, so they never
+ * show. A score league reads the score (and `side` is its result), a home/away league the tap.
  */
 export const listRoundPicks = async (
   db: Database,
   poolId: string,
   roundId: string,
   membershipIds?: readonly string[],
-): Promise<{ membershipId: string; matchId: string; side: Side }[]> => {
+): Promise<{ membershipId: string; matchId: string; side: Side; score: Score | null }[]> => {
   if (membershipIds?.length === 0) return [];
-  const [pickStyle, rows] = await Promise.all([
-    loadPickStyle(db, poolId),
-    db
-      .select({ membershipId: memberships.id, matchId: picks.matchId, side: picks.side })
-      .from(picks)
-      .innerJoin(matches, eq(matches.id, picks.matchId))
-      .innerJoin(memberships, eq(memberships.userId, picks.userId))
-      .where(
-        and(
-          eq(matches.roundId, roundId),
-          eq(memberships.poolId, poolId),
-          eq(memberships.status, 'active'),
-          isNotNull(picks.side),
-          membershipIds === undefined ? undefined : inArray(memberships.id, [...membershipIds]),
-        ),
+  const pickStyle = await loadPickStyle(db, poolId);
+  const rows = await db
+    .select({
+      membershipId: memberships.id,
+      matchId: picks.matchId,
+      side: picks.side,
+      homeGoals: picks.homeGoals,
+      awayGoals: picks.awayGoals,
+    })
+    .from(picks)
+    .innerJoin(matches, eq(matches.id, picks.matchId))
+    .innerJoin(memberships, eq(memberships.userId, picks.userId))
+    .where(
+      and(
+        eq(matches.roundId, roundId),
+        eq(memberships.poolId, poolId),
+        eq(memberships.status, 'active'),
+        revealedFor(pickStyle),
+        membershipIds === undefined ? undefined : inArray(memberships.id, [...membershipIds]),
       ),
-  ]);
-  return rows.flatMap((row) =>
-    row.side === null ? [] : [{ ...row, side: readPick(pickStyle, row.side) }],
-  );
+    );
+  return rows.flatMap((row) => {
+    const read = readRevealed(pickStyle, row);
+    return read === null ? [] : [{ membershipId: row.membershipId, matchId: row.matchId, ...read }];
+  });
 };
 
 const active = (poolId: string, roundId?: string) =>

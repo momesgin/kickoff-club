@@ -69,7 +69,7 @@ pnpm --filter @kickoff/db db:test-pool --admin you@example.com --csv ../../csv-t
 ```
 
 `--admin` makes you the pool's admin; leave it out for a fake one. `--players` (default 8),
-`--draws` (home, draw or away picks) and `--seed` change the pool, and `--csv` writes the last
+`--home-away` (Home or Away taps in place of scores) and `--seed` change the pool, and `--csv` writes the last
 two weeks as CSV files with the answer the import should give. It only runs against a database
 on this computer. Running it again with the same seed only adds weeks played since.
 

@@ -7,6 +7,7 @@ import { users } from '../schema/users.ts';
 import { isSeasonFinished } from './season-end.ts';
 
 import type { Database } from '../database.ts';
+import type { PickStyle } from '@kickoff/core';
 
 /**
  * What someone sees from an invite link: who runs the pool and its rules. Nothing about the
@@ -22,7 +23,7 @@ export interface PoolInvite {
   readonly seasonName: string;
   /** What the competition calls a round: "Matchweek", "Round", "Gameweek". */
   readonly roundLabel: string;
-  readonly pickStyle: 'home_away' | 'home_draw_away';
+  readonly pickStyle: PickStyle;
   readonly pointsPerCorrectPick: number;
   /** The admin's prize note, shown to signed-in visitors before they ask to join. */
   readonly prizeNote: string | null;
@@ -87,7 +88,7 @@ export const findPoolInvite = async (
     competitionName: pool.competitionName,
     seasonName: pool.seasonName,
     roundLabel: pool.roundLabel,
-    pickStyle: pool.pickStyle ?? 'home_away',
+    pickStyle: pool.pickStyle ?? 'score',
     pointsPerCorrectPick: pool.pointsPerCorrectPick ?? 1,
     prizeNote: pool.prizeNote,
     competitionSlug: pool.competitionSlug,

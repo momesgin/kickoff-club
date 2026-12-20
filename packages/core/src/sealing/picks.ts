@@ -1,8 +1,12 @@
 import { roundAt, type DrandChain } from './chain.ts';
-import { decodePick, encodePick, SealedPickError, type PickPayload } from './payload.ts';
+import {
+  decodePick,
+  encodePick,
+  SealedPickError,
+  type PickPart,
+  type PickPayload,
+} from './payload.ts';
 import { readSealedHeader, type Timelock } from './timelock.ts';
-
-import type { Side } from '../scoring/types.ts';
 
 export interface SealedPick {
   /** Armored age ciphertext: the only thing the server stores before the deadline. */
@@ -10,7 +14,7 @@ export interface SealedPick {
   readonly drandRound: number;
 }
 
-/** Seals a pick in the browser so it opens at the round's deadline and not a moment before. */
+/** Seals one part of a pick (the tap or the score) in the browser so it opens at the round's deadline and not a moment before. */
 export async function sealPick(
   timelock: Timelock,
   chain: DrandChain,
@@ -47,8 +51,9 @@ export function checkSealedPick(chain: DrandChain, ciphertext: string, deadline:
 }
 
 /**
- * Opens a pick after the deadline and checks it belongs to the row it was stored in, so a sealed
- * pick copied from another player or another match is rejected instead of counted.
+ * Opens one part of a pick after the deadline and checks it belongs to the row and the column it
+ * was stored in, so a sealed part copied from another player, another match or the other part is
+ * rejected instead of counted.
  *
  * @throws TooEarlyError before the deadline's round is published.
  * @throws SealedPickError if the pick was tampered with or belongs to another row.
@@ -56,11 +61,16 @@ export function checkSealedPick(chain: DrandChain, ciphertext: string, deadline:
 export async function openPick(
   timelock: Timelock,
   ciphertext: string,
-  row: Pick<PickPayload, 'userId' | 'matchId'>,
-): Promise<Side> {
+  row: { readonly userId: string; readonly matchId: string; readonly part: PickPart['part'] },
+): Promise<PickPart> {
   const pick = decodePick(await timelock.open(ciphertext));
   if (pick.userId !== row.userId || pick.matchId !== row.matchId) {
     throw new SealedPickError('The sealed pick belongs to a different player or match.');
   }
-  return pick.side;
+  if (pick.part !== row.part) {
+    throw new SealedPickError('The sealed pick belongs to the other part of the pick.');
+  }
+  return pick.part === 'tap'
+    ? { part: 'tap', tap: pick.tap }
+    : { part: 'score', score: pick.score };
 }

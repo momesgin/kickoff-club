@@ -20,8 +20,16 @@ const beforeDeadline = () => new Date('2026-11-28T14:59:59Z');
 const pick: PickPayload = {
   userId: '0b9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a10',
   matchId: '7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f',
-  side: 'away',
+  part: 'tap',
+  tap: 'away',
 };
+const scorePick: PickPayload = {
+  userId: pick.userId,
+  matchId: pick.matchId,
+  part: 'score',
+  score: { home: 2, away: 1 },
+};
+const away = { part: 'tap', tap: 'away' };
 
 describe('roundAt and roundTime', () => {
   it('picks the first round published at or after the deadline', () => {
@@ -55,15 +63,27 @@ describe('latestRound', () => {
 });
 
 describe('encodePick and decodePick', () => {
-  it('round-trips a pick', () => {
+  it('round-trips a tap and a score', () => {
     expect(decodePick(encodePick(pick))).toEqual(pick);
+    expect(decodePick(encodePick(scorePick))).toEqual(scorePick);
+    const big = { ...scorePick, score: { home: 20, away: 0 } } as const;
+    expect(decodePick(encodePick(big))).toEqual(big);
   });
 
-  it('encodes every side to the same length, so size gives nothing away', () => {
-    const lengths = (['home', 'draw', 'away'] as const).map(
-      (side) => encodePick({ ...pick, side }).length,
-    );
-    expect(new Set(lengths).size).toBe(1);
+  it('encodes every tap to one length and every score to another, so size gives nothing away', () => {
+    const taps = (['home', 'away'] as const).map((tap) => encodePick({ ...pick, tap }).length);
+    const scores = [
+      { home: 0, away: 0 },
+      { home: 2, away: 1 },
+      { home: 12, away: 20 },
+    ].map((score) => encodePick({ ...scorePick, score }).length);
+    expect(new Set(taps).size).toBe(1);
+    expect(new Set(scores).size).toBe(1);
+  });
+
+  it('refuses a score out of range', () => {
+    expect(() => encodePick({ ...scorePick, score: { home: 21, away: 0 } })).toThrow(RangeError);
+    expect(() => encodePick({ ...scorePick, score: { home: 1.5, away: 0 } })).toThrow(RangeError);
   });
 
   it('refuses ids that are not lower-case UUIDs', () => {
@@ -72,11 +92,13 @@ describe('encodePick and decodePick', () => {
   });
 
   it.each([
-    // Version 1 named the pool membership. Those picks were dropped with #445.
-    'v1:0b9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a10:7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f:a',
-    'v3:0b9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a10:7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f:a',
-    'v2:0b9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a10:7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f:x',
-    'v2:------------------------------------:7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f:h',
+    // Version 2 sealed one side with a Draw. Those picks were dropped with score picks (#467).
+    'v2:0b9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a10:7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f:a',
+    'v3:s:0b9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a10:7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f:d',
+    'v3:s:0b9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a10:7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f:0201',
+    'v3:g:0b9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a10:7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f:a',
+    'v3:g:0b9a3c1e-5f0d-4c62-9a7e-2f1d8e6b4a10:7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f:2101',
+    'v3:s:------------------------------------:7c2e4f90-1a3b-4d5e-8f60-9a1b2c3d4e5f:h',
     'home',
   ])('rejects %s', (text) => {
     expect(() => decodePick(new TextEncoder().encode(text))).toThrow(SealedPickError);
@@ -98,7 +120,7 @@ describe('sealing and opening a pick', () => {
     });
 
     expect(sealed.drandRound).toBe(round);
-    await expect(openPick(opener, sealed.ciphertext, pick)).resolves.toBe('away');
+    await expect(openPick(opener, sealed.ciphertext, pick)).resolves.toEqual(away);
   });
 
   it('refuses to open before the deadline, without asking drand', async () => {
@@ -145,8 +167,8 @@ describe('sealing and opening a pick', () => {
     const get = vi.spyOn(beacons, 'get');
     const opener = createTlockTimelock({ chain: drand.chain, beacons, now: afterDeadline });
 
-    await expect(openPick(opener, first.ciphertext, pick)).resolves.toBe('away');
-    await expect(openPick(opener, second.ciphertext, other)).resolves.toBe('away');
+    await expect(openPick(opener, first.ciphertext, pick)).resolves.toEqual(away);
+    await expect(openPick(opener, second.ciphertext, other)).resolves.toEqual(away);
     expect(get).toHaveBeenCalledTimes(1);
   });
 
@@ -168,7 +190,7 @@ describe('sealing and opening a pick', () => {
     });
 
     await expect(openPick(opener, sealed.ciphertext, pick)).rejects.toThrow();
-    await expect(openPick(opener, sealed.ciphertext, pick)).resolves.toBe('away');
+    await expect(openPick(opener, sealed.ciphertext, pick)).resolves.toEqual(away);
     expect(get).toHaveBeenCalledTimes(2);
   });
 
@@ -180,16 +202,54 @@ describe('sealing and opening a pick', () => {
     expect(a.ciphertext).not.toBe(b.ciphertext);
   });
 
-  it('gives every side the same ciphertext length', async () => {
+  it('gives every score the same ciphertext length', async () => {
     const timelock = createTlockTimelock({ chain: drand.chain });
     const lengths = await Promise.all(
-      (['home', 'draw', 'away'] as const).map(
-        async (side) =>
-          (await sealPick(timelock, drand.chain, { ...pick, side }, deadline)).ciphertext.length,
+      [
+        { home: 0, away: 0 },
+        { home: 3, away: 1 },
+        { home: 20, away: 11 },
+      ].map(
+        async (score) =>
+          (await sealPick(timelock, drand.chain, { ...scorePick, score }, deadline)).ciphertext
+            .length,
       ),
     );
 
     expect(new Set(lengths).size).toBe(1);
+  });
+
+  it('opens a sealed score', async () => {
+    const sealed = await sealPick(
+      createTlockTimelock({ chain: drand.chain }),
+      drand.chain,
+      scorePick,
+      deadline,
+    );
+    const opener = createTlockTimelock({
+      chain: drand.chain,
+      beacons: drand.beaconsUpTo(round),
+      now: afterDeadline,
+    });
+
+    await expect(openPick(opener, sealed.ciphertext, scorePick)).resolves.toEqual({
+      part: 'score',
+      score: { home: 2, away: 1 },
+    });
+  });
+
+  it('rejects a sealed tap stored as the score, and the other way round', async () => {
+    const timelock = createTlockTimelock({ chain: drand.chain });
+    const tap = await sealPick(timelock, drand.chain, pick, deadline);
+    const score = await sealPick(timelock, drand.chain, scorePick, deadline);
+    const opener = createTlockTimelock({
+      chain: drand.chain,
+      beacons: drand.beaconsUpTo(round),
+      now: afterDeadline,
+    });
+
+    await expect(openPick(opener, tap.ciphertext, scorePick)).rejects.toThrow(SealedPickError);
+    await expect(openPick(opener, score.ciphertext, pick)).rejects.toThrow(SealedPickError);
   });
 
   it('rejects a sealed pick copied into another player’s row', async () => {

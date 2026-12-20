@@ -22,7 +22,8 @@ export const createPoolSchema = z.object({
     .max(40, 'Keep the name to 40 characters.'),
   description: optionalText(120),
   prizeNote: optionalText(120),
-  pickStyle: z.enum(['home_away', 'home_draw_away']),
+  // Every new league uses score picks (#467).
+  pickStyle: z.literal('score'),
   pointsPerCorrectPick: z.int().min(1).max(MAX_POINTS),
   startFrom: z.enum(['season', 'next']),
 });

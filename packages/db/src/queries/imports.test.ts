@@ -168,13 +168,10 @@ describe('import queries', () => {
     );
   });
 
-  it('gives a draw to the home-or-away side only in a home-or-away pool', async () => {
+  it('keeps a draw as a draw in a score league', async () => {
     const { db } = connection;
     const { pool, played } = await seasonWithTwoRounds();
-    await db
-      .update(poolRules)
-      .set({ pickStyle: 'home_draw_away' })
-      .where(eq(poolRules.poolId, pool.id));
+    await db.update(poolRules).set({ pickStyle: 'score' }).where(eq(poolRules.poolId, pool.id));
     const context = await loadImportContext(db, pool.id);
     expect(context?.matches.find((match) => match.id === played.id)?.winner).toBe('draw');
   });

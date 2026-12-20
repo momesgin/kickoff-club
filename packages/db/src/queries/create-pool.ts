@@ -8,6 +8,7 @@ import { newInviteCode } from './invite-code.ts';
 import { findCurrentRound } from './my-picks.ts';
 
 import type { Database } from '../database.ts';
+import type { PickStyle } from '@kickoff/core';
 
 /**
  * Competitions a pool can be created for: each one's latest season that hasn't ended and has
@@ -59,7 +60,7 @@ export interface CreatePoolInput {
   readonly name: string;
   readonly description?: string;
   readonly prizeNote?: string;
-  readonly pickStyle: 'home_away' | 'home_draw_away';
+  readonly pickStyle: PickStyle;
   readonly pointsPerCorrectPick: number;
   /** `season`: every round counts. `next`: from the first round still open for picks. */
   readonly startFrom: 'season' | 'next';

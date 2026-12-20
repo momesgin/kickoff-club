@@ -98,7 +98,7 @@ describe('schema constraints', () => {
     const match = await make.match({ roundId: round.id, kickoffAt: new Date() });
     await connection.db
       .insert(picks)
-      .values({ userId: owner.id, matchId: match.id, ciphertext: 'x', drandRound: 1 });
+      .values({ userId: owner.id, matchId: match.id, sideCiphertext: 'x', sideDrandRound: 1 });
 
     await connection.db.delete(users).where(eq(users.id, owner.id));
 

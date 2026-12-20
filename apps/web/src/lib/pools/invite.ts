@@ -1,11 +1,13 @@
+import { EXACT_SCORE_POINTS, RIGHT_RESULT_POINTS } from '@kickoff/core';
+
 import type { PoolInvite } from '@kickoff/db';
 
 const pickStyles: Record<PoolInvite['pickStyle'], string> = {
+  score: 'Score picks',
   home_away: 'Home or Away',
-  home_draw_away: 'Home, Draw or Away',
 };
 
-/** "8 players · Premier League · Home, Draw or Away" under the pool name. */
+/** "8 players · Premier League · Score picks" under the pool name. */
 export const inviteMeta = (invite: PoolInvite): string =>
   [
     `${String(invite.playerCount)} ${invite.playerCount === 1 ? 'player' : 'players'}`,
@@ -85,10 +87,15 @@ export const inviteRules = (invite: PoolInvite): readonly string[] => {
     invite.pointsPerCorrectPick === 1 ? 'point' : 'points'
   }`;
   return [
-    invite.pickStyle === 'home_draw_away'
-      ? 'Pick Home, Draw or Away for every match'
-      : 'Pick Home or Away for every match. A draw counts for the away team',
-    `${points} per correct pick, 0 for a missed pick`,
+    ...(invite.pickStyle === 'score'
+      ? [
+          'Pick the score of every match',
+          `${String(EXACT_SCORE_POINTS)} points for the exact score, ${String(RIGHT_RESULT_POINTS)} for the right result, 0 for a missed pick`,
+        ]
+      : [
+          'Pick Home or Away for every match. A draw counts for the away team',
+          `${points} per correct pick, 0 for a missed pick`,
+        ]),
     `Picks lock at the first kickoff of each ${invite.roundLabel.toLocaleLowerCase('en-GB')}`,
     ...(invite.prizeNote ? [`Prize: “${invite.prizeNote}”`] : []),
   ];

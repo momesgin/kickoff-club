@@ -1,9 +1,8 @@
-import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { rounds } from '../schema/competitions.ts';
 import { picks } from '../schema/picks.ts';
-import { memberships, poolRules } from '../schema/pools.ts';
+import { memberships } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
@@ -98,12 +97,12 @@ describe('results queries', () => {
   it('counts revealed picks of active players only', async () => {
     const { round, pool, ana, ben, cai, early, late } = await setUp();
     await connection.db.insert(picks).values([
-      { userId: ana.id, matchId: early.id, side: 'home', revealedAt },
-      { userId: cai.id, matchId: early.id, side: 'home', revealedAt },
-      { userId: ben.id, matchId: early.id, side: 'away', revealedAt },
-      { userId: ana.id, matchId: late.id, side: 'away', revealedAt },
+      { userId: ana.id, matchId: early.id, side: 'home', sideRevealedAt: revealedAt },
+      { userId: cai.id, matchId: early.id, side: 'home', sideRevealedAt: revealedAt },
+      { userId: ben.id, matchId: early.id, side: 'away', sideRevealedAt: revealedAt },
+      { userId: ana.id, matchId: late.id, side: 'away', sideRevealedAt: revealedAt },
       // Still sealed: never counted.
-      { userId: cai.id, matchId: late.id, ciphertext: 'sealed', drandRound: 1 },
+      { userId: cai.id, matchId: late.id, sideCiphertext: 'sealed', sideDrandRound: 1 },
     ]);
 
     const splits = await listRoundPickSplits(connection.db, pool.id, round.id);
@@ -120,41 +119,49 @@ describe('results queries', () => {
   it('lists each active player’s revealed picks', async () => {
     const { round, pool, ana, ben, cai, anaIn, early, late } = await setUp();
     await connection.db.insert(picks).values([
-      { userId: ana.id, matchId: early.id, side: 'home', revealedAt },
-      { userId: ben.id, matchId: early.id, side: 'away', revealedAt },
-      { userId: cai.id, matchId: late.id, ciphertext: 'sealed', drandRound: 1 },
+      { userId: ana.id, matchId: early.id, side: 'home', sideRevealedAt: revealedAt },
+      { userId: ben.id, matchId: early.id, side: 'away', sideRevealedAt: revealedAt },
+      { userId: cai.id, matchId: late.id, sideCiphertext: 'sealed', sideDrandRound: 1 },
     ]);
 
     expect(await listRoundPicks(connection.db, pool.id, round.id)).toEqual([
-      { membershipId: anaIn.id, matchId: early.id, side: 'home' },
+      { membershipId: anaIn.id, matchId: early.id, side: 'home', score: null },
     ]);
   });
 
-  it('reads a draw pick as away in a home/away pool, and as a draw elsewhere (#445)', async () => {
+  it('reads the tap in a home/away league and the score in a score league (#467)', async () => {
     const { round, pool, ana, cai, anaIn, caiIn, early } = await setUp();
-    const drawPool = await make.pool(round.seasonId, ana.id);
-    await connection.db
-      .update(poolRules)
-      .set({ pickStyle: 'home_draw_away' })
-      .where(eq(poolRules.poolId, drawPool.id));
-    const anaInDraw = await make.membership({ poolId: drawPool.id, userId: ana.id });
+    const scorePool = await make.pool(round.seasonId, ana.id, 'score');
+    const anaInScore = await make.membership({ poolId: scorePool.id, userId: ana.id });
+    const caiInScore = await make.membership({ poolId: scorePool.id, userId: cai.id });
+    const scored = { scoreRevealedAt: revealedAt };
     await connection.db.insert(picks).values([
-      { userId: ana.id, matchId: early.id, side: 'draw', revealedAt },
-      { userId: cai.id, matchId: early.id, side: 'away', revealedAt },
+      {
+        userId: ana.id,
+        matchId: early.id,
+        side: 'home',
+        sideRevealedAt: revealedAt,
+        homeGoals: 1,
+        awayGoals: 1,
+        ...scored,
+      },
+      { userId: cai.id, matchId: early.id, side: 'away', sideRevealedAt: revealedAt },
     ]);
 
     expect(await listRoundPicks(connection.db, pool.id, round.id)).toEqual(
       expect.arrayContaining([
-        { membershipId: anaIn.id, matchId: early.id, side: 'away' },
-        { membershipId: caiIn.id, matchId: early.id, side: 'away' },
+        { membershipId: anaIn.id, matchId: early.id, side: 'home', score: null },
+        { membershipId: caiIn.id, matchId: early.id, side: 'away', score: null },
       ]),
     );
-    expect(await listRoundPickSplits(connection.db, pool.id, round.id)).toEqual([
-      { matchId: early.id, side: 'away', players: 2 },
+    // Cai only tapped, so the score league has no pick from them.
+    expect(await listRoundPicks(connection.db, scorePool.id, round.id)).toEqual([
+      { membershipId: anaInScore.id, matchId: early.id, side: 'draw', score: { home: 1, away: 1 } },
     ]);
-    expect(await listRoundPicks(connection.db, drawPool.id, round.id)).toEqual([
-      { membershipId: anaInDraw.id, matchId: early.id, side: 'draw' },
+    expect(await listRoundPickSplits(connection.db, scorePool.id, round.id)).toEqual([
+      { matchId: early.id, side: 'draw', players: 1 },
     ]);
+    expect(caiInScore.poolId).toBe(scorePool.id);
   });
 
   it('lists the pool’s table rows with names, imported players included', async () => {

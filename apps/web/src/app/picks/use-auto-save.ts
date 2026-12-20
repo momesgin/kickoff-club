@@ -90,8 +90,15 @@ export const useAutoSave = (input: AutoSaveInput) => {
       const sealed = await Promise.all(
         batch.map(async ({ matchId, side }) => ({
           matchId,
-          ciphertext: (await sealPick(timelock, QUICKNET, { userId, matchId, side }, deadlineAt))
-            .ciphertext,
+          part: 'tap' as const,
+          ciphertext: (
+            await sealPick(
+              timelock,
+              QUICKNET,
+              { userId, matchId, part: 'tap', tap: side === 'home' ? 'home' : 'away' },
+              deadlineAt,
+            )
+          ).ciphertext,
         })),
       );
       const result = await submitSealedPicks({ membershipId, roundId, picks: sealed });
@@ -102,7 +109,7 @@ export const useAutoSave = (input: AutoSaveInput) => {
             ...latestRef.current.sent,
             ...Object.fromEntries(batch.map((p) => [p.matchId, p.side])),
           });
-          setHeld(new Set(result.heldMatchIds));
+          setHeld(new Set(result.heldTapMatchIds));
           setPhase({ name: 'ready' });
           break;
         case 'rate-limited':

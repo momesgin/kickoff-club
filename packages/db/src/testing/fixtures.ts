@@ -5,6 +5,7 @@ import { teams } from '../schema/teams.ts';
 import { users } from '../schema/users.ts';
 
 import type { Database } from '../database.ts';
+import type { PickStyle } from '@kickoff/core';
 
 type NewTeam = typeof teams.$inferInsert;
 type NewMatch = typeof matches.$inferInsert;
@@ -79,7 +80,8 @@ export const fixtures = (db: Database) => ({
     return must(user);
   },
 
-  async pool(seasonId: string, createdBy: string) {
+  /** A league. Home/away unless `pickStyle` says otherwise, so tap picks score in it. */
+  async pool(seasonId: string, createdBy: string, pickStyle: PickStyle = 'home_away') {
     const [pool] = await db
       .insert(pools)
       .values({
@@ -89,7 +91,7 @@ export const fixtures = (db: Database) => ({
         createdBy,
       })
       .returning();
-    await db.insert(poolRules).values({ poolId: must(pool).id });
+    await db.insert(poolRules).values({ poolId: must(pool).id, pickStyle });
     return must(pool);
   },
 

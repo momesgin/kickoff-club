@@ -91,9 +91,9 @@ describe('scoring only what changed', () => {
           [...main.players, ...other.players].map((player, p) => ({
             userId: player.userId,
             matchId: match.id,
-            ciphertext: 'c',
-            drandRound: 1,
-            ...(locked && { side: sides[(p + m + r) % 2], revealedAt: kickoff(round.number) }),
+            sideCiphertext: 'c',
+            sideDrandRound: 1,
+            ...(locked && { side: sides[(p + m + r) % 2], sideRevealedAt: kickoff(round.number) }),
           })),
         );
       }
@@ -138,6 +138,7 @@ describe('scoring only what changed', () => {
           roundId: roundStandings.roundId,
           membershipId: roundStandings.membershipId,
           roundPoints: roundStandings.roundPoints,
+          exact: roundStandings.exact,
           correct: roundStandings.correct,
           wrong: roundStandings.wrong,
           missed: roundStandings.missed,
@@ -216,7 +217,7 @@ describe('scoring only what changed', () => {
 
     await connection.db
       .update(picks)
-      .set({ side: 'home', revealedAt: kickoff(4) })
+      .set({ side: 'home', sideRevealedAt: kickoff(4) })
       .where(and(eq(picks.userId, player.userId), eq(picks.matchId, match.id)));
 
     expect(await markOf(main.pool.id)).toBe(4);
@@ -238,7 +239,7 @@ describe('scoring only what changed', () => {
 
     await connection.db
       .update(picks)
-      .set({ side: 'home', revealedAt: kickoff(4) })
+      .set({ side: 'home', sideRevealedAt: kickoff(4) })
       .where(and(eq(picks.userId, player.userId), eq(picks.matchId, match.id)));
 
     expect(await markOf(main.pool.id)).toBe(4);
@@ -301,7 +302,7 @@ describe('scoring only what changed', () => {
       .where(eq(results.matchId, corrected.id));
     await connection.db
       .update(picks)
-      .set({ side: 'away', revealedAt: kickoff(3) })
+      .set({ side: 'away', sideRevealedAt: kickoff(3) })
       .where(and(eq(picks.userId, player.userId), eq(picks.matchId, changedPick.id)));
     expect(await markOf(main.pool.id)).toBe(3);
     await rescoreChanged(main.pool.id);

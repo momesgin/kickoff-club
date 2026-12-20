@@ -30,7 +30,12 @@ describe('saveSealedPick', () => {
     const pool = await make.pool(round.seasonId, user.id);
     await make.membership({ poolId: pool.id, userId: user.id });
     const match = await make.match({ roundId: round.id, kickoffAt: kickoff });
-    const pick = { userId: user.id, matchId: match.id, drandRound: 5_000_000 };
+    const pick = {
+      userId: user.id,
+      matchId: match.id,
+      part: 'tap',
+      drandRound: 5_000_000,
+    } as const;
     return { match, pick };
   };
 
@@ -45,7 +50,12 @@ describe('saveSealedPick', () => {
     ).resolves.toBe('saved');
 
     const [stored] = await storedPicks(match.id);
-    expect(stored).toMatchObject({ ciphertext: 'sealed-1', side: null, revealedAt: null });
+    expect(stored).toMatchObject({
+      sideCiphertext: 'sealed-1',
+      side: null,
+      sideRevealedAt: null,
+      scoreCiphertext: null,
+    });
   });
 
   it('replaces the pick when the player changes their mind before kickoff', async () => {
@@ -55,7 +65,7 @@ describe('saveSealedPick', () => {
     await saveSealedPick(connection.db, { ...pick, ciphertext: 'second', now: before });
 
     const stored = await storedPicks(match.id);
-    expect(stored.map((p) => p.ciphertext)).toEqual(['second']);
+    expect(stored.map((p) => p.sideCiphertext)).toEqual(['second']);
   });
 
   it('refuses at and after kickoff', async () => {
@@ -84,13 +94,25 @@ describe('saveSealedPick', () => {
     await saveSealedPick(connection.db, { ...pick, ciphertext: 'original', now: before });
     await connection.db
       .update(picks)
-      .set({ side: 'home', revealedAt: kickoff })
+      .set({ side: 'home', sideRevealedAt: kickoff })
       .where(eq(picks.matchId, match.id));
 
     await expect(
       saveSealedPick(connection.db, { ...pick, ciphertext: 'tampered', now: before }),
     ).resolves.toBe('locked');
     const [stored] = await storedPicks(match.id);
-    expect(stored).toMatchObject({ ciphertext: 'original', side: 'home' });
+    expect(stored).toMatchObject({ sideCiphertext: 'original', side: 'home' });
+  });
+
+  it('saves the score as its own part, leaving the tap alone', async () => {
+    const { match, pick } = await setUp();
+    await saveSealedPick(connection.db, { ...pick, ciphertext: 'tap', now: before });
+
+    await expect(
+      saveSealedPick(connection.db, { ...pick, part: 'score', ciphertext: 'score', now: before }),
+    ).resolves.toBe('saved');
+
+    const [stored] = await storedPicks(match.id);
+    expect(stored).toMatchObject({ sideCiphertext: 'tap', scoreCiphertext: 'score' });
   });
 });

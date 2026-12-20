@@ -27,7 +27,7 @@ const invite: PoolInvite = {
   competitionName: 'Premier League',
   seasonName: '2026/27',
   roundLabel: 'Matchweek',
-  pickStyle: 'home_draw_away',
+  pickStyle: 'score',
   pointsPerCorrectPick: 1,
   prizeNote: '£10 each, winner takes all',
   competitionSlug: 'premier-league',
@@ -37,7 +37,7 @@ const invite: PoolInvite = {
 
 describe('invite text', () => {
   it('describes the league in one line', () => {
-    expect(inviteMeta(invite)).toBe('8 players · Premier League · Home, Draw or Away');
+    expect(inviteMeta(invite)).toBe('8 players · Premier League · Score picks');
     expect(inviteMeta({ ...invite, playerCount: 1, pickStyle: 'home_away' })).toBe(
       '1 player · Premier League · Home or Away',
     );
@@ -115,8 +115,8 @@ describe('invite links', () => {
 
   it('spells out the rules', () => {
     expect(inviteRules(invite)).toEqual([
-      'Pick Home, Draw or Away for every match',
-      '1 point per correct pick, 0 for a missed pick',
+      'Pick the score of every match',
+      '3 points for the exact score, 1 for the right result, 0 for a missed pick',
       'Picks lock at the first kickoff of each matchweek',
       'Prize: “£10 each, winner takes all”',
     ]);

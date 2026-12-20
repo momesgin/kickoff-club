@@ -70,7 +70,7 @@ export const pools = pgTable(
   ],
 );
 
-export const pickStyle = pgEnum('pick_style', ['home_away', 'home_draw_away']);
+export const pickStyle = pgEnum('pick_style', ['score', 'home_away']);
 
 /** How a pool scores. One row per pool; it locks when the first round of the pool kicks off. */
 export const poolRules = pgTable(
@@ -79,8 +79,13 @@ export const poolRules = pgTable(
     poolId: uuid('pool_id')
       .primaryKey()
       .references(() => pools.id, { onDelete: 'cascade' }),
-    /** `home_away`: a draw counts for the away pick. `home_draw_away`: draw is its own pick. */
-    pickStyle: pickStyle('pick_style').notNull().default('home_away'),
+    /**
+     * `score`: players type the score, 3 for the exact score and 1 for the right result. Every new
+     * league. `home_away`: players tap Home or Away and a draw counts for Away; only the friends'
+     * league that started before score picks, until its season ends.
+     */
+    pickStyle: pickStyle('pick_style').notNull().default('score'),
+    /** Only home/away leagues read these two. Score leagues are always 3 / 1 / 0. */
     pointsPerCorrectPick: integer('points_per_correct_pick').notNull().default(1),
     missedPickPoints: integer('missed_pick_points').notNull().default(0),
     /** First round that counts. Null means the whole season. */

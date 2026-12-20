@@ -29,7 +29,7 @@ const seedFile = z.object({
   }),
   rules: z
     .object({
-      pickStyle: z.enum(['home_away', 'home_draw_away']).default('home_away'),
+      pickStyle: z.enum(['score', 'home_away']).default('score'),
       pointsPerCorrectPick: z.int().positive().default(1),
       missedPickPoints: z.int().nonnegative().default(0),
     })

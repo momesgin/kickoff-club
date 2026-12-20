@@ -35,16 +35,17 @@ describe('settingsView', () => {
     );
   });
 
-  it('covers a later start, three-way picks and rules not locked yet', () => {
+  it('covers a later start, score picks and rules not locked yet', () => {
     const view = settingsView({
       ...settings,
-      pickStyle: 'home_draw_away',
+      pickStyle: 'score',
       pointsPerCorrectPick: 3,
       startsFrom: 16,
       firstRound: 16,
       rulesLocked: false,
     });
-    expect(view.rules[0]?.hint).toBe('Home, Draw or Away');
+    expect(view.rules[0]?.hint).toBe('The score of each match');
+    expect(view.rules[1]?.hint).toBe('3 points for the exact score · 1 point for the right result');
     expect(view.rules[4]?.hint).toBe('From Matchweek 16');
     expect(view.lockNote).toBe('Rules lock when Matchweek 16 kicks off.');
     expect(settingsView({ ...settings, firstRound: null }).lockNote).toBeNull();

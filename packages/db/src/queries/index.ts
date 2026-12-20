@@ -103,12 +103,17 @@ export type {
 export {
   countMyRoundPicks,
   findCurrentRound,
-  findFirstDrawJoin,
   listMyRoundPicks,
   listPlayerPools,
   saveSealedPicks,
 } from './my-picks.ts';
-export type { PlayerPool, SavePicksResult, SealedPicksInput } from './my-picks.ts';
+export type {
+  MyRoundPick,
+  PlayerPool,
+  SavePicksResult,
+  SealedPartInput,
+  SealedPicksInput,
+} from './my-picks.ts';
 export {
   countCarriedPlayers,
   findNextSeason,
@@ -128,7 +133,7 @@ export {
   lockDueRounds,
   saveRevealedPicks,
 } from './reveal.ts';
-export type { SealedPickRow } from './reveal.ts';
+export type { RevealedPick, SealedPickRow } from './reveal.ts';
 export {
   clearRescore,
   listPoolsToRescore,

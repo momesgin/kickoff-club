@@ -1,4 +1,5 @@
-import { and, asc, eq, gte, inArray, isNotNull } from 'drizzle-orm';
+import { outcomeOf } from '@kickoff/core';
+import { and, asc, eq, gte, inArray, isNotNull, or } from 'drizzle-orm';
 
 import { rounds } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
@@ -108,7 +109,13 @@ export const loadTestPoolPicks = async (db: Database, poolId: string): Promise<T
     players.length === 0 || matchRows.length === 0
       ? []
       : await db
-          .select({ userId: picks.userId, matchId: picks.matchId, side: picks.side })
+          .select({
+            userId: picks.userId,
+            matchId: picks.matchId,
+            side: picks.side,
+            homeGoals: picks.homeGoals,
+            awayGoals: picks.awayGoals,
+          })
           .from(picks)
           .where(
             and(
@@ -120,7 +127,7 @@ export const loadTestPoolPicks = async (db: Database, poolId: string): Promise<T
                 picks.matchId,
                 matchRows.map((match) => match.id),
               ),
-              isNotNull(picks.side),
+              or(isNotNull(picks.side), isNotNull(picks.homeGoals)),
             ),
           );
 
@@ -137,10 +144,15 @@ export const loadTestPoolPicks = async (db: Database, poolId: string): Promise<T
     })),
     players: players.map((player) => ({
       name: player.name,
+      // A typed score counts as its result here, so the CSV files show Home, Draw or Away.
       picks: new Map(
-        pickRows.flatMap((row) =>
-          row.userId === player.userId && row.side !== null ? [[row.matchId, row.side]] : [],
-        ),
+        pickRows.flatMap((row): [string, Side][] => {
+          if (row.userId !== player.userId) return [];
+          if (row.homeGoals !== null && row.awayGoals !== null) {
+            return [[row.matchId, outcomeOf({ home: row.homeGoals, away: row.awayGoals })]];
+          }
+          return row.side === null ? [] : [[row.matchId, row.side]];
+        }),
       ),
     })),
   };
@@ -180,10 +192,13 @@ export const fillTestPicks = async (
   ).flatMap(({ userId }) => (userId === null ? [] : [userId]));
 
   const random = randomFrom(input.seed);
-  const side = (): Side => {
+  // A score league gets a score (0 to 3 goals a side), a home/away league a tap.
+  const pickFor = (): Partial<typeof picks.$inferInsert> => {
     const roll = random();
-    if (rules.pickStyle === 'home_away') return roll < 0.5 ? 'home' : 'away';
-    return roll < 0.45 ? 'home' : roll < 0.7 ? 'draw' : 'away';
+    const goals = () => Math.floor(random() * 4);
+    return rules.pickStyle === 'home_away'
+      ? { side: roll < 0.5 ? 'home' : 'away' }
+      : { homeGoals: goals(), awayGoals: goals() };
   };
 
   const rows: (typeof picks.$inferInsert)[] = [];
@@ -192,13 +207,16 @@ export const fillTestPicks = async (
       for (const player of players) {
         // Both numbers are drawn every time, so one player's missed pick doesn't shift the rest.
         const missed = random() < MISSED_SHARE;
-        const picked = side();
+        const picked = pickFor();
         if (missed) continue;
+        const revealedAt = lockedAt.get(round.number) ?? new Date();
         rows.push({
           userId: player,
           matchId: match.id,
-          side: picked,
-          revealedAt: lockedAt.get(round.number) ?? new Date(),
+          ...picked,
+          ...(picked.side === undefined
+            ? { scoreRevealedAt: revealedAt }
+            : { sideRevealedAt: revealedAt }),
         });
       }
     }

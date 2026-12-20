@@ -31,7 +31,7 @@ const { values } = parseArgs({
     'admin-name': { type: 'string', default: 'Me' },
     players: { type: 'string', default: '8' },
     seed: { type: 'string', default: '1' },
-    draws: { type: 'boolean', default: false },
+    'home-away': { type: 'boolean', default: false },
     csv: { type: 'string' },
   },
 });
@@ -64,7 +64,7 @@ try {
     poolName: values.name,
     description: 'Fake players and random picks for local testing.',
     rules: {
-      pickStyle: values.draws ? 'home_draw_away' : 'home_away',
+      pickStyle: values['home-away'] ? 'home_away' : 'score',
       pointsPerCorrectPick: 1,
       missedPickPoints: 0,
     },

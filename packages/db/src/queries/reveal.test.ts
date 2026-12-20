@@ -59,7 +59,7 @@ describe('reveal queries', () => {
   });
 
   describe('sealed picks', () => {
-    const setUp = async (drandRound = 100) => {
+    const setUp = async (drandRound = 100, part: 'tap' | 'score' | 'both' = 'tap') => {
       const round = await make.round(17);
       const user = await make.user();
       const pool = await make.pool(round.seasonId, user.id);
@@ -70,8 +70,8 @@ describe('reveal queries', () => {
         .values({
           userId: user.id,
           matchId: match.id,
-          ciphertext: 'c',
-          drandRound,
+          ...(part !== 'score' && { sideCiphertext: 'c', sideDrandRound: drandRound }),
+          ...(part !== 'tap' && { scoreCiphertext: 'g', scoreDrandRound: drandRound }),
         })
         .returning();
       if (!pick) throw new Error('inserted');
@@ -88,6 +88,7 @@ describe('reveal queries', () => {
         id: pick.id,
         userId: pick.userId,
         matchId: pick.matchId,
+        part: 'tap',
         ciphertext: 'c',
         drandRound: 100,
       });
@@ -117,8 +118,8 @@ describe('reveal queries', () => {
         await saveRevealedPicks(
           connection.db,
           [
-            { id: first.id, side: 'home' },
-            { id: second.id, side: 'draw' },
+            { id: first.id, part: 'tap', tap: 'home' },
+            { id: second.id, part: 'tap', tap: 'away' },
           ],
           saturday,
         ),
@@ -131,7 +132,7 @@ describe('reveal queries', () => {
       expect(saved).toEqual(
         expect.arrayContaining([
           { id: first.id, side: 'home' },
-          { id: second.id, side: 'draw' },
+          { id: second.id, side: 'away' },
         ]),
       );
     });
@@ -141,13 +142,17 @@ describe('reveal queries', () => {
       const later = new Date(saturday.getTime() + 5_000);
 
       expect(
-        await saveRevealedPicks(connection.db, [{ id: pick.id, side: 'away' }], saturday),
+        await saveRevealedPicks(
+          connection.db,
+          [{ id: pick.id, part: 'tap', tap: 'away' }],
+          saturday,
+        ),
       ).toBe(1);
-      expect(await saveRevealedPicks(connection.db, [{ id: pick.id, side: 'home' }], later)).toBe(
-        0,
-      );
+      expect(
+        await saveRevealedPicks(connection.db, [{ id: pick.id, part: 'tap', tap: 'home' }], later),
+      ).toBe(0);
       const [saved] = await connection.db.select().from(picks).where(eq(picks.id, pick.id));
-      expect(saved).toMatchObject({ side: 'away', revealedAt: saturday });
+      expect(saved).toMatchObject({ side: 'away', sideRevealedAt: saturday });
       expect((await listOpenablePicks(connection.db, 100, 100)).map((p) => p.id)).not.toContain(
         pick.id,
       );
@@ -156,10 +161,54 @@ describe('reveal queries', () => {
     it('discards a pick that opened to someone else’s row', async () => {
       const pick = await setUp();
 
-      await discardInvalidPicks(connection.db, [pick.id]);
+      await discardInvalidPicks(connection.db, [{ id: pick.id, part: 'tap' }]);
       await discardInvalidPicks(connection.db, []);
 
       expect(await connection.db.select().from(picks).where(eq(picks.id, pick.id))).toEqual([]);
+    });
+
+    it('lists sealed taps and scores together, each as its own part', async () => {
+      const pick = await setUp(13, 'both');
+
+      const parts = (await listOpenablePicks(connection.db, 13, 100)).filter(
+        (p) => p.id === pick.id,
+      );
+      expect(parts).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ part: 'tap', ciphertext: 'c', drandRound: 13 }),
+          expect.objectContaining({ part: 'score', ciphertext: 'g', drandRound: 13 }),
+        ]),
+      );
+      expect(parts).toHaveLength(2);
+    });
+
+    it('saves an opened score and an opened tap of one pick, one at a time', async () => {
+      const pick = await setUp(100, 'both');
+
+      expect(
+        await saveRevealedPicks(
+          connection.db,
+          [{ id: pick.id, part: 'score', score: { home: 3, away: 0 } }],
+          saturday,
+        ),
+      ).toBe(1);
+      let [saved] = await connection.db.select().from(picks).where(eq(picks.id, pick.id));
+      expect(saved).toMatchObject({ homeGoals: 3, awayGoals: 0, side: null, sideRevealedAt: null });
+      expect(saved?.scoreRevealedAt).toEqual(saturday);
+
+      await saveRevealedPicks(connection.db, [{ id: pick.id, part: 'tap', tap: 'home' }], sunday);
+      [saved] = await connection.db.select().from(picks).where(eq(picks.id, pick.id));
+      expect(saved).toMatchObject({ side: 'home', homeGoals: 3, sideRevealedAt: sunday });
+    });
+
+    it('discards one bad part and keeps the other', async () => {
+      const pick = await setUp(100, 'both');
+
+      await discardInvalidPicks(connection.db, [{ id: pick.id, part: 'score' }]);
+
+      const [kept] = await connection.db.select().from(picks).where(eq(picks.id, pick.id));
+      expect(kept).toMatchObject({ sideCiphertext: 'c', scoreCiphertext: null });
+      expect(kept?.scoreDrandRound).toBeNull();
     });
   });
 });

@@ -1,3 +1,5 @@
+import { EXACT_SCORE_POINTS, RIGHT_RESULT_POINTS } from '@kickoff/core';
+
 import { createPoolSchema } from './create.ts';
 
 import type { PoolSettings } from '@kickoff/db';
@@ -43,13 +45,16 @@ export const settingsView = (settings: PoolSettings): SettingsView => {
       {
         label: 'Picks',
         hint:
-          settings.pickStyle === 'home_draw_away'
-            ? 'Home, Draw or Away'
+          settings.pickStyle === 'score'
+            ? 'The score of each match'
             : 'Home or Away · a draw counts for away',
       },
       {
         label: 'Points',
-        hint: `${points(settings.pointsPerCorrectPick)} per correct pick · ${points(settings.missedPickPoints)} for a missed pick`,
+        hint:
+          settings.pickStyle === 'score'
+            ? `${points(EXACT_SCORE_POINTS)} for the exact score · ${points(RIGHT_RESULT_POINTS)} for the right result`
+            : `${points(settings.pointsPerCorrectPick)} per correct pick · ${points(settings.missedPickPoints)} for a missed pick`,
       },
       { label: 'Deadline', hint: `First kickoff of each ${word}` },
       { label: 'Postponed matches', hint: 'Count when played · picks stay locked' },

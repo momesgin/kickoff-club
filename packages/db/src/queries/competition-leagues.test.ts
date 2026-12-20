@@ -298,8 +298,9 @@ describe('competition league queries', () => {
     await connection.db.insert(picks).values({
       userId: picker.id,
       matchId: match.id,
-      side: 'draw',
-      revealedAt: at('2026-12-12T15:00:00Z'),
+      homeGoals: 1,
+      awayGoals: 1,
+      scoreRevealedAt: at('2026-12-12T15:00:00Z'),
     });
 
     const scoring = await loadPoolScoring(connection.db, league.id);

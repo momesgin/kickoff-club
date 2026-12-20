@@ -92,8 +92,8 @@ describe('deletePool', () => {
     await connection.db.insert(picks).values({
       userId: sara.id,
       matchId: match.id,
-      ciphertext: 'sealed',
-      drandRound: 1,
+      sideCiphertext: 'sealed',
+      sideDrandRound: 1,
     });
     await connection.db
       .insert(aiSpend)

@@ -1,4 +1,4 @@
-import { PAGE_SIZE, clampPage, pageCount, pageOf, pageOffset, readPick } from '@kickoff/core';
+import { PAGE_SIZE, clampPage, pageCount, pageOf, pageOffset } from '@kickoff/core';
 import {
   findRoundBoardRow,
   listMyRoundPicks,
@@ -26,6 +26,7 @@ import {
   defaultRound,
   everyonesPicks,
   matchPicksSheets,
+  readMyPick,
   resultCards,
   roundDetail,
   roundStats,
@@ -147,8 +148,10 @@ export async function EveryoneScreen({
       )
     : [];
   const myPicks = new Map<string, Side>();
-  for (const pick of mine)
-    if (pick.side) myPicks.set(pick.matchId, readPick(pool.pickStyle, pick.side));
+  for (const pick of mine) {
+    const side = readMyPick(pool.pickStyle, pick);
+    if (side) myPicks.set(pick.matchId, side);
+  }
 
   const groups = resultCards({
     round,

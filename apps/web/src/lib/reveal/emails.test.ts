@@ -61,7 +61,7 @@ describe('sendRevealEmails', () => {
       userId: user.id,
       matchId: match.id,
       side: 'home',
-      revealedAt: kickoff,
+      sideRevealedAt: kickoff,
     });
     await connection.db.insert(schema.roundStandings).values({
       poolId: pool.id,

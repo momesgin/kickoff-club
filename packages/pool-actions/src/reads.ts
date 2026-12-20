@@ -85,17 +85,19 @@ export const myPicks = async (context: ActionContext, poolId: string, round?: nu
     // Picks are sealed in the browser, so even the server can't read a side before the deadline.
     note:
       pool.pickStyle === 'home_away'
-        ? 'A pick’s side shows only after the deadline, when it is revealed. One pick counts in every league, and in this home-or-away league a Draw pick counts as Away.'
-        : 'A pick’s side shows only after the deadline, when it is revealed. One pick counts in every league.',
+        ? 'A pick shows only after the deadline, when it is revealed. This home-or-away league reads only the Home or Away tap.'
+        : 'A pick shows only after the deadline, when it is revealed. This league reads only the score: 3 points for the exact score, 1 for the right result.',
     picks: matches.map((match) => {
       const pick = byMatch.get(match.id);
+      const readsTap = pool.pickStyle === 'home_away';
       return {
         match: `${match.home.name} v ${match.away.name}`,
         kickoff: match.kickoffAt.toISOString(),
-        picked: pick !== undefined,
-        // As it counts in this pool.
-        side:
-          pool.pickStyle === 'home_away' && pick?.side === 'draw' ? 'away' : (pick?.side ?? null),
+        // The part this league reads.
+        picked: readsTap ? pick?.hasTap === true : pick?.hasScore === true,
+        side: readsTap ? (pick?.side ?? null) : null,
+        score:
+          readsTap || !pick?.score ? null : `${String(pick.score.home)}-${String(pick.score.away)}`,
       };
     }),
   };
@@ -230,12 +232,18 @@ export const poolRules = async (context: ActionContext, poolId: string) => {
   return {
     pool: settings.name,
     competition: `${settings.competitionName} ${settings.seasonName}`,
-    picks:
-      settings.pickStyle === 'home_draw_away'
-        ? 'Home, Draw or Away'
-        : 'Home or Away; a draw counts for away',
-    pointsPerCorrectPick: settings.pointsPerCorrectPick,
-    pointsForMissedPick: settings.missedPickPoints,
+    ...(settings.pickStyle === 'score'
+      ? {
+          picks: 'The score of each match',
+          pointsForExactScore: 3,
+          pointsForRightResult: 1,
+          pointsForMissedPick: 0,
+        }
+      : {
+          picks: 'Home or Away; a draw counts for away',
+          pointsPerCorrectPick: settings.pointsPerCorrectPick,
+          pointsForMissedPick: settings.missedPickPoints,
+        }),
     deadline: `The first kickoff of each ${label.toLowerCase()}`,
     postponedMatches: 'Count when played; picks stay locked',
     seasonStart:

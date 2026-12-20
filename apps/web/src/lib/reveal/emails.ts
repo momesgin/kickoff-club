@@ -1,4 +1,3 @@
-import { readPick, type PickStyle } from '@kickoff/core';
 import {
   claimRevealEmail,
   listMyRoundPicks,
@@ -10,7 +9,9 @@ import { describeEmailError, picksOpenEmail } from '@kickoff/email';
 
 import { groupByKickoff } from '../picks/view.ts';
 import { poolHref } from '../pools/current.ts';
+import { readMyPick } from '../results/view.ts';
 
+import type { PickStyle } from '@kickoff/core';
 import type { Database } from '@kickoff/db';
 import type { EmailSender, ReceiptGroup } from '@kickoff/email';
 
@@ -38,9 +39,7 @@ const ownPicks = async (
     listRoundMatches(db, roundId),
     listMyRoundPicks(db, userId, roundId),
   ]);
-  const sides = new Map(
-    mine.map((pick) => [pick.matchId, pick.side && readPick(pickStyle, pick.side)]),
-  );
+  const sides = new Map(mine.map((pick) => [pick.matchId, readMyPick(pickStyle, pick)]));
   return groupByKickoff(matches, timeZone).map((group) => ({
     label: group.label,
     matches: group.matches.map((match) => {
