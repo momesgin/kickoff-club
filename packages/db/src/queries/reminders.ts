@@ -1,10 +1,10 @@
 import { roundWindow } from '@kickoff/core';
-import { and, eq, gt, inArray, isNotNull, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, lte, ne, sql } from 'drizzle-orm';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
-import { memberships, pools } from '../schema/pools.ts';
+import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { remindersSent } from '../schema/reminders.ts';
 import { users } from '../schema/users.ts';
 
@@ -39,6 +39,10 @@ export interface ReminderCandidate {
  * day, with reminders on, at least one pickable match without a pick, and no reminder yet for that
  * round. One candidate per player and round, however many pools they are in, since one pick counts
  * in all of them (#448).
+ *
+ * A match is missing when it lacks a part one of the player's leagues reads: the Home or Away tap
+ * or the score (#467). Everyone is in EPL (#471), so a competition league counts only for players
+ * who typed a score this season. A friend who only taps is reminded about the friends' league.
  * Whether it is due yet depends on each player's timing; the caller checks that with
  * `reminderDue`. Reads only whether a pick exists, never what it is.
  */
@@ -91,29 +95,36 @@ export const listReminderCandidates = async (
     const pickable = rows.filter((row) => row.status === 'scheduled').map((row) => row.matchId);
     if (pickable.length === 0) continue;
 
-    const picked = sql<number>`(
-      select count(*)::int from ${picks}
-      where ${picks.userId} = ${users.id}
-        and ${inArray(picks.matchId, pickable)}
-    )`;
     const alreadyReminded = sql`exists (
       select 1 from ${remindersSent}
       where ${remindersSent.userId} = ${users.id}
         and ${remindersSent.roundId} = ${roundId}
     )`;
+    const typedScore = sql<boolean>`exists (
+      select 1 from ${picks}
+      join ${matches} on ${matches.id} = ${picks.matchId}
+      join ${rounds} on ${rounds.id} = ${matches.roundId}
+      where ${picks.userId} = ${users.id}
+        and ${rounds.seasonId} = ${first.seasonId}
+        and (${picks.scoreCiphertext} is not null or ${picks.homeGoals} is not null)
+    )`;
 
-    const players = await db
+    const leagues = await db
       .select({
         userId: users.id,
         email: users.email,
         timeZone: users.timeZone,
         reminder: users.reminder,
         reminderTime: users.reminderTime,
-        leagueNames: sql<string[]>`array_agg(${pools.name} order by ${pools.name}, ${pools.id})`,
-        picked,
+        poolId: pools.id,
+        poolName: pools.name,
+        kind: pools.kind,
+        pickStyle: poolRules.pickStyle,
+        typedScore,
       })
       .from(memberships)
       .innerJoin(pools, eq(pools.id, memberships.poolId))
+      .innerJoin(poolRules, eq(poolRules.poolId, pools.id))
       .innerJoin(users, eq(users.id, memberships.userId))
       .where(
         and(
@@ -124,21 +135,51 @@ export const listReminderCandidates = async (
           sql`not ${alreadyReminded}`,
         ),
       )
-      .groupBy(users.id);
+      .orderBy(asc(pools.name), asc(pools.id));
+    const counted = leagues.filter((league) => league.kind !== 'competition' || league.typedScore);
+    if (counted.length === 0) continue;
 
-    for (const player of players) {
-      if (player.picked >= pickable.length) continue;
+    const parts = await db
+      .select({
+        userId: picks.userId,
+        matchId: picks.matchId,
+        tap: sql<boolean>`${picks.sideCiphertext} is not null or ${picks.side} is not null`,
+        score: sql<boolean>`${picks.scoreCiphertext} is not null or ${picks.homeGoals} is not null`,
+      })
+      .from(picks)
+      .where(
+        and(
+          inArray(picks.matchId, pickable),
+          inArray(
+            picks.userId,
+            counted.map((league) => league.userId),
+          ),
+        ),
+      );
+    const partsOf = new Map(parts.map((part) => [`${part.userId}:${part.matchId}`, part]));
+
+    for (const userId of new Set(counted.map((league) => league.userId))) {
+      const mine = counted.filter((league) => league.userId === userId);
+      const [player] = mine;
+      if (!player) continue;
+      const needsTap = mine.some((league) => league.pickStyle === 'home_away');
+      const needsScore = mine.some((league) => league.pickStyle === 'score');
+      const missing = pickable.filter((matchId) => {
+        const part = partsOf.get(`${userId}:${matchId}`);
+        return (needsTap && !part?.tap) || (needsScore && !part?.score);
+      }).length;
+      if (missing === 0) continue;
       candidates.push({
-        userId: player.userId,
+        userId,
         roundId,
         email: player.email,
         timeZone: player.timeZone,
         reminder: player.reminder,
         reminderTime: player.reminderTime,
-        leagueNames: player.leagueNames,
+        leagueNames: mine.map((league) => league.poolName),
         roundTitle: `${first.roundLabel} ${String(first.number)}`,
         deadline: window.deadline,
-        missing: pickable.length - player.picked,
+        missing,
         total: pickable.length,
       });
     }

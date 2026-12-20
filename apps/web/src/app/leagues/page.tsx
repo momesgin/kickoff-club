@@ -2,7 +2,6 @@ import {
   countMyRoundPicks,
   findCurrentRound,
   isSeasonFinished,
-  listCompetitionLeaguesToJoin,
   listMyPendingPools,
   listMyPlaces,
   listPlayerPools,
@@ -27,9 +26,7 @@ import { AppLink, mainTabs } from '../../lib/nav.tsx';
 import { poolLogo } from '../../lib/pools/pool-logo.ts';
 import { yourPools } from '../../lib/pools/view.ts';
 import { MainHeader } from '../_pool/MainHeader.tsx';
-import { joinLeagueAction } from './actions.ts';
 import { HowItWorks } from './HowItWorks.tsx';
-import { JoinLeagueCard } from './JoinLeagueCard.tsx';
 import { JoinWithCode } from './JoinWithCode.tsx';
 import { PoolList } from './PoolList.tsx';
 import styles from './pools.module.css';
@@ -51,12 +48,11 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
   const { join, deleted, left, all, finished } = await searchParams;
   const { db } = database();
   const now = new Date();
-  const [pools, summaries, places, pending, toJoin] = await Promise.all([
+  const [pools, summaries, places, pending] = await Promise.all([
     listPlayerPools(db, user.id),
     listPoolSummaries(db, user.id),
     listMyPlaces(db, user.id),
     listMyPendingPools(db, user.id),
-    listCompetitionLeaguesToJoin(db, user.id, now),
   ]);
 
   // One look at the fixtures per season and per round, however many pools share them.
@@ -189,17 +185,6 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
         Create a league
       </Link>
       <JoinWithCode open={join !== undefined} />
-      {toJoin.map((league) => (
-        <JoinLeagueCard
-          key={league.poolId}
-          name={league.poolName}
-          competitionName={league.competitionName}
-          seasonName={league.seasonName}
-          logo={poolLogo({ ...league, logoVersion: null })}
-          playerName={user.name}
-          action={joinLeagueAction.bind(null, league.poolId)}
-        />
-      ))}
       <p className={styles.note}>
         Anyone can create a league. You’ll be its admin, and you play like everyone else.
       </p>

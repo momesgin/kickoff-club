@@ -3,6 +3,7 @@ import { and, eq, like, ne } from 'drizzle-orm';
 import { memberships, pools } from '../schema/pools.ts';
 import { requestLimits } from '../schema/request-limits.ts';
 import { users } from '../schema/users.ts';
+import { addPlayersToCompetitionLeagues } from './competition-leagues.ts';
 
 import type { Database } from '../database.ts';
 
@@ -15,7 +16,10 @@ export interface OnboardingInput {
   readonly now: Date;
 }
 
-/** Saves the first sign-in step: the name other players see and the person's time zone. */
+/**
+ * Saves the first sign-in step: the name other players see and the person's time zone. The
+ * player then joins every open competition league, like EPL (#471).
+ */
 export const completeOnboarding = async (
   db: Database,
   { userId, name, timeZone, now }: OnboardingInput,
@@ -24,6 +28,7 @@ export const completeOnboarding = async (
     .update(users)
     .set({ name, timeZone, onboardedAt: now, updatedAt: now })
     .where(eq(users.id, userId));
+  await addPlayersToCompetitionLeagues(db, { now, userId });
 };
 
 /** The emails a person can turn on or off in Settings. */

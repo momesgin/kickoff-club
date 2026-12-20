@@ -1,16 +1,16 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
+import { users } from '../schema/users.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
+  addPlayersToCompetitionLeagues,
   COMPETITION_LEAGUE_RULES,
   isCompetitionName,
-  joinCompetitionLeague,
-  listCompetitionLeaguesToJoin,
   makeCompetitionLeagues,
 } from './competition-leagues.ts';
 import { createPool } from './create-pool.ts';
@@ -19,6 +19,7 @@ import { findInviteCode, requestToJoin } from './join-requests.ts';
 import { leavePool } from './manage-members.ts';
 import { findNextSeason, startNextSeason } from './next-season.ts';
 import { loadPoolScoring } from './standings.ts';
+import { completeOnboarding } from './users.ts';
 
 import type { DatabaseConnection } from '../database.ts';
 
@@ -66,6 +67,24 @@ describe('competition league queries', () => {
     if (!pool) throw new Error('no competition league');
     return pool;
   };
+
+  /** A player who finished the welcome step, so they are in every competition league. */
+  const onboarded = async () => {
+    const user = await make.user();
+    await completeOnboarding(connection.db, {
+      userId: user.id,
+      name: user.name,
+      timeZone: 'Europe/London',
+      now,
+    });
+    return user;
+  };
+
+  const membersOf = (poolId: string) =>
+    connection.db
+      .select({ userId: memberships.userId, role: memberships.role, status: memberships.status })
+      .from(memberships)
+      .where(eq(memberships.poolId, poolId));
 
   /** Plays and locks every round of the season, so it is over. */
   const finishSeason = async (seasonId: string, matchId: string) => {
@@ -184,62 +203,59 @@ describe('competition league queries', () => {
     expect(await create('FFF Friends')).toMatchObject({ status: 'created' });
   });
 
-  it('joins at once, with no approval, and lists only leagues the player isn’t in', async () => {
+  it('puts every player who finished the welcome step in a league it makes (#471)', async () => {
+    const before = await onboarded();
+    const newcomer = await make.user();
     const { round } = await competition('GGG');
+
     await makeCompetitionLeagues(connection.db, now);
-    const league = await leagueOf(round.seasonId);
-    const player = await make.user();
 
-    const before = await listCompetitionLeaguesToJoin(connection.db, player.id, now);
-    expect(before).toContainEqual(
-      expect.objectContaining({ poolId: league.id, poolName: 'GGG', seasonName: '2026/27' }),
-    );
-
-    const join = () =>
-      joinCompetitionLeague(connection.db, { poolId: league.id, userId: player.id, now });
-    expect(await join()).toBe('joined');
-    expect(await join()).toBe('member');
-
-    const [row] = await connection.db
-      .select()
-      .from(memberships)
-      .where(eq(memberships.poolId, league.id));
-    expect(row).toMatchObject({ userId: player.id, role: 'player', status: 'active' });
-    const after = await listCompetitionLeaguesToJoin(connection.db, player.id, now);
-    expect(after.map((l) => l.poolId)).not.toContain(league.id);
+    const members = await membersOf((await leagueOf(round.seasonId)).id);
+    expect(members).toContainEqual({ userId: before.id, role: 'player', status: 'active' });
+    expect(members.map((m) => m.userId)).not.toContain(newcomer.id);
   });
 
-  it('won’t join a private league this way', async () => {
-    const round = await make.round(1);
-    const admin = await make.user();
-    const pool = await make.pool(round.seasonId, admin.id);
-
-    expect(
-      await joinCompetitionLeague(connection.db, { poolId: pool.id, userId: admin.id, now }),
-    ).toBe('not-found');
-  });
-
-  it('can’t be joined or listed once its season is over', async () => {
-    const { round, match } = await competition('HHH');
+  it('joins a player to every open league when they finish the welcome step (#471)', async () => {
+    const { round } = await competition('HHH');
     await makeCompetitionLeagues(connection.db, now);
     const league = await leagueOf(round.seasonId);
-    await finishSeason(round.seasonId, match.id);
-    const player = await make.user();
 
-    expect(
-      await joinCompetitionLeague(connection.db, { poolId: league.id, userId: player.id, now }),
-    ).toBe('closed');
-    const open = await listCompetitionLeaguesToJoin(connection.db, player.id, now);
-    expect(open.map((l) => l.poolId)).not.toContain(league.id);
+    const player = await onboarded();
+    await completeOnboarding(connection.db, {
+      userId: player.id,
+      name: 'Again',
+      timeZone: 'Europe/London',
+      now,
+    });
+
+    expect((await membersOf(league.id)).filter((m) => m.userId === player.id)).toEqual([
+      { userId: player.id, role: 'player', status: 'active' },
+    ]);
+  });
+
+  it('adds players who are not in yet once, and skips a season that is over', async () => {
+    const open = await competition('III');
+    const over = await competition('III2');
+    await makeCompetitionLeagues(connection.db, now);
+    await finishSeason(over.round.seasonId, over.match.id);
+    const late = await make.user();
+    await connection.db.update(users).set({ onboardedAt: now }).where(eq(users.id, late.id));
+
+    expect(await addPlayersToCompetitionLeagues(connection.db, { now })).toBeGreaterThan(0);
+    expect(await addPlayersToCompetitionLeagues(connection.db, { now })).toBe(0);
+
+    const inOpen = await membersOf((await leagueOf(open.round.seasonId)).id);
+    expect(inOpen.map((m) => m.userId)).toContain(late.id);
+    const inOver = await membersOf((await leagueOf(over.round.seasonId)).id);
+    expect(inOver.map((m) => m.userId)).not.toContain(late.id);
   });
 
   it('can’t be left until its season ends', async () => {
-    const { round, match } = await competition('III');
+    const { round, match } = await competition('III3');
     await makeCompetitionLeagues(connection.db, now);
     const league = await leagueOf(round.seasonId);
-    const player = await make.user();
+    const player = await onboarded();
     const outsider = await make.user();
-    await joinCompetitionLeague(connection.db, { poolId: league.id, userId: player.id, now });
 
     const leave = (userId: string) => leavePool(connection.db, { poolId: league.id, userId, now });
     expect(await leave(player.id)).toBe('competition');
@@ -271,9 +287,8 @@ describe('competition league queries', () => {
       .values({ competitionId, name: '2027/28', startsOn: '2027-08-14', endsOn: '2028-05-21' });
     await makeCompetitionLeagues(connection.db, now);
     const league = await leagueOf(round.seasonId);
+    const player = await onboarded();
     await finishSeason(round.seasonId, match.id);
-    const player = await make.user();
-    await joinCompetitionLeague(connection.db, { poolId: league.id, userId: player.id, now });
 
     expect(await findNextSeason(connection.db, league.id, '2026-12-10')).toBeUndefined();
     expect(
@@ -281,14 +296,17 @@ describe('competition league queries', () => {
     ).toEqual({ status: 'not-admin' });
   });
 
-  it('leaves players with no picks yet out of the table', async () => {
+  it('leaves players with no score this season out of the table (#471)', async () => {
     const { round, match } = await competition('LLL');
+    const [picker, tapper] = [await onboarded(), await onboarded()];
     await makeCompetitionLeagues(connection.db, now);
     const league = await leagueOf(round.seasonId);
-    const [picker, idle] = [await make.user(), await make.user()];
-    for (const user of [picker, idle]) {
-      await joinCompetitionLeague(connection.db, { poolId: league.id, userId: user.id, now });
-    }
+    await connection.db.insert(picks).values({
+      userId: tapper.id,
+      matchId: match.id,
+      side: 'home',
+      sideRevealedAt: at('2026-12-12T15:00:00Z'),
+    });
     await connection.db
       .update(rounds)
       .set({ lockedAt: at('2026-12-12T15:00:00Z') })
@@ -305,7 +323,7 @@ describe('competition league queries', () => {
     const [pickerRow] = await connection.db
       .select({ id: memberships.id })
       .from(memberships)
-      .where(eq(memberships.userId, picker.id));
+      .where(and(eq(memberships.userId, picker.id), eq(memberships.poolId, league.id)));
     expect(scoring?.players).toEqual([pickerRow?.id]);
   });
 });

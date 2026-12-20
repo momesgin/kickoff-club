@@ -71,6 +71,9 @@ describe('sendDeadlineReminders', () => {
         createdBy: (await make.user('Kim')).id,
       })
       .returning();
+    await connection.db
+      .insert(schema.poolRules)
+      .values({ poolId: pool?.id ?? '', pickStyle: 'home_away' });
     await make.membership({ poolId: pool?.id ?? '', userId });
   };
 
