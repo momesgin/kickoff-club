@@ -71,7 +71,7 @@ export const ScoreOnly: Story = {
   },
 };
 
-/** A picked score: plus above and minus below each number, and the x that takes it back. */
+/** A picked score: plus above and minus below each number, and the Clear button that takes it back. */
 export const ScoreOnlyPicked: Story = {
   args: { taps: false, score: { home: 2, away: 1 }, onScoreChange: fn(), onClear: fn() },
   play: async ({ args, canvas }) => {

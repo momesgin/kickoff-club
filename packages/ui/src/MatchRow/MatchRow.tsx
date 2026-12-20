@@ -45,11 +45,13 @@ export interface MatchRowProps extends Omit<
   /** Read before the team names on an empty row, for translations. Defaults to "Pick a score:". */
   startPrefix?: string;
   /**
-   * Takes the pick back (#484). A score-only row with a score then shows a small x in its top
-   * corner; pressing it calls this, and the row goes back to its empty state.
+   * Takes the pick back (#484). A score-only row with a score then shows a "Clear" button in its
+   * bottom corner; pressing it calls this, and the row goes back to its empty state.
    */
   onClear?: () => void;
-  /** The x button's name, for translations. Defaults to "Clear pick: Arsenal v Everton". */
+  /** The Clear button's text, for translations. Defaults to "Clear". */
+  clearText?: string;
+  /** The Clear button's full name, for translations. Defaults to "Clear pick: Arsenal v Everton". */
   clearLabel?: string;
 }
 
@@ -80,6 +82,7 @@ export function MatchRow({
   startHint = 'Tap to pick',
   startPrefix = 'Pick a score:',
   onClear,
+  clearText = 'Clear',
   clearLabel,
   score,
   onScoreChange,
@@ -94,7 +97,7 @@ export function MatchRow({
   const describedBy = hasMeta ? metaId : undefined;
   // Set by the first tap on an empty row, so the focus moves on to the plus button.
   const [started, setStarted] = useState(false);
-  // Set by the x button, so the focus lands on the empty row that replaces the buttons.
+  // Set by the Clear button, so the focus lands on the empty row that replaces the buttons.
   const [cleared, setCleared] = useState(false);
   const startRef = useRef<HTMLButtonElement>(null);
   const empty = score?.home === null && score.away === null;
@@ -201,7 +204,7 @@ export function MatchRow({
               onClear();
             }}
           >
-            <span className={styles.cross} aria-hidden="true" />
+            {clearText}
           </button>
         )}
       </fieldset>

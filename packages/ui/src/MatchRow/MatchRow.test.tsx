@@ -142,7 +142,7 @@ describe('MatchRow', () => {
     expect(card.className).not.toMatch(/noAwayGlowOnLight/);
   });
 
-  it('takes a picked score back with the x, but not once locked (#484)', () => {
+  it('takes a picked score back with Clear, but not once locked (#484)', () => {
     const onClear = vi.fn();
     const { rerender } = render(
       <MatchRow
@@ -153,7 +153,9 @@ describe('MatchRow', () => {
         onClear={onClear}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Clear pick: Arsenal v Everton' }));
+    const clear = screen.getByRole('button', { name: 'Clear pick: Arsenal v Everton' });
+    expect(clear.textContent).toBe('Clear');
+    fireEvent.click(clear);
     expect(onClear).toHaveBeenCalledTimes(1);
 
     rerender(

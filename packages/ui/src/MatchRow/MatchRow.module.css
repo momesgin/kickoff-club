@@ -155,30 +155,20 @@
   text-align: center;
 }
 
-/* The small x that takes a pick back (#484), in the card's top corner. Its tap area is full
-   size; the round face inside it is small, so it stays out of the way. */
+/* The "Clear" button that takes a pick back (#484), in the card's bottom corner. Its tap area
+   is full height; the text stays small and quiet. */
 .clear {
   position: absolute;
-  top: 0;
   right: 0;
-  display: grid;
-  width: var(--size-tap);
-  height: var(--size-tap);
-  padding: 0;
+  bottom: 0;
+  min-height: var(--size-tap);
+  padding: 0 var(--space-12);
   border: 0;
+  border-radius: var(--radius-md);
   background: none;
   color: var(--color-text-secondary);
   cursor: pointer;
-  place-items: center;
-}
-
-.clear::before {
-  width: var(--space-24);
-  height: var(--space-24);
-  border-radius: var(--radius-full);
-  background: var(--color-bg-sunken);
-  content: '';
-  grid-area: 1 / 1;
+  font: var(--text-caption);
 }
 
 .clear:focus-visible {
@@ -186,21 +176,6 @@
   outline-offset: calc(var(--space-4) * -1);
 }
 
-.cross,
-.cross::after {
-  width: var(--space-10);
-  height: var(--border-width-ring);
-  border-radius: var(--radius-xs);
-  background: currentcolor;
-  grid-area: 1 / 1;
-  rotate: 45deg;
-}
-
-.cross {
-  display: grid;
-}
-
-.cross::after {
-  content: '';
-  rotate: 90deg;
+.clear:active {
+  opacity: var(--opacity-pressed);
 }

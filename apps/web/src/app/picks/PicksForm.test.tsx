@@ -439,7 +439,7 @@ describe('PicksForm', () => {
       expect(screen.getByText('1 of 2 picked')).toBeDefined();
     });
 
-    it('takes a saved pick back with the x, on this device and on the server (#484)', async () => {
+    it('takes a saved pick back with Clear, on this device and on the server (#484)', async () => {
       actions.clearSealedPicks.mockResolvedValue(scoreResult([], []));
       const saved = JSON.stringify({ [chelseaEverton]: { score: { home: 2, away: 1 } } });
       window.localStorage.setItem(picksKey, saved);
