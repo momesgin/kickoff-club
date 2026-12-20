@@ -2,13 +2,22 @@ import { describe, expect, it } from 'vitest';
 
 import { computeStandings, movement, placeLabel, rankByPoints } from './standings.ts';
 
+import type { Pick } from '../scoring/types.ts';
 import type { StandingsInput } from './standings.ts';
 
 const rules = { pickStyle: 'home_away', pointsPerCorrectPick: 1, missedPickPoints: 0 } as const;
 
-const picks = (entries: Record<string, Record<string, 'home' | 'draw' | 'away'>>) =>
+const picks = (entries: Record<string, Record<string, Pick['tap'] | Pick>>) =>
   new Map(
-    Object.entries(entries).map(([player, sides]) => [player, new Map(Object.entries(sides))]),
+    Object.entries(entries).map(([player, byMatch]) => [
+      player,
+      new Map(
+        Object.entries(byMatch).map(([match, pick]) => [
+          match,
+          typeof pick === 'string' || pick === null ? { tap: pick, score: null } : pick,
+        ]),
+      ),
+    ]),
   );
 
 const input = (overrides: Partial<StandingsInput> = {}): StandingsInput => ({
@@ -46,6 +55,7 @@ describe('computeStandings', () => {
         roundId: 'r1',
         membershipId: 'ana',
         roundPoints: 1,
+        exact: 0,
         correct: 1,
         wrong: 1,
         missed: 0,
@@ -56,6 +66,7 @@ describe('computeStandings', () => {
         roundId: 'r1',
         membershipId: 'ben',
         roundPoints: 2,
+        exact: 0,
         correct: 2,
         wrong: 0,
         missed: 0,
@@ -66,6 +77,7 @@ describe('computeStandings', () => {
         roundId: 'r1',
         membershipId: 'cy',
         roundPoints: 0,
+        exact: 0,
         correct: 0,
         wrong: 0,
         missed: 2,
@@ -77,6 +89,7 @@ describe('computeStandings', () => {
         roundId: 'r2',
         membershipId: 'ana',
         roundPoints: 1,
+        exact: 0,
         correct: 1,
         wrong: 0,
         missed: 0,
@@ -87,6 +100,7 @@ describe('computeStandings', () => {
         roundId: 'r2',
         membershipId: 'ben',
         roundPoints: 0,
+        exact: 0,
         correct: 0,
         wrong: 1,
         missed: 0,
@@ -97,6 +111,7 @@ describe('computeStandings', () => {
         roundId: 'r2',
         membershipId: 'cy',
         roundPoints: 1,
+        exact: 0,
         correct: 1,
         wrong: 0,
         missed: 0,
@@ -154,6 +169,37 @@ describe('computeStandings', () => {
       ['r2', 'ana', 1, 2, 2],
       ['r2', 'ben', 0, 2, 2],
       ['r2', 'cy', 1, 6, 1],
+    ]);
+  });
+
+  it('scores typed scores in a score league and counts exact scores', () => {
+    const rows = computeStandings(
+      input({
+        rules: { ...rules, pickStyle: 'score' },
+        picks: picks({
+          ana: {
+            m1: { tap: 'away', score: { home: 2, away: 0 } },
+            m2: { tap: 'home', score: null },
+          },
+          ben: {
+            m1: { tap: null, score: { home: 1, away: 0 } },
+            m2: { tap: null, score: { home: 0, away: 0 } },
+          },
+          cy: { m1: 'home' },
+        }),
+      }),
+    );
+
+    expect(
+      rows
+        .filter((r) => r.roundId === 'r1')
+        .map((r) => [r.membershipId, r.roundPoints, r.exact, r.correct, r.wrong, r.missed, r.rank]),
+    ).toEqual([
+      // ana: exact 2-0, and no score for m2 (a tap alone counts for nothing here).
+      ['ana', 3, 1, 1, 0, 1, 1],
+      // ben: right result 1-0, and 0-0 is a right result on 1-1.
+      ['ben', 2, 0, 2, 0, 0, 2],
+      ['cy', 0, 0, 0, 0, 2, 3],
     ]);
   });
 

@@ -1,14 +1,17 @@
 export {
+  EXACT_SCORE_POINTS,
+  isPickableScore,
+  MAX_PICK_GOALS,
   outcomeOf,
-  pickableSides,
-  readPick,
+  RIGHT_RESULT_POINTS,
   scorePick,
-  sidesToOffer,
+  tapForScore,
   totalScores,
   winningSide,
 } from './scoring.ts';
 export type {
   MatchStatus,
+  Pick,
   PickScore,
   PickStyle,
   Score,
@@ -16,4 +19,5 @@ export type {
   ScoreTotals,
   ScoringRules,
   Side,
+  Tap,
 } from './types.ts';
