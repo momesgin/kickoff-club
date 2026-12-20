@@ -1,6 +1,6 @@
 import { scorePick, totalScores } from '../scoring/scoring.ts';
 
-import type { Pick, ScoredMatch, ScoringRules } from '../scoring/types.ts';
+import type { PlayerPick, ScoredMatch, ScoringRules } from '../scoring/types.ts';
 
 /** One match of a round, as standings need it. */
 export interface StandingsMatch extends ScoredMatch {
@@ -20,7 +20,7 @@ export interface StandingsInput {
   /** Membership ids of everyone in the table. */
   readonly players: readonly string[];
   /** Revealed picks, by membership id, then match id. A missing entry is no pick. */
-  readonly picks: ReadonlyMap<string, ReadonlyMap<string, Pick>>;
+  readonly picks: ReadonlyMap<string, ReadonlyMap<string, PlayerPick>>;
   /**
    * Each player's total before the first of `rounds`: their starting points (#443), or their
    * saved total when the table is worked out from a later round on. A missing entry is 0.

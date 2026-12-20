@@ -11,7 +11,7 @@ export {
 } from './scoring.ts';
 export type {
   MatchStatus,
-  Pick,
+  PlayerPick,
   PickScore,
   PickStyle,
   Score,

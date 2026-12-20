@@ -12,7 +12,7 @@ import {
   winningSide,
 } from './scoring.ts';
 
-import type { Pick, PickScore, ScoredMatch, ScoringRules, Tap } from './types.ts';
+import type { PlayerPick, PickScore, ScoredMatch, ScoringRules, Tap } from './types.ts';
 
 const homeAway: ScoringRules = {
   pickStyle: 'home_away',
@@ -25,8 +25,8 @@ const finished = (home: number, away: number): ScoredMatch => ({
   status: 'finished',
   score: { home, away },
 });
-const tapped = (tap: Tap): Pick => ({ tap, score: null });
-const typed = (home: number, away: number, tap: Tap | null = null): Pick => ({
+const tapped = (tap: Tap): PlayerPick => ({ tap, score: null });
+const typed = (home: number, away: number, tap: Tap | null = null): PlayerPick => ({
   tap,
   score: { home, away },
 });

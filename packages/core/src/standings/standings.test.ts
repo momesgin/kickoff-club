@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { computeStandings, movement, placeLabel, rankByPoints } from './standings.ts';
 
-import type { Pick } from '../scoring/types.ts';
+import type { PlayerPick } from '../scoring/types.ts';
 import type { StandingsInput } from './standings.ts';
 
 const rules = { pickStyle: 'home_away', pointsPerCorrectPick: 1, missedPickPoints: 0 } as const;
 
-const picks = (entries: Record<string, Record<string, Pick['tap'] | Pick>>) =>
+const picks = (entries: Record<string, Record<string, PlayerPick['tap'] | PlayerPick>>) =>
   new Map(
     Object.entries(entries).map(([player, byMatch]) => [
       player,

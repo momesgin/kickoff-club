@@ -35,7 +35,7 @@ export interface Score {
  * A player's pick for one match. The tap and the score are separate: home/away leagues read only
  * the tap, score leagues read only the score.
  */
-export interface Pick {
+export interface PlayerPick {
   readonly tap: Tap | null;
   readonly score: Score | null;
 }

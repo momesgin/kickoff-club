@@ -1,5 +1,5 @@
 import type {
-  Pick,
+  PlayerPick,
   PickScore,
   PickStyle,
   ScoredMatch,
@@ -58,7 +58,11 @@ export function isPickableScore(score: Score): boolean {
  * @throws RangeError when the rules or a score are out of range. Those are bugs upstream, never
  *   something to score as zero.
  */
-export function scorePick(rules: ScoringRules, match: ScoredMatch, pick: Pick | null): PickScore {
+export function scorePick(
+  rules: ScoringRules,
+  match: ScoredMatch,
+  pick: PlayerPick | null,
+): PickScore {
   if (rules.pickStyle === 'home_away') assertRules(rules);
 
   if (match.status === 'cancelled') return { kind: 'void', points: 0 };
