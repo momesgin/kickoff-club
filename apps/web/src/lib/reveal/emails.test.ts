@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { sendRevealEmails } from './emails.ts';
 
+import type { PickStyle } from '@kickoff/core';
 import type { DatabaseConnection } from '@kickoff/db';
 import type { EmailMessage, EmailSender } from '@kickoff/email';
 
@@ -39,7 +40,7 @@ describe('sendRevealEmails', () => {
   /** A locked round of one match, with Sam's revealed pick and Sam in the round's table. */
   const setUp = async (
     changes: { receiptEmails?: boolean; revealAlerts?: boolean } = {},
-    pickStyle: 'score' | 'home_away' = 'home_away',
+    pickStyle: PickStyle = 'home_away',
   ) => {
     // A round in a fresh season, then the round under test in it, locked at kickoff.
     const first = await make.round(14);
