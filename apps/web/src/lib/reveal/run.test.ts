@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { revealAndScore } from './run.ts';
 
-import type { DrandChain, Tap, Timelock } from '@kickoff/core';
+import type { DrandChain, PickStyle, Tap, Timelock } from '@kickoff/core';
 import type { DatabaseConnection } from '@kickoff/db';
 
 const chain: DrandChain = {
@@ -53,7 +53,7 @@ describe('revealAndScore', () => {
   });
 
   /** One round of two matches and two players, each with sealed picks for both. */
-  const setUp = async (pickStyle: 'score' | 'home_away' = 'home_away') => {
+  const setUp = async (pickStyle: PickStyle = 'home_away') => {
     const round = await make.round(15);
     const first = await make.match({ roundId: round.id, kickoffAt: kickoff });
     const second = await make.match({

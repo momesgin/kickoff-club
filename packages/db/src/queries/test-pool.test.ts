@@ -8,6 +8,7 @@ import { createTestDatabase, fixtures } from '../testing/index.ts';
 import { fillTestPicks, loadTestPoolPicks } from './test-pool.ts';
 
 import type { DatabaseConnection } from '../database.ts';
+import type { PickStyle } from '@kickoff/core';
 
 const lockedAt = new Date('2026-12-05T11:00:00Z');
 
@@ -25,7 +26,7 @@ describe('test pool picks', () => {
   });
 
   /** A season with two locked rounds of five matches, one open round, and a pool of 12 players. */
-  const league = async (pickStyle: 'home_away' | 'score' = 'home_away') => {
+  const league = async (pickStyle: PickStyle = 'home_away') => {
     const first = await make.round(1);
     await connection.db.update(rounds).set({ lockedAt }).where(eq(rounds.id, first.id));
     const [second, open] = await connection.db
