@@ -5,7 +5,6 @@ import {
   findEmailInviteFor,
   findMembershipStatus,
   findPoolInvite,
-  joinCompetitionLeague,
   requestToJoin,
 } from '@kickoff/db';
 import { cookies } from 'next/headers';
@@ -13,7 +12,7 @@ import { cookies } from 'next/headers';
 import { database } from '../db.ts';
 import { inviteCookie, looksLikeInviteCode } from './invite.ts';
 
-import type { JoinCompetitionLeagueResult, JoinRequestResult, PoolInvite } from '@kickoff/db';
+import type { JoinRequestResult, PoolInvite } from '@kickoff/db';
 
 /** Where a signed-in visitor stands with the pool behind an invite link. */
 export type JoinState =
@@ -71,18 +70,4 @@ export const askToJoin = async (
     return { status: 'rate-limited' };
   }
   return requestToJoin(db, { inviteCode: code, userId, now });
-};
-
-/**
- * Joins a league that Kickoff Club runs, like EPL, with one tap and no approval (#450). It shares
- * the join limit with asking to join by invite.
- */
-export const joinLeague = async (
-  poolId: string,
-  userId: string,
-  now: Date,
-): Promise<JoinCompetitionLeagueResult | 'rate-limited'> => {
-  const { db } = database();
-  if (!(await consumeRequestLimit(db, `join:${userId}`, JOIN_LIMIT, now))) return 'rate-limited';
-  return joinCompetitionLeague(db, { poolId, userId, now });
 };

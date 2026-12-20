@@ -111,8 +111,8 @@ export const loadPoolScoring = async (
   // A league reads one part of each pick: the score, or the Home or Away tap (#467).
   const readsTap = pool.pickStyle === 'home_away';
   const openPart = readsTap ? sql`${picks.side} is not null` : sql`${picks.homeGoals} is not null`;
-  // A competition league like EPL leaves out players with no picks yet (#450): anyone can join
-  // it with one tap, so its table would fill with players on 0.
+  // A competition league like EPL leaves out players with no pick it reads this season (#471):
+  // everyone is in it, so its table would fill with players on 0.
   const hasPicked = sql`exists (
     select 1 from ${picks}
     join ${matches} on ${matches.id} = ${picks.matchId}

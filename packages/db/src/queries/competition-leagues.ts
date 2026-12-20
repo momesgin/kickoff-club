@@ -2,14 +2,14 @@ import { and, asc, eq, gte, isNotNull, notExists, or, sql } from 'drizzle-orm';
 
 import { competitions, seasons } from '../schema/competitions.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
+import { users } from '../schema/users.ts';
 import { newInviteCode } from './invite-code.ts';
 import { isSeasonFinished } from './season-end.ts';
 
 import type { Database } from '../database.ts';
 
 /**
- * How a competition league scores (#450): home, draw or away, with the default points (1 for a
- * correct pick, 0 for a missed one), over the whole season.
+ * How a competition league scores: score picks (#467), over the whole season.
  */
 export const COMPETITION_LEAGUE_RULES = {
   pickStyle: 'score',
@@ -28,7 +28,7 @@ export interface MadeCompetitionLeague {
  * Makes the league that Kickoff Club runs (like EPL) for every season that hasn't ended, of every
  * competition with a short name: this season's, and next season's once its fixtures are synced.
  * A season gets one such league at most (a unique index), so running it again changes nothing.
- * Returns the leagues it made.
+ * Every player is added to a league it makes (#471). Returns the leagues it made.
  */
 export const makeCompetitionLeagues = async (
   db: Database,
@@ -82,6 +82,7 @@ export const makeCompetitionLeagues = async (
     });
     if (created !== undefined) made.push({ poolId: created, name, seasonName: season.seasonName });
   }
+  if (made.length > 0) await addPlayersToCompetitionLeagues(db, { now });
   return made;
 };
 
@@ -106,103 +107,46 @@ export const isCompetitionName = async (db: Database, name: string): Promise<boo
 };
 
 /**
- * The competition leagues a person can join, for the Leagues tab: those of seasons that haven't
- * ended, which they aren't in yet.
+ * Puts players in every competition league whose season is still open (#471): everyone is in
+ * EPL, with no tap. Only players who finished the welcome step, and only one player when
+ * `userId` is given. A player who has a row already keeps it. Returns how many were added.
  */
-export const listCompetitionLeaguesToJoin = async (db: Database, userId: string, now: Date) => {
+export const addPlayersToCompetitionLeagues = async (
+  db: Database,
+  { now, userId }: { readonly now: Date; readonly userId?: string },
+): Promise<number> => {
   const today = now.toISOString().slice(0, 10);
-  const rows = await db
-    .select({
-      poolId: pools.id,
-      poolName: pools.name,
-      seasonId: pools.seasonId,
-      competitionName: competitions.name,
-      competitionSlug: competitions.slug,
-      seasonName: seasons.name,
-    })
+  const leagues = await db
+    .select({ poolId: pools.id, seasonId: pools.seasonId })
     .from(pools)
     .innerJoin(seasons, eq(seasons.id, pools.seasonId))
-    .innerJoin(competitions, eq(competitions.id, seasons.competitionId))
-    .where(
-      and(
-        eq(pools.kind, 'competition'),
-        gte(seasons.endsOn, today),
-        notExists(
-          db
-            .select({ id: memberships.id })
-            .from(memberships)
-            .where(
-              and(
-                eq(memberships.poolId, pools.id),
-                eq(memberships.userId, userId),
-                eq(memberships.status, 'active'),
-              ),
-            ),
-        ),
-      ),
-    )
-    .orderBy(asc(seasons.startsOn), asc(pools.name));
-
-  const open = await Promise.all(
-    rows.map(async (row) => ((await isSeasonFinished(db, row.seasonId)) ? undefined : row)),
-  );
-  return open.filter((row) => row !== undefined).map(({ seasonId: _seasonId, ...row }) => row);
-};
-
-export type CompetitionLeagueToJoin = Awaited<
-  ReturnType<typeof listCompetitionLeaguesToJoin>
->[number];
-
-export type JoinCompetitionLeagueResult =
-  | 'joined'
-  /** Already in it: nothing to do. */
-  | 'member'
-  /** Its season is over, so nobody new can join. */
-  | 'closed'
-  /** No such league, or it is a private one (joined only with its invite link). */
-  | 'not-found';
-
-/**
- * Joins a competition league at once, with no approval (#450). Safe to repeat. A player who was
- * in it before (only possible once its season ended, and then joining is closed) keeps their row.
- */
-export const joinCompetitionLeague = (
-  db: Database,
-  { poolId, userId, now }: { poolId: string; userId: string; now: Date },
-): Promise<JoinCompetitionLeagueResult> =>
-  db.transaction(async (tx) => {
-    const [pool] = await tx
-      .select({ id: pools.id, seasonId: pools.seasonId })
-      .from(pools)
-      .where(and(eq(pools.id, poolId), eq(pools.kind, 'competition')));
-    if (!pool) return 'not-found';
-
-    const [existing] = await tx
-      .select({ id: memberships.id, status: memberships.status })
-      .from(memberships)
-      .where(and(eq(memberships.poolId, pool.id), eq(memberships.userId, userId)));
-    if (existing?.status === 'active') return 'member';
-    if (await isSeasonFinished(tx, pool.seasonId)) return 'closed';
-
-    if (existing) {
-      await tx
-        .update(memberships)
-        .set({ status: 'active', role: 'player', joinedAt: now, leftAt: null, updatedAt: now })
-        .where(eq(memberships.id, existing.id));
-    } else {
-      await tx
-        .insert(memberships)
-        .values({
-          poolId: pool.id,
-          userId,
-          role: 'player',
-          status: 'active',
+    .where(and(eq(pools.kind, 'competition'), gte(seasons.endsOn, today)));
+  let added = 0;
+  for (const league of leagues) {
+    if (await isSeasonFinished(db, league.seasonId)) continue;
+    const players = await db
+      .select({ userId: users.id })
+      .from(users)
+      .where(
+        and(isNotNull(users.onboardedAt), userId === undefined ? undefined : eq(users.id, userId)),
+      );
+    if (players.length === 0) continue;
+    const rows = await db
+      .insert(memberships)
+      .values(
+        players.map((player) => ({
+          poolId: league.poolId,
+          userId: player.userId,
+          role: 'player' as const,
+          status: 'active' as const,
           joinedAt: now,
           createdAt: now,
           updatedAt: now,
-        })
-        // Two taps at once: the first one joined.
-        .onConflictDoNothing();
-    }
-    return 'joined';
-  });
+        })),
+      )
+      .onConflictDoNothing()
+      .returning({ id: memberships.id });
+    added += rows.length;
+  }
+  return added;
+};
