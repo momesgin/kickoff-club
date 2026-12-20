@@ -116,7 +116,9 @@ const sentPicks = (call: number) =>
 
 /** The first tap on an empty row gives 0 : 0 (#481). */
 const start = (home: string, away: string) => {
-  fireEvent.click(screen.getByRole('button', { name: `Pick a score: ${home} v ${away}` }));
+  fireEvent.click(
+    screen.getByRole('button', { name: new RegExp(`^Pick a score: ${home} v ${away}`) }),
+  );
 };
 /** 1 : 0, which a home/away league reads as Home (#483). */
 const pickHome = (home: string, away: string) => {
@@ -422,7 +424,9 @@ describe('PicksForm', () => {
       render(<PicksForm {...props({ ...both, heldTapMatchIds: [chelseaEverton] })} />);
 
       expect(screen.getByText('Local League: Home, saved earlier')).toBeDefined();
-      expect(screen.getByRole('button', { name: 'Pick a score: Chelsea v Everton' })).toBeDefined();
+      expect(
+        screen.getByRole('button', { name: /^Pick a score: Chelsea v Everton/ }),
+      ).toBeDefined();
     });
 
     it('tells a player in a home/away league that the score gives the pick, and counts once', () => {
