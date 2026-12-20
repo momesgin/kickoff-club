@@ -124,7 +124,6 @@ export default async function MyPicksPage() {
         deadline={round.window.deadline.toISOString()}
         deadlineLabel={deadlineLabel(round.window, now, user.timeZone) ?? ''}
         locked={round.window.state === 'locked'}
-        leagueNames={pools.map((p) => p.poolName)}
         tapLeagueNames={tapLeagues.map((p) => p.poolName)}
         scoreLeagueNames={scoreLeagues.map((p) => p.poolName)}
         groups={groupByKickoff(matches, user.timeZone)}
@@ -145,11 +144,7 @@ export default async function MyPicksPage() {
           badge={
             <RulesButton
               leagues={ruleBlocks}
-              note={
-                tapLeagues.length > 0
-                  ? 'In a home or away league, your score gives the pick: a home win is Home, and an away win or a draw is Away.'
-                  : undefined
-              }
+              countsIn={`Your picks count in ${listNames(pools.map((p) => p.poolName))}.`}
             />
           }
           sameOnWide

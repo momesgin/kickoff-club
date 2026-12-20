@@ -344,9 +344,9 @@ describe('PicksForm', () => {
     expect(screen.getByText('Locked. Not saved in time.')).toBeDefined();
     expect(screen.getByText('Locked. No pick.')).toBeDefined();
   });
-  it('names the leagues the picks count in (#446)', () => {
-    render(<PicksForm {...props({ leagueNames: ['Brothers', 'EPL', 'Office League'] })} />);
-    expect(screen.getByText('Your picks count in Brothers, EPL and Office League.')).toBeDefined();
+  it('leaves the leagues the picks count in to the scoring rules (#489)', () => {
+    render(<PicksForm {...props()} />);
+    expect(screen.queryByText(/Your picks count in/)).toBeNull();
   });
 
   describe('score picks (#468)', () => {
