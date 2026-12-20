@@ -7,6 +7,7 @@ import { newInviteCode } from './invite-code.ts';
 import { isSeasonFinished } from './season-end.ts';
 
 import type { Database } from '../database.ts';
+import type { SQLWrapper } from 'drizzle-orm';
 
 /**
  * How a competition league scores: score picks (#467), over the whole season.
@@ -16,6 +17,13 @@ export const COMPETITION_LEAGUE_RULES = {
   pointsPerCorrectPick: 1,
   missedPickPoints: 0,
 } as const;
+
+/**
+ * The name of the league that everyone is in: "Everyone’s EPL" for the short name EPL (#493).
+ * This season's league started halfway through, so migration 0033 named it "Everyone’s EPL ·
+ * Second Half".
+ */
+export const competitionLeagueName = (shortName: string): string => `Everyone’s ${shortName}`;
 
 /** A competition league that `makeCompetitionLeagues` made. */
 export interface MadeCompetitionLeague {
@@ -60,7 +68,7 @@ export const makeCompetitionLeagues = async (
   const made: MadeCompetitionLeague[] = [];
   for (const season of missing) {
     if (season.shortName === null) continue;
-    const name = season.shortName;
+    const name = competitionLeagueName(season.shortName);
     const created = await db.transaction(async (tx) => {
       const [pool] = await tx
         .insert(pools)
@@ -86,24 +94,34 @@ export const makeCompetitionLeagues = async (
   return made;
 };
 
+/** A name in lower case, with no spaces at the ends and a curly ’ read as a straight ' (#493). */
+const comparable = (name: SQLWrapper) => sql`replace(lower(trim(${name})), '’', '''')`;
+
 /**
- * Whether a name is taken by a competition: its name or its short name, ignoring case and spaces
- * at the ends. Nobody can give a league such a name (#450), so EPL can't be copied.
+ * Whether a name is taken by a competition: its name, its short name or the name of its league
+ * that everyone is in, ignoring case, spaces at the ends and curly apostrophes. Nobody can give a
+ * league such a name (#450, #493), so neither EPL nor Everyone’s EPL can be copied.
  */
 export const isCompetitionName = async (db: Database, name: string): Promise<boolean> => {
-  const wanted = name.trim().toLowerCase();
+  const wanted = name.trim().toLowerCase().replaceAll('’', "'");
   if (wanted === '') return false;
-  const [row] = await db
+  const [competition] = await db
     .select({ id: competitions.id })
     .from(competitions)
     .where(
       or(
-        sql`lower(trim(${competitions.name})) = ${wanted}`,
-        sql`lower(trim(${competitions.shortName})) = ${wanted}`,
+        sql`${comparable(competitions.name)} = ${wanted}`,
+        sql`${comparable(competitions.shortName)} = ${wanted}`,
       ),
     )
     .limit(1);
-  return row !== undefined;
+  if (competition) return true;
+  const [league] = await db
+    .select({ id: pools.id })
+    .from(pools)
+    .where(and(eq(pools.kind, 'competition'), sql`${comparable(pools.name)} = ${wanted}`))
+    .limit(1);
+  return league !== undefined;
 };
 
 /**
