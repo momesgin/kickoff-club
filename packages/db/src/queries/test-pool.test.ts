@@ -99,10 +99,12 @@ describe('test pool picks', () => {
     await fillTestPicks(connection.db, { poolId: one, seed: 7 });
     await fillTestPicks(connection.db, { poolId: two, seed: 7 });
 
+    // Players who joined in the same millisecond can come in either order, so compare each
+    // player's picks without the order of players.
     const sidesOf = async (poolId: string) =>
-      (await loadTestPoolPicks(connection.db, poolId)).players.map((player) => [
-        ...player.picks.values(),
-      ]);
+      (await loadTestPoolPicks(connection.db, poolId)).players
+        .map((player) => [...player.picks.values()])
+        .sort((a, b) => a.join().localeCompare(b.join()));
     const first = await sidesOf(one);
     expect(await sidesOf(two)).toEqual(first);
     expect(new Set(first.flat())).toEqual(new Set(['home', 'draw', 'away']));
