@@ -348,7 +348,7 @@ describe('PicksForm', () => {
 
       expect(screen.queryAllByRole('radio')).toEqual([]);
       expect(screen.queryAllByRole('textbox')).toEqual([]);
-      expect(screen.getAllByRole('button', { name: /^Pick a score: / })).toHaveLength(2);
+      expect(screen.getAllByRole('button', { name: /^Pick a score:/ })).toHaveLength(2);
       expect(screen.queryByText(/just tap Home or Away/)).toBeNull();
     });
 
@@ -356,7 +356,7 @@ describe('PicksForm', () => {
       actions.submitSealedPicks.mockResolvedValue(scoreResult([], [chelseaEverton]));
       render(<PicksForm {...props(scoreOnly)} />);
 
-      fireEvent.click(screen.getByRole('button', { name: /^Pick a score: Chelsea Everton/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^Pick a score:\s*Chelsea\s*Everton/ }));
       expect(stored(picksKey)).toEqual({ [chelseaEverton]: { score: { home: 0, away: 0 } } });
       typeGoals('Chelsea', '2');
       typeGoals('Everton', '');

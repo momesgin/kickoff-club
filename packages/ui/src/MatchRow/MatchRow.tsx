@@ -78,7 +78,6 @@ export function MatchRow({
   ...toggle
 }: MatchRowProps) {
   const metaId = useId();
-  const nameId = useId();
   const badge = status === 'open' ? undefined : badges[status];
   const hasMeta = badge !== undefined || note !== undefined;
   const locked = status !== 'open';
@@ -95,12 +94,12 @@ export function MatchRow({
       aria-describedby={describedBy}
     />
   );
-  const team = (side: 'home' | 'away', id?: string) => {
+  const team = (side: 'home' | 'away') => {
     const { name, colour, logo } = side === 'home' ? toggle.home : toggle.away;
     return (
       <span className={[styles.team, side === 'away' && styles.awayTeam].filter(Boolean).join(' ')}>
         <Shirt colour={colour} logo={logo} />
-        <span className={styles.teamName} id={id} dir="auto">
+        <span className={styles.teamName} dir="auto">
           {name}
         </span>
       </span>
@@ -125,26 +124,19 @@ export function MatchRow({
         <button
           type="button"
           className={[styles.scoreOnly, styles.start].join(' ')}
-          aria-labelledby={['prefix', 'home', 'away', 'hint']
-            .map((part) => `${nameId}-${part}`)
-            .join(' ')}
           aria-describedby={describedBy}
           onClick={() => {
             setStarted(true);
             onScoreChange({ home: 0, away: 0 });
           }}
         >
-          {/* The name is the text on the row, so it holds what's seen: "Pick a score: Arsenal
-              Everton Tap to pick". The prefix is for screen readers only. */}
-          <span className={a11y.visuallyHidden} id={`${nameId}-prefix`}>
-            {startPrefix}
-          </span>
-          {team('home', `${nameId}-home`)}
+          {/* The button's name comes from its text, "Pick a score: Arsenal Everton Tap to pick", so
+              it always holds what's seen. The prefix is for screen readers only. */}
+          <span className={a11y.visuallyHidden}>{startPrefix}</span>
+          {team('home')}
           {capsules(true)}
-          {team('away', `${nameId}-away`)}
-          <span className={styles.hint} id={`${nameId}-hint`}>
-            {startHint}
-          </span>
+          {team('away')}
+          <span className={styles.hint}>{startHint}</span>
         </button>
       );
     }
