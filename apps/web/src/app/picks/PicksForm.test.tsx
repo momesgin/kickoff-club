@@ -108,7 +108,7 @@ const savedResult = (heldMatchIds: string[]) => ({
 const sentPicks = (call: number) =>
   (
     actions.submitSealedPicks.mock.calls[call] as [
-      { picks: { matchId: string; ciphertext: string }[] },
+      { picks: { matchId: string; part: string; ciphertext: string }[] },
     ]
   )[0].picks;
 
@@ -162,6 +162,8 @@ describe('PicksForm', () => {
         pick: { userId, matchId: chelseaEverton, part: 'tap', tap: 'away' },
       },
     ]);
+    // The server checks which part each sealed pick is.
+    expect(sentPicks(0)).toEqual([expect.objectContaining({ part: 'tap' })]);
     expect(screen.getByText('Saved · Locks in 1d 16h')).toBeDefined();
     expect(stored(sentKey)).toEqual({ [chelseaEverton]: 'away' });
   });

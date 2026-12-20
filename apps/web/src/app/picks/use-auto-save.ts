@@ -90,6 +90,7 @@ export const useAutoSave = (input: AutoSaveInput) => {
       const sealed = await Promise.all(
         batch.map(async ({ matchId, side }) => ({
           matchId,
+          part: 'tap' as const,
           ciphertext: (
             await sealPick(
               timelock,
