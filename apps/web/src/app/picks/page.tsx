@@ -15,7 +15,7 @@ import { scheduleLiveRefresh } from '../../lib/live/index.ts';
 import { AppLink, mainTabs } from '../../lib/nav.tsx';
 import { groupByKickoff } from '../../lib/picks/view.ts';
 import { poolHref } from '../../lib/pools/current.ts';
-import { scoringRules } from '../../lib/pools/rules.ts';
+import { homeAwayNote, scoreRules } from '../../lib/pools/rules.ts';
 import { loadPlayerSeason } from '../../lib/pools/server.ts';
 import { withTeamLogos } from '../../lib/pools/team-logos.ts';
 import { seasonOverView } from '../../lib/season-end/view.ts';
@@ -54,19 +54,6 @@ export default async function MyPicksPage() {
   // A home/away league reads the Home or Away tap, a score league the score (#467).
   const tapLeagues = pools.filter((p) => p.pickStyle === 'home_away');
   const scoreLeagues = pools.filter((p) => p.pickStyle === 'score');
-  const [firstScoreLeague] = scoreLeagues;
-  // Score leagues share one rule, so they share one block; each home/away league keeps its own.
-  const ruleBlocks = [
-    ...(firstScoreLeague
-      ? [
-          {
-            poolName: listNames(scoreLeagues.map((p) => p.poolName)),
-            rules: scoringRules(firstScoreLeague),
-          },
-        ]
-      : []),
-    ...tapLeagues.map((p) => ({ poolName: p.poolName, rules: scoringRules(p) })),
-  ];
   const round = await findCurrentRound(db, season.seasonId, now);
 
   // The tab bar sits under the submit bar when there is one (see PicksForm), else on its own.
@@ -143,7 +130,8 @@ export default async function MyPicksPage() {
           title="My picks"
           badge={
             <RulesButton
-              leagues={ruleBlocks}
+              rules={scoreLeagues.length > 0 ? scoreRules : []}
+              notes={tapLeagues.map((p) => homeAwayNote(p.poolName, p))}
               countsIn={`Your picks count in ${listNames(pools.map((p) => p.poolName))}.`}
             />
           }
