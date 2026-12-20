@@ -71,7 +71,7 @@ describe('MatchRow', () => {
     );
     expect(screen.queryAllByRole('textbox')).toEqual([]);
     expect(screen.getByText('Tap to pick')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Pick a score: Arsenal v Everton' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Pick a score: Arsenal v Everton/ }));
     expect(onScoreChange).toHaveBeenCalledWith({ home: 0, away: 0 });
   });
 
@@ -84,7 +84,7 @@ describe('MatchRow', () => {
         onScoreChange={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Pick a score: Arsenal v Everton' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Pick a score: Arsenal v Everton/ }));
     rerender(
       <MatchRow {...teams} taps={false} score={{ home: 0, away: 0 }} onScoreChange={vi.fn()} />,
     );

@@ -41,8 +41,8 @@ export interface MatchRowProps extends Omit<
   statusLabel?: string;
   /** The hint on an empty score-only row, for translations. Defaults to "Tap to pick". */
   startHint?: string;
-  /** The empty row's button name, for translations. Defaults to "Pick a score: Arsenal v Everton". */
-  startLabel?: string;
+  /** Read before the team names on an empty row, for translations. Defaults to "Pick a score:". */
+  startPrefix?: string;
 }
 
 const noteTones = {
@@ -70,7 +70,7 @@ export function MatchRow({
   noteTone = 'default',
   statusLabel,
   startHint = 'Tap to pick',
-  startLabel,
+  startPrefix = 'Pick a score:',
   score,
   onScoreChange,
   taps = true,
@@ -124,19 +124,20 @@ export function MatchRow({
         <button
           type="button"
           className={[styles.scoreOnly, styles.start].join(' ')}
-          aria-label={startLabel ?? `Pick a score: ${toggle.home.name} v ${toggle.away.name}`}
           aria-describedby={describedBy}
           onClick={() => {
             setStarted(true);
             onScoreChange({ home: 0, away: 0 });
           }}
         >
+          {/* The name is the text on the row, so it matches what's seen: "Pick a score: Arsenal v
+              Everton Tap to pick". The prefix and the "v" are for screen readers only. */}
+          <span className={a11y.visuallyHidden}>{`${startPrefix} `}</span>
           {team('home')}
+          <span className={a11y.visuallyHidden}> v </span>
           {capsules(true)}
           {team('away')}
-          <span className={styles.hint} aria-hidden="true">
-            {startHint}
-          </span>
+          <span className={styles.hint}>{startHint}</span>
         </button>
       );
     }

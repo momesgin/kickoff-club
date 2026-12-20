@@ -356,7 +356,7 @@ describe('PicksForm', () => {
       actions.submitSealedPicks.mockResolvedValue(scoreResult([], [chelseaEverton]));
       render(<PicksForm {...props(scoreOnly)} />);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Pick a score: Chelsea v Everton' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Pick a score: Chelsea v Everton/ }));
       expect(stored(picksKey)).toEqual({ [chelseaEverton]: { score: { home: 0, away: 0 } } });
       typeGoals('Chelsea', '2');
       typeGoals('Everton', '');
