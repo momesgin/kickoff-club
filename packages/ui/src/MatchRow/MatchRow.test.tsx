@@ -264,6 +264,14 @@ describe('MatchRow', () => {
     // The focus moving onto the card from the keyboard counts as using it.
     fireEvent.focusIn(screen.getByRole('textbox', { name: 'Everton goals' }));
     expect(capsule()).not.toMatch(/quiet/);
+    // Minus at 0 turns disabled and drops the focus to nothing: the card is still in use.
+    fireEvent.focusOut(screen.getByRole('button', { name: 'Everton goals, decrease' }), {
+      relatedTarget: null,
+    });
+    expect(capsule()).not.toMatch(/quiet/);
+    // Focus on something outside the card ends it.
+    fireEvent.focusIn(screen.getByText('Outside'));
+    expect(capsule()).toMatch(/quiet/);
   });
 
   it('can colour a note about a problem', () => {

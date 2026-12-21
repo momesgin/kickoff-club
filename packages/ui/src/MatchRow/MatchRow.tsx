@@ -134,7 +134,7 @@ export function MatchRow({
   }, [closing]);
 
   // The lime border around the capsules shows only on the card in use: a tap or focus on the card
-  // turns it on, a tap or focus anywhere else turns it off.
+  // turns it on, a tap or focus anywhere else on the page turns it off.
   const hasCard = score !== undefined && !empty && !taps;
   useEffect(() => {
     const card = cardRef.current;
@@ -143,20 +143,22 @@ export function MatchRow({
     const markInUse = () => {
       setActive(true);
     };
-    const leave = (event: FocusEvent) => {
-      if (!inside(event.relatedTarget)) setActive(false);
+    // Focus landing elsewhere, not focus leaving the card: a button that turns disabled, like
+    // minus at 0, loses the focus to nothing while the card is still in use.
+    const focusElsewhere = (event: FocusEvent) => {
+      if (!inside(event.target)) setActive(false);
     };
     const tapAnywhere = (event: PointerEvent) => {
       if (!inside(event.target)) setActive(false);
     };
     card.addEventListener('pointerdown', markInUse);
     card.addEventListener('focusin', markInUse);
-    card.addEventListener('focusout', leave);
+    document.addEventListener('focusin', focusElsewhere);
     document.addEventListener('pointerdown', tapAnywhere);
     return () => {
       card.removeEventListener('pointerdown', markInUse);
       card.removeEventListener('focusin', markInUse);
-      card.removeEventListener('focusout', leave);
+      document.removeEventListener('focusin', focusElsewhere);
       document.removeEventListener('pointerdown', tapAnywhere);
     };
   }, [hasCard]);
