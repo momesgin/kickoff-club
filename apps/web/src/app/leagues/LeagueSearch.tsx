@@ -1,6 +1,6 @@
 'use client';
 
-import { buttonClassName, FilterChips, Icon, TextField } from '@kickoff/ui';
+import { FilterChips, Icon, TextField } from '@kickoff/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -61,14 +61,14 @@ export function LeagueSearch({ open: openAtStart, query, show }: LeagueSearchPro
           <Link
             href="/leagues?search=1"
             scroll={false}
-            className={[buttonClassName({ kind: 'outline' }), styles.searchToggle].join(' ')}
+            className={styles.searchToggle}
             aria-label="Search leagues"
             onClick={(event) => {
               event.preventDefault();
               setOpen(true);
             }}
           >
-            <Icon name="search" />
+            <Icon name="search" className={styles.searchIcon} />
           </Link>
         </div>
       )}
@@ -103,14 +103,14 @@ export function LeagueSearch({ open: openAtStart, query, show }: LeagueSearchPro
           <Link
             href="/leagues"
             scroll={false}
-            className={[buttonClassName({ kind: 'outline' }), styles.searchToggle].join(' ')}
+            className={styles.searchToggle}
             aria-label="Close search"
             onClick={() => {
               clearTimeout(typingRef.current);
               setOpen(false);
             }}
           >
-            <Icon name="close" />
+            <Icon name="close" className={styles.searchIcon} />
           </Link>
         </div>
         <FilterChips

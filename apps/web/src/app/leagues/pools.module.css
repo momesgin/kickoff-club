@@ -222,11 +222,26 @@
   justify-content: flex-end;
 }
 
+/* The search and close buttons: a bare icon, one tap target wide, with no border. */
 .searchToggle {
+  display: grid;
   flex: none;
+  place-items: center;
   inline-size: var(--size-tap);
   block-size: var(--size-tap);
-  padding: 0;
+  border-radius: var(--radius-full);
+  color: var(--color-text-primary);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.searchToggle:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
+}
+
+.searchIcon {
+  inline-size: var(--size-avatar-sm);
+  block-size: var(--size-avatar-sm);
 }
 
 .searchForm {
