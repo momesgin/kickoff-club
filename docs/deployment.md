@@ -174,6 +174,15 @@ for picks, and the admin can change starting points in the app until that round 
    DATABASE_URL='<production URL>' pnpm --filter @kickoff/db db:seed-league seed/league.json
    ```
 
+#### Admin of the competition league
+
+A competition league like EPL has no admin by default. To give the app's owner every admin feature
+there (#507), run this once they have signed in, and again after a new season's league is made:
+
+```sh
+DATABASE_URL='<production URL>' pnpm --filter @kickoff/db db:competition-admin --email you@example.com
+```
+
 #### Starting fresh
 
 `db:reset` deletes every account except the ones kept with `--keep`, and every private league.
