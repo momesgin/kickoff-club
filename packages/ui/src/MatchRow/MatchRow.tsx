@@ -135,7 +135,8 @@ export function MatchRow({
   }, [closing]);
 
   // The lime border around the capsules shows only on the card in use: a tap or focus on the card
-  // turns it on, a tap or focus anywhere else on the page turns it off.
+  // turns it on, a tap or focus anywhere else on the page turns it off. A tap is a click, not a
+  // pointerdown, because a finger that scrolls the page also starts with a pointerdown.
   const hasCard = score !== undefined && !empty && !taps;
   useEffect(() => {
     const card = cardRef.current;
@@ -152,12 +153,12 @@ export function MatchRow({
     const tapAnywhere = (event: PointerEvent) => {
       if (!inside(event.target)) setActive(false);
     };
-    card.addEventListener('pointerdown', markInUse);
+    card.addEventListener('click', markInUse);
     card.addEventListener('focusin', markInUse);
     document.addEventListener('focusin', focusElsewhere);
     document.addEventListener('pointerdown', tapAnywhere);
     return () => {
-      card.removeEventListener('pointerdown', markInUse);
+      card.removeEventListener('click', markInUse);
       card.removeEventListener('focusin', markInUse);
       document.removeEventListener('focusin', focusElsewhere);
       document.removeEventListener('pointerdown', tapAnywhere);

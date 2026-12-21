@@ -297,7 +297,7 @@ describe('MatchRow', () => {
       screen.getByRole('button', { name: 'Arsenal goals, increase' }).parentElement?.className;
     // A saved pick starts plain, until the card is used.
     expect(capsule()).toMatch(/quiet/);
-    fireEvent.pointerDown(screen.getByText('Arsenal'));
+    fireEvent.click(screen.getByText('Arsenal'));
     expect(capsule()).not.toMatch(/quiet/);
     fireEvent.pointerDown(screen.getByText('Outside'));
     expect(capsule()).toMatch(/quiet/);
@@ -311,6 +311,18 @@ describe('MatchRow', () => {
     expect(capsule()).not.toMatch(/quiet/);
     // Focus on something outside the card ends it.
     fireEvent.focusIn(screen.getByText('Outside'));
+    expect(capsule()).toMatch(/quiet/);
+  });
+
+  it('keeps the pick colour border off when a finger only scrolls over the card', () => {
+    render(
+      <MatchRow {...teams} taps={false} score={{ home: 2, away: 1 }} onScoreChange={vi.fn()} />,
+    );
+    const capsule = () =>
+      screen.getByRole('button', { name: 'Arsenal goals, increase' }).parentElement?.className;
+    // A scroll starts with a pointerdown and ends with no click.
+    fireEvent.pointerDown(screen.getByText('Arsenal'));
+    fireEvent.pointerCancel(screen.getByText('Arsenal'));
     expect(capsule()).toMatch(/quiet/);
   });
 
