@@ -65,12 +65,17 @@ describe('RulesButton', () => {
     expect(within(sheet).getByText('Your picks count in Brothers and EPL.')).toBeTruthy();
   });
 
-  it('ends with how picks are kept private (#407)', () => {
+  it('starts with how picks are kept private, Kickoff Club included (#407, #546)', () => {
     render(<RulesButton rules={rules} notes={[]} countsIn="Your picks count in EPL." />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Scoring rules' }));
 
     const sheet = within(screen.getByRole('dialog', { name: 'Scoring rules' }));
-    expect(sheet.getByText(/encrypted on this device before they’re sent/)).toBeTruthy();
+    const privacy = sheet.getByText(/encrypted on this device before they’re sent/);
+    expect(privacy.textContent).toContain('not the league admin and not Kickoff Club itself');
+    expect(
+      privacy.compareDocumentPosition(sheet.getByText('Exact score')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });
