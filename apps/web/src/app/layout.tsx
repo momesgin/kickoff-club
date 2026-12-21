@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 
 import { parseTheme, themeAttribute, themeCookie } from '../lib/theme/theme.ts';
 import { InstallPromptListener } from './_install/InstallPromptListener.tsx';
+import { ReturnPathTracker } from './_shared/ReturnPathTracker.tsx';
 import { bodyFont, displayFont } from './fonts.ts';
 
 import type { Metadata, Viewport } from 'next';
@@ -46,6 +47,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         {children}
         <InstallPromptListener />
+        <ReturnPathTracker />
       </body>
     </html>
   );
