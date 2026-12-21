@@ -33,6 +33,7 @@ import {
   seasonSoFar,
   seasonTable,
   startingPointsRows,
+  startingTable,
   updatedAgo,
 } from '../../../../lib/table/view.ts';
 import { LeagueBand } from '../../../_pool/LeagueBand.tsx';
@@ -95,6 +96,11 @@ export default async function TablePage({
     [...pageRows, ...aroundRows].map((row) => row.membershipId),
   );
   const starting = startingPointsRows(members, pool.membershipId);
+  // Before the first round is scored, the table shows everyone's starting points (#509).
+  const beforeFirstRound =
+    latestRound === undefined && starting.length > 0
+      ? startingTable(await listActiveMembers(db, pool.poolId), pool.membershipId)
+      : [];
   const changes = pointChanges(changeEntries.slice(0, 3), user.timeZone);
   const rounds = summariseRounds(seasonRounds, now);
   const table = seasonTable({
@@ -145,7 +151,28 @@ export default async function TablePage({
 
         <div className={styles.columns}>
           <div className={styles.tableColumn}>
-            {table.rows.length === 0 ? (
+            {beforeFirstRound.length > 0 ? (
+              <>
+                <SeasonTable
+                  className={styles.phoneOnly}
+                  rows={beforeFirstRound}
+                  caption="Starting points"
+                  maxPerWeek={maxPerWeek}
+                />
+                <SeasonTable
+                  className={styles.wideOnly}
+                  rows={beforeFirstRound}
+                  caption="Starting points"
+                  maxPerWeek={maxPerWeek}
+                  showGap
+                />
+                <p className={styles.note}>
+                  Starting points from before the league moved to the app, set by the admin. Every
+                  total begins from them, and the table moves once the first round’s picks open at
+                  kickoff.
+                </p>
+              </>
+            ) : table.rows.length === 0 ? (
               <EmptyState
                 icon="clock"
                 heading="No table yet"
@@ -241,7 +268,7 @@ export default async function TablePage({
                 ))}
               </dl>
             </section>
-            {starting.length > 0 && (
+            {starting.length > 0 && beforeFirstRound.length === 0 && (
               <section className={styles.card} aria-labelledby="starting">
                 <h2 id="starting" className={styles.cardTitle}>
                   Starting points

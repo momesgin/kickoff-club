@@ -234,3 +234,40 @@ export const startingPointsRows = (
       you: member.membershipId === you,
     }))
     .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
+
+/**
+ * The table before a league's first round is scored, when players brought starting points (#509):
+ * every active player ranked by those points, ties sharing the place. Empty when nobody has
+ * starting points, so the "No table yet" state shows instead.
+ */
+export const startingTable = (
+  members: readonly {
+    readonly membershipId: string;
+    readonly displayName: string | null;
+    readonly startingPoints: number;
+  }[],
+  you: string,
+): StandingRow[] => {
+  if (!members.some((member) => member.startingPoints > 0)) return [];
+  const sorted = [...members].sort(
+    (a, b) =>
+      b.startingPoints - a.startingPoints ||
+      (a.displayName ?? '').localeCompare(b.displayName ?? ''),
+  );
+  const leader = sorted[0]?.startingPoints ?? 0;
+  const count = new Map<number, number>();
+  for (const member of sorted) {
+    count.set(member.startingPoints, (count.get(member.startingPoints) ?? 0) + 1);
+  }
+  return sorted.map((member) => ({
+    id: member.membershipId,
+    name: member.displayName ?? 'A player',
+    // Place = 1 + players with more points, so ties share it.
+    rank: 1 + sorted.filter((other) => other.startingPoints > member.startingPoints).length,
+    tied: (count.get(member.startingPoints) ?? 0) > 1,
+    form: [],
+    points: member.startingPoints,
+    gap: leader - member.startingPoints,
+    you: member.membershipId === you,
+  }));
+};
