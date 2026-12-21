@@ -23,13 +23,8 @@ const rules = [
 ];
 
 describe('RulesButton', () => {
-  it('opens the league’s scoring rules (#261)', () => {
-    render(
-      <RulesButton
-        leagues={[{ poolName: 'Sunday Picks', rules }]}
-        countsIn="Your picks count in Sunday Picks."
-      />,
-    );
+  it('opens the scoring rule (#261)', () => {
+    render(<RulesButton rules={rules} notes={[]} countsIn="Your picks count in EPL." />);
     const button = screen.getByRole('button', { name: 'Scoring rules' });
     expect(button.getAttribute('aria-expanded')).toBe('false');
 
@@ -41,31 +36,26 @@ describe('RulesButton', () => {
     expect(sheet.getByText('Right result').nextElementSibling?.textContent).toBe('1 point');
   });
 
-  it('shows each league’s rules under its name when the picks count in several (#446)', () => {
+  it('lists the rule once, with a note for a home or away league and no league headings (#491)', () => {
     render(
       <RulesButton
-        leagues={[
-          { poolName: 'Sunday Picks', rules },
-          { poolName: 'Office', rules: [{ label: 'Correct pick', value: '2 points' }] },
-        ]}
-        countsIn="Your picks count in Office and Sunday Picks."
+        rules={rules}
+        notes={['Brothers reads Home or Away from your score.']}
+        countsIn="Your picks count in Brothers and EPL."
       />,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Scoring rules' }));
 
     const sheet = within(screen.getByRole('dialog', { name: 'Scoring rules' }));
-    const office = sheet.getByRole('heading', { name: 'Office' }).parentElement;
-    expect(office?.textContent).toContain('2 points');
-    expect(sheet.getByRole('heading', { name: 'Sunday Picks' })).toBeTruthy();
+    expect(sheet.getAllByText('Exact score')).toHaveLength(1);
+    expect(sheet.getByText('Brothers reads Home or Away from your score.')).toBeTruthy();
+    expect(sheet.queryByRole('heading', { name: 'Brothers' })).toBeNull();
   });
 
   it('says which leagues the picks count in under the title (#489)', () => {
     render(
-      <RulesButton
-        leagues={[{ poolName: 'EPL', rules }]}
-        countsIn="Your picks count in Brothers and EPL."
-      />,
+      <RulesButton rules={rules} notes={[]} countsIn="Your picks count in Brothers and EPL." />,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Scoring rules' }));
@@ -76,12 +66,7 @@ describe('RulesButton', () => {
   });
 
   it('ends with how picks are kept private (#407)', () => {
-    render(
-      <RulesButton
-        leagues={[{ poolName: 'Sunday Picks', rules }]}
-        countsIn="Your picks count in Sunday Picks."
-      />,
-    );
+    render(<RulesButton rules={rules} notes={[]} countsIn="Your picks count in EPL." />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Scoring rules' }));
 
