@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
 import { MatchRow } from './MatchRow.tsx';
 
+import type { ScoreValue } from '../ScoreInput/ScoreInput.tsx';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 const meta = {
@@ -71,10 +73,37 @@ export const ScoreOnly: Story = {
   },
 };
 
+/** The first tap grows the card open to 0 : 0 and the buttons fade in. Clear and tap again to replay. */
+export const ScoreOnlyStart: Story = {
+  args: { taps: false },
+  render: function Render(args) {
+    const [score, setScore] = useState<ScoreValue>({ home: null, away: null });
+    return (
+      <MatchRow
+        {...args}
+        score={score}
+        onScoreChange={setScore}
+        onClear={() => {
+          setScore({ home: null, away: null });
+        }}
+      />
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByText('Tap to pick'));
+    await expect(canvas.getByRole('button', { name: 'Arsenal goals, increase' })).toHaveFocus();
+  },
+};
+
 /** A picked score: plus above and minus below each number, and the Clear button that takes it back. */
 export const ScoreOnlyPicked: Story = {
   args: { taps: false, score: { home: 2, away: 1 }, onScoreChange: fn(), onClear: fn() },
   play: async ({ args, canvas }) => {
+    // A score that was already picked shows at once: only the first tap grows the card open.
+    const plus = canvas.getByRole('button', { name: 'Arsenal goals, increase' });
+    await expect(plus.parentElement && getComputedStyle(plus.parentElement).animationName).toBe(
+      'none',
+    );
     await userEvent.click(canvas.getByRole('button', { name: 'Everton goals, increase' }));
     await expect(args.onScoreChange).toHaveBeenLastCalledWith({ home: 2, away: 2 });
     await userEvent.click(canvas.getByRole('button', { name: 'Clear pick: Arsenal v Everton' }));

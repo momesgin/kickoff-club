@@ -131,3 +131,39 @@
   color: var(--color-text-secondary);
   font: var(--font-weight-bold) var(--font-size-17) / 1 var(--font-family-display);
 }
+
+/* Right after the first tap the capsules grow from the empty size, the numbers stay in the middle
+   and the buttons fade in. A score that was already picked shows at once. */
+.opening {
+  animation: grow 240ms ease-out;
+}
+
+.opening .step {
+  animation: fade-in 180ms 100ms ease-out backwards;
+}
+
+@keyframes grow {
+  from {
+    overflow: clip;
+    height: calc(var(--size-tap) + var(--space-12));
+    justify-content: center;
+  }
+
+  to {
+    overflow: clip;
+    justify-content: center;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening,
+  .opening .step {
+    animation: none;
+  }
+}

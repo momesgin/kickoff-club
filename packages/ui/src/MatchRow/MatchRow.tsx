@@ -143,6 +143,7 @@ export function MatchRow({
         disabled={locked}
         static={isStatic}
         focusOnStart={started}
+        opening={started}
         aria-describedby={describedBy}
       />
     );

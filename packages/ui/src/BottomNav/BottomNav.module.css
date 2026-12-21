@@ -56,12 +56,6 @@
   background: var(--color-accent-picked);
 }
 
-/* The current tab's icon is lime in both themes (#521). In dark mode the label and line above are
-   lime too; in light mode they stay near-black. */
-.link[aria-current='page'] .icon {
-  color: var(--color-accent-brand);
-}
-
 .link:focus-visible {
   outline: var(--border-width-ring) solid var(--color-focus-ring);
   outline-offset: calc(var(--border-width-ring) * -1);
