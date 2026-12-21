@@ -10,6 +10,7 @@ import { lockDueRounds } from '../queries/reveal.ts';
 import { seedPool } from '../queries/seed-pool.ts';
 import { loadPoolScoring, saveStandings } from '../queries/standings.ts';
 import { fillTestPicks, loadTestPoolPicks } from '../queries/test-pool.ts';
+import { assertLocalDatabase } from './local-only.ts';
 import { testPoolCsvFiles } from './test-pool-csv.ts';
 
 /*
@@ -44,12 +45,7 @@ const seed = Number(values.seed);
 if (!Number.isInteger(seed)) throw new Error('--seed must be a whole number.');
 
 const { DATABASE_URL } = loadDbEnv();
-const host = new URL(DATABASE_URL).hostname;
-if (!['localhost', '127.0.0.1', '[::1]', '::1'].includes(host)) {
-  throw new Error(
-    `This makes fake test data, so it only runs against a database on this computer, not ${host}.`,
-  );
-}
+assertLocalDatabase(DATABASE_URL);
 
 /** Counts and names only: no emails, since the output may end up in a log. */
 const say = (line: string) => process.stdout.write(`${line}\n`);
