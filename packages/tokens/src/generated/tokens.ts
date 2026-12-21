@@ -177,7 +177,7 @@ export const size = {
   tap: 44,
   'avatar-sm': 24,
   'avatar-lg': 40,
-  shirt: 24,
+  shirt: 28,
   'check-badge': 16,
   dot: 8,
   input: 320,

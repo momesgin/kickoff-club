@@ -39,8 +39,8 @@ export function Shirt({
         className={[styles.logo, className].filter(Boolean).join(' ')}
         src={logo}
         alt={label ?? ''}
-        width={24}
-        height={24}
+        width={28}
+        height={28}
         decoding="async"
         draggable={false}
       />
