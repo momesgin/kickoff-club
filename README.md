@@ -58,13 +58,29 @@ pnpm db:up             # starts Postgres 18 on localhost:5432
 pnpm --filter @kickoff/db db:migrate
 ```
 
-#### A test pool
+#### Test data
 
-To try the app with a full league, load the Premier League fixtures and make a pool of fake
-players with random picks for every week played so far:
+To try the app with full leagues, load the Premier League fixtures, then fill the database with
+test data:
 
 ```sh
 pnpm --filter @kickoff/fixtures sync PL  # needs FOOTBALL_DATA_API_KEY in .env
+pnpm --filter @kickoff/db db:competition-leagues
+pnpm --filter @kickoff/db db:test-data --admin you@example.com
+```
+
+`db:test-data` makes 8 fake players who are in EPL, a score league and a Home/Away league with
+you as admin, a pick for each player in every week played so far, and every league's table. The
+Home/Away league counts from Matchweek 10, with starting points and two people waiting to join,
+like a league that moved to the app partway through. Players in it also get the Home or Away
+their score gives, as the app saves it. `--seed` changes the picks. It only runs against a
+database on this computer. Running it again only adds what is missing.
+
+#### A test pool
+
+To try one league on its own, or to get CSV files for the import:
+
+```sh
 pnpm --filter @kickoff/db db:test-pool --admin you@example.com --csv ../../csv-test
 ```
 
