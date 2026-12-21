@@ -29,9 +29,9 @@ const RuleList = ({ rules }: { readonly rules: readonly RuleLine[] }) => (
 
 /**
  * The info button next to the My picks title (#261). It opens the scoring rules in the bottom
- * sheet on phones, and in a dropdown under the button on wide screens. Under the title it says
- * which leagues the picks count in (#489). Then comes how picks are kept private (#407, first since
- * #546), the one score rule, and the home or away leagues' notes (#491).
+ * sheet on phones, and in a dropdown under the button on wide screens. How picks are kept private
+ * sits above the title, apart from the rules (#407, #546). Under the title it says which leagues
+ * the picks count in (#489), then the one score rule and the home or away leagues' notes (#491).
  */
 export function RulesButton({ rules, notes, countsIn }: RulesButtonProps) {
   const [open, setOpen] = useState(false);
@@ -62,12 +62,14 @@ export function RulesButton({ rules, notes, countsIn }: RulesButtonProps) {
         title="Scoring rules"
         subtitle={countsIn}
         anchorRef={buttonRef}
+        lead={
+          <Notice kind="info" className={styles.privacy}>
+            Your picks are encrypted on this device before they’re sent. Nobody can read them until
+            the first match starts, not the league admin and not Kickoff Club itself. Until then,
+            only this device can show them.
+          </Notice>
+        }
       >
-        <Notice kind="info" className={styles.privacy}>
-          Your picks are encrypted on this device before they’re sent. Nobody can read them until
-          the first kickoff, not the league admin and not Kickoff Club itself. Until then, only this
-          device can show them.
-        </Notice>
         {rules.length > 0 && (
           <section className={styles.section} aria-labelledby={pointsId}>
             <h3 id={pointsId} className={styles.overline}>

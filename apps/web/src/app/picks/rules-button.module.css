@@ -36,10 +36,11 @@
   clip-path: inset(50%);
 }
 
-/* How picks are kept private, first in the sheet (#546), on a quiet tinted card. */
-.privacy {
-  margin: var(--space-4) var(--space-16) 0;
+/* How picks are kept private, above the sheet's title (#546), on a quiet tinted card, in the
+   body size. Doubled to win over Notice's own colour and size whichever stylesheet loads last. */
+.privacy.privacy {
   color: var(--color-text-primary);
+  font: var(--text-body);
   background: var(--color-bg-sunken);
 }
 

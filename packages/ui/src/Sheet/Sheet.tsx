@@ -14,6 +14,8 @@ export interface SheetProps {
   title: string;
   /** A line under the title, e.g. "Full time · data feed says 1–1". */
   subtitle?: string;
+  /** Shown above the title, apart from the rest, e.g. how picks are kept private. */
+  lead?: ReactNode;
   /**
    * The button that opened it. On wide screens the sheet becomes a dropdown under this element;
    * without one it stays a sheet. Focus goes back to it on close either way.
@@ -46,6 +48,7 @@ export function Sheet({
   onClose,
   title,
   subtitle,
+  lead,
   anchorRef,
   variant = 'list',
   centred = false,
@@ -150,6 +153,7 @@ export function Sheet({
     >
       <div className={styles.content}>
         <div className={styles.grabber} aria-hidden="true" />
+        {lead !== undefined && <div className={styles.lead}>{lead}</div>}
         <div
           className={[styles.header, hideTitleWhenAnchored && anchored && styles.titleHidden]
             .filter(Boolean)
