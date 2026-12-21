@@ -15,5 +15,5 @@ export function kitGlowStyle(homeColour: string, awayColour: string): CSSPropert
     ['--kit-glow-away-light', away.light],
     ['--kit-glow-away-dark', away.dark],
   ].filter((entry): entry is [string, string] => entry[1] !== undefined);
-  return Object.fromEntries(entries) as CSSProperties;
+  return Object.fromEntries(entries);
 }
