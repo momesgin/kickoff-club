@@ -83,6 +83,11 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
                 You were invited by email, so you’re in as soon as you join.
               </Notice>
             )}
+            {state.kind === 'public' && (
+              <Notice kind="info" icon="globe">
+                This league is public, so you’re in as soon as you join.
+              </Notice>
+            )}
             {state.kind === 'pending' && (
               <section className={styles.waiting} aria-labelledby="waiting-title">
                 <span className={styles.waitingIcon}>
@@ -99,8 +104,8 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
           </>
         )}
       </main>
-      {(state.kind === 'open' || state.kind === 'invited') && (
-        <AskToJoin code={code} invited={state.kind === 'invited'} />
+      {(state.kind === 'open' || state.kind === 'invited' || state.kind === 'public') && (
+        <AskToJoin code={code} invited={state.kind !== 'open'} />
       )}
       {(state.kind === 'pending' || state.kind === 'closed') && (
         <div className={styles.actions}>

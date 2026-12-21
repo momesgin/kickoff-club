@@ -33,6 +33,8 @@ export interface PoolInvite {
   readonly logoVersion: string | null;
   /** The pool's season is over, so nobody new can join. */
   readonly seasonOver: boolean;
+  /** Anyone can join at once, with no wait for the admin (#529). */
+  readonly isPublic: boolean;
 }
 
 /**
@@ -48,6 +50,7 @@ export const findPoolInvite = async (
       id: pools.id,
       seasonId: pools.seasonId,
       poolName: pools.name,
+      visibility: pools.visibility,
       prizeNote: pools.prizeNote,
       competitionName: competitions.name,
       competitionSlug: competitions.slug,
@@ -94,6 +97,7 @@ export const findPoolInvite = async (
     competitionSlug: pool.competitionSlug,
     logoVersion: pool.logoUpdatedAt === null ? null : String(pool.logoUpdatedAt.getTime()),
     seasonOver,
+    isPublic: pool.visibility === 'public',
   };
 };
 

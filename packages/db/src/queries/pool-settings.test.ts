@@ -39,6 +39,7 @@ describe('pool settings queries', () => {
     expect(await findPoolSettings(connection.db, pool.id)).toEqual({
       name: 'Friday Five-a-side',
       prizeNote: null,
+      visibility: 'private',
       competitionName: 'Test League',
       competitionSlug: expect.any(String) as string,
       seasonName: '2026/27',
@@ -75,5 +76,17 @@ describe('pool settings queries', () => {
     expect(await update({ prizeNote: null })).toBe(true);
     expect((await findPoolSettings(connection.db, pool.id))?.prizeNote).toBeNull();
     expect(await findPoolSettings(connection.db, crypto.randomUUID())).toBeNull();
+  });
+
+  it('makes a league public and private again (#531)', async () => {
+    const round = await make.round();
+    const pool = await make.pool(round.seasonId, (await make.user()).id);
+
+    expect(
+      await updatePoolDetails(connection.db, { poolId: pool.id, now, visibility: 'public' }),
+    ).toBe(true);
+    expect((await findPoolSettings(connection.db, pool.id))?.visibility).toBe('public');
+    await updatePoolDetails(connection.db, { poolId: pool.id, now, visibility: 'private' });
+    expect((await findPoolSettings(connection.db, pool.id))?.visibility).toBe('private');
   });
 });

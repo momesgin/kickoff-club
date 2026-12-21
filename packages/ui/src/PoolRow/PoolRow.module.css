@@ -25,15 +25,22 @@
   outline-offset: var(--space-2);
 }
 
+/* A row with no link (#530) isn't one tap target, so it doesn't light up under the pointer. */
+.static:hover {
+  outline: none;
+}
+
 /* A long name doesn't set the card's width: without this the name's one line made the card wider
    than a phone screen in a grid list. The name still ends in "…" and the meta still wraps. */
 .text {
   contain: inline-size;
 }
 
+/* The image sits at the top of the card, so a long meta line wraps under the text, not around it. */
 .tile {
   display: grid;
   flex: none;
+  align-self: flex-start;
   place-items: center;
   inline-size: var(--size-avatar-lg);
   block-size: var(--size-avatar-lg);
@@ -100,4 +107,19 @@
 .options:focus-visible {
   outline: var(--border-width-ring) solid var(--color-focus-ring);
   outline-offset: calc(var(--border-width-ring) * -1);
+}
+
+/* The Private or Public badge starts the meta line (#528); a long meta wraps under it. */
+.metaLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+  align-items: center;
+}
+
+.access {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-4);
+  align-items: center;
 }

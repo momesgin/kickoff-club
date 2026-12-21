@@ -33,6 +33,11 @@ export const icons = {
     kind: 'stroke',
     d: 'M11.5 2.5L6 2.5C5.17 2.5 4.5 3.17 4.5 4L4.5 16C4.5 16.83 5.17 17.5 6 17.5L14 17.5C14.83 17.5 15.5 16.83 15.5 16L15.5 6.5L11.5 2.5M11.5 2.5L11.5 6.5L15.5 6.5',
   },
+  // A globe for public leagues (#527), drawn on the same circle as the clock.
+  globe: {
+    kind: 'stroke',
+    d: 'M17 10C17 13.87 13.87 17 10 17C6.13 17 3 13.87 3 10C3 6.13 6.13 3 10 3C13.87 3 17 6.13 17 10M3 10L17 10M10 3C8.1 4.9 7 7.4 7 10C7 12.6 8.1 15.1 10 17C11.9 15.1 13 12.6 13 10C13 7.4 11.9 4.9 10 3',
+  },
   // Google's "G" in one colour (#152), with the shape of Google's own mark (#287). It takes the
   // text colour, like the other icons. The padded grid sizes it like the outline icons next to it.
   google: {
@@ -75,6 +80,10 @@ export const icons = {
   },
   plus: { kind: 'stroke', d: 'M10 4L10 16M4 10L16 10' },
   results: { kind: 'stroke', d: 'M4.5 16L4.5 10M10 16L10 4M15.5 16L15.5 8' },
+  search: {
+    kind: 'stroke',
+    d: 'M14.5 9C14.5 12.04 12.04 14.5 9 14.5C5.96 14.5 3.5 12.04 3.5 9C3.5 5.96 5.96 3.5 9 3.5C12.04 3.5 14.5 5.96 14.5 9M13 13L16.5 16.5',
+  },
   'sign-out': {
     kind: 'stroke',
     d: 'M8 3.5L5 3.5C4.17 3.5 3.5 4.17 3.5 5L3.5 15C3.5 15.83 4.17 16.5 5 16.5L8 16.5M12.5 6.5L16 10L12.5 13.5M16 10L8 10',

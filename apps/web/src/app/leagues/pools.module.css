@@ -210,3 +210,70 @@
   flex-direction: column;
   gap: var(--space-12);
 }
+
+/* Search and filters (#530): behind a search button on phones, always open on wide screens. */
+.search {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.searchBar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* The search and close buttons: a bare icon, one tap target wide, with no border. */
+.searchToggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-tap);
+  block-size: var(--size-tap);
+  border-radius: var(--radius-full);
+  color: var(--color-text-primary);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.searchToggle:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
+}
+
+.searchIcon {
+  inline-size: var(--size-avatar-sm);
+  block-size: var(--size-avatar-sm);
+}
+
+.searchForm {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.searchRow {
+  display: flex;
+  gap: var(--space-8);
+  align-items: flex-start;
+}
+
+.searchField {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+@media (width < 48rem) {
+  .searchClosed {
+    display: none;
+  }
+}
+
+@media (width >= 48rem) {
+  .searchBar,
+  .searchRow > .searchToggle {
+    display: none;
+  }
+
+  .searchForm {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}

@@ -12,8 +12,9 @@ export interface PoolOverview {
   readonly poolName: string;
   /** A league that Kickoff Club runs, like EPL, can't be left before its season ends (#450). */
   readonly kind?: 'private' | 'competition';
+  /** Who can join a league someone made (#527). Left out, it counts as private. */
+  readonly visibility?: 'private' | 'public';
   readonly role: 'admin' | 'co_admin' | 'player';
-  readonly competitionName: string;
   readonly seasonName: string;
   readonly playerCount: number;
   /** The pool's logo: its picture or its competition's trophy. */
@@ -38,7 +39,8 @@ export interface PoolOverview {
  * A row of Your pools, with where its menu's Leave pool goes (#438). None for a league like EPL
  * whose season is still on (#450).
  */
-export type PoolListRow = Omit<PoolRowProps, 'linkAs' | 'className' | 'onOptions'> & {
+export type PoolListRow = Omit<PoolRowProps, 'linkAs' | 'className' | 'onOptions' | 'action'> & {
+  readonly href: string;
   readonly leaveHref?: string;
 };
 
@@ -68,6 +70,10 @@ const players = (count: number) => `${String(count)} ${count === 1 ? 'player' : 
 
 const isAdmin = (pool: PoolOverview) => pool.role !== 'player';
 
+/** The Private or Public badge (#528). Anyone can join EPL, so it shows as public. */
+const accessOf = (pool: PoolOverview): 'private' | 'public' =>
+  pool.kind === 'competition' || pool.visibility === 'public' ? 'public' : 'private';
+
 const leaveHref = (poolId: string) => `/leagues/${poolId}/leave`;
 
 /** The deadline of the round the player still owes picks for, if any. */
@@ -77,7 +83,6 @@ const owedBy = ({ round }: PoolOverview) =>
 const rowFor = (pool: PoolOverview, now: Date): YourPoolsView['rows'][number] => {
   const { place, round } = pool;
   const parts = [
-    pool.competitionName,
     ...(place
       ? [
           `${placeLabel(place.rank, place.shared)} of ${String(pool.playerCount)}`,
@@ -102,15 +107,16 @@ const rowFor = (pool: PoolOverview, now: Date): YourPoolsView['rows'][number] =>
     href: poolHref(pool.poolId),
     ...(pool.kind !== 'competition' && { leaveHref: leaveHref(pool.poolId) }),
     admin: isAdmin(pool),
+    access: accessOf(pool),
     ...(pool.logo && { logo: pool.logo }),
   };
 };
 
-/** "Premier League 2026/27 · Finished 3rd of 12", or the player count before any round counted. */
+/** "2026/27 · Finished 3rd of 12", or the player count before any round counted. */
 const finishedRowFor = (pool: PoolOverview): YourPoolsView['rows'][number] => ({
   name: pool.poolName,
   meta: [
-    `${pool.competitionName} ${pool.seasonName}`,
+    pool.seasonName,
     pool.place
       ? `Finished ${placeLabel(pool.place.rank, pool.place.shared)} of ${String(pool.playerCount)}`
       : `Finished · ${players(pool.playerCount)}`,
@@ -118,6 +124,7 @@ const finishedRowFor = (pool: PoolOverview): YourPoolsView['rows'][number] => ({
   href: poolHref(pool.poolId),
   leaveHref: leaveHref(pool.poolId),
   admin: isAdmin(pool),
+  access: accessOf(pool),
   ...(pool.logo && { logo: pool.logo }),
 });
 

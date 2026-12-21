@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { rounds } from '../schema/competitions.ts';
-import { memberships } from '../schema/pools.ts';
+import { memberships, pools } from '../schema/pools.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
   answerJoinRequest,
@@ -65,6 +65,26 @@ describe('join request queries', () => {
     expect(await findMembershipStatus(connection.db, pool.id, (await make.user()).id)).toBe(
       undefined,
     );
+  });
+
+  it('lets anyone into a public league at once, a waiting request too (#529)', async () => {
+    const { pool } = await setup();
+    const sam = await make.user('Sam');
+    const now = at('2026-12-10T12:00:00Z');
+    const ask = { inviteCode: pool.inviteCode, userId: sam.id, now };
+    expect(await requestToJoin(connection.db, ask)).toEqual({
+      status: 'requested',
+      poolId: pool.id,
+    });
+
+    await connection.db.update(pools).set({ visibility: 'public' }).where(eq(pools.id, pool.id));
+    expect(await requestToJoin(connection.db, ask)).toEqual({ status: 'joined', poolId: pool.id });
+    expect(await statusOf(pool.id, sam.id)).toEqual({ status: 'active', leftAt: null });
+
+    const kim = await make.user('Kim');
+    expect(
+      await requestToJoin(connection.db, { inviteCode: pool.inviteCode, userId: kim.id, now }),
+    ).toEqual({ status: 'joined', poolId: pool.id });
   });
 
   it('tells members they are in and unknown codes apart', async () => {
