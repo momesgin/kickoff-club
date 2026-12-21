@@ -1,14 +1,23 @@
-/* Penpot list / pool-row: 12/16 padding on a surface card. */
+/* Penpot list / pool-row: 12/16 padding on a raised card, like the match cards (#503): a soft
+   gradient, a shadow and a thin light edge along the top. */
 .poolRow {
   padding-block: var(--space-12);
   color: var(--color-text-primary);
   text-decoration: none;
-  background: var(--color-bg-surface);
+  background: linear-gradient(
+    to bottom,
+    var(--color-bg-card-raised-start),
+    var(--color-bg-card-raised-end)
+  );
   border-radius: var(--radius-lg);
+  box-shadow:
+    var(--shadow-card-raised),
+    inset 0 var(--border-width-thin) 0 var(--color-border-card-raised-edge);
 }
 
 .poolRow:hover {
-  background: var(--color-bg-sunken);
+  outline: var(--border-width-thin) solid var(--color-border-strong);
+  outline-offset: calc(var(--border-width-thin) * -1);
 }
 
 .poolRow:focus-visible {
