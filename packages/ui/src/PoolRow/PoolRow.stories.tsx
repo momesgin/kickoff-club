@@ -61,3 +61,30 @@ export const Stress: Story = {
     </div>
   ),
 };
+
+/**
+ * In a narrow grid list, as on Leagues, a long name ends in "…" and the card stays inside the
+ * list. Before, the name's one line made the card wider than the screen.
+ */
+export const LongNameInNarrowList: Story = {
+  args: { name: 'Everyone’s EPL · Second Half Season Special', admin: true, onOptions: fn() },
+  render: ({ onOptions, ...plain }) => (
+    <ul
+      data-testid="list"
+      style={{ display: 'grid', gap: '0.75rem', inlineSize: '18rem', margin: 0, padding: 0 }}
+    >
+      <li style={{ listStyle: 'none' }}>
+        <PoolRow {...plain} onOptions={onOptions} />
+      </li>
+      <li style={{ listStyle: 'none' }}>
+        <PoolRow {...plain} />
+      </li>
+    </ul>
+  ),
+  play: async ({ canvas }) => {
+    const list = canvas.getByTestId('list').getBoundingClientRect();
+    for (const item of canvas.getAllByRole('listitem')) {
+      await expect(item.getBoundingClientRect().right).toBeLessThanOrEqual(list.right);
+    }
+  },
+};

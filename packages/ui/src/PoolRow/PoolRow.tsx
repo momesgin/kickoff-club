@@ -48,7 +48,7 @@ export function PoolRow({
       <span className={styles.tile} aria-hidden="true">
         {logo ? <PoolLogo {...logo} /> : initial}
       </span>
-      <span className={row.text}>
+      <span className={[row.text, styles.text].join(' ')}>
         <span className={row.title} dir="auto">
           {name}
         </span>
