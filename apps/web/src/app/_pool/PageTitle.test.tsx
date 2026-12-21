@@ -29,6 +29,12 @@ describe('PageTitle', () => {
     expect(container.querySelector('p')).toBeNull();
   });
 
+  it('shows a one-line subtitle under the title row', () => {
+    render(<PageTitle title="Results" subtitle="See how your picks did, week by week." />);
+    const row = screen.getByRole('heading', { name: 'Results' }).parentElement;
+    expect(row?.nextElementSibling?.textContent).toBe('See how your picks did, week by week.');
+  });
+
   it('puts a second row under the title', () => {
     render(
       <PageTitle title="Results">

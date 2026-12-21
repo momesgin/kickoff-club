@@ -225,6 +225,14 @@ describe('MatchRow', () => {
       expect(onClear).toHaveBeenCalledTimes(1);
     });
 
+    it('shows the empty row hint while the card closes, so the card does not jump (#546)', () => {
+      reducedMotion(false);
+      renderPicked(vi.fn());
+      expect(screen.queryByText('Tap to pick')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Clear pick: Arsenal v Everton' }));
+      expect(screen.getByText('Tap to pick')).toBeTruthy();
+    });
+
     it('still takes the pick back if the animation never ends', () => {
       reducedMotion(false);
       vi.useFakeTimers();

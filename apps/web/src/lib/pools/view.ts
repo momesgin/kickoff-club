@@ -1,5 +1,3 @@
-import { formatTimeLeft, placeLabel } from '@kickoff/core';
-
 import { poolHref } from './current.ts';
 
 import type { PoolLogoView } from './pool-logo.ts';
@@ -80,49 +78,15 @@ const leaveHref = (poolId: string) => `/leagues/${poolId}/leave`;
 const owedBy = ({ round }: PoolOverview) =>
   round?.window.state === 'open' && round.picked < round.total ? round.window.deadline : undefined;
 
-const rowFor = (pool: PoolOverview, now: Date): YourPoolsView['rows'][number] => {
-  const { place, round } = pool;
-  const parts = [
-    ...(place
-      ? [
-          `${placeLabel(place.rank, place.shared)} of ${String(pool.playerCount)}`,
-          `${String(place.totalPoints)} ${place.totalPoints === 1 ? 'pt' : 'pts'}`,
-        ]
-      : [players(pool.playerCount)]),
-  ];
-  if (round?.window.state === 'open') {
-    if (round.picked === round.total) {
-      parts.push(`all ${String(round.total)} picked`);
-    } else {
-      // Picks are owed, so the row also says how long is left to make them.
-      parts.push(
-        `${String(round.picked)} of ${String(round.total)} picked`,
-        `${formatTimeLeft(round.window.deadline, now)} left`,
-      );
-    }
-  }
-  return {
-    name: pool.poolName,
-    meta: parts.join(' · '),
-    href: poolHref(pool.poolId),
-    ...(pool.kind !== 'competition' && { leaveHref: leaveHref(pool.poolId) }),
-    admin: isAdmin(pool),
-    access: accessOf(pool),
-    ...(pool.logo && { logo: pool.logo }),
-  };
-};
-
-/** "2026/27 · Finished 3rd of 12", or the player count before any round counted. */
-const finishedRowFor = (pool: PoolOverview): YourPoolsView['rows'][number] => ({
+/** A league as a row: its name, and only its player count under it (#546). */
+const rowFor = (pool: PoolOverview): YourPoolsView['rows'][number] => ({
   name: pool.poolName,
-  meta: [
-    pool.seasonName,
-    pool.place
-      ? `Finished ${placeLabel(pool.place.rank, pool.place.shared)} of ${String(pool.playerCount)}`
-      : `Finished · ${players(pool.playerCount)}`,
-  ].join(' · '),
+  meta: players(pool.playerCount),
   href: poolHref(pool.poolId),
-  leaveHref: leaveHref(pool.poolId),
+  // A league like EPL can be left only once its season is over (#450).
+  ...((pool.kind !== 'competition' || pool.finished === true) && {
+    leaveHref: leaveHref(pool.poolId),
+  }),
   admin: isAdmin(pool),
   access: accessOf(pool),
   ...(pool.logo && { logo: pool.logo }),
@@ -130,11 +94,11 @@ const finishedRowFor = (pool: PoolOverview): YourPoolsView['rows'][number] => ({
 
 /**
  * The Leagues page: every league as a small row of the same size, so no league looks more
- * important than the others, with the player's place and points in it. Leagues that still owe
+ * important than the others, with its player count under the name. Leagues that still owe
  * picks come first. With many leagues only those and the first few show (#414). Leagues whose
  * season is over go to a list of their own (#412).
  */
-export const yourPools = (overviews: readonly PoolOverview[], now: Date): YourPoolsView => {
+export const yourPools = (overviews: readonly PoolOverview[]): YourPoolsView => {
   const pools = overviews.filter((pool) => !pool.finished);
   const owing = pools
     .flatMap((pool) => {
@@ -145,9 +109,9 @@ export const yourPools = (overviews: readonly PoolOverview[], now: Date): YourPo
     .map(({ pool }) => pool);
   const rest = pools.filter((pool) => !owing.includes(pool));
   const ordered = [...owing, ...rest];
-  const finished = overviews.filter((pool) => pool.finished).map(finishedRowFor);
+  const finished = overviews.filter((pool) => pool.finished).map(rowFor);
   return {
-    rows: ordered.map((pool) => rowFor(pool, now)),
+    rows: ordered.map(rowFor),
     shown: shownOf(ordered.length, ordered.length - rest.length),
     finished,
     finishedShown: shownOf(finished.length),

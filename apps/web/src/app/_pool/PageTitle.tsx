@@ -11,6 +11,8 @@ export interface PageTitleProps {
   readonly badge?: ReactNode;
   /** A short line at the end of the row, e.g. "Matchweek 16" or "updated 5 min ago". */
   readonly aside?: ReactNode;
+  /** A one-line note under the title, e.g. "See how your picks did, week by week." */
+  readonly subtitle?: string;
   /** Keep the phone layout on wide screens: the title and aside stay in view. */
   readonly sameOnWide?: boolean;
   /** A second row under the title, e.g. the matchweek switcher. */
@@ -21,13 +23,14 @@ export interface PageTitleProps {
 /**
  * The title row at the top of each pool page (#257). On phones it is a small title in the dark
  * band under the top bar, the same on every page. On wide screens the header's tabs already say
- * where you are, so the title is only read by screen readers and the badge and aside stay,
- * unless the page asks for the phone layout (`sameOnWide`).
+ * where you are, so the title is only read by screen readers, the subtitle goes, and the badge
+ * and aside stay, unless the page asks for the phone layout (`sameOnWide`).
  */
 export function PageTitle({
   title,
   badge,
   aside,
+  subtitle,
   sameOnWide = false,
   children,
   className,
@@ -48,6 +51,11 @@ export function PageTitle({
         {badge}
         {aside !== undefined && <p className={styles.aside}>{aside}</p>}
       </div>
+      {subtitle !== undefined && (
+        <p className={styles.subtitle} dir="auto">
+          {subtitle}
+        </p>
+      )}
       {children}
     </div>
   );

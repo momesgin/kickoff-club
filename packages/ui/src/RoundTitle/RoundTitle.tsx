@@ -71,12 +71,12 @@ export function RoundTitle({
     const icon = direction === 'previous' ? 'chevron-left' : 'chevron-right';
     const classes = [styles.arrow, styles[direction]].join(' ');
     if (link === undefined) {
-      // Keeps the layout steady at the first and last round.
+      // Keeps the title in place at the first and last round.
       return <span className={[classes, styles.placeholder].join(' ')} aria-hidden="true" />;
     }
     return (
       <Link href={link.href} className={classes}>
-        <Icon name={icon} />
+        <Icon name={icon} className={styles.arrowIcon} />
         <span className={a11y.visuallyHidden}>
           {direction === 'previous' ? 'Previous' : 'Next'}: {link.label}
         </span>
