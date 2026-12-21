@@ -152,7 +152,14 @@ describe('PicksForm', () => {
       'Sat 13 Dec · 12:30',
       'Sat 13 Dec · 15:00',
     ]);
-    expect(screen.getByText('0 of 2 picked')).toBeDefined();
+    expect(screen.getByText('0 of 2 saved')).toBeDefined();
+    // The tracker sits at the top, above the first kickoff time.
+    expect(
+      screen
+        .getByRole('heading', { level: 2 })
+        .compareDocumentPosition(screen.getAllByRole('heading', { level: 3 })[0] as Node) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getByText(/New date to be confirmed/)).toBeDefined();
     expect(screen.getAllByRole('button', { name: /^Pick a score:/ })).toHaveLength(2);
     expect(screen.queryAllByRole('radio')).toEqual([]);
@@ -166,7 +173,8 @@ describe('PicksForm', () => {
     expect(stored(picksKey)).toEqual({
       [chelseaEverton]: { tap: 'away', score: { home: 0, away: 1 } },
     });
-    expect(screen.getByText('1 of 2 picked')).toBeDefined();
+    // Kept here, but not saved until the server has it.
+    expect(screen.getByText('0 of 2 saved')).toBeDefined();
   });
 
   it('saves a pick a moment after the tap, sealed to the deadline’s round', async () => {
@@ -331,7 +339,7 @@ describe('PicksForm', () => {
   it('counts a pick sealed on another device', () => {
     render(<PicksForm {...props({ heldTapMatchIds: [chelseaEverton] })} />);
 
-    expect(screen.getByText('1 of 2 picked')).toBeDefined();
+    expect(screen.getByText('1 of 2 saved')).toBeDefined();
     expect(screen.getByText(/Picked on another device/)).toBeDefined();
   });
 
@@ -392,7 +400,7 @@ describe('PicksForm', () => {
         ['score', { userId, matchId: chelseaEverton, part: 'score', score: { home: 2, away: 1 } }],
       ]);
       expect(stored(sentKey)).toEqual({ [chelseaEverton]: { score: { home: 2, away: 1 } } });
-      expect(screen.getByText('1 of 2 picked')).toBeDefined();
+      expect(screen.getByText('1 of 2 saved')).toBeDefined();
     });
 
     it('sets the tap from every score, a draw being Away, and saves both (#483)', async () => {
@@ -431,12 +439,20 @@ describe('PicksForm', () => {
     });
 
     it('tells a player in a home/away league that the score gives the pick, and counts once', () => {
-      render(<PicksForm {...props({ ...both, heldScoreMatchIds: [arsenalWolves] })} />);
+      render(
+        <PicksForm
+          {...props({
+            ...both,
+            heldTapMatchIds: [arsenalWolves],
+            heldScoreMatchIds: [arsenalWolves],
+          })}
+        />,
+      );
 
       expect(
         screen.getByText('Local League reads Home or Away from your score. A draw counts as Away.'),
       ).toBeDefined();
-      expect(screen.getByText('1 of 2 picked')).toBeDefined();
+      expect(screen.getByText('1 of 2 saved')).toBeDefined();
     });
 
     it('takes a saved pick back with Clear, on this device and on the server (#484)', async () => {
@@ -460,7 +476,7 @@ describe('PicksForm', () => {
       });
       expect(actions.submitSealedPicks).not.toHaveBeenCalled();
       expect(stored(sentKey)).toEqual({});
-      expect(screen.getByText('0 of 2 picked')).toBeDefined();
+      expect(screen.getByText('0 of 2 saved')).toBeDefined();
     });
 
     it('takes back a pick that was never saved without asking the server', async () => {

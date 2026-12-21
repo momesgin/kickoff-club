@@ -20,7 +20,7 @@ export interface PicksFormProps {
   readonly userId: string;
   readonly membershipId: string;
   readonly roundId: string;
-  /** "Matchweek 15": the heading above the list, and the bar's title. */
+  /** "Matchweek 15": the tracker's title, which names the list under it. */
   readonly title: string;
   /** "Locks in 1d 16h" or "Locked at 12:30 Sat". */
   readonly deadlineLabel: string;
@@ -38,7 +38,7 @@ export interface PicksFormProps {
   readonly heldScoreMatchIds: readonly string[];
   /** Picks revealed after the deadline, by match id. */
   readonly revealed: Readonly<Record<string, { tap: Tap | null; score: Score | null }>>;
-  /** The tab bar: it sits under the bar so the two stay in view as one block. */
+  /** The tab bar: it stays in view at the foot of the page, under the install banner. */
   readonly nav?: ReactNode;
 }
 
@@ -78,7 +78,7 @@ const barDetail = (
 };
 
 /**
- * The My picks list and its bar. Each pick saves on its own a moment after it's made; there is
+ * The My picks list and its saved picks tracker. Each pick saves on its own a moment after it's made; there is
  * no Submit button. A copy stays on this device so the page can show your picks again.
  *
  * Every player picks the score (#483). For home/away leagues, each score also sets the Home or
@@ -231,6 +231,19 @@ export function PicksForm(props: PicksFormProps) {
 
   return (
     <div className={styles.form}>
+      {/* The saved picks tracker stays in view at the top while the list scrolls under it. */}
+      <SubmitBar
+        className={styles.tracker}
+        title={props.title}
+        titleAs="h2"
+        detail={detail.text}
+        tone={detail.tone}
+        picked={picked}
+        saved={saved}
+        total={pickable.length}
+        allSaved={allSaved}
+        locked={locked}
+      />
       {notice}
       {taps && (
         <Notice className={styles.notice} icon="info">
@@ -238,7 +251,6 @@ export function PicksForm(props: PicksFormProps) {
         </Notice>
       )}
       <div className={styles.list}>
-        <h2 className={styles.roundTitle}>{props.title}</h2>
         {groups.map((group) => (
           <Fragment key={group.label}>
             <Divider label={group.label} as="h3" />
@@ -280,17 +292,6 @@ export function PicksForm(props: PicksFormProps) {
         {/* Once the player has saved picks, they have used the app and may want it again next
             round (#145). */}
         {heldCount > 0 && <InstallBanner className={styles.install} />}
-        <SubmitBar
-          className={styles.submitBar}
-          title={props.title}
-          detail={detail.text}
-          tone={detail.tone}
-          picked={picked}
-          saved={saved}
-          total={pickable.length}
-          allSaved={allSaved}
-          locked={locked}
-        />
         {props.nav}
       </div>
     </div>
