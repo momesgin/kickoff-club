@@ -26,6 +26,11 @@ export interface ScoreStepperProps {
   /** Grows the capsules open from the empty size and fades the buttons in, e.g. right after 0 : 0. */
   opening?: boolean;
   /**
+   * Draws a picked score's capsules with the pick colour border. Off, they get the plain thin
+   * border, e.g. on a card that isn't in use.
+   */
+  highlighted?: boolean;
+  /**
    * Plays the opening in reverse, e.g. after Clear: the buttons fade out and the capsules shrink
    * to the empty size. `onClosed` runs when it ends.
    */
@@ -59,6 +64,7 @@ export function ScoreStepper({
   static: isStatic = false,
   focusOnStart = false,
   opening = false,
+  highlighted = true,
   closing = false,
   onClosed,
   max = 20,
@@ -108,6 +114,7 @@ export function ScoreStepper({
         className={[
           styles.capsule,
           styles.picked,
+          !highlighted && styles.quiet,
           closing ? styles.closing : opening && styles.opening,
         ]
           .filter(Boolean)
