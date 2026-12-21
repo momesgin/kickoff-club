@@ -209,12 +209,16 @@ export type {
   SpendCaps,
 } from './imports.ts';
 export {
+  deleteTeamLogos,
   findPoolTeamLogo,
+  findTeamLogo,
   listPoolLogoVersions,
   listPoolTeams,
+  listTeamLogoVersions,
   MAX_TEAM_LOGO_BYTES,
   removePoolTeamLogos,
   savePoolTeamLogos,
+  upsertTeamLogos,
 } from './team-logos.ts';
 export type { PoolTeam, TeamLogoType, TeamLogoUpload } from './team-logos.ts';
 export { APP_ACTIVITY_DAYS, listAppActivity, recordAppActivity } from './app-activity.ts';

@@ -4,6 +4,7 @@ import {
   listMyRoundPicks,
   listPoolLogoVersions,
   listRoundMatches,
+  listTeamLogoVersions,
   loadPoolRecap,
 } from '@kickoff/db';
 import { BottomNav, EmptyState } from '@kickoff/ui';
@@ -88,14 +89,15 @@ export default async function MyPicksPage() {
     );
   } else {
     nav = undefined;
-    const [roundMatches, logos, mine] = await Promise.all([
+    const [roundMatches, logos, ownLogos, mine] = await Promise.all([
       listRoundMatches(db, round.id),
       // A league's own team logos show to a player in that league alone. With more leagues, each
-      // may have its own, so the shirts show.
+      // may have its own, so the teams' own logos (#511) or the shirts show.
       pools.length === 1 ? listPoolLogoVersions(db, first.poolId) : new Map<string, string>(),
+      listTeamLogoVersions(db),
       listMyRoundPicks(db, user.id, round.id),
     ]);
-    const matches = withTeamLogos(roundMatches, first.poolId, logos);
+    const matches = withTeamLogos(roundMatches, first.poolId, logos, ownLogos);
     const revealed: Record<string, { tap: Tap | null; score: Score | null }> = {};
     for (const pick of mine) {
       if (pick.side || pick.score) revealed[pick.matchId] = { tap: pick.side, score: pick.score };

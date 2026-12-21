@@ -1,4 +1,4 @@
-import { findPoolLogoVersion, listPoolTeams } from '@kickoff/db';
+import { findPoolLogoVersion, listPoolTeams, listTeamLogoVersions } from '@kickoff/db';
 import { FixedRules, SettingsDisclosure } from '@kickoff/ui';
 
 import { database } from '../../../../../../lib/db.ts';
@@ -10,7 +10,7 @@ import {
   MAX_PRIZE_NOTE,
   settingsView,
 } from '../../../../../../lib/pools/settings.ts';
-import { teamLogoUrl } from '../../../../../../lib/pools/team-logos.ts';
+import { ownLogoUrl, teamLogoUrl } from '../../../../../../lib/pools/team-logos.ts';
 import styles from '../../manage.module.css';
 import { savePoolName, savePrizeNote } from './actions.ts';
 import { loadSettings } from './admin.ts';
@@ -19,13 +19,17 @@ import { resetLogo, saveLogo } from './logo/actions.ts';
 import { PoolLogoSettings } from './logo/PoolLogoSettings.tsx';
 import {
   findTeamLogos,
+  removeAllOwnTeamLogos,
   removeAllTeamLogos,
+  removeOwnTeamLogo,
   removeTeamLogo,
+  saveOwnTeamLogos,
   saveTeamLogos,
 } from './logos/actions.ts';
 import { TeamLogos } from './logos/TeamLogos.tsx';
 import { SettingsLink } from './SettingsLink.tsx';
 
+import type { PoolTeam } from '@kickoff/db';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'League settings' };
@@ -43,11 +47,15 @@ export default async function SettingsPage({
   params,
 }: PageProps<'/leagues/[poolId]/manage/settings'>) {
   const { poolId } = await params;
-  const { settings } = await loadSettings(poolId);
-  const [teams, logoVersion, finished] = await Promise.all([
+  const { settings, kind } = await loadSettings(poolId);
+  // A competition league (EPL) saves each image on the team itself, so it shows in every league
+  // and stays for next season (#511). A private league keeps its own images (#211).
+  const ownImages = kind === 'competition';
+  const [teams, logoVersion, finished, ownVersions] = await Promise.all([
     listPoolTeams(database().db, poolId),
     findPoolLogoVersion(database().db, poolId),
     isPoolFinished(poolId),
+    ownImages ? listTeamLogoVersions(database().db) : new Map<string, string>(),
   ]);
   const view = settingsView(settings);
   const rules = [
@@ -91,7 +99,14 @@ export default async function SettingsPage({
       </>
     );
   }
-  const withLogo = teams.filter((team) => team.logoVersion !== null).length;
+  const imageOf = (team: PoolTeam): string | undefined => {
+    if (ownImages) {
+      const version = ownVersions.get(team.id);
+      return version === undefined ? undefined : ownLogoUrl(team.id, version);
+    }
+    return team.logoVersion === null ? undefined : teamLogoUrl(poolId, team.id, team.logoVersion);
+  };
+  const withLogo = teams.filter((team) => imageOf(team) !== undefined).length;
   const logo = poolLogo({ poolId, competitionSlug: settings.competitionSlug, logoVersion });
   const trophyLabel = defaultLogoLabel(settings.competitionSlug, settings.competitionName);
 
@@ -154,7 +169,7 @@ export default async function SettingsPage({
             label="Team images"
             hint={
               withLogo === 0
-                ? 'Shirts for now. Add images for this league.'
+                ? `Shirts for now. Add images for ${ownImages ? 'every league' : 'this league'}.`
                 : `${String(withLogo)} of ${String(teams.length)} teams have an image`
             }
           >
@@ -164,20 +179,25 @@ export default async function SettingsPage({
               </p>
             ) : (
               <TeamLogos
-                teams={teams.map((team) => ({
-                  id: team.id,
-                  name: team.name,
-                  shortName: team.shortName,
-                  code: team.code,
-                  colour: team.mainColour,
-                  ...(team.logoVersion !== null && {
-                    logo: teamLogoUrl(poolId, team.id, team.logoVersion),
-                  }),
-                }))}
-                save={saveTeamLogos.bind(null, poolId)}
+                teams={teams.map((team) => {
+                  const image = imageOf(team);
+                  return {
+                    id: team.id,
+                    name: team.name,
+                    shortName: team.shortName,
+                    code: team.code,
+                    colour: team.mainColour,
+                    ...(image !== undefined && { logo: image }),
+                  };
+                })}
+                everyLeague={ownImages}
+                save={(ownImages ? saveOwnTeamLogos : saveTeamLogos).bind(null, poolId)}
                 {...(importEnabled() && { find: findTeamLogos.bind(null, poolId) })}
-                remove={removeTeamLogo.bind(null, poolId)}
-                removeAll={removeAllTeamLogos.bind(null, poolId)}
+                remove={(ownImages ? removeOwnTeamLogo : removeTeamLogo).bind(null, poolId)}
+                removeAll={(ownImages ? removeAllOwnTeamLogos : removeAllTeamLogos).bind(
+                  null,
+                  poolId,
+                )}
               />
             )}
           </SettingsDisclosure>

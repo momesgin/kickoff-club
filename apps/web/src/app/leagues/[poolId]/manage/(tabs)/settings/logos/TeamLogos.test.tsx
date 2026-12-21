@@ -73,4 +73,14 @@ describe('TeamLogos', () => {
     expect(save).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Add Arsenal’s image' })).toBeTruthy();
   });
+
+  it('says where the images show: this league, or every league', () => {
+    const props = { teams, save: vi.fn(), remove: vi.fn(), removeAll: vi.fn() };
+    render(<TeamLogos {...props} />);
+    expect(screen.getByText(/Only players in this league see them/)).toBeTruthy();
+    cleanup();
+    render(<TeamLogos {...props} everyLeague />);
+    expect(screen.getByText(/in every league\. The images stay for next season/)).toBeTruthy();
+    expect(screen.queryByText(/Only players in this league see them/)).toBeNull();
+  });
 });

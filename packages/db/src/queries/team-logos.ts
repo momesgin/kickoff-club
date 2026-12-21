@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { rounds } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
 import { pools } from '../schema/pools.ts';
-import { poolTeamLogos } from '../schema/team-logos.ts';
+import { poolTeamLogos, teamLogos } from '../schema/team-logos.ts';
 import { teams } from '../schema/teams.ts';
 
 import type { Database } from '../database.ts';
@@ -153,5 +153,93 @@ export const removePoolTeamLogos = async (
         : and(eq(poolTeamLogos.poolId, poolId), inArray(poolTeamLogos.teamId, teamIds)),
     )
     .returning({ teamId: poolTeamLogos.teamId });
+  return removed.length;
+};
+
+/**
+ * Which teams have their own logo (#511), and each logo's version (for its URL). A team's own
+ * logo shows in every league that has none of its own for that team.
+ */
+export const listTeamLogoVersions = async (db: Database): Promise<Map<string, string>> => {
+  const rows = await db
+    .select({ teamId: teamLogos.teamId, updatedAt: teamLogos.updatedAt })
+    .from(teamLogos);
+  return new Map(rows.map((row) => [row.teamId, String(row.updatedAt.getTime())]));
+};
+
+/** A team's own logo, with its bytes, or null when it has none. */
+export const findTeamLogo = async (db: Database, teamId: string) => {
+  const [row] = await db
+    .select({
+      image: teamLogos.image,
+      contentType: teamLogos.contentType,
+      updatedAt: teamLogos.updatedAt,
+    })
+    .from(teamLogos)
+    .where(eq(teamLogos.teamId, teamId));
+  if (!row) return null;
+  return {
+    image: new Uint8Array(row.image),
+    contentType: row.contentType as TeamLogoType,
+    version: String(row.updatedAt.getTime()),
+  };
+};
+
+/**
+ * Saves teams' own logos from a competition league's manage page (the admin only; callers check),
+ * replacing any a team already had. Only the teams playing in that league's season are saved.
+ * Returns how many were saved.
+ */
+export const upsertTeamLogos = async (
+  db: Database,
+  {
+    poolId,
+    uploadedBy,
+    logos,
+    now,
+  }: { poolId: string; uploadedBy: string; logos: TeamLogoUpload[]; now: Date },
+): Promise<number> => {
+  if (logos.length === 0) return 0;
+  const playing = new Set((await listPoolTeams(db, poolId)).map((team) => team.id));
+  // The last file for a team wins, as if the admin replaced it.
+  const byTeam = new Map(
+    logos.filter((logo) => playing.has(logo.teamId)).map((logo) => [logo.teamId, logo]),
+  );
+  if (byTeam.size === 0) return 0;
+
+  await db
+    .insert(teamLogos)
+    .values(
+      [...byTeam.values()].map((logo) => ({
+        teamId: logo.teamId,
+        image: logo.image,
+        contentType: logo.contentType,
+        uploadedBy,
+        createdAt: now,
+        updatedAt: now,
+      })),
+    )
+    .onConflictDoUpdate({
+      target: teamLogos.teamId,
+      set: {
+        image: sql`excluded.image`,
+        contentType: sql`excluded.content_type`,
+        uploadedBy: sql`excluded.uploaded_by`,
+        updatedAt: now,
+      },
+    });
+  return byTeam.size;
+};
+
+/** Takes teams' own logos off, so they show their shirts again. Returns how many were removed. */
+export const deleteTeamLogos = async (
+  db: Database,
+  teamIds: readonly string[],
+): Promise<number> => {
+  if (teamIds.length === 0) return 0;
+  const removed = await db
+    .delete(teamLogos)
+    .where(inArray(teamLogos.teamId, [...teamIds]))
+    .returning({ teamId: teamLogos.teamId });
   return removed.length;
 };
