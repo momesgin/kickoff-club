@@ -154,18 +154,6 @@ export function PicksForm(props: PicksFormProps) {
   };
 
   const tapNames = listNames(props.tapLeagueNames);
-  /** What the home/away leagues read from this pick: "Local League: Home" (#483). */
-  const tapLineFor = (
-    pick: { tap?: Tap; score?: TypedScore } | undefined,
-  ): { text: ReactNode; tone?: 'warning' } | undefined => {
-    if (pick?.tap === undefined) return undefined;
-    const side = pick.tap === 'home' ? 'Home' : 'Away';
-    const full = fullScore(pick.score);
-    if (full === null) return { text: `${tapNames}: ${side}, saved earlier` };
-    if (full.home === full.away) return { text: `${tapNames}: Away (draw)`, tone: 'warning' };
-    return { text: `${tapNames}: ${side}` };
-  };
-
   const noteFor = (
     matchId: string,
     status: string,
@@ -192,13 +180,12 @@ export function PicksForm(props: PicksFormProps) {
     const pick = picks[matchId];
     if (pick?.score !== undefined && fullScore(pick.score) === null)
       return { text: 'Type both numbers to save your score.' };
-    const tapLine = taps ? tapLineFor(pick) : undefined;
-    if (pendingIds.has(matchId)) return tapLine;
+    if (pendingIds.has(matchId)) return undefined;
     const elsewhere =
       (taps && heldTaps.has(matchId) && pick?.tap === undefined) ||
       (scores && heldScores.has(matchId) && fullScore(pick?.score) === null);
     if (elsewhere) return { text: 'Picked on another device. Sealed until kickoff.' };
-    return tapLine;
+    return undefined;
   };
 
   let notice: ReactNode = null;
