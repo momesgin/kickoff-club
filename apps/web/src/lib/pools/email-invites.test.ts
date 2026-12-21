@@ -32,6 +32,7 @@ describe('sendEmailInvites', () => {
       seasonName: '2026/27',
       roundLabel: 'Matchweek',
       seasonOver: false,
+      isPublic: false,
     });
     db.consumeRequestLimit.mockResolvedValue(true);
     db.addEmailInvites.mockResolvedValue({

@@ -33,6 +33,7 @@ const invite: PoolInvite = {
   competitionSlug: 'premier-league',
   logoVersion: null,
   seasonOver: false,
+  isPublic: false,
 };
 
 describe('invite text', () => {
