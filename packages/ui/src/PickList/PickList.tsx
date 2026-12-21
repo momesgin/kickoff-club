@@ -150,7 +150,7 @@ function ScoreCells({ row }: { row: PickListRow }) {
   );
 }
 
-const badgeKind = { exact: 'strong', result: 'success', wrong: 'danger' } as const;
+const badgeKind = { exact: 'brand', result: 'success', wrong: 'danger' } as const;
 
 function SideCells({ row }: { row: PickListRow }) {
   if (row.side === undefined) return <span className={styles.none}>No pick</span>;

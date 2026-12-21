@@ -8,7 +8,7 @@ export interface MainHeaderProps {
   readonly user: { readonly name: string };
   /** The current tab, or `profile` on the profile pages. */
   readonly active: MainTab | 'profile';
-  /** A dark band follows on phones, so it draws the lime edge there. */
+  /** A dark band follows on phones, so it draws the rounded end there. */
   readonly bandBelow?: 'phone';
 }
 

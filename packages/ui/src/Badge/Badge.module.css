@@ -16,6 +16,12 @@
   color: var(--color-action-secondary-text);
 }
 
+/* Lime with black text in both themes, for the best outcome (#521). */
+.brand {
+  background: var(--color-action-primary-bg);
+  color: var(--color-action-primary-text);
+}
+
 .neutral {
   background: var(--color-bg-sunken);
   color: var(--color-text-secondary);

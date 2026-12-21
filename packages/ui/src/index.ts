@@ -67,7 +67,6 @@ export type {
   AppHeaderProps,
   AppHeaderUser,
   BackHeaderProps,
-  HeaderBandOptions,
   HeaderBandWidths,
   HomeHeaderProps,
 } from './AppHeader/AppHeader.tsx';

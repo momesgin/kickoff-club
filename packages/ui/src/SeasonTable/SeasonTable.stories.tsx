@@ -171,3 +171,48 @@ export const ScoreLeague: Story = {
     ],
   },
 };
+
+/** The phone layout (#521): rank, player and points, with the counts on a grey line. */
+export const CompactScoreLeague: Story = {
+  args: {
+    compact: true,
+    showCounts: true,
+    rows: [
+      {
+        id: '1',
+        name: 'Neda',
+        rank: 1,
+        change: 1,
+        form: [6, 4, 7, 3, 5],
+        points: 41,
+        exact: 9,
+        results: 14,
+      },
+      {
+        id: '2',
+        name: 'Mo',
+        rank: 2,
+        change: -1,
+        form: [3, 5, 2, 6, 4],
+        points: 36,
+        exact: 8,
+        results: 12,
+        you: true,
+      },
+      {
+        id: '3',
+        name: 'A very long player name that has to be cut short',
+        rank: 3,
+        change: 0,
+        form: [2, 2, 2, 2, 2],
+        points: 20,
+        exact: 2,
+        results: 14,
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('columnheader', { name: 'Last 5' })).toBeNull();
+    await expect(canvas.getByText('9 exact · 14 results')).toBeVisible();
+  },
+};

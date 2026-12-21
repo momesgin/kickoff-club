@@ -15,45 +15,27 @@
     var(--color-bg-header-start);
 }
 
-/* A lime edge and rounded corners end the dark header block, so it stands apart from the page in
-   both themes (#336). The edge is lime in the middle and fades out at both ends (#344), fully gone
-   before the corners, because a border image doesn't follow the rounding. When a dark
-   band continues the block under the header, the band draws them instead (`bandBelow` and
-   `headerBandClassName`). */
+/* Rounded corners end the dark header block, so it stands apart from the page in both themes
+   (#336). When a dark band continues the block under the header, the band draws them instead
+   (`bandBelow` and `headerBandClassName`). */
 .header,
 .band {
-  border-block-end: var(--border-width-edge) solid transparent;
-  border-image: linear-gradient(
-      90deg,
-      transparent var(--radius-xl),
-      var(--color-accent-brand),
-      transparent calc(100% - var(--radius-xl))
-    )
-    1;
   border-end-start-radius: var(--radius-xl);
   border-end-end-radius: var(--radius-xl);
 }
 
-/* A band whose own content already ends it in lime keeps the corners only (#402). */
-.bandNoEdge {
-  border-block-end: none;
-}
-
 .header.bandBelow {
-  border-block-end: none;
   border-radius: 0;
 }
 
 @media (width < 48rem) {
   .header.bandBelowPhone {
-    border-block-end: none;
     border-radius: 0;
   }
 }
 
 @media (width >= 48rem) {
   .bandPhone {
-    border-block-end: none;
     border-radius: 0;
   }
 }

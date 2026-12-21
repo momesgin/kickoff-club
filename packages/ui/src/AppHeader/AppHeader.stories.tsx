@@ -116,7 +116,7 @@ export const BackDesktop: Story = {
   },
 };
 
-/** A dark band under the header: the band ends the block with the lime edge, not the header. */
+/** A dark band under the header: the band ends the block with the rounded corners, not the header. */
 export const WithBand: Story = {
   render: (args) => (
     <>
@@ -135,32 +135,11 @@ export const WithBand: Story = {
     </>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText('Matchweek 16')).toBeVisible();
-  },
-};
-
-/** A band whose content already ends in lime, like the steps on Create a pool: corners, no edge. */
-export const WithBandNoEdge: Story = {
-  render: (args) => (
-    <>
-      <AppHeader {...args} bandBelow="always" />
-      <div
-        className={headerBandClassName('always', { edge: false })}
-        style={{
-          padding: 'var(--space-16)',
-          color: 'var(--color-text-on-header)',
-          background: 'var(--color-bg-header-start)',
-          font: 'var(--text-body)',
-        }}
-      >
-        Step 1 of 3 · Competition
-      </div>
-    </>
-  ),
-  play: async ({ canvas }) => {
-    const band = getComputedStyle(canvas.getByText('Step 1 of 3 · Competition'));
-    await expect(band.borderBottomWidth).toBe('0px');
-    await expect(band.borderBottomLeftRadius).not.toBe('0px');
+    const band = canvas.getByText('Matchweek 16');
+    await expect(band).toBeVisible();
+    // Corners only, with no line under the block (#521).
+    await expect(getComputedStyle(band).borderBottomWidth).toBe('0px');
+    await expect(getComputedStyle(band).borderBottomLeftRadius).not.toBe('0px');
   },
 };
 

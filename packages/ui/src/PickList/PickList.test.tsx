@@ -37,6 +37,7 @@ describe('PickList', () => {
     expect(screen.getByRole('list', { name: 'Picks in Arsenal 2–1 Everton' })).toBeTruthy();
     expect(rows()).toEqual(['You2 – 1+3 exact', 'Sara1 – 10 points', 'RezaNo pick']);
     expect(screen.getAllByRole('listitem')[0]?.className).toMatch(/you/);
+    expect(screen.getByText('+3 exact').className).toMatch(/brand/);
   });
 
   it('shows Home or Away with right or wrong and 1 or 0 in a home or away league', () => {

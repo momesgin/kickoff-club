@@ -39,7 +39,7 @@ export function BottomNav<Id extends string>({
               className={styles.link}
               aria-current={item.id === active ? 'page' : undefined}
             >
-              <Icon name={item.icon} />
+              <Icon name={item.icon} className={styles.icon} />
               <span className={styles.label}>{item.label}</span>
             </Link>
           </li>
