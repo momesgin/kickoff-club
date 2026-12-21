@@ -24,13 +24,17 @@
   border-end-end-radius: var(--radius-xl);
 }
 
+/* A thin strip in the header colour under the header covers the hairline gap that can show
+   between it and the band at some zoom levels, light grey on the light page (#546). */
 .header.bandBelow {
   border-radius: 0;
+  box-shadow: 0 var(--border-width-thin) 0 var(--color-bg-header-start);
 }
 
 @media (width < 48rem) {
   .header.bandBelowPhone {
     border-radius: 0;
+    box-shadow: 0 var(--border-width-thin) 0 var(--color-bg-header-start);
   }
 }
 
