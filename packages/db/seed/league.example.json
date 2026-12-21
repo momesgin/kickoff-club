@@ -1,0 +1,9 @@
+{
+  "competition": "premier-league",
+  "name": "Friday Five-a-side",
+  "admin": { "email": "sam@example.com", "startingPoints": 94 },
+  "players": [
+    { "name": "Ali", "startingPoints": 93 },
+    { "name": "Kam", "startingPoints": 80 }
+  ]
+}

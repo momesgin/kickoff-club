@@ -119,6 +119,10 @@ export {
 export type { NextSeason, StartNextSeasonResult } from './next-season.ts';
 export { consumeRequestLimit } from './request-limits.ts';
 export type { RequestLimit } from './request-limits.ts';
+export { resetData } from './reset-data.ts';
+export type { ResetDataInput, ResetDataResult } from './reset-data.ts';
+export { seedLeague } from './seed-league.ts';
+export type { SeedLeagueInput, SeedLeaguePlayer, SeedLeagueResult } from './seed-league.ts';
 export { seedPool } from './seed-pool.ts';
 export type { SeedPerson, SeedPoolInput, SeedPoolResult } from './seed-pool.ts';
 export { fillTestPicks, loadTestPoolPicks } from './test-pool.ts';
