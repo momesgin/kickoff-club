@@ -42,6 +42,16 @@ afterEach(() => {
 });
 
 describe('Landing', () => {
+  // #534: people should know straight away that it costs nothing and is not gambling.
+  it('says the app is free and not a betting app, also on an invite', () => {
+    const line = 'Free to play. Not a betting app: we never take or pay out money.';
+    render(<Landing googleEnabled />);
+    expect(screen.getByText(line)).toBeTruthy();
+    cleanup();
+    render(<Landing googleEnabled invite={invite} />);
+    expect(screen.getByText(line)).toBeTruthy();
+  });
+
   it('offers Google first and email second', () => {
     render(<Landing googleEnabled />);
 

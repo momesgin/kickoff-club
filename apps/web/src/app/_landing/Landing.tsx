@@ -10,8 +10,8 @@ import deskDark from './previews/desk-dark.webp';
 import deskLight from './previews/desk-light.webp';
 import picksDark from './previews/picks-dark.webp';
 import picksLight from './previews/picks-light.webp';
-import sealedDark from './previews/sealed-dark.webp';
-import sealedLight from './previews/sealed-light.webp';
+import resultsDark from './previews/results-dark.webp';
+import resultsLight from './previews/results-light.webp';
 import tableDark from './previews/table-dark.webp';
 import tableLight from './previews/table-light.webp';
 
@@ -29,12 +29,12 @@ export interface LandingProps {
 }
 
 /**
- * The app previews: real screens from Penpot (`phone / sealed`, `phone / my-picks`,
- * `phone / table` and `desktop / my-picks`), with made-up players, because the landing page is
- * public and never shows real names. Each comes in both themes; CSS shows the one that matches.
+ * The app previews: screenshots of the app itself (My picks, Results and a league table on a
+ * phone, My picks on a computer) with made-up players, because the landing page is public and
+ * never shows real names. Each comes in both themes; CSS shows the one that matches.
  */
 const previews = {
-  sealed: { light: sealedLight, dark: sealedDark },
+  results: { light: resultsLight, dark: resultsDark },
   picks: { light: picksLight, dark: picksDark },
   table: { light: tableLight, dark: tableDark },
   desk: { light: deskLight, dark: deskDark },
@@ -119,16 +119,19 @@ export function Landing({ googleEnabled, invite, inviteCode, inviteGone = false 
               'Weekly picks with your friends. Sealed until kickoff, even from the admin.'
             )}
           </p>
+          <p className={styles.free}>
+            Free to play. Not a betting app: we never take or pay out money.
+          </p>
         </div>
 
         {/* One short description for screen readers, instead of one per picture. */}
         <div
           className={styles.showcase}
           role="img"
-          aria-label="Kickoff Club on a phone and a computer: your picks, sealed picks and the season table"
+          aria-label="Kickoff Club on a phone and a computer: your score picks, the results and a league table"
         >
           <div className={styles.fan}>
-            <Screen shot="sealed" sizes={phoneSizes} className={cx(styles.phone, styles.left)} />
+            <Screen shot="results" sizes={phoneSizes} className={cx(styles.phone, styles.left)} />
             <Screen shot="table" sizes={phoneSizes} className={cx(styles.phone, styles.right)} />
             <Screen shot="picks" sizes={phoneSizes} className={cx(styles.phone, styles.front)} />
           </div>
@@ -145,7 +148,7 @@ export function Landing({ googleEnabled, invite, inviteCode, inviteGone = false 
               />
             </div>
             <Screen
-              shot="sealed"
+              shot="results"
               sizes={phoneSizes}
               className={cx(styles.phone, styles.deskPhone)}
             />
@@ -157,8 +160,8 @@ export function Landing({ googleEnabled, invite, inviteCode, inviteGone = false 
           <EmailSignIn primary={!googleEnabled} />
           <p className={styles.footnote}>
             {invite
-              ? 'Free, no password.'
-              : 'Free. New here? Signing in creates your account, no password.'}
+              ? 'No password needed.'
+              : 'New here? Signing in creates your account, no password.'}
           </p>
         </div>
       </main>
