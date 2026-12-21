@@ -403,7 +403,7 @@ describe('PicksForm', () => {
       expect(stored(picksKey)).toEqual({
         [chelseaEverton]: { tap: 'away', score: { home: 0, away: 0 } },
       });
-      expect(screen.getByText('Local League: Away (draw)')).toBeDefined();
+      expect(screen.queryByText(/^Local League:/)).toBeNull();
       await wait(SAVE_DELAY_MS);
       expect(
         sentPicks(0)
@@ -415,16 +415,16 @@ describe('PicksForm', () => {
       expect(stored(picksKey)).toEqual({
         [chelseaEverton]: { tap: 'home', score: { home: 1, away: 0 } },
       });
-      expect(screen.getByText('Local League: Home')).toBeDefined();
+      expect(screen.queryByText(/^Local League:/)).toBeNull();
     });
 
-    it('keeps a tap saved earlier without a score, and says so', () => {
+    it('keeps a tap saved earlier without a score', () => {
       const saved = JSON.stringify({ [chelseaEverton]: 'home' });
       window.localStorage.setItem(picksKey, saved);
       window.localStorage.setItem(sentKey, saved);
       render(<PicksForm {...props({ ...both, heldTapMatchIds: [chelseaEverton] })} />);
 
-      expect(screen.getByText('Local League: Home, saved earlier')).toBeDefined();
+      expect(screen.queryByText(/^Local League:/)).toBeNull();
       expect(
         screen.getByRole('button', { name: /^Pick a score:\s*Chelsea\s*Everton/ }),
       ).toBeDefined();
