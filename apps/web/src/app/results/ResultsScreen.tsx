@@ -35,6 +35,8 @@ import { RoundSwitcher } from './RoundSwitcher.tsx';
 import type { RoundSummary } from '../../lib/results/view.ts';
 import type { PickStyle, Score, Tap } from '@kickoff/core';
 
+const resultsSubtitle = 'See how your picks did, week by week.';
+
 /**
  * Results (#446): one round's matches with the player's own picks, shown once. On top, the
  * round's points from their score picks, the same in every score league, and a note for each home
@@ -71,7 +73,7 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
       <div className={styles.screen}>
         {header}
         <main className={styles.main}>
-          <PageTitle title="Results" />
+          <PageTitle title="Results" subtitle={resultsSubtitle} />
           <EmptyState
             className={styles.empty}
             icon="clock"
@@ -130,7 +132,7 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
     <div className={styles.screen}>
       {header}
       <main className={styles.main}>
-        <PageTitle title="Results" />
+        <PageTitle title="Results" subtitle={resultsSubtitle} />
         <div className={styles.roundSwitcher}>
           <RoundSwitcher
             title={name(round)}

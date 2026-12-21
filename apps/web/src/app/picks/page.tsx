@@ -130,6 +130,7 @@ export default async function MyPicksPage() {
       <main className={styles.main}>
         <PageTitle
           title="My picks"
+          subtitle="Pick a score for every match before kickoff."
           badge={
             <RulesButton
               rules={scoreLeagues.length > 0 ? scoreRules : []}
