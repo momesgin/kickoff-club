@@ -1,13 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { MAX_TEAM_LOGO_BYTES, poolTeamLogos } from '../schema/team-logos.ts';
+import { MAX_TEAM_LOGO_BYTES, poolTeamLogos, teamLogos } from '../schema/team-logos.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
+  deleteTeamLogos,
   findPoolTeamLogo,
+  findTeamLogo,
   listPoolLogoVersions,
   listPoolTeams,
+  listTeamLogoVersions,
   removePoolTeamLogos,
   savePoolTeamLogos,
+  upsertTeamLogos,
 } from './team-logos.ts';
 
 import type { DatabaseConnection } from '../database.ts';
@@ -151,6 +155,76 @@ describe('team logo queries', () => {
       connection.db
         .insert(poolTeamLogos)
         .values({ ...row, image: png(1), contentType: 'image/svg+xml' }),
+    ).rejects.toThrow();
+  });
+
+  it("saves a team's own logo for every league, and only for the league's own season", async () => {
+    const { pool, admin, arsenal, chelsea, stranger } = await setUp();
+    const saved = await upsertTeamLogos(connection.db, {
+      poolId: pool.id,
+      uploadedBy: admin.id,
+      now,
+      logos: [
+        { teamId: arsenal.id, image: png(1), contentType: 'image/png' },
+        { teamId: stranger.id, image: png(2), contentType: 'image/png' },
+        { teamId: chelsea.id, image: png(3), contentType: 'image/webp' },
+        // The later file for the same team wins.
+        { teamId: chelsea.id, image: png(4), contentType: 'image/png' },
+      ],
+    });
+    expect(saved).toBe(2);
+    expect(await findTeamLogo(connection.db, chelsea.id)).toEqual({
+      image: png(4),
+      contentType: 'image/png',
+      version: String(now.getTime()),
+    });
+    expect(await findTeamLogo(connection.db, stranger.id)).toBeNull();
+    // It's the team's, not the league's: the league has no logos of its own.
+    expect((await listPoolLogoVersions(connection.db, pool.id)).size).toBe(0);
+
+    await upsertTeamLogos(connection.db, {
+      poolId: pool.id,
+      uploadedBy: admin.id,
+      now: later,
+      logos: [{ teamId: arsenal.id, image: png(5), contentType: 'image/webp' }],
+    });
+    const versions = await listTeamLogoVersions(connection.db);
+    expect(versions.get(arsenal.id)).toBe(String(later.getTime()));
+    expect(versions.get(chelsea.id)).toBe(String(now.getTime()));
+    expect(versions.has(stranger.id)).toBe(false);
+  });
+
+  it("removes teams' own logos", async () => {
+    const { pool, admin, arsenal, chelsea } = await setUp();
+    await upsertTeamLogos(connection.db, {
+      poolId: pool.id,
+      uploadedBy: admin.id,
+      now,
+      logos: [arsenal, chelsea].map((team) => ({
+        teamId: team.id,
+        image: png(1),
+        contentType: 'image/png' as const,
+      })),
+    });
+    expect(await deleteTeamLogos(connection.db, [])).toBe(0);
+    expect(await deleteTeamLogos(connection.db, [arsenal.id])).toBe(1);
+    expect(await findTeamLogo(connection.db, arsenal.id)).toBeNull();
+    expect(await deleteTeamLogos(connection.db, [arsenal.id, chelsea.id])).toBe(1);
+    expect(await findTeamLogo(connection.db, chelsea.id)).toBeNull();
+  });
+
+  it("refuses a team's own image that is too big or of another type", async () => {
+    const { admin, arsenal } = await setUp();
+    const row = { teamId: arsenal.id, uploadedBy: admin.id };
+    await expect(
+      connection.db.insert(teamLogos).values({
+        ...row,
+        image: new Uint8Array(MAX_TEAM_LOGO_BYTES + 1),
+        contentType: 'image/png',
+      }),
+    ).rejects.toThrow();
+    await expect(
+      connection.db.insert(teamLogos).values({ ...row, image: png(1), contentType: 'image/gif' }),
     ).rejects.toThrow();
   });
 });

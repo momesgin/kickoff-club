@@ -9,6 +9,7 @@ import {
   listRoundScoreCounts,
   listScoredRounds,
   listSeasonRounds,
+  listTeamLogoVersions,
 } from '@kickoff/db';
 import { BottomNav, EmptyState, Notice, Pager, StatCard } from '@kickoff/ui';
 import { notFound } from 'next/navigation';
@@ -102,14 +103,15 @@ export async function EveryoneScreen({
   }
 
   const sealed = round.state === 'sealed';
-  const [roundMatches, logos, scored, leaders, myBoardRow] = await Promise.all([
+  const [roundMatches, logos, ownLogos, scored, leaders, myBoardRow] = await Promise.all([
     listRoundMatches(db, round.id),
     listPoolLogoVersions(db, pool.poolId),
+    listTeamLogoVersions(db),
     listScoredRounds(db, pool.poolId),
     listRoundLeaders(db, pool.poolId, pool.membershipId),
     sealed ? undefined : findRoundBoardRow(db, pool.poolId, round.id, pool.membershipId),
   ]);
-  const matches = withTeamLogos(roundMatches, pool.poolId, logos);
+  const matches = withTeamLogos(roundMatches, pool.poolId, logos, ownLogos);
   const statsFor = (summary: RoundSummary) =>
     roundStats({
       state: summary.state,

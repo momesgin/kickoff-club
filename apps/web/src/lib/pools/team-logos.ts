@@ -6,9 +6,14 @@ import type { TeamLogoType } from '@kickoff/db';
 export const teamLogoUrl = (poolId: string, teamId: string, version: string): string =>
   `/leagues/${poolId}/logos/${teamId}?v=${version}`;
 
+/** Where a team's own logo is served (#511). The version changes with the logo, so it caches. */
+export const ownLogoUrl = (teamId: string, version: string): string =>
+  `/teams/${teamId}/logo?v=${version}`;
+
 /**
- * Adds each team's logo, where the pool has one, to a list of matches, so the shirts become logos
- * on the picks and results screens (#211).
+ * Adds each team's logo to a list of matches, so the shirts become logos on the picks and results
+ * screens. The pool's own logo for a team comes first (#211), then the team's own logo (#511);
+ * a team with neither keeps its shirt.
  */
 export const withTeamLogos = <
   Team extends { readonly id: string },
@@ -17,12 +22,15 @@ export const withTeamLogos = <
   matches: readonly Match[],
   poolId: string,
   versions: ReadonlyMap<string, string>,
+  own: ReadonlyMap<string, string> = new Map(),
 ): Match[] => {
-  if (versions.size === 0) return [...matches];
+  if (versions.size === 0 && own.size === 0) return [...matches];
   const add = (team: Team): Team => {
     const version = versions.get(team.id);
-    if (version === undefined) return team;
-    return { ...team, logo: teamLogoUrl(poolId, team.id, version) };
+    if (version !== undefined) return { ...team, logo: teamLogoUrl(poolId, team.id, version) };
+    const ownVersion = own.get(team.id);
+    if (ownVersion !== undefined) return { ...team, logo: ownLogoUrl(team.id, ownVersion) };
+    return team;
   };
   return matches.map((match) => ({ ...match, home: add(match.home), away: add(match.away) }));
 };

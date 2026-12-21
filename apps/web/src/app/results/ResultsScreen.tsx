@@ -4,6 +4,7 @@ import {
   listPoolLogoVersions,
   listRoundMatches,
   listSeasonRounds,
+  listTeamLogoVersions,
 } from '@kickoff/db';
 import { BottomNav, EmptyState, PoolRow } from '@kickoff/ui';
 import { notFound, redirect } from 'next/navigation';
@@ -84,14 +85,16 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
   }
 
   const sealed = round.state === 'sealed';
-  const [roundMatches, logos, standings, mine] = await Promise.all([
+  const [roundMatches, logos, ownLogos, standings, mine] = await Promise.all([
     listRoundMatches(db, round.id),
-    // A league's own team logos only make sense when the player has one league.
+    // A league's own team logos only make sense when the player has one league. The teams' own
+    // logos (#511) show in every league.
     pools.length === 1 ? listPoolLogoVersions(db, first.poolId) : new Map<string, string>(),
+    listTeamLogoVersions(db),
     sealed ? [] : listMyRoundStandings(db, user.id, round.id),
     sealed ? [] : listMyRoundPicks(db, user.id, round.id),
   ]);
-  const matches = withTeamLogos(roundMatches, first.poolId, logos);
+  const matches = withTeamLogos(roundMatches, first.poolId, logos, ownLogos);
   // The reveal job writes the round's tables once every pick in it is open.
   const revealed = standings.length > 0;
   // A player in a score league sees their scores; taps only show for a player in no score league,

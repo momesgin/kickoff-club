@@ -53,12 +53,18 @@ const statusBadge = {
  */
 export function TeamLogos({
   teams,
+  everyLeague = false,
   save,
   find,
   remove,
   removeAll,
 }: {
   readonly teams: readonly LogoTeam[];
+  /**
+   * The images are saved on the teams themselves and show in every league (#511), as on a
+   * competition league like EPL. Otherwise they are this league's own (#211).
+   */
+  readonly everyLeague?: boolean;
   readonly save: (form: FormData) => Promise<LogoResult>;
   /** Finds the logos in one image; left out when image reading is off. */
   readonly find?: (form: FormData) => Promise<FindLogosOutcome>;
@@ -405,8 +411,9 @@ export function TeamLogos({
     <div className={styles.flow}>
       {inputs}
       <p className={styles.intro}>
-        Show an image for each team in this league instead of its shirt. Only players in this league
-        see them, and teams without an image keep their shirt.
+        {everyLeague
+          ? 'Show an image for each team instead of its shirt, in every league. The images stay for next season, and teams without one keep their shirt.'
+          : 'Show an image for each team in this league instead of its shirt. Only players in this league see them, and teams without an image keep their shirt.'}
       </p>
 
       <div className={styles.upload}>

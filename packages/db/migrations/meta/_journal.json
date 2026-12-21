@@ -239,6 +239,13 @@
       "when": 1797804887527,
       "tag": "0033_competition_league_name",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797839239382,
+      "tag": "0034_team_logos",
+      "breakpoints": true
     }
   ]
 }

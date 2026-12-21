@@ -38,3 +38,30 @@ export const poolTeamLogos = pgTable(
     ),
   ],
 );
+
+/**
+ * A team's own logo (#511), saved on the team, not on a league, so it stays from one season to
+ * the next. A competition league's admin (EPL) uploads it, and every match card shows it in place
+ * of the shirt, unless the league has its own logo for that team. Same rules as a league's logo:
+ * a small PNG or WebP the browser drew, never an SVG.
+ */
+export const teamLogos = pgTable(
+  'team_logos',
+  {
+    teamId: uuid('team_id')
+      .primaryKey()
+      .references(() => teams.id, { onDelete: 'cascade' }),
+    image: bytes('image').notNull(),
+    /** `image/png` or `image/webp`. */
+    contentType: text('content_type').notNull(),
+    uploadedBy: uuid('uploaded_by').references(() => users.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [
+    check('team_logos_type', sql`${t.contentType} in ('image/png', 'image/webp')`),
+    check(
+      'team_logos_size',
+      sql`octet_length(${t.image}) between 1 and ${sql.raw(String(MAX_TEAM_LOGO_BYTES))}`,
+    ),
+  ],
+);
