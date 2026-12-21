@@ -82,7 +82,10 @@ export const ScoreOnlyPicked: Story = {
   },
 };
 
-/** Raised cards with kit colours (#482): bright, white and very dark kits, picked and empty. */
+/**
+ * Raised cards with kit colours (#482): bright, white and very dark kits, picked and empty. Aston
+ * Villa and Everton glow in a lighter tone of their colour on the dark card (#501).
+ */
 export const ScoreOnlyKits: Story = {
   args: { taps: false, score: { home: 2, away: 1 }, onScoreChange: fn() },
   render: (args) => (
@@ -99,6 +102,12 @@ export const ScoreOnlyKits: Story = {
         home={{ name: 'Wolves', colour: '#fdb913' }}
         away={{ name: 'Man City', colour: '#6cabdd' }}
         score={{ home: null, away: null }}
+      />
+      <MatchRow
+        {...args}
+        home={{ name: 'Aston Villa', colour: '#670e36' }}
+        away={{ name: 'Everton', colour: '#003399' }}
+        score={{ home: 1, away: 1 }}
       />
     </div>
   ),

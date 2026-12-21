@@ -123,7 +123,7 @@ describe('MatchRow', () => {
     expect(screen.queryByText('Tap to pick')).toBeNull();
   });
 
-  it('gives a score-only card each team’s kit colour, except where it would blend in (#482)', () => {
+  it('gives a score-only card each team’s kit glow, except where it would blend in (#482)', () => {
     render(
       <MatchRow
         home={{ name: 'Fulham', colour: '#ffffff' }}
@@ -134,12 +134,26 @@ describe('MatchRow', () => {
       />,
     );
     const card = screen.getByRole('group', { name: 'Fulham vs Newcastle' });
-    expect(card.style.getPropertyValue('--kit-home')).toBe('#ffffff');
-    expect(card.style.getPropertyValue('--kit-away')).toBe('#241f20');
-    expect(card.className).toMatch(/noHomeGlowOnLight/);
-    expect(card.className).not.toMatch(/noHomeGlowOnDark/);
-    expect(card.className).toMatch(/noAwayGlowOnDark/);
-    expect(card.className).not.toMatch(/noAwayGlowOnLight/);
+    expect(card.style.getPropertyValue('--kit-glow-home-light')).toBe('');
+    expect(card.style.getPropertyValue('--kit-glow-home-dark')).toBe('#ffffff');
+    expect(card.style.getPropertyValue('--kit-glow-away-light')).toBe('#241f20');
+    expect(card.style.getPropertyValue('--kit-glow-away-dark')).toBe('');
+  });
+
+  it('gives very dark kits a lighter glow in dark mode, so it still shows (#501)', () => {
+    render(
+      <MatchRow
+        home={{ name: 'Aston Villa', colour: '#670e36' }}
+        away={{ name: 'Everton', colour: '#003399' }}
+        taps={false}
+        score={{ home: 1, away: 0 }}
+        onScoreChange={vi.fn()}
+      />,
+    );
+    const card = screen.getByRole('group', { name: 'Aston Villa vs Everton' });
+    expect(card.style.getPropertyValue('--kit-glow-home-light')).toBe('#670e36');
+    expect(card.style.getPropertyValue('--kit-glow-home-dark')).not.toBe('');
+    expect(card.style.getPropertyValue('--kit-glow-away-dark')).not.toBe('');
   });
 
   it('takes a picked score back with Clear, but not once locked (#484)', () => {

@@ -119,6 +119,26 @@ export const WithDraw: Story = {
 };
 
 /** Long names truncate and keep the tick at 320px. */
+/** The raised card's kit glow (#501): very dark kits glow in a lighter tone on the dark card. */
+export const Kits: Story = {
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 'var(--space-12)' }}>
+      <ResultsCard
+        {...args}
+        home={{ name: 'Aston Villa', colour: '#670e36' }}
+        away={{ name: 'Everton', colour: '#003399' }}
+      />
+      <ResultsCard
+        {...args}
+        home={{ name: 'Fulham', colour: '#ffffff' }}
+        away={{ name: 'Newcastle', colour: '#241f20' }}
+        yourPick="away"
+        outcome="wrong"
+      />
+    </div>
+  ),
+};
+
 export const Stress: Story = {
   args: {
     home: { name: 'Wolverhampton Wanderers', colour: '#fdb913' },

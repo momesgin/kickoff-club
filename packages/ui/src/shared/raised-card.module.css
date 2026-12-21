@@ -1,0 +1,57 @@
+/* The raised match card (#482, #501): a soft gradient, a shadow and a thin light edge along the
+   top. Used by MatchRow on My picks and by ResultsCard. */
+.raisedCard {
+  position: relative;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(
+    to bottom,
+    var(--color-bg-card-raised-start),
+    var(--color-bg-card-raised-end)
+  );
+  box-shadow:
+    var(--shadow-card-raised),
+    inset 0 var(--border-width-thin) 0 var(--color-border-card-raised-edge);
+  isolation: isolate;
+}
+
+/* Each team's kit colour glows faintly on its side. The colours come from kitGlowStyle(), one
+   for each theme; a missing one means no glow. The theme selectors mirror tokens.css. */
+.kitGlow {
+  --glow-home: var(--kit-glow-home-light, transparent);
+  --glow-away: var(--kit-glow-away-light, transparent);
+}
+
+:global(:root[data-theme='dark']) .kitGlow {
+  --glow-home: var(--kit-glow-home-dark, transparent);
+  --glow-away: var(--kit-glow-away-dark, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'])) .kitGlow {
+    --glow-home: var(--kit-glow-home-dark, transparent);
+    --glow-away: var(--kit-glow-away-dark, transparent);
+  }
+}
+
+.kitGlow::before,
+.kitGlow::after {
+  position: absolute;
+  z-index: -1;
+  width: 60%;
+  inset-block: -40%;
+  content: '';
+  opacity: var(--opacity-kit-glow);
+  pointer-events: none;
+}
+
+.kitGlow::before {
+  left: -25%;
+  background: radial-gradient(closest-side, var(--glow-home), transparent);
+}
+
+.kitGlow::after {
+  right: -25%;
+  background: radial-gradient(closest-side, var(--glow-away), transparent);
+}

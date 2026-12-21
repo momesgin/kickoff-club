@@ -1,6 +1,8 @@
 import { Badge } from '../Badge/Badge.tsx';
 import { Icon } from '../Icon/Icon.tsx';
 import a11y from '../shared/a11y.module.css';
+import { kitGlowStyle } from '../shared/kit-glow.ts';
+import raised from '../shared/raised-card.module.css';
 import { Shirt } from '../Shirt/Shirt.tsx';
 import { SplitBar } from '../SplitBar/SplitBar.tsx';
 import styles from './ResultsCard.module.css';
@@ -90,8 +92,10 @@ function splitSentence(
 
 /**
  * One match on the Results page (Penpot `results / results-card`): teams and score, then how the
- * pool split, and the score the viewer typed with its points (#469). The team you picked (or the score, for a draw) is in the picked colour, then green
- * with a tick or red with a cross at full time. Picks stay sealed until kickoff.
+ * pool split, and the score the viewer typed with its points (#469). It is a raised card with
+ * each team's kit colour glowing on its side, like My picks (#501). The team you picked (or the
+ * score, for a draw) is in the picked colour, then green with a tick or red with a cross at full
+ * time. Picks stay sealed until kickoff.
  */
 export function ResultsCard({
   home,
@@ -153,7 +157,16 @@ export function ResultsCard({
 
   return (
     <article
-      className={[styles.card, onSelect && styles.selectable, className].filter(Boolean).join(' ')}
+      className={[
+        styles.card,
+        raised.raisedCard,
+        raised.kitGlow,
+        onSelect && styles.selectable,
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      style={kitGlowStyle(home.colour, away.colour)}
     >
       <div className={styles.scoreRow}>
         <div className={styles.team}>
