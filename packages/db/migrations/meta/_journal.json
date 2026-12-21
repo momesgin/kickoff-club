@@ -232,6 +232,13 @@
       "when": 1797761403995,
       "tag": "0032_score_picks",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797804887527,
+      "tag": "0033_competition_league_name",
+      "breakpoints": true
     }
   ]
 }

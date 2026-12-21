@@ -95,14 +95,16 @@ describe('competition league queries', () => {
     await connection.db.update(matches).set({ status: 'finished' }).where(eq(matches.id, matchId));
   };
 
-  it('makes one league per season, named after the short name, with no admin', async () => {
+  it('makes one league per season, named for everyone (#493), with no admin', async () => {
     const { round } = await competition('AAA');
 
     const made = await makeCompetitionLeagues(connection.db, now);
-    expect(made).toContainEqual(expect.objectContaining({ name: 'AAA', seasonName: '2026/27' }));
+    expect(made).toContainEqual(
+      expect.objectContaining({ name: 'Everyone’s AAA', seasonName: '2026/27' }),
+    );
 
     const league = await leagueOf(round.seasonId);
-    expect(league).toMatchObject({ name: 'AAA', kind: 'competition', createdBy: null });
+    expect(league).toMatchObject({ name: 'Everyone’s AAA', kind: 'competition', createdBy: null });
     const [rules] = await connection.db
       .select()
       .from(poolRules)
@@ -121,7 +123,7 @@ describe('competition league queries', () => {
     const first = await leagueOf(round.seasonId);
 
     const again = await makeCompetitionLeagues(connection.db, now);
-    expect(again.map((league) => league.name)).not.toContain('BBB');
+    expect(again.map((league) => league.name)).not.toContain('Everyone’s BBB');
     expect((await leagueOf(round.seasonId)).id).toBe(first.id);
   });
 
@@ -138,7 +140,7 @@ describe('competition league queries', () => {
 
     const made = await makeCompetitionLeagues(connection.db, now);
 
-    const mine = made.filter((league) => league.name === 'CCC').map((l) => l.seasonName);
+    const mine = made.filter((league) => league.name === 'Everyone’s CCC').map((l) => l.seasonName);
     expect(mine.sort()).toEqual(['2026/27', '2027/28']);
     expect((await leagueOf(next.id)).id).not.toBe((await leagueOf(round.seasonId)).id);
     await expect(leagueOf(past.id)).rejects.toThrow();
@@ -184,6 +186,19 @@ describe('competition league queries', () => {
     expect(await isCompetitionName(connection.db, 'eee league')).toBe(true);
     expect(await isCompetitionName(connection.db, 'EEE fans')).toBe(false);
     expect(await isCompetitionName(connection.db, '   ')).toBe(false);
+  });
+
+  it('knows the name of a league that everyone is in, with either apostrophe (#493)', async () => {
+    const { round } = await competition('EEF');
+    await makeCompetitionLeagues(connection.db, now);
+    await connection.db
+      .update(pools)
+      .set({ name: 'Everyone’s EEF · Second Half' })
+      .where(and(eq(pools.seasonId, round.seasonId), eq(pools.kind, 'competition')));
+
+    expect(await isCompetitionName(connection.db, 'Everyone’s EEF · Second Half')).toBe(true);
+    expect(await isCompetitionName(connection.db, " everyone's eef · second half ")).toBe(true);
+    expect(await isCompetitionName(connection.db, 'Everyone’s EEF')).toBe(false);
   });
 
   it('won’t create a league with a competition’s name', async () => {
