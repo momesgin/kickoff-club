@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { formRounds, seasonSoFar, seasonTable, startingPointsRows, updatedAgo } from './view.ts';
+import {
+  formRounds,
+  seasonSoFar,
+  seasonTable,
+  startingPointsRows,
+  startingTable,
+  updatedAgo,
+} from './view.ts';
 
 import type { RoundSummary } from '../results/view.ts';
 import type { ScoredRoundInput, TableRowInput } from './view.ts';
@@ -263,5 +270,34 @@ describe('startingPointsRows', () => {
       { id: 'd', name: 'A player', points: 31, you: false },
       { id: 'a', name: 'Ali', points: 31, you: false },
     ]);
+  });
+});
+
+describe('startingTable', () => {
+  it('ranks every player by starting points, ties sharing the place, and marks you', () => {
+    expect(
+      startingTable(
+        [
+          { membershipId: 'a', displayName: 'Ali A', startingPoints: 80 },
+          { membershipId: 'b', displayName: 'Kaveh', startingPoints: 93 },
+          { membershipId: 'c', displayName: 'Majid', startingPoints: 80 },
+          { membershipId: 'd', displayName: 'Mo', startingPoints: 94 },
+          { membershipId: 'e', displayName: null, startingPoints: 0 },
+        ],
+        'd',
+      ),
+    ).toEqual([
+      { id: 'd', name: 'Mo', rank: 1, tied: false, form: [], points: 94, gap: 0, you: true },
+      { id: 'b', name: 'Kaveh', rank: 2, tied: false, form: [], points: 93, gap: 1, you: false },
+      { id: 'a', name: 'Ali A', rank: 3, tied: true, form: [], points: 80, gap: 14, you: false },
+      { id: 'c', name: 'Majid', rank: 3, tied: true, form: [], points: 80, gap: 14, you: false },
+      { id: 'e', name: 'A player', rank: 5, tied: false, form: [], points: 0, gap: 94, you: false },
+    ]);
+  });
+
+  it('is empty when nobody has starting points', () => {
+    expect(
+      startingTable([{ membershipId: 'a', displayName: 'Ali', startingPoints: 0 }], 'a'),
+    ).toEqual([]);
   });
 });
