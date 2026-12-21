@@ -1,10 +1,15 @@
 .bar {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  border-block-end: var(--border-width-thin) solid var(--color-border-default);
+  background: var(--color-bg-surface);
+}
+
+.top {
   display: flex;
   gap: var(--space-12);
   align-items: center;
-  padding: var(--space-16);
-  border-block-start: var(--border-width-thin) solid var(--color-border-default);
-  background: var(--color-bg-surface);
 }
 
 .info {
@@ -48,25 +53,6 @@
   white-space: nowrap;
 }
 
-/* Two counts, one under the other (#468). */
-.count:has(.line) {
-  flex-direction: column;
-  gap: var(--space-2);
-  align-items: flex-end;
-  padding-block: var(--space-6);
-  font: var(--text-caption);
-}
-
-.line {
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-semibold);
-}
-
-.lineLabel {
-  color: var(--color-text-secondary);
-  font-weight: var(--font-weight-regular);
-}
-
 .done {
   background: var(--color-status-success-bg);
   color: var(--color-status-success-text);
@@ -88,4 +74,42 @@
 .count.danger {
   background: var(--color-status-danger-bg);
   color: var(--color-status-danger-text);
+}
+
+/* Equal parts, one per match, like the Create league steps. Lime in dark mode and near-black in
+   light, like a picked score box. */
+.progress {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.saved,
+.pending,
+.todo {
+  flex: 1 1 0;
+  block-size: var(--space-4);
+  border-radius: var(--radius-full);
+}
+
+.saved {
+  background: var(--color-accent-picked);
+}
+
+.pending {
+  background: var(--color-accent-picked);
+  opacity: var(--opacity-disabled);
+}
+
+.pending.warning {
+  background: var(--color-status-warning-text);
+  opacity: 1;
+}
+
+.pending.danger {
+  background: var(--color-status-danger-text);
+  opacity: 1;
+}
+
+.todo {
+  background: var(--color-chart-bar-empty);
 }

@@ -58,12 +58,22 @@ const playable = kickoffs
   .flatMap((group) => group.fixtures)
   .filter((fixture) => fixture.status === undefined);
 
-/** The My picks list put together: date headers, match rows and the bar, with live state. Each tap counts as saved. */
+/** The My picks list put together: the saved picks tracker on top, then date headers and match rows, with live state. Each tap counts as saved. */
 function MyPicks({ locked = false }: { locked?: boolean }) {
   const [picks, setPicks] = useState<Record<string, Pick>>({});
 
   return (
     <div className={styles.screen}>
+      <SubmitBar
+        title="Matchweek 15"
+        titleAs="h2"
+        detail={locked ? 'Locked at 12:30 Sat' : 'Saved · Locks in 1d 16h'}
+        picked={Object.keys(picks).length}
+        saved={Object.keys(picks).length}
+        total={playable.length}
+        allSaved={Object.keys(picks).length === playable.length}
+        locked={locked}
+      />
       <div className={styles.list}>
         {kickoffs.map((group) => (
           <Fragment key={group.label}>
@@ -85,15 +95,6 @@ function MyPicks({ locked = false }: { locked?: boolean }) {
           </Fragment>
         ))}
       </div>
-      <SubmitBar
-        title="Matchweek 15"
-        detail={locked ? 'Locked at 12:30 Sat' : 'Saved · Locks in 1d 16h'}
-        picked={Object.keys(picks).length}
-        saved={Object.keys(picks).length}
-        total={playable.length}
-        allSaved={Object.keys(picks).length === playable.length}
-        locked={locked}
-      />
     </div>
   );
 }
@@ -110,10 +111,10 @@ type Story = StoryObj<typeof meta>;
 /** Pick every open match and the count turns green. The postponed one doesn't count. */
 export const PickingAll: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('status')).toHaveTextContent('0 of 3 picked');
+    await expect(canvas.getByRole('status')).toHaveTextContent('0 of 3 saved');
     await userEvent.click(canvas.getByText('Everton'));
     await userEvent.click(canvas.getByText('Arsenal'));
-    await expect(canvas.getByRole('status')).toHaveTextContent('2 of 3 picked');
+    await expect(canvas.getByRole('status')).toHaveTextContent('2 of 3 saved');
     await userEvent.click(canvas.getByText('Brighton'));
     await expect(canvas.getByRole('status')).toHaveTextContent('All 3 saved');
   },
