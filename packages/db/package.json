@@ -18,6 +18,8 @@
     "db:migrate": "node --env-file-if-exists=../../.env src/scripts/migrate.ts",
     "db:studio": "drizzle-kit studio",
     "db:competition-leagues": "node --env-file-if-exists=../../.env src/scripts/competition-leagues.ts",
+    "db:reset": "node --env-file-if-exists=../../.env src/scripts/reset-data.ts",
+    "db:seed-league": "node --env-file-if-exists=../../.env src/scripts/seed-league.ts",
     "db:seed-pool": "node --env-file-if-exists=../../.env src/scripts/seed-pool.ts",
     "db:test-pool": "node --env-file-if-exists=../../.env src/scripts/test-pool.ts",
     "time:scoring": "node src/scripts/time-scoring.ts"

@@ -159,6 +159,32 @@ from your computer, so the member list (names and emails) never goes into the re
 It's safe to run again: add a late player to the file and rerun. It never changes a name,
 role or rule that's already there.
 
+#### A Home/Away league that moves to the app partway through a season
+
+`db:seed-league` creates a Home/Away league (1 point per right pick, a draw counts as Away) with
+each player's points so far (#505). The admin must have signed in once. Every other player is a
+name with starting points; when they join, the admin merges them into that name in the league's
+members screen and their points carry over. The league counts from the first round still open
+for picks, and the admin can change starting points in the app until that round locks.
+
+1. Copy `packages/db/seed/league.example.json` to `packages/db/seed/league.json` and fill it in.
+2. Run it:
+
+   ```sh
+   DATABASE_URL='<production URL>' pnpm --filter @kickoff/db db:seed-league seed/league.json
+   ```
+
+#### Starting fresh
+
+`db:reset` deletes every account except the ones kept with `--keep`, and every private league.
+It keeps the competition leagues (EPL), competitions, seasons, rounds, fixtures, results, teams
+and the kept accounts with their picks. It can't be undone. Without `--yes` it only counts:
+
+```sh
+DATABASE_URL='<production URL>' pnpm --filter @kickoff/db db:reset --keep you@example.com
+DATABASE_URL='<production URL>' pnpm --filter @kickoff/db db:reset --keep you@example.com --yes
+```
+
 ### 9. Deadline reminders
 
 The scheduled **Deadline reminders** workflow (`.github/workflows/reminders.yml`) asks the app
