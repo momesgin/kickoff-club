@@ -21,7 +21,7 @@ export interface LeagueBandProps {
 
 /**
  * The top of a league's pages (#446): a back link to Leagues, the league's logo and name, and its
- * tabs (Table, Everyone's picks, and Manage for admins). On phones the name sits in the dark band
+ * tabs (Table, Picks, and Manage for admins). On phones the name sits in the dark band
  * under the header; the tabs follow on the page.
  */
 export function LeagueBand({ league, active, badge, aside, width = 'wide' }: LeagueBandProps) {

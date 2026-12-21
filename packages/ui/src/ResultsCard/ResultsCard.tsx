@@ -67,6 +67,11 @@ export interface ResultsCardProps {
   onSelect?: () => void;
   /** What the button says to screen readers, e.g. "See who picked what in Arsenal 2–1 Chelsea". */
   selectLabel?: string;
+  /**
+   * Goes at the bottom of the card once picks are open, e.g. how everyone in the league picked
+   * the match (#496). Leave out `onSelect` when it holds a button.
+   */
+  children?: ReactNode;
   className?: string;
 }
 
@@ -103,6 +108,7 @@ export function ResultsCard({
   correction,
   onSelect,
   selectLabel,
+  children,
   className,
 }: ResultsCardProps) {
   const sealed = status === 'sealed';
@@ -209,6 +215,7 @@ export function ResultsCard({
               {correction !== undefined && <span className={styles.note}>{correction}</span>}
             </p>
           )}
+          {children}
         </>
       )}
       {onSelect !== undefined && (

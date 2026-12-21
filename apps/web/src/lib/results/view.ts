@@ -15,6 +15,7 @@ import { poolHref } from '../pools/current.ts';
 import type { MatchStatus, PickStyle, Score, Side, Tap } from '@kickoff/core';
 import type {
   MatchPicker,
+  PickListRow,
   PicksMatch,
   PlayerPick,
   PlayerPicks,
@@ -558,6 +559,53 @@ export const matchPicksSheets = (
     };
   }
   return sheets;
+};
+
+/**
+ * How a league picked each match, by match id, for the lists under the cards on its Picks tab
+ * (#496): you first, then by what the pick earned, then by name, and players with no pick last.
+ * Only for revealed rounds, like `everyonesPicks`.
+ */
+export const matchPickLists = (
+  groups: readonly ResultGroup[],
+  players: readonly PlayerPicks[],
+  pickStyle: PickStyle,
+): Record<string, PickListRow[]> => {
+  const lists: Record<string, PickListRow[]> = {};
+  for (const card of groups.flatMap((group) => group.cards)) {
+    const rows = players.map((player) => {
+      const pick = player.picks[card.id];
+      const points = pointsKind(pick?.points);
+      const row: PickListRow = {
+        id: player.id,
+        name: player.name,
+        ...(player.you === true && { you: true }),
+        ...(pickStyle === 'score'
+          ? {
+              ...(pick?.score !== undefined && { score: pick.score }),
+              ...(points !== undefined &&
+                pick?.points !== undefined && { points: { kind: points, points: pick.points } }),
+            }
+          : {
+              ...(pick !== undefined && { side: pick.side }),
+              ...(pick?.outcome !== undefined && { outcome: pick.outcome }),
+            }),
+      };
+      const earned =
+        pickStyle === 'score' ? (pick?.points ?? 0) : pick?.outcome === 'right' ? 1 : 0;
+      const picked = pickStyle === 'score' ? pick?.score !== undefined : pick !== undefined;
+      return { row, earned, picked };
+    });
+    rows.sort(
+      (a, b) =>
+        Number(b.row.you === true) - Number(a.row.you === true) ||
+        Number(b.picked) - Number(a.picked) ||
+        b.earned - a.earned ||
+        a.row.name.localeCompare(b.row.name),
+    );
+    lists[card.id] = rows.map(({ row }) => row);
+  }
+  return lists;
 };
 
 /** The player's points for the round from their score picks, for the box on top of Results. */

@@ -1,17 +1,15 @@
 import { PAGE_SIZE, clampPage, pageCount, pageOf, pageOffset } from '@kickoff/core';
 import {
   findRoundBoardRow,
-  listMyRoundPicks,
   listPoolLogoVersions,
   listRoundBoardPage,
   listRoundLeaders,
   listRoundMatches,
-  listRoundPickSplits,
   listRoundPicks,
   listScoredRounds,
   listSeasonRounds,
 } from '@kickoff/db';
-import { BottomNav, EmptyState, EveryonesPicks, Pager, StatCard } from '@kickoff/ui';
+import { BottomNav, EmptyState, Notice, Pager, StatCard } from '@kickoff/ui';
 import { notFound } from 'next/navigation';
 
 import { requireUser } from '../../../../lib/auth/server.ts';
@@ -25,6 +23,7 @@ import { withTeamLogos } from '../../../../lib/pools/team-logos.ts';
 import {
   defaultRound,
   everyonesPicks,
+  matchPickLists,
   matchPicksSheets,
   resultCards,
   roundDetail,
@@ -37,16 +36,18 @@ import { LiveRefresh } from '../../../results/LiveRefresh.tsx';
 import styles from '../../../results/results.module.css';
 import { ResultsMatches } from '../../../results/ResultsMatches.tsx';
 import { RoundSwitcher } from '../../../results/RoundSwitcher.tsx';
-import { ResultsViews } from './ResultsViews.tsx';
 
 import type { RoundSummary } from '../../../../lib/results/view.ts';
-import type { Score, Tap } from '@kickoff/core';
+
+/** Above this many players, a match lists only your pick and opens the rest in a sheet. */
+const LIST_EVERYONE_UP_TO = 12;
 
 /**
- * A league's Everyone's picks (#446): one round's matches with how the league picked them, who
- * won the round, and every player's picks. `roundNumber` comes from .../everyone/<number>;
- * without it, the latest round past its deadline. A big league shows 50 players a page (#449),
- * starting on the page you are on; `page` comes from `?page=`.
+ * A league's Picks tab (#446, #496): one round's matches, each with how everyone in the league
+ * picked it, and who won the round. `roundNumber` comes from .../everyone/<number>; without it,
+ * the latest round past its deadline. A big league shows your pick under each match and opens the
+ * rest in a sheet, 50 players a page (#449), starting on the page you are on; `page` comes from
+ * `?page=`.
  */
 export async function EveryoneScreen({
   poolId,
@@ -99,13 +100,11 @@ export async function EveryoneScreen({
   }
 
   const sealed = round.state === 'sealed';
-  const [roundMatches, logos, splits, scored, leaders, mine, myBoardRow] = await Promise.all([
+  const [roundMatches, logos, scored, leaders, myBoardRow] = await Promise.all([
     listRoundMatches(db, round.id),
     listPoolLogoVersions(db, pool.poolId),
-    sealed ? [] : listRoundPickSplits(db, pool.poolId, round.id),
     listScoredRounds(db, pool.poolId),
     listRoundLeaders(db, pool.poolId, pool.membershipId),
-    sealed ? [] : listMyRoundPicks(db, user.id, round.id),
     sealed ? undefined : findRoundBoardRow(db, pool.poolId, round.id, pool.membershipId),
   ]);
   const matches = withTeamLogos(roundMatches, pool.poolId, logos);
@@ -146,26 +145,15 @@ export async function EveryoneScreen({
         boardRows.map((row) => row.membershipId),
       )
     : [];
-  // This league reads the tap or the score, so only that part shows (#469).
-  const readsTap = pool.pickStyle === 'home_away';
-  const myTaps = new Map<string, Tap>();
-  const myScores = new Map<string, Score>();
-  for (const pick of mine) {
-    if (pick.side) myTaps.set(pick.matchId, pick.side);
-    if (pick.score) myScores.set(pick.matchId, pick.score);
-  }
-
+  // Your own pick shows in the list under each card, with everyone else's (#496).
   const groups = resultCards({
     round,
     matches,
     pickStyle: pool.pickStyle,
     revealed,
-    splits,
-    ...(readsTap ? { myTaps } : { myScores }),
     timeZone: user.timeZone,
   });
   const stats = statsFor(round);
-  const counted = matches.filter((match) => match.status === 'finished').length;
   const everyone = revealed
     ? everyonesPicks({
         matches,
@@ -202,9 +190,9 @@ export async function EveryoneScreen({
           />
         </div>
 
-        <ResultsViews
-          stats={
-            stats.winner && (
+        <div className={styles.columns}>
+          {stats.winner && (
+            <div className={styles.stats}>
               <section className={styles.statCards} aria-label="This round">
                 <StatCard value={stats.winner.value} label={stats.winner.label} />
                 {stats.yourCorrect && (
@@ -218,47 +206,33 @@ export async function EveryoneScreen({
                   />
                 )}
               </section>
-            )
-          }
-          matches={
+            </div>
+          )}
+          <div className={styles.results}>
+            {pool.pickStyle === 'home_away' && (
+              <Notice kind="info" icon="info">
+                Scores count as Home or Away. A draw counts as Away.
+              </Notice>
+            )}
             <ResultsMatches
               groups={groups}
               {...(everyone && {
                 sheets: matchPicksSheets(groups, everyone.players, pool.pickStyle),
+                lists: matchPickLists(groups, everyone.players, pool.pickStyle),
+                listMode: pool.pickStyle === 'score' ? 'scores' : 'sides',
+                ...(board && board.players > LIST_EVERYONE_UP_TO && { bigLeague: board.players }),
               })}
             />
-          }
-          everyone={
-            everyone && (
-              <section className={styles.everyoneSection} aria-labelledby="everyone-heading">
-                <h2 id="everyone-heading" className={styles.sectionTitle}>
-                  Everyone’s picks and round leaderboard
-                </h2>
-                <p className={styles.sectionNote}>
-                  Sorted by points this round, with your row pinned at the top. Each shirt is the
-                  team picked; faded ones were wrong.
-                </p>
-                <EveryonesPicks
-                  caption={`Everyone’s picks in ${name(round)}`}
-                  matches={everyone.matches}
-                  players={everyone.players}
-                  counted={counted}
-                  {...(pages > 1 && {
-                    showAllLabel: `Show all ${String(everyone.players.length)} on this page`,
-                  })}
-                />
-                {pages > 1 && board && (
-                  <Pager
-                    label={pageLabel(page, board.players)}
-                    aria-label="Pages of players"
-                    linkAs={AppLink}
-                    {...pagerLinks(roundHref(round.number), page, pages)}
-                  />
-                )}
-              </section>
-            )
-          }
-        />
+            {pages > 1 && board && (
+              <Pager
+                label={pageLabel(page, board.players)}
+                aria-label="Pages of players in See all"
+                linkAs={AppLink}
+                {...pagerLinks(roundHref(round.number), page, pages)}
+              />
+            )}
+          </div>
+        </div>
       </main>
       <BottomNav className={styles.bottomNav} items={mainTabs} active="leagues" linkAs={AppLink} />
       {round.state === 'live' && <LiveRefresh />}

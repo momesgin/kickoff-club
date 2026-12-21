@@ -4,6 +4,7 @@ import {
   defaultRound,
   everyonesPicks,
   liveMinute,
+  matchPickLists,
   matchPicksSheets,
   resultCards,
   roundDetail,
@@ -691,6 +692,73 @@ describe('matchPicksSheets', () => {
     ];
     expect(matchPicksSheets(drawn, players, 'home_away').d?.winner).toBe('away');
     expect(matchPicksSheets(drawn, players, 'score').d?.winner).toBe('draw');
+  });
+});
+
+describe('matchPickLists', () => {
+  const ars = { name: 'Arsenal', colour: '#d8232a' };
+  const eve = { name: 'Everton', colour: '#1d4ed8' };
+  const groups: ResultGroup[] = [
+    {
+      label: 'Sat 26 Dec · 05:30',
+      cards: [{ id: 'm', home: ars, away: eve, status: 'final', score: { home: 2, away: 1 } }],
+    },
+  ];
+  const player = (id: string, name: string, picks: PlayerPicks['picks'], you = false) => ({
+    id,
+    name,
+    rank: 1,
+    correct: 0,
+    points: 0,
+    you,
+    picks,
+  });
+
+  it('lists you first, then by points, then by name, with no pick last, in a score league', () => {
+    const players = [
+      player('r', 'Reza', {}),
+      player('s', 'Sara', {
+        m: { side: 'draw', score: { home: 1, away: 1 }, points: 0, outcome: 'wrong' },
+      }),
+      player('e', 'Emad', {
+        m: { side: 'home', score: { home: 3, away: 1 }, points: 1, outcome: 'right' },
+      }),
+      player('a', 'Ali', {
+        m: { side: 'home', score: { home: 2, away: 1 }, points: 3, outcome: 'right' },
+      }),
+      player(
+        'mo',
+        'Mo',
+        { m: { side: 'home', score: { home: 1, away: 0 }, points: 1, outcome: 'right' } },
+        true,
+      ),
+    ];
+    expect(matchPickLists(groups, players, 'score').m).toEqual([
+      {
+        id: 'mo',
+        name: 'Mo',
+        you: true,
+        score: { home: 1, away: 0 },
+        points: { kind: 'result', points: 1 },
+      },
+      { id: 'a', name: 'Ali', score: { home: 2, away: 1 }, points: { kind: 'exact', points: 3 } },
+      { id: 'e', name: 'Emad', score: { home: 3, away: 1 }, points: { kind: 'result', points: 1 } },
+      { id: 's', name: 'Sara', score: { home: 1, away: 1 }, points: { kind: 'wrong', points: 0 } },
+      { id: 'r', name: 'Reza' },
+    ]);
+  });
+
+  it('gives Home or Away and right or wrong in a home or away league, right ones first', () => {
+    const players = [
+      player('h', 'Hamid', { m: { side: 'away', outcome: 'wrong' } }),
+      player('a', 'Ali', { m: { side: 'home', outcome: 'right' } }),
+      player('s', 'Saeed', {}),
+    ];
+    expect(matchPickLists(groups, players, 'home_away').m).toEqual([
+      { id: 'a', name: 'Ali', side: 'home', outcome: 'right' },
+      { id: 'h', name: 'Hamid', side: 'away', outcome: 'wrong' },
+      { id: 's', name: 'Saeed' },
+    ]);
   });
 });
 
