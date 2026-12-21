@@ -17,7 +17,9 @@
   --color-gray-950: #141418;
   --color-gray-975: #0f0f12;
   --color-lime-50: #f4ffd6;
+  --color-lime-300: #d6ff40;
   --color-lime-400: #c8ff00;
+  --color-lime-500: #b4e600;
   --color-lime-600: #96bf00;
   --color-lime-950: #2b3314;
   --color-red-50: #fbe0de;
@@ -115,6 +117,7 @@
   --color-bg-pool-logo-premier-league: var(--color-purple-900);
   --color-bg-card-raised-start: var(--color-gray-0);
   --color-bg-card-raised-end: var(--color-gray-50);
+  --color-bg-nav-active: var(--color-gray-100);
   --color-border-default: var(--color-gray-200);
   --color-border-strong: var(--color-gray-300);
   --color-border-on-header: var(--color-gray-600);
@@ -128,8 +131,14 @@
   --color-accent-picked: var(--color-gray-925);
   --color-action-primary-bg: var(--color-lime-400);
   --color-action-primary-text: var(--color-gray-925);
+  --color-action-primary-raised-start: var(--color-lime-300);
+  --color-action-primary-raised-end: var(--color-lime-500);
+  --color-action-primary-raised-edge: var(--color-lime-50);
   --color-action-secondary-bg: var(--color-gray-925);
   --color-action-secondary-text: var(--color-gray-0);
+  --color-action-secondary-raised-start: var(--color-gray-850);
+  --color-action-secondary-raised-end: var(--color-gray-925);
+  --color-action-secondary-raised-edge: var(--color-gray-700);
   --color-focus-ring: var(--color-gray-925);
   --color-status-danger-text: var(--color-red-700);
   --color-status-danger-bg: var(--color-red-50);
@@ -141,6 +150,9 @@
   --color-pick-box-bg: var(--color-gray-925);
   --color-pick-box-text: var(--color-gray-0);
   --color-pick-box-edge: var(--color-gray-925);
+  --color-segment-raised-start: var(--color-gray-750);
+  --color-segment-raised-end: var(--color-gray-925);
+  --color-segment-raised-edge: var(--color-gray-600);
   --color-choice-selected-border: var(--color-gray-300);
   --color-chart-bar-strong: var(--color-gray-925);
   --color-chart-bar-muted: var(--color-gray-400);
@@ -150,6 +162,7 @@
   --shadow-overlay: 0 8px 24px 0 #00000029;
   --shadow-pick-box: 0 0 0 0 #00000000;
   --shadow-card-raised: 0 4px 14px 0 #17171c1f;
+  --shadow-control-raised: 0 2px 6px 0 #17171c29;
 }
 
 /* Dark: chosen explicitly, or "system" (no data-theme) on a device set to dark. */
@@ -167,6 +180,7 @@
     --color-bg-pool-logo-premier-league: var(--color-purple-900);
     --color-bg-card-raised-start: var(--color-gray-850);
     --color-bg-card-raised-end: var(--color-gray-925);
+    --color-bg-nav-active: var(--color-gray-750);
     --color-border-default: var(--color-gray-750);
     --color-border-strong: var(--color-gray-700);
     --color-border-on-header: var(--color-gray-600);
@@ -180,8 +194,14 @@
     --color-accent-picked: var(--color-lime-400);
     --color-action-primary-bg: var(--color-lime-400);
     --color-action-primary-text: var(--color-gray-925);
+    --color-action-primary-raised-start: var(--color-lime-300);
+    --color-action-primary-raised-end: var(--color-lime-500);
+    --color-action-primary-raised-edge: var(--color-lime-50);
     --color-action-secondary-bg: var(--color-gray-0);
     --color-action-secondary-text: var(--color-gray-925);
+    --color-action-secondary-raised-start: var(--color-gray-0);
+    --color-action-secondary-raised-end: var(--color-gray-200);
+    --color-action-secondary-raised-edge: var(--color-gray-0);
     --color-focus-ring: var(--color-lime-400);
     --color-status-danger-text: var(--color-red-300);
     --color-status-danger-bg: var(--color-red-950);
@@ -193,6 +213,9 @@
     --color-pick-box-bg: var(--color-gray-700);
     --color-pick-box-text: var(--color-gray-0);
     --color-pick-box-edge: var(--color-lime-400);
+    --color-segment-raised-start: var(--color-lime-300);
+    --color-segment-raised-end: var(--color-lime-500);
+    --color-segment-raised-edge: var(--color-lime-50);
     --color-choice-selected-border: var(--color-lime-400);
     --color-chart-bar-strong: var(--color-gray-200);
     --color-chart-bar-muted: var(--color-gray-600);
@@ -202,6 +225,7 @@
     --shadow-overlay: 0 8px 24px 0 #00000080;
     --shadow-pick-box: 0 3px 10px 0 #00000080;
     --shadow-card-raised: 0 6px 18px 0 #000000a6;
+    --shadow-control-raised: 0 3px 10px 0 #00000080;
   }
 }
 
@@ -218,6 +242,7 @@
   --color-bg-pool-logo-premier-league: var(--color-purple-900);
   --color-bg-card-raised-start: var(--color-gray-850);
   --color-bg-card-raised-end: var(--color-gray-925);
+  --color-bg-nav-active: var(--color-gray-750);
   --color-border-default: var(--color-gray-750);
   --color-border-strong: var(--color-gray-700);
   --color-border-on-header: var(--color-gray-600);
@@ -231,8 +256,14 @@
   --color-accent-picked: var(--color-lime-400);
   --color-action-primary-bg: var(--color-lime-400);
   --color-action-primary-text: var(--color-gray-925);
+  --color-action-primary-raised-start: var(--color-lime-300);
+  --color-action-primary-raised-end: var(--color-lime-500);
+  --color-action-primary-raised-edge: var(--color-lime-50);
   --color-action-secondary-bg: var(--color-gray-0);
   --color-action-secondary-text: var(--color-gray-925);
+  --color-action-secondary-raised-start: var(--color-gray-0);
+  --color-action-secondary-raised-end: var(--color-gray-200);
+  --color-action-secondary-raised-edge: var(--color-gray-0);
   --color-focus-ring: var(--color-lime-400);
   --color-status-danger-text: var(--color-red-300);
   --color-status-danger-bg: var(--color-red-950);
@@ -244,6 +275,9 @@
   --color-pick-box-bg: var(--color-gray-700);
   --color-pick-box-text: var(--color-gray-0);
   --color-pick-box-edge: var(--color-lime-400);
+  --color-segment-raised-start: var(--color-lime-300);
+  --color-segment-raised-end: var(--color-lime-500);
+  --color-segment-raised-edge: var(--color-lime-50);
   --color-choice-selected-border: var(--color-lime-400);
   --color-chart-bar-strong: var(--color-gray-200);
   --color-chart-bar-muted: var(--color-gray-600);
@@ -253,4 +287,5 @@
   --shadow-overlay: 0 8px 24px 0 #00000080;
   --shadow-pick-box: 0 3px 10px 0 #00000080;
   --shadow-card-raised: 0 6px 18px 0 #000000a6;
+  --shadow-control-raised: 0 3px 10px 0 #00000080;
 }

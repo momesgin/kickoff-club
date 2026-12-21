@@ -20,7 +20,7 @@ export interface BottomNavProps<Id extends string = string> {
 }
 
 /**
- * The phone tab bar (Penpot `nav / bottom-nav`). It hides at 48rem and up, where `AppHeader`
+ * The phone tab bar (Penpot `nav / bottom-nav`), a floating raised capsule. It hides at 48rem and up, where `AppHeader`
  * shows the same tabs. Placement (fixed to the bottom, safe-area padding) is up to the page.
  */
 export function BottomNav<Id extends string>({

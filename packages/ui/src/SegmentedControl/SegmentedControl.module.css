@@ -20,14 +20,22 @@
 /* The picked box: it slides to the chosen segment like the team pick (PickToggle). Its size and
    place come from :has(), so it is right before any JavaScript runs and needs no style
    attribute. Up to six segments. SubTabs uses these styles too, with links: there the current
-   page's link is the picked segment (#285). */
+   page's link is the picked segment (#285). The track stays flat and the picked box is raised
+   (#550): it keeps the picked colour, as a soft gradient with a small shadow and a light top edge. */
 .thumb {
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
   inline-size: calc(100% / var(--count));
   border-radius: var(--radius-sm);
-  background: var(--color-accent-picked);
+  background: linear-gradient(
+    to bottom,
+    var(--color-segment-raised-start),
+    var(--color-segment-raised-end)
+  );
+  box-shadow:
+    var(--shadow-control-raised),
+    inset 0 var(--border-width-thin) 0 var(--color-segment-raised-edge);
   opacity: 0;
   translate: calc(var(--index) * 100%) 0;
   transition:
@@ -148,7 +156,14 @@
 
 .track:has(> .segment:nth-of-type(7)) .segment:has(:checked),
 .track:has(> .segment:nth-of-type(7)) .segment[aria-current='page'] {
-  background: var(--color-accent-picked);
+  background: linear-gradient(
+    to bottom,
+    var(--color-segment-raised-start),
+    var(--color-segment-raised-end)
+  );
+  box-shadow:
+    var(--shadow-control-raised),
+    inset 0 var(--border-width-thin) 0 var(--color-segment-raised-edge);
 }
 
 @media (prefers-reduced-motion: reduce) {

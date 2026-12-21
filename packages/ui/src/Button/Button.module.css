@@ -1,6 +1,6 @@
-/* Mirrors the Penpot "button" component: Kind × State. Pressed and disabled are opacity steps,
-   as in Penpot; the outline kinds draw their border inside the box (inset shadow) so every kind
-   has the same size. */
+/* Mirrors the Penpot "button" component: Kind × State. Disabled is an opacity step, as in
+   Penpot. Raised kinds press flat; the others fade. Borders and edges are inset shadows, so every
+   kind has the same size. */
 .button {
   display: inline-flex;
   gap: var(--space-8);
@@ -29,19 +29,42 @@
 }
 
 /* --- Kinds ------------------------------------------------------------------------------- */
+
+/* Primary, secondary and outline are raised like the match cards (#482, #550): a soft gradient, a
+   shadow and a thin light edge along the top. Outline becomes a raised card button. */
 .primary {
-  background: var(--color-action-primary-bg);
+  background: linear-gradient(
+    to bottom,
+    var(--color-action-primary-raised-start),
+    var(--color-action-primary-raised-end)
+  );
+  box-shadow:
+    var(--shadow-card-raised),
+    inset 0 var(--border-width-thin) 0 var(--color-action-primary-raised-edge);
   color: var(--color-action-primary-text);
 }
 
 .secondary {
-  background: var(--color-action-secondary-bg);
+  background: linear-gradient(
+    to bottom,
+    var(--color-action-secondary-raised-start),
+    var(--color-action-secondary-raised-end)
+  );
+  box-shadow:
+    var(--shadow-card-raised),
+    inset 0 var(--border-width-thin) 0 var(--color-action-secondary-raised-edge);
   color: var(--color-action-secondary-text);
 }
 
 .outline {
-  background: transparent;
-  box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-strong);
+  background: linear-gradient(
+    to bottom,
+    var(--color-bg-card-raised-start),
+    var(--color-bg-card-raised-end)
+  );
+  box-shadow:
+    var(--shadow-card-raised),
+    inset 0 var(--border-width-thin) 0 var(--color-border-card-raised-edge);
   color: var(--color-text-primary);
 }
 
@@ -71,14 +94,19 @@
   cursor: progress;
 }
 
+/* A disabled raised button sits flat. */
+:is(.primary, .secondary, .outline):is(:disabled, [aria-disabled='true']) {
+  box-shadow: none;
+}
+
 /* Pressing never applies to a disabled or busy button (see :not), so it can come last. */
 .button:active:not(:disabled, [aria-disabled='true']) {
   opacity: var(--opacity-pressed);
 }
 
-/* Penpot draws the pressed outline button with a sunken fill instead of fading it. */
-.outline:active:not(:disabled, [aria-disabled='true']) {
-  background: var(--color-bg-sunken);
+/* A raised button is pressed into the page: the shadow and the top edge go, so it sits flat. */
+:is(.primary, .secondary, .outline):active:not(:disabled, [aria-disabled='true']) {
+  box-shadow: none;
   opacity: 1;
 }
 
