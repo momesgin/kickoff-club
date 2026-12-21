@@ -17,6 +17,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=../../.env src/scripts/migrate.ts",
     "db:studio": "drizzle-kit studio",
+    "db:competition-admin": "node --env-file-if-exists=../../.env src/scripts/competition-admin.ts",
     "db:competition-leagues": "node --env-file-if-exists=../../.env src/scripts/competition-leagues.ts",
     "db:reset": "node --env-file-if-exists=../../.env src/scripts/reset-data.ts",
     "db:seed-league": "node --env-file-if-exists=../../.env src/scripts/seed-league.ts",
