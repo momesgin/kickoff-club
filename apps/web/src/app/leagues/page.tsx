@@ -93,6 +93,7 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
       poolId: pool.poolId,
       poolName: pool.poolName,
       kind: pool.poolKind,
+      visibility: pool.visibility,
       role: pool.role,
       competitionName: summary.competitionName,
       seasonName: summary.seasonName,

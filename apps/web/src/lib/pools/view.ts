@@ -12,6 +12,8 @@ export interface PoolOverview {
   readonly poolName: string;
   /** A league that Kickoff Club runs, like EPL, can't be left before its season ends (#450). */
   readonly kind?: 'private' | 'competition';
+  /** Who can join a league someone made (#527). Left out, it counts as private. */
+  readonly visibility?: 'private' | 'public';
   readonly role: 'admin' | 'co_admin' | 'player';
   readonly competitionName: string;
   readonly seasonName: string;
@@ -68,6 +70,10 @@ const players = (count: number) => `${String(count)} ${count === 1 ? 'player' : 
 
 const isAdmin = (pool: PoolOverview) => pool.role !== 'player';
 
+/** The Private or Public badge (#528). Anyone can join EPL, so it shows as public. */
+const accessOf = (pool: PoolOverview): 'private' | 'public' =>
+  pool.kind === 'competition' || pool.visibility === 'public' ? 'public' : 'private';
+
 const leaveHref = (poolId: string) => `/leagues/${poolId}/leave`;
 
 /** The deadline of the round the player still owes picks for, if any. */
@@ -102,6 +108,7 @@ const rowFor = (pool: PoolOverview, now: Date): YourPoolsView['rows'][number] =>
     href: poolHref(pool.poolId),
     ...(pool.kind !== 'competition' && { leaveHref: leaveHref(pool.poolId) }),
     admin: isAdmin(pool),
+    access: accessOf(pool),
     ...(pool.logo && { logo: pool.logo }),
   };
 };
@@ -118,6 +125,7 @@ const finishedRowFor = (pool: PoolOverview): YourPoolsView['rows'][number] => ({
   href: poolHref(pool.poolId),
   leaveHref: leaveHref(pool.poolId),
   admin: isAdmin(pool),
+  access: accessOf(pool),
   ...(pool.logo && { logo: pool.logo }),
 });
 

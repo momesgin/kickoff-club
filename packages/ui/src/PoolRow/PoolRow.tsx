@@ -17,6 +17,8 @@ export interface PoolRowProps {
   logo?: PoolLogoProps;
   /** Shows the Admin badge (Penpot `Role=admin`). */
   admin?: boolean;
+  /** Who can join, as a small badge before the meta (#528): a lock for private, a globe for public. */
+  access?: 'private' | 'public';
   /**
    * Adds a ⋮ button at the end, in place of the chevron, that calls this (the pool's menu on Your
    * pools). The row's name and meta stay one link.
@@ -35,6 +37,7 @@ export function PoolRow({
   meta,
   href,
   admin = false,
+  access,
   logo,
   onOptions,
   linkAs: Link = PlainLink,
@@ -52,7 +55,17 @@ export function PoolRow({
         <span className={row.title} dir="auto">
           {name}
         </span>
-        <span className={row.detail}>{meta}</span>
+        {access ? (
+          <span className={styles.metaLine}>
+            <Badge kind={access === 'public' ? 'success' : 'neutral'} className={styles.access}>
+              <Icon name={access === 'public' ? 'globe' : 'lock'} size="sm" />
+              {access === 'public' ? 'Public' : 'Private'}
+            </Badge>
+            <span className={row.detail}>{meta}</span>
+          </span>
+        ) : (
+          <span className={row.detail}>{meta}</span>
+        )}
       </span>
       {admin && (
         <Badge kind="strong" className={row.end}>

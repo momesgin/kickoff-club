@@ -28,6 +28,15 @@ export const Admin: Story = {
 };
 
 /** A Premier League pool with the default logo in place of the letter. */
+export const PrivateAndPublic: Story = {
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 'var(--space-8)' }}>
+      <PoolRow {...args} name="Brothers" meta="2nd of 10 · 94 pts" access="private" admin />
+      <PoolRow {...args} name="Office Picks" meta="5th of 23 · 30 pts" access="public" />
+    </div>
+  ),
+};
+
 export const WithPoolLogo: Story = {
   args: {
     name: 'Sunday Picks',
@@ -50,6 +59,7 @@ export const Stress: Story = {
     name: 'The Thursday Night Five-a-Side Prophets',
     meta: 'Premier League · =12th of 30 · 6 of 10 picked · deadline in 2 hours',
     admin: true,
+    access: 'private',
   },
   globals: { viewport: { value: 'narrow' } },
   render: (args) => (
@@ -67,7 +77,12 @@ export const Stress: Story = {
  * list. Before, the name's one line made the card wider than the screen.
  */
 export const LongNameInNarrowList: Story = {
-  args: { name: 'Everyone’s EPL · Second Half Season Special', admin: true, onOptions: fn() },
+  args: {
+    name: 'Everyone’s EPL · Second Half Season Special',
+    admin: true,
+    access: 'public',
+    onOptions: fn(),
+  },
   render: ({ onOptions, ...plain }) => (
     <ul
       data-testid="list"

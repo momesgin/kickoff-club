@@ -44,6 +44,7 @@ describe('yourPools', () => {
         href: '/leagues/sunday/table',
         leaveHref: '/leagues/sunday/leave',
         admin: true,
+        access: 'private',
       },
       {
         name: 'Work league',
@@ -51,8 +52,20 @@ describe('yourPools', () => {
         href: '/leagues/work/table',
         leaveHref: '/leagues/work/leave',
         admin: false,
+        access: 'private',
       },
     ]);
+  });
+
+  it('shows public leagues and EPL as public, the rest as private (#528)', () => {
+    const epl: PoolOverview = { ...work, poolId: 'epl', poolName: 'EPL', kind: 'competition' };
+    const open: PoolOverview = { ...sunday, poolId: 'open', visibility: 'public' };
+    const view = yourPools([epl, open, work], now);
+    expect(Object.fromEntries(view.rows.map((row) => [row.href, row.access]))).toEqual({
+      '/leagues/epl/table': 'public',
+      '/leagues/open/table': 'public',
+      '/leagues/work/table': 'private',
+    });
   });
 
   it("puts each league's logo on its row", () => {
@@ -105,6 +118,7 @@ describe('yourPools', () => {
         href: '/leagues/work/table',
         leaveHref: '/leagues/work/leave',
         admin: false,
+        access: 'private',
       },
     ]);
   });

@@ -101,3 +101,18 @@
   outline: var(--border-width-ring) solid var(--color-focus-ring);
   outline-offset: calc(var(--border-width-ring) * -1);
 }
+
+/* The Private or Public badge starts the meta line (#528); a long meta wraps under it. */
+.metaLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+  align-items: center;
+}
+
+.access {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-4);
+  align-items: center;
+}
