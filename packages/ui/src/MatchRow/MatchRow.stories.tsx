@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { expect, fn, userEvent } from 'storybook/test';
+import { expect, fn, userEvent, waitFor } from 'storybook/test';
 
 import { MatchRow } from './MatchRow.tsx';
 
@@ -73,7 +73,7 @@ export const ScoreOnly: Story = {
   },
 };
 
-/** The first tap grows the card open to 0 : 0 and the buttons fade in. Clear and tap again to replay. */
+/** The first tap grows the card open to 0 : 0 and the buttons fade in. Clear closes it the same way in reverse. */
 export const ScoreOnlyStart: Story = {
   args: { taps: false },
   render: function Render(args) {
@@ -92,6 +92,8 @@ export const ScoreOnlyStart: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByText('Tap to pick'));
     await expect(canvas.getByRole('button', { name: 'Arsenal goals, increase' })).toHaveFocus();
+    await userEvent.click(canvas.getByRole('button', { name: 'Clear pick: Arsenal v Everton' }));
+    await expect(await canvas.findByText('Tap to pick')).toBeInTheDocument();
   },
 };
 
@@ -107,7 +109,7 @@ export const ScoreOnlyPicked: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Everton goals, increase' }));
     await expect(args.onScoreChange).toHaveBeenLastCalledWith({ home: 2, away: 2 });
     await userEvent.click(canvas.getByRole('button', { name: 'Clear pick: Arsenal v Everton' }));
-    await expect(args.onClear).toHaveBeenCalledOnce();
+    await waitFor(() => expect(args.onClear).toHaveBeenCalledOnce());
   },
 };
 

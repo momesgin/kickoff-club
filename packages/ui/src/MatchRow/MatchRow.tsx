@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 
 import { Badge } from '../Badge/Badge.tsx';
 import { PickToggle } from '../PickToggle/PickToggle.tsx';
@@ -62,6 +62,12 @@ const noteTones = {
   danger: styles.noteDanger,
 } as const;
 
+const closeFallbackMs = 400;
+
+const prefersReducedMotion = () =>
+  typeof window.matchMedia !== 'function' ||
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const badges = {
   locked: { kind: 'neutral', label: 'Locked' },
   postponed: { kind: 'warning', label: 'Postponed' },
@@ -100,11 +106,62 @@ export function MatchRow({
   const [started, setStarted] = useState(false);
   // Set by the Clear button, so the focus lands on the empty row that replaces the buttons.
   const [cleared, setCleared] = useState(false);
+  // Set by the Clear button while the card closes; the pick goes when the animation ends.
+  const [closing, setClosing] = useState(false);
+  // The card in use, whose capsules get the pick colour border.
+  const [active, setActive] = useState(false);
   const startRef = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<HTMLFieldSetElement>(null);
   const empty = score?.home === null && score.away === null;
   useEffect(() => {
     if (cleared && empty) startRef.current?.focus();
   }, [cleared, empty]);
+
+  const finishClear = () => {
+    setClosing(false);
+    setActive(false);
+    setCleared(true);
+    onClear?.();
+  };
+  // If the animation never ends, e.g. on a hidden page, the pick still goes.
+  const closeAnyway = useEffectEvent(finishClear);
+  useEffect(() => {
+    if (!closing) return;
+    const timer = setTimeout(closeAnyway, closeFallbackMs);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [closing]);
+
+  // The lime border around the capsules shows only on the card in use: a tap or focus on the card
+  // turns it on, a tap or focus anywhere else on the page turns it off.
+  const hasCard = score !== undefined && !empty && !taps;
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!hasCard || !card) return;
+    const inside = (target: EventTarget | null) => target instanceof Node && card.contains(target);
+    const markInUse = () => {
+      setActive(true);
+    };
+    // Focus landing elsewhere, not focus leaving the card: a button that turns disabled, like
+    // minus at 0, loses the focus to nothing while the card is still in use.
+    const focusElsewhere = (event: FocusEvent) => {
+      if (!inside(event.target)) setActive(false);
+    };
+    const tapAnywhere = (event: PointerEvent) => {
+      if (!inside(event.target)) setActive(false);
+    };
+    card.addEventListener('pointerdown', markInUse);
+    card.addEventListener('focusin', markInUse);
+    document.addEventListener('focusin', focusElsewhere);
+    document.addEventListener('pointerdown', tapAnywhere);
+    return () => {
+      card.removeEventListener('pointerdown', markInUse);
+      card.removeEventListener('focusin', markInUse);
+      document.removeEventListener('focusin', focusElsewhere);
+      document.removeEventListener('pointerdown', tapAnywhere);
+    };
+  }, [hasCard]);
   const boxes = score && (
     <ScoreInput
       homeName={toggle.home.name}
@@ -144,6 +201,9 @@ export function MatchRow({
         static={isStatic}
         focusOnStart={started}
         opening={started}
+        highlighted={active}
+        closing={closing}
+        onClosed={finishClear}
         aria-describedby={describedBy}
       />
     );
@@ -157,6 +217,7 @@ export function MatchRow({
           aria-describedby={describedBy}
           onClick={() => {
             setStarted(true);
+            setActive(true);
             setCleared(false);
             onScoreChange({ home: 0, away: 0 });
           }}
@@ -173,6 +234,7 @@ export function MatchRow({
     }
     return (
       <fieldset
+        ref={cardRef}
         className={card.className}
         style={card.style}
         disabled={locked}
@@ -191,8 +253,8 @@ export function MatchRow({
             aria-label={clearLabel ?? `Clear pick: ${toggle.home.name} v ${toggle.away.name}`}
             onClick={() => {
               setStarted(false);
-              setCleared(true);
-              onClear();
+              if (prefersReducedMotion()) finishClear();
+              else setClosing(true);
             }}
           >
             {clearText}

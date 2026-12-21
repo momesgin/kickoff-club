@@ -142,6 +142,7 @@ describe('PicksForm', () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it('shows the matchweek, its kickoff times, and counts only matches that can be picked', () => {
@@ -456,6 +457,8 @@ describe('PicksForm', () => {
     });
 
     it('takes a saved pick back with Clear, on this device and on the server (#484)', async () => {
+      // With reduced motion the card closes at once, so the pick goes on the press (#532).
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query }));
       actions.clearSealedPicks.mockResolvedValue(scoreResult([], []));
       const saved = JSON.stringify({ [chelseaEverton]: { score: { home: 2, away: 1 } } });
       window.localStorage.setItem(picksKey, saved);

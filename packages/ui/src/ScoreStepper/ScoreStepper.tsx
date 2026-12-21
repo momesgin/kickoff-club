@@ -25,6 +25,17 @@ export interface ScoreStepperProps {
   focusOnStart?: boolean;
   /** Grows the capsules open from the empty size and fades the buttons in, e.g. right after 0 : 0. */
   opening?: boolean;
+  /**
+   * Draws a picked score's capsules with the pick colour border. Off, they get the plain thin
+   * border, e.g. on a card that isn't in use.
+   */
+  highlighted?: boolean;
+  /**
+   * Plays the opening in reverse, e.g. after Clear: the buttons fade out and the capsules shrink
+   * to the empty size. `onClosed` runs when it ends.
+   */
+  closing?: boolean;
+  onClosed?: () => void;
   /** The most goals one side takes. */
   max?: number;
   /** Builds a number's label, for translations. Defaults to "Brentford goals". */
@@ -53,6 +64,9 @@ export function ScoreStepper({
   static: isStatic = false,
   focusOnStart = false,
   opening = false,
+  highlighted = true,
+  closing = false,
+  onClosed,
   max = 20,
   goalsLabel = defaultGoalsLabel,
   stepLabel = defaultStepLabel,
@@ -97,9 +111,22 @@ export function ScoreStepper({
     }
     return (
       <span
-        className={[styles.capsule, styles.picked, opening && styles.opening]
+        className={[
+          styles.capsule,
+          styles.picked,
+          !highlighted && styles.quiet,
+          closing ? styles.closing : opening && styles.opening,
+        ]
           .filter(Boolean)
           .join(' ')}
+        onAnimationEnd={
+          side === 'home' && closing
+            ? (event) => {
+                // The buttons' fade ends here too, so only the capsule's own shrink counts.
+                if (event.target === event.currentTarget) onClosed?.();
+              }
+            : undefined
+        }
       >
         <button
           ref={side === 'home' ? homePlusRef : undefined}
