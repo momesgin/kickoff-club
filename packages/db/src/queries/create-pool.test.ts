@@ -83,7 +83,11 @@ describe('create pool queries', () => {
     if (result.status !== 'created') throw new Error(result.status);
 
     const [pool] = await connection.db.select().from(pools).where(eq(pools.id, result.poolId));
-    expect(pool).toMatchObject({ name: 'Sunday Picks', prizeNote: 'Winner buys nothing' });
+    expect(pool).toMatchObject({
+      name: 'Sunday Picks',
+      prizeNote: 'Winner buys nothing',
+      visibility: 'private',
+    });
     expect(pool?.inviteCode).toMatch(/^[\w-]{22}$/);
     const [rules] = await connection.db
       .select()
@@ -100,6 +104,23 @@ describe('create pool queries', () => {
         .from(memberships)
         .where(eq(memberships.poolId, result.poolId)),
     ).toEqual([{ userId: me.id, role: 'admin', status: 'active' }]);
+  });
+
+  it('makes a public league when asked (#527)', async () => {
+    const { seasonId } = await season();
+    const me = await make.user();
+
+    const result = await createPool(connection.db, {
+      ...input(seasonId, me.id),
+      visibility: 'public',
+    });
+    if (result.status !== 'created') throw new Error(result.status);
+
+    const [pool] = await connection.db
+      .select({ visibility: pools.visibility })
+      .from(pools)
+      .where(eq(pools.id, result.poolId));
+    expect(pool).toEqual({ visibility: 'public' });
   });
 
   it('starts from the round still open for picks, or the next one between rounds', async () => {

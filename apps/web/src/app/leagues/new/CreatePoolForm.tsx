@@ -35,9 +35,11 @@ export interface SeasonChoice {
   readonly detail: string;
 }
 
-const STEPS = ['Competition', 'Name and prize', 'Rules'] as const;
+const STEPS = ['Competition', 'Name and prize', 'Who can join', 'Rules'] as const;
 
 type StartFrom = 'season' | 'next';
+
+type Visibility = 'private' | 'public';
 
 const failure = (state: CreatePoolState): string => {
   switch (state.status) {
@@ -53,8 +55,9 @@ const failure = (state: CreatePoolState): string => {
 };
 
 /**
- * The Create a pool steps (Penpot `phone / create-1` to `create-3`). Everything stays in the
- * browser until the last step, then one server action checks it all again and creates the pool.
+ * The Create a pool steps (Penpot `phone / create-1` to `create-3`, with Who can join before
+ * Rules, #527). Everything stays in the browser until the last step, then one server action
+ * checks it all again and creates the pool.
  */
 export function CreatePoolForm({
   seasons,
@@ -71,6 +74,7 @@ export function CreatePoolForm({
   const [description, setDescription] = useState('');
   const [prizeNote, setPrizeNote] = useState('');
   const [startFrom, setStartFrom] = useState<StartFrom>('season');
+  const [visibility, setVisibility] = useState<Visibility>('private');
   /** The picture the admin picked for the pool's logo, drawn small, and its preview. */
   const [logo, setLogo] = useState<{ readonly blob: Blob; readonly url: string }>();
   const [error, setError] = useState<string>();
@@ -99,6 +103,7 @@ export function CreatePoolForm({
     description.trim() !== '' ||
     prizeNote.trim() !== '' ||
     logo !== undefined ||
+    visibility !== 'private' ||
     startFrom !== 'season';
 
   const next = () => {
@@ -121,6 +126,7 @@ export function CreatePoolForm({
           description,
           prizeNote,
           startFrom,
+          visibility,
         },
         logo ? picture : undefined,
       );
@@ -233,6 +239,41 @@ export function CreatePoolForm({
           )}
 
           {step === 2 && (
+            <>
+              <div className={styles.intro}>
+                <h2 className={styles.heading}>Who can join?</h2>
+                <p className={styles.lede}>You can change this later in Manage.</p>
+              </div>
+              <ChoiceCards
+                legend="Who can join"
+                showLegend={false}
+                options={[
+                  {
+                    value: 'private',
+                    label: 'Private',
+                    description: 'Join with your invite link or code. You approve each player.',
+                    tile: <Icon name="lock" />,
+                  },
+                  {
+                    value: 'public',
+                    label: 'Public',
+                    description: 'Anyone can find it in search and join at once.',
+                    tile: <Icon name="globe" />,
+                  },
+                ]}
+                value={visibility}
+                onChange={setVisibility}
+              />
+              {visibility === 'public' && (
+                <Notice kind="warning" icon="info">
+                  People you don’t know will see the league’s name, logo, description and prize
+                  note.
+                </Notice>
+              )}
+            </>
+          )}
+
+          {step === 3 && (
             <>
               <section className={styles.section} aria-labelledby="scoring">
                 <h2 id="scoring" className={styles.overline}>

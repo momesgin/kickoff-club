@@ -46,6 +46,7 @@ describe('findPoolInvite', () => {
       competitionSlug: expect.any(String) as string,
       logoVersion: null,
       seasonOver: false,
+      isPublic: false,
     });
   });
 

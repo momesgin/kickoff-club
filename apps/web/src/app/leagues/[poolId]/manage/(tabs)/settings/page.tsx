@@ -12,7 +12,7 @@ import {
 } from '../../../../../../lib/pools/settings.ts';
 import { ownLogoUrl, teamLogoUrl } from '../../../../../../lib/pools/team-logos.ts';
 import styles from '../../manage.module.css';
-import { savePoolName, savePrizeNote } from './actions.ts';
+import { savePoolName, savePrizeNote, saveVisibility } from './actions.ts';
 import { loadSettings } from './admin.ts';
 import { DetailForm } from './DetailForm.tsx';
 import { resetLogo, saveLogo } from './logo/actions.ts';
@@ -28,6 +28,7 @@ import {
 } from './logos/actions.ts';
 import { TeamLogos } from './logos/TeamLogos.tsx';
 import { SettingsLink } from './SettingsLink.tsx';
+import { VisibilityForm } from './VisibilityForm.tsx';
 
 import type { PoolTeam } from '@kickoff/db';
 import type { Metadata } from 'next';
@@ -163,6 +164,24 @@ export default async function SettingsPage({
               hint="For example “£20 each, winner takes the pot”. Leave it empty to remove it."
             />
           </SettingsDisclosure>
+          {kind === 'private' && (
+            <SettingsDisclosure
+              id="who-can-join"
+              group={GROUP}
+              label="Who can join"
+              hint={
+                settings.visibility === 'public'
+                  ? 'Anyone can find it and join'
+                  : 'With your invite, and you approve'
+              }
+              value={settings.visibility === 'public' ? 'Public' : 'Private'}
+            >
+              <VisibilityForm
+                action={saveVisibility.bind(null, poolId)}
+                current={settings.visibility}
+              />
+            </SettingsDisclosure>
+          )}
           <SettingsDisclosure
             id="team-logos"
             group={GROUP}

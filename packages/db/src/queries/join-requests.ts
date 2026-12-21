@@ -8,7 +8,7 @@ import { isPoolSeasonFinished, isSeasonFinished } from './season-end.ts';
 import type { Database } from '../database.ts';
 
 export type JoinRequestResult =
-  /** Invited by email: in straight away, no approval needed. */
+  /** Invited by email, or the league is public: in straight away, no approval needed. */
   | { readonly status: 'joined'; readonly poolId: string }
   /** A pending request now waits for the admin. */
   | { readonly status: 'requested'; readonly poolId: string }
@@ -24,6 +24,7 @@ export type JoinRequestResult =
  * Asks to join the pool behind an invite code. Creates a pending membership, or turns a past one
  * (the player left) back into a request. Safe to repeat: a second ask changes nothing. Someone the
  * admin invited by email (to their verified address) joins at once, and the invite is used up.
+ * Anyone joins a public league at once (#529).
  */
 export const requestToJoin = (
   db: Database,
@@ -31,7 +32,7 @@ export const requestToJoin = (
 ): Promise<JoinRequestResult> =>
   db.transaction(async (tx) => {
     const [pool] = await tx
-      .select({ id: pools.id, seasonId: pools.seasonId })
+      .select({ id: pools.id, seasonId: pools.seasonId, visibility: pools.visibility })
       .from(pools)
       // A competition league keeps an invite code but is never joined with it (#450).
       .where(and(eq(pools.inviteCode, inviteCode), eq(pools.kind, 'private')));
@@ -45,11 +46,12 @@ export const requestToJoin = (
     if (await isSeasonFinished(tx, pool.seasonId)) return { status: 'closed', poolId: pool.id };
 
     const emailInviteId = await findEmailInviteFor(tx, pool.id, userId);
-    if (existing?.status === 'pending' && emailInviteId === undefined) {
+    const atOnce = emailInviteId !== undefined || pool.visibility === 'public';
+    if (existing?.status === 'pending' && !atOnce) {
       return { status: 'pending', poolId: pool.id };
     }
 
-    const status = emailInviteId === undefined ? 'pending' : 'active';
+    const status = atOnce ? 'active' : 'pending';
     const joinedAt = status === 'active' ? now : null;
     if (existing) {
       // Came back after leaving: the old row (and its past points) waits for approval again.
@@ -63,8 +65,10 @@ export const requestToJoin = (
         .values({ poolId: pool.id, userId, status, joinedAt, createdAt: now, updatedAt: now })
         .onConflictDoNothing();
     }
-    if (emailInviteId === undefined) return { status: 'requested', poolId: pool.id };
-    await tx.delete(poolEmailInvites).where(eq(poolEmailInvites.id, emailInviteId));
+    if (!atOnce) return { status: 'requested', poolId: pool.id };
+    if (emailInviteId !== undefined) {
+      await tx.delete(poolEmailInvites).where(eq(poolEmailInvites.id, emailInviteId));
+    }
     return { status: 'joined', poolId: pool.id };
   });
 

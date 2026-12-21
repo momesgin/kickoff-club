@@ -16,6 +16,13 @@ export { deletePool } from './delete-pool.ts';
 export type { DeletePoolResult, PlayerRecap } from './delete-pool.ts';
 export type { CreatePoolInput, CreatePoolResult, OpenSeason } from './create-pool.ts';
 export { findPoolInvite, isPoolInviteCode } from './invites.ts';
+export {
+  isPublicPool,
+  joinPublicPool,
+  PUBLIC_SEARCH_LIMIT,
+  searchPublicPools,
+} from './public-pools.ts';
+export type { JoinPublicPoolResult, PublicPool } from './public-pools.ts';
 export type { PoolInvite } from './invites.ts';
 export {
   answerJoinRequest,

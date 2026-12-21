@@ -28,7 +28,7 @@ const rows = [
   'India',
 ].map((name) => ({
   name,
-  meta: 'Premier League · 2 players',
+  meta: '2 players',
   href: `/leagues/${name.toLowerCase()}/picks`,
   leaveHref: `/leagues/${name.toLowerCase()}/leave`,
 }));
@@ -93,7 +93,7 @@ describe('PoolList', () => {
   });
 
   it('has no Leave league in the menu of a league like EPL (#450)', () => {
-    const epl = { name: 'EPL', meta: 'Premier League · 2 players', href: '/leagues/epl/table' };
+    const epl = { name: 'EPL', meta: '2 players', href: '/leagues/epl/table' };
     render(<PoolList rows={[epl]} shown={1} />);
     fireEvent.click(screen.getByRole('button', { name: 'Options for EPL' }));
 

@@ -1,0 +1,43 @@
+/* A row of chips that keep their own width, so a label is never cut short (#530). */
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: var(--space-32);
+  padding: var(--space-8) var(--space-16);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-full);
+  color: var(--color-text-secondary);
+  background: var(--color-bg-surface);
+  font: var(--font-weight-semibold) var(--font-size-13) / 1.2 var(--font-family-body);
+  cursor: pointer;
+  transition:
+    color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.text {
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}
+
+.chip:has(:checked) {
+  border-color: var(--color-action-secondary-bg);
+  color: var(--color-action-secondary-text);
+  background: var(--color-action-secondary-bg);
+}
+
+.chip:has(:focus-visible) {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
+}

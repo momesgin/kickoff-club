@@ -3,6 +3,7 @@
 import { isCompetitionName, listPlayerPools, updatePoolDetails } from '@kickoff/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { z } from 'zod';
 
 import { getCurrentUser } from '../../../../../../lib/auth/server.ts';
 import { database } from '../../../../../../lib/db.ts';
@@ -19,7 +20,7 @@ const adminOf = async (poolId: string) => {
   const user = await getCurrentUser();
   if (!user) redirect('/sign-in');
   const pool = (await listPlayerPools(database().db, user.id)).find((p) => p.poolId === poolId);
-  return pool?.role === 'admin' ? user : null;
+  return pool?.role === 'admin' ? { ...user, poolKind: pool.poolKind } : null;
 };
 
 const saved = (poolId: string): DetailState => {
@@ -63,5 +64,27 @@ export async function savePrizeNote(
     now: new Date(),
   });
   await logActivity(poolId, admin.id, { kind: 'prize_note_changed', note: note.data ?? null });
+  return saved(poolId);
+}
+
+const visibilitySchema = z.enum(['private', 'public']);
+
+/**
+ * Makes the league private or public (#531). Bound to the pool; reads `visibility`. Players
+ * already in stay in either way; EPL has no such setting.
+ */
+export async function saveVisibility(
+  poolId: string,
+  _previous: DetailState,
+  form: FormData,
+): Promise<DetailState> {
+  const admin = await adminOf(poolId);
+  if (admin?.poolKind !== 'private') {
+    return { error: 'Only the admin can change who can join.' };
+  }
+  if (await isPoolFinished(poolId)) return { error: finishedMessage };
+  const visibility = visibilitySchema.safeParse(form.get('visibility'));
+  if (!visibility.success) return { error: 'Pick Private or Public.' };
+  await updatePoolDetails(database().db, { poolId, visibility: visibility.data, now: new Date() });
   return saved(poolId);
 }

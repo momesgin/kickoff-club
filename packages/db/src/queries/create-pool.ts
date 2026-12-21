@@ -61,6 +61,8 @@ export interface CreatePoolInput {
   readonly prizeNote?: string;
   /** `season`: every round counts. `next`: from the first round still open for picks. */
   readonly startFrom: 'season' | 'next';
+  /** Who can join (#527). Left out, the league is private. */
+  readonly visibility?: 'private' | 'public';
   readonly adminId: string;
   readonly now: Date;
 }
@@ -111,6 +113,7 @@ export const createPool = (db: Database, input: CreatePoolInput): Promise<Create
         name: input.name,
         description: input.description,
         prizeNote: input.prizeNote,
+        visibility: input.visibility ?? 'private',
         inviteCode: newInviteCode(),
         createdBy: input.adminId,
         createdAt: input.now,

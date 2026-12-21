@@ -62,6 +62,7 @@ describe('my picks queries', () => {
           poolId: pool.id,
           poolName: pool.name,
           poolKind: 'private',
+          visibility: 'private',
           prizeNote: null,
           seasonId: pool.seasonId,
           roundLabel: 'Matchweek',
