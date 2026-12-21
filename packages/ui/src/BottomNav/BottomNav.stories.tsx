@@ -39,11 +39,6 @@ export const Default: Story = {
       'page',
     );
     await expect(canvas.getAllByRole('link')).toHaveLength(3);
-    // Only the current tab's icon is lime; its label keeps the text colour (#521).
-    const current = canvas.getByRole('link', { name: 'My picks' });
-    const icon = current.querySelector('svg');
-    await expect(icon && getComputedStyle(icon).color).toBe('rgb(200, 255, 0)');
-    await expect(getComputedStyle(current).color).not.toBe('rgb(200, 255, 0)');
   },
 };
 

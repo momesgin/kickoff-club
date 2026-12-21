@@ -23,6 +23,8 @@ export interface ScoreStepperProps {
   static?: boolean;
   /** Puts the focus on the home plus button when the buttons appear, e.g. right after 0 : 0. */
   focusOnStart?: boolean;
+  /** Grows the capsules open from the empty size and fades the buttons in, e.g. right after 0 : 0. */
+  opening?: boolean;
   /** The most goals one side takes. */
   max?: number;
   /** Builds a number's label, for translations. Defaults to "Brentford goals". */
@@ -50,6 +52,7 @@ export function ScoreStepper({
   disabled = false,
   static: isStatic = false,
   focusOnStart = false,
+  opening = false,
   max = 20,
   goalsLabel = defaultGoalsLabel,
   stepLabel = defaultStepLabel,
@@ -93,7 +96,11 @@ export function ScoreStepper({
       );
     }
     return (
-      <span className={[styles.capsule, styles.picked].join(' ')}>
+      <span
+        className={[styles.capsule, styles.picked, opening && styles.opening]
+          .filter(Boolean)
+          .join(' ')}
+      >
         <button
           ref={side === 'home' ? homePlusRef : undefined}
           type="button"

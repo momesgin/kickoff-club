@@ -22,6 +22,11 @@
    dark-theme colours there. On wide screens the title sits on the page and the badge follows the
    theme. */
 @media (width < 48rem) {
+  /* A little space between the page title and the matchweek title. */
+  .switcher {
+    padding-block-start: var(--space-8);
+  }
+
   .roundTitle {
     --color-action-secondary-bg: var(--color-text-on-header);
     --color-action-secondary-text: var(--color-bg-header-start);
