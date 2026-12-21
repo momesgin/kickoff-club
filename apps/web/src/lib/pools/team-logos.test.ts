@@ -61,7 +61,7 @@ describe('withTeamLogos', () => {
         ['che', '8'],
       ]),
     );
-    expect(match?.home.logo).toBe('/leagues/pool/logos/ars?v=42');
-    expect(match?.away.logo).toBe('/teams/che/logo?v=8');
+    expect(match?.home).toEqual({ ...team('ars'), logo: '/leagues/pool/logos/ars?v=42' });
+    expect(match?.away).toEqual({ ...team('che'), logo: '/teams/che/logo?v=8' });
   });
 });
