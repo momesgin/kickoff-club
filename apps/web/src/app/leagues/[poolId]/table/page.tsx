@@ -28,6 +28,7 @@ import { pointChangeKinds, pointChanges } from '../../../../lib/pools/activity.t
 import { leagueOf, poolHref } from '../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { summariseRounds } from '../../../../lib/results/view.ts';
+import { tableRefresh } from '../../../../lib/table/live.ts';
 import {
   formRounds,
   seasonSoFar,
@@ -103,6 +104,8 @@ export default async function TablePage({
       : [];
   const changes = pointChanges(changeEntries.slice(0, 3), user.timeZone);
   const rounds = summariseRounds(seasonRounds, now);
+  // Reloads while a result can still move the table, and from the next kickoff (#535).
+  const refresh = tableRefresh(seasonRounds, now);
   const table = seasonTable({
     scored,
     rows: pageRows,
@@ -293,7 +296,11 @@ export default async function TablePage({
         </div>
       </main>
       <BottomNav className={styles.bottomNav} items={mainTabs} active="leagues" linkAs={AppLink} />
-      {latest?.live === true && <LiveRefresh />}
+      {refresh.on ? (
+        <LiveRefresh />
+      ) : (
+        refresh.nextKickoff && <LiveRefresh from={refresh.nextKickoff.getTime()} />
+      )}
     </div>
   );
 }
