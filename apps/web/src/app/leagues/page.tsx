@@ -133,10 +133,7 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
       }),
     };
   });
-  const everything = yourPools(
-    overviews.filter((overview) => overview !== undefined),
-    now,
-  );
+  const everything = yourPools(overviews.filter((overview) => overview !== undefined));
   const hasPools = everything.rows.length > 0 || everything.finished.length > 0;
   const inLeague = pools.length > 0;
 
