@@ -94,10 +94,15 @@
   grid-area: 1 / 1;
 }
 
-.input:focus-visible,
 .step:focus-visible {
   outline: var(--border-width-ring) solid var(--color-focus-ring);
   outline-offset: var(--space-2);
+}
+
+/* The number gets no ring of its own: the capsule around it already has the pick colour, and the
+   selected number and the text cursor show where typing goes. */
+.input:focus-visible {
+  outline: none;
 }
 
 .step:active:not(:disabled)::before {

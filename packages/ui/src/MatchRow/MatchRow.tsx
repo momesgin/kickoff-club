@@ -8,6 +8,7 @@ import { ScoreInput } from '../ScoreInput/ScoreInput.tsx';
 import { ScoreStepper } from '../ScoreStepper/ScoreStepper.tsx';
 import a11y from '../shared/a11y.module.css';
 import { kitGlowStyle } from '../shared/kit-glow.ts';
+import { KitLogos } from '../shared/kit-logos.tsx';
 import raised from '../shared/raised-card.module.css';
 import { Shirt } from '../Shirt/Shirt.tsx';
 import styles from './MatchRow.module.css';
@@ -134,7 +135,8 @@ export function MatchRow({
   }, [closing]);
 
   // The lime border around the capsules shows only on the card in use: a tap or focus on the card
-  // turns it on, a tap or focus anywhere else on the page turns it off.
+  // turns it on, a tap or focus anywhere else on the page turns it off. A tap is a click, not a
+  // pointerdown, because a finger that scrolls the page also starts with a pointerdown.
   const hasCard = score !== undefined && !empty && !taps;
   useEffect(() => {
     const card = cardRef.current;
@@ -151,12 +153,12 @@ export function MatchRow({
     const tapAnywhere = (event: PointerEvent) => {
       if (!inside(event.target)) setActive(false);
     };
-    card.addEventListener('pointerdown', markInUse);
+    card.addEventListener('click', markInUse);
     card.addEventListener('focusin', markInUse);
     document.addEventListener('focusin', focusElsewhere);
     document.addEventListener('pointerdown', tapAnywhere);
     return () => {
-      card.removeEventListener('pointerdown', markInUse);
+      card.removeEventListener('click', markInUse);
       card.removeEventListener('focusin', markInUse);
       document.removeEventListener('focusin', focusElsewhere);
       document.removeEventListener('pointerdown', tapAnywhere);
@@ -189,6 +191,8 @@ export function MatchRow({
     className: [styles.scoreOnly, raised.raisedCard, raised.kitGlow].join(' '),
     style: kitGlowStyle(toggle.home.colour, toggle.away.colour),
   };
+  // Teams with an uploaded logo also show it big and faded behind their side (#552).
+  const logos = <KitLogos home={toggle.home.logo} away={toggle.away.logo} />;
 
   const scoreOnly = (value: ScoreValue) => {
     const capsules = (isStatic: boolean) => (
@@ -225,6 +229,7 @@ export function MatchRow({
           {/* The button's name comes from its text, "Pick a score: Arsenal Everton Tap to pick", so
               it always holds what's seen. The prefix is for screen readers only. */}
           <span className={a11y.visuallyHidden}>{startPrefix}</span>
+          {logos}
           {team('home')}
           {capsules(true)}
           {team('away')}
@@ -243,6 +248,7 @@ export function MatchRow({
         <legend className={a11y.visuallyHidden}>
           {toggle.legend ?? `${toggle.home.name} vs ${toggle.away.name}`}
         </legend>
+        {logos}
         {team('home')}
         {capsules(false)}
         {team('away')}

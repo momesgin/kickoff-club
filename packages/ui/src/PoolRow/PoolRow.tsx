@@ -65,7 +65,7 @@ export function PoolRow({
         </span>
         {access ? (
           <span className={styles.metaLine}>
-            <Badge kind={access === 'public' ? 'success' : 'neutral'} className={styles.access}>
+            <Badge kind="neutral" className={styles.access}>
               <Icon name={access === 'public' ? 'globe' : 'lock'} size="sm" />
               {access === 'public' ? 'Public' : 'Private'}
             </Badge>

@@ -55,3 +55,41 @@
   right: -25%;
   background: radial-gradient(closest-side, var(--glow-away), transparent);
 }
+
+/* A team's uploaded logo, big and faded behind its side of the card, under the kit glow
+   (#552). It leans away from the middle, runs off the outer edge and fades out before the
+   score. Teams that show a shirt get none. Home stays on the left on right-to-left pages. */
+.kitLogo {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  opacity: var(--opacity-kit-logo);
+  pointer-events: none;
+}
+
+.kitLogoHome {
+  mask-image: linear-gradient(to right, currentcolor, transparent 48%);
+}
+
+.kitLogoAway {
+  mask-image: linear-gradient(to left, currentcolor, transparent 48%);
+}
+
+.kitLogoImage {
+  position: absolute;
+  top: 50%;
+  width: var(--size-kit-logo);
+  max-width: none;
+  height: var(--size-kit-logo);
+  object-fit: contain;
+}
+
+.kitLogoHome .kitLogoImage {
+  left: calc(var(--size-kit-logo) * -0.28);
+  transform: translateY(-50%) rotate(-16deg);
+}
+
+.kitLogoAway .kitLogoImage {
+  right: calc(var(--size-kit-logo) * -0.28);
+  transform: translateY(-50%) rotate(16deg);
+}

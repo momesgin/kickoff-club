@@ -2,6 +2,7 @@ import { Badge } from '../Badge/Badge.tsx';
 import { Icon } from '../Icon/Icon.tsx';
 import a11y from '../shared/a11y.module.css';
 import { kitGlowStyle } from '../shared/kit-glow.ts';
+import { KitLogos } from '../shared/kit-logos.tsx';
 import raised from '../shared/raised-card.module.css';
 import { Shirt } from '../Shirt/Shirt.tsx';
 import { SplitBar } from '../SplitBar/SplitBar.tsx';
@@ -168,6 +169,7 @@ export function ResultsCard({
         .join(' ')}
       style={kitGlowStyle(home.colour, away.colour)}
     >
+      <KitLogos home={home.logo} away={away.logo} />
       <div className={styles.scoreRow}>
         <div className={styles.team}>
           <Shirt colour={home.colour} logo={home.logo} />

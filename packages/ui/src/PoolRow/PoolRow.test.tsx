@@ -32,11 +32,14 @@ describe('PoolRow', () => {
     const { rerender } = render(
       <PoolRow name="Sunday" meta="2nd of 10" href="/leagues/s" access="private" />,
     );
-    expect(within(screen.getByRole('link')).getByText('Private')).toBeTruthy();
+    const privateBadge = within(screen.getByRole('link')).getByText('Private');
+    const privateLook = privateBadge.className;
 
     rerender(<PoolRow name="Sunday" meta="2nd of 10" href="/leagues/s" access="public" />);
-    expect(within(screen.getByRole('link')).getByText('Public')).toBeTruthy();
+    const publicBadge = within(screen.getByRole('link')).getByText('Public');
     expect(screen.queryByText('Private')).toBeNull();
+    // Both badges look the same; the icon and the word tell them apart.
+    expect(publicBadge.className).toBe(privateLook);
   });
 
   it('without a link, is no link and shows its action at the end (#530)', () => {
