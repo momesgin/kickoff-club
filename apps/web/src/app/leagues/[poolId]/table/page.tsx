@@ -158,6 +158,7 @@ export default async function TablePage({
                   rows={beforeFirstRound}
                   caption="Starting points"
                   maxPerWeek={maxPerWeek}
+                  compact
                 />
                 <SeasonTable
                   className={styles.wideOnly}
@@ -187,6 +188,7 @@ export default async function TablePage({
                   caption={caption}
                   maxPerWeek={maxPerWeek}
                   showCounts={scoreLeague}
+                  compact
                 />
                 <SeasonTable
                   className={styles.wideOnly}

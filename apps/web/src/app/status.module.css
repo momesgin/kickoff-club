@@ -51,14 +51,6 @@
     var(--color-bg-header-start);
 
   /* Ends like the header it stands in for (#336). */
-  border-block-end: var(--border-width-edge) solid transparent;
-  border-image: linear-gradient(
-      90deg,
-      transparent var(--radius-xl),
-      var(--color-accent-brand),
-      transparent calc(100% - var(--radius-xl))
-    )
-    1;
   border-end-start-radius: var(--radius-xl);
   border-end-end-radius: var(--radius-xl);
 }

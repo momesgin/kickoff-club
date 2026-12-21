@@ -5,7 +5,7 @@ import { Badge } from './Badge.tsx';
 import type { BadgeKind } from './Badge.tsx';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-const kinds: BadgeKind[] = ['strong', 'neutral', 'danger', 'warning', 'success'];
+const kinds: BadgeKind[] = ['strong', 'brand', 'neutral', 'danger', 'warning', 'success'];
 
 const meta = {
   title: 'Atoms/Badge',
@@ -28,6 +28,7 @@ export const AllKinds: Story = {
   render: () => (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)' }}>
       <Badge kind="strong">Admin</Badge>
+      <Badge kind="brand">+3 exact</Badge>
       <Badge kind="neutral">Imported</Badge>
       <Badge kind="danger">Missed</Badge>
       <Badge kind="warning">Postponed</Badge>

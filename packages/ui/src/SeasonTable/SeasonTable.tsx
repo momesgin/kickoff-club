@@ -37,6 +37,11 @@ export interface SeasonTableProps {
   showGap?: boolean;
   /** Show exact scores ("Exact") and other right results ("Result"), for a score league (#469). */
   showCounts?: boolean;
+  /**
+   * The phone layout (#521): rank, player and points only. Movement sits under the rank, and with
+   * `showCounts` the counts sit on a grey line under the name. No form bars, week or gap.
+   */
+  compact?: boolean;
   /** Most points a week can give, for the form bars. */
   maxPerWeek?: number;
   /**
@@ -53,6 +58,10 @@ const signed = (value: number) =>
 
 const noRows: readonly StandingRow[] = [];
 
+/** "10 exact · 1 result". */
+const countsLine = (exact: number, results: number) =>
+  `${String(exact)} exact · ${String(results)} ${results === 1 ? 'result' : 'results'}`;
+
 /**
  * The pool's league table (Penpot `table / season-table` and `table / table-row`). A real
  * `<table>`, so screen readers can move by row and column; the player name is each row's header.
@@ -63,15 +72,19 @@ export function SeasonTable({
   showRound = false,
   showGap = false,
   showCounts = false,
+  compact = false,
   maxPerWeek,
   aroundYou = noRows,
   className,
 }: SeasonTableProps) {
-  const columns = 4 + Number(showRound) + Number(showGap) + 2 * Number(showCounts);
+  const wide = !compact;
+  const columns = compact ? 3 : 4 + Number(showRound) + Number(showGap) + 2 * Number(showCounts);
   const renderRow = (row: StandingRow) => (
     <tr key={row.id} className={row.you === true ? styles.you : undefined}>
       <td>
-        <span className={styles.rankCell}>
+        <span
+          className={[styles.rankCell, compact && styles.rankStacked].filter(Boolean).join(' ')}
+        >
           <span className={styles.rank}>
             <span aria-hidden="true">
               {row.tied === true ? '=' : ''}
@@ -81,39 +94,48 @@ export function SeasonTable({
               {row.tied === true ? `${String(row.rank)}, tied` : String(row.rank)}
             </span>
           </span>
-          {row.change !== undefined && <Movement change={row.change} />}
+          {row.change !== undefined && (wide || row.change !== 0) && (
+            <Movement change={row.change} />
+          )}
         </span>
       </td>
       <th scope="row" className={styles.playerCell}>
         <span className={styles.player}>
           <Avatar name={row.name} you={row.you} className={styles.avatar} />
-          <span className={styles.nameLine}>
-            <span className={styles.name} dir="auto">
-              {row.name}
+          <span className={styles.nameBlock}>
+            <span className={styles.nameLine}>
+              <span className={styles.name} dir="auto">
+                {row.name}
+              </span>
+              {row.you === true && (
+                <>
+                  {/* Keeps "Mo (you)" two words for screen readers; the gap does it on screen. */}{' '}
+                  <span className={styles.youTag}>(you)</span>
+                </>
+              )}
             </span>
-            {row.you === true && (
-              <>
-                {/* Keeps "Mo (you)" two words for screen readers; the gap does it on screen. */}{' '}
-                <span className={styles.youTag}>(you)</span>
-              </>
+            {compact && showCounts && row.exact !== undefined && row.results !== undefined && (
+              <span className={styles.counts}>{countsLine(row.exact, row.results)}</span>
             )}
           </span>
         </span>
       </th>
-      <td>
-        <FormBars points={row.form} max={maxPerWeek} />
-      </td>
-      {showRound && (
+      {wide && (
+        <td>
+          <FormBars points={row.form} max={maxPerWeek} />
+        </td>
+      )}
+      {wide && showRound && (
         <td className={styles.number}>
           {row.roundPoints === undefined ? '–' : signed(row.roundPoints)}
         </td>
       )}
-      {showGap && (
+      {wide && showGap && (
         <td className={styles.number}>
           {row.gap === undefined || row.gap === 0 ? '–' : signed(-Math.abs(row.gap))}
         </td>
       )}
-      {showCounts && (
+      {wide && showCounts && (
         <>
           <td className={styles.number}>{row.exact ?? '–'}</td>
           <td className={styles.number}>{row.results ?? '–'}</td>
@@ -125,7 +147,7 @@ export function SeasonTable({
 
   return (
     <div className={[styles.card, className].filter(Boolean).join(' ')}>
-      <table className={styles.table}>
+      <table className={[styles.table, compact && styles.compact].filter(Boolean).join(' ')}>
         <caption className={a11y.visuallyHidden}>{caption}</caption>
         <thead>
           <tr>
@@ -135,20 +157,22 @@ export function SeasonTable({
             <th scope="col" className={styles.playerCol}>
               Player
             </th>
-            <th scope="col" className={styles.formCol}>
-              Last 5
-            </th>
-            {showRound && (
+            {wide && (
+              <th scope="col" className={styles.formCol}>
+                Last 5
+              </th>
+            )}
+            {wide && showRound && (
               <th scope="col" className={styles.numberCol}>
                 Wk
               </th>
             )}
-            {showGap && (
+            {wide && showGap && (
               <th scope="col" className={styles.numberCol}>
                 Gap
               </th>
             )}
-            {showCounts && (
+            {wide && showCounts && (
               <>
                 <th scope="col" className={styles.numberCol}>
                   Exact

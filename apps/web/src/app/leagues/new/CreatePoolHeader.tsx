@@ -8,10 +8,7 @@ import type { MouseEvent, ReactNode } from 'react';
 interface CreatePoolHeaderProps {
   /** The signed-in player's name, for the avatar on wide screens. */
   readonly userName: string;
-  /**
-   * Shown under the title, in the same dark block: the step progress. Its lime bar ends the block,
-   * so the block leaves out the header's lime edge (#402).
-   */
+  /** Shown under the title, in the same dark block: the step progress. */
   readonly children?: ReactNode;
   /**
    * Set while the form has something entered: a click on a header link (the close, the logo, the
@@ -41,10 +38,7 @@ export function CreatePoolHeader({ userName, children, onLeave }: CreatePoolHead
   };
 
   return (
-    <div
-      className={[styles.top, headerBandClassName('always', { edge: false })].join(' ')}
-      onClickCapture={ask}
-    >
+    <div className={[styles.top, headerBandClassName('always')].join(' ')} onClickCapture={ask}>
       <div className={styles.phoneOnly}>
         <AppHeader
           variant="back"

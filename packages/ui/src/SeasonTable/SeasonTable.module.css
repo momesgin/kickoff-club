@@ -45,6 +45,11 @@
   inline-size: calc(var(--space-64) + var(--space-2));
 }
 
+/* Compact (#521): the rank with its movement under it. */
+.compact .rankCol {
+  inline-size: calc(var(--space-40) + var(--space-4));
+}
+
 .formCol {
   inline-size: calc(var(--space-64) + var(--space-6));
 }
@@ -73,6 +78,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.rankStacked {
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
 .playerCell {
   font-weight: inherit;
 }
@@ -89,6 +100,22 @@
   gap: var(--space-4);
   align-items: baseline;
   min-inline-size: 0;
+}
+
+.nameBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.counts {
+  overflow-x: clip;
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .name {

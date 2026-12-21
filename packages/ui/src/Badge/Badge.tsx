@@ -2,13 +2,13 @@ import styles from './Badge.module.css';
 
 import type { ComponentPropsWithRef } from 'react';
 
-export type BadgeKind = 'strong' | 'neutral' | 'danger' | 'warning' | 'success';
+export type BadgeKind = 'strong' | 'brand' | 'neutral' | 'danger' | 'warning' | 'success';
 
 export interface BadgeProps extends ComponentPropsWithRef<'span'> {
   /**
    * The Penpot `Kind`. Colour backs up the text, never replaces it: "Missed" says missed in any
-   * colour. Examples: strong "Admin", neutral "FT" / "Imported", danger "Missed", warning
-   * "Postponed", success "Read".
+   * colour. Examples: strong "Admin", brand "+3 exact", neutral "FT" / "Imported", danger
+   * "Missed", warning "Postponed", success "Read".
    */
   kind?: BadgeKind;
 }

@@ -25,7 +25,7 @@ export interface ScorePoints {
 }
 
 const pointsBadge = {
-  exact: { kind: 'strong', word: 'exact' },
+  exact: { kind: 'brand', word: 'exact' },
   result: { kind: 'success', word: 'result' },
   wrong: { kind: 'danger', word: '' },
 } as const;

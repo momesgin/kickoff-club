@@ -117,4 +117,49 @@ describe('SeasonTable', () => {
     ]);
     expect(screen.getByRole('row', { name: /Neda/ }).textContent).toContain('91441');
   });
+
+  it('shows only rank, player and points when compact (#521)', () => {
+    render(
+      <SeasonTable
+        caption="Table"
+        compact
+        showCounts
+        showRound
+        showGap
+        rows={[
+          {
+            id: 'a',
+            name: 'Neda',
+            rank: 1,
+            change: 1,
+            form: [6],
+            points: 41,
+            exact: 9,
+            results: 14,
+          },
+          { id: 'b', name: 'Mo', rank: 2, change: 0, form: [3], points: 36, exact: 8, results: 1 },
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      '#',
+      'Player',
+      'Pts',
+    ]);
+    expect(screen.getByText('9 exact · 14 results')).toBeTruthy();
+    expect(screen.getByText('8 exact · 1 result')).toBeTruthy();
+    expect(screen.getByText('up 1 place')).toBeTruthy();
+    expect(screen.queryByText('no change')).toBeNull();
+  });
+
+  it('leaves out the counts line when compact without counts', () => {
+    render(
+      <SeasonTable
+        caption="Table"
+        compact
+        rows={[{ id: 'a', name: 'Neda', rank: 1, form: [6], points: 41, exact: 9, results: 14 }]}
+      />,
+    );
+    expect(screen.queryByText(/exact ·/)).toBeNull();
+  });
 });
