@@ -14,6 +14,7 @@ export const findPoolSettings = async (db: Database, poolId: string) => {
     .select({
       name: pools.name,
       prizeNote: pools.prizeNote,
+      visibility: pools.visibility,
       seasonId: pools.seasonId,
       competitionName: competitions.name,
       competitionSlug: competitions.slug,
@@ -70,14 +71,23 @@ export const findPoolSettings = async (db: Database, poolId: string) => {
 
 export type PoolSettings = NonNullable<Awaited<ReturnType<typeof findPoolSettings>>>;
 
-/** Renames a pool or changes its prize note (the admin only; callers check). */
+/**
+ * Renames a pool, changes its prize note, or makes it private or public (#531). The admin only;
+ * callers check. A competition league can't be made public: the database refuses it.
+ */
 export const updatePoolDetails = async (
   db: Database,
   {
     poolId,
     now,
     ...changes
-  }: { poolId: string; now: Date; name?: string; prizeNote?: string | null },
+  }: {
+    poolId: string;
+    now: Date;
+    name?: string;
+    prizeNote?: string | null;
+    visibility?: 'private' | 'public';
+  },
 ): Promise<boolean> => {
   const rows = await db
     .update(pools)
