@@ -1,0 +1,238 @@
+import { computeStandings, tapForScore } from '@kickoff/core';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+
+import { rounds } from '../schema/competitions.ts';
+import { picks } from '../schema/picks.ts';
+import { memberships, poolRules, pools } from '../schema/pools.ts';
+import { users } from '../schema/users.ts';
+import { addPlayersToCompetitionLeagues } from './competition-leagues.ts';
+import { lockDueRounds } from './reveal.ts';
+import { seedPool } from './seed-pool.ts';
+import { loadPoolScoring, saveStandings } from './standings.ts';
+import { fillTestPicks } from './test-pool.ts';
+
+import type { Database } from '../database.ts';
+import type { SeedPerson } from './seed-pool.ts';
+
+/** The fake players. Their addresses are `test-<name>@example.com`. */
+const NAMES = ['Ali', 'Kam', 'Sara', 'Jo', 'Priya', 'Tom', 'Lena', 'Ravi'];
+/** How many of them are in the Home/Away league too. */
+const HOME_AWAY_PLAYERS = 5;
+/** The Home/Away league moved to the app partway through, like Brothers: it counts from here. */
+const HOME_AWAY_FIRST_ROUND = 10;
+/** Points from before the app: the admin's first, then each player's in the order of `NAMES`. */
+const STARTING_POINTS = [52, 50, 47, 45, 44, 40];
+/** People in the Home/Away league who haven't joined yet, for trying out the merge. */
+const WAITING = [
+  { name: 'Max', startingPoints: 41 },
+  { name: 'Zoe', startingPoints: 38 },
+];
+
+export const TEST_LEAGUE_NAMES = {
+  score: 'Test score league',
+  homeAway: 'Test Home/Away league',
+} as const;
+
+export interface TestDataInput {
+  /** e.g. `premier-league`. The fixtures sync must have loaded its season first. */
+  readonly competitionSlug: string;
+  /** You, as admin of both test leagues. Without it, a fake admin. */
+  readonly admin?: SeedPerson;
+  /** The same seed gives the same picks. */
+  readonly seed: number;
+  readonly now: Date;
+}
+
+export interface TestDataResult {
+  readonly leagues: readonly {
+    readonly name: string;
+    readonly inviteCode: string;
+    readonly created: boolean;
+  }[];
+  readonly roundsLocked: number;
+  readonly playersAddedToCompetitionLeagues: number;
+  readonly picksAdded: number;
+  readonly tapsAdded: number;
+  readonly standingsChanged: number;
+}
+
+/**
+ * Fills a local database with data to try the app with (#517): fake players who are in the
+ * competition league (EPL) like everyone, a score league and a Home/Away league with you as
+ * admin, a pick for each player in every locked round, and every league's table. Picks are saved
+ * as the app saves them: a score, plus the Home or Away it gives for players in a Home/Away league
+ * (#483). The Home/Away league counts from round 10 with starting points and two people waiting
+ * to join, like Brothers. Safe to run again: only what is missing is added. For local test data
+ * only.
+ */
+export const makeTestData = async (db: Database, input: TestDataInput): Promise<TestDataResult> => {
+  const { now } = input;
+  const locked = await lockDueRounds(db, now);
+  const admin = input.admin ?? { name: 'Sam', email: 'test-sam@example.com' };
+  const players = NAMES.map((name) => ({ name, email: `test-${name.toLowerCase()}@example.com` }));
+  const description = 'Fake players and random picks for local testing.';
+  const rules = { pointsPerCorrectPick: 1, missedPickPoints: 0 };
+
+  const score = await seedPool(db, {
+    competitionSlug: input.competitionSlug,
+    poolName: TEST_LEAGUE_NAMES.score,
+    description,
+    rules: { pickStyle: 'score', ...rules },
+    admin,
+    players,
+    now,
+  });
+  const homeAway = await seedPool(db, {
+    competitionSlug: input.competitionSlug,
+    poolName: TEST_LEAGUE_NAMES.homeAway,
+    description,
+    rules: { pickStyle: 'home_away', ...rules },
+    admin,
+    players: players.slice(0, HOME_AWAY_PLAYERS),
+    now,
+  });
+  if (homeAway.poolCreated) {
+    const order = [admin, ...players].map((person) => person.email.toLowerCase());
+    await startPartway(db, homeAway.poolId, order, now);
+  }
+
+  // Fake players skip the welcome step, so they are in EPL like every player.
+  const fakeEmails = players.map((player) => player.email);
+  if (input.admin === undefined) fakeEmails.push(admin.email);
+  const welcomed = await db
+    .update(users)
+    .set({ onboardedAt: now, updatedAt: now })
+    .where(and(inArray(users.email, fakeEmails), isNull(users.onboardedAt)))
+    .returning({ id: users.id });
+  let addedToCompetition = 0;
+  for (const user of welcomed) {
+    addedToCompetition += await addPlayersToCompetitionLeagues(db, { now, userId: user.id });
+  }
+
+  // One pick counts in every league (#445), so the score league's players get all of them.
+  const picksAdded = await fillTestPicks(db, { poolId: score.poolId, seed: input.seed });
+  const tapsAdded = await addTapsFromScores(db, homeAway.poolId);
+
+  const [season] = await db
+    .select({ seasonId: pools.seasonId })
+    .from(pools)
+    .where(eq(pools.id, score.poolId));
+  const competitionLeagues = season
+    ? await db
+        .select({ id: pools.id })
+        .from(pools)
+        .where(and(eq(pools.seasonId, season.seasonId), eq(pools.kind, 'competition')))
+    : [];
+  let standingsChanged = 0;
+  for (const poolId of [score.poolId, homeAway.poolId, ...competitionLeagues.map((p) => p.id)]) {
+    const scoring = await loadPoolScoring(db, poolId);
+    if (scoring) standingsChanged += await saveStandings(db, poolId, computeStandings(scoring));
+  }
+
+  return {
+    leagues: [
+      { name: TEST_LEAGUE_NAMES.score, inviteCode: score.inviteCode, created: score.poolCreated },
+      {
+        name: TEST_LEAGUE_NAMES.homeAway,
+        inviteCode: homeAway.inviteCode,
+        created: homeAway.poolCreated,
+      },
+    ],
+    roundsLocked: locked.length,
+    playersAddedToCompetitionLeagues: addedToCompetition,
+    picksAdded,
+    tapsAdded,
+    standingsChanged,
+  };
+};
+
+/**
+ * A new Home/Away league counts from round 10, with starting points (in `order`, by email) and
+ * people waiting to join.
+ */
+const startPartway = async (db: Database, poolId: string, order: readonly string[], now: Date) => {
+  const [first] = await db
+    .select({ id: rounds.id })
+    .from(rounds)
+    .innerJoin(pools, eq(pools.seasonId, rounds.seasonId))
+    .where(and(eq(pools.id, poolId), gte(rounds.number, HOME_AWAY_FIRST_ROUND)))
+    .orderBy(asc(rounds.number))
+    .limit(1);
+  if (first) {
+    await db
+      .update(poolRules)
+      .set({ startsFromRoundId: first.id })
+      .where(eq(poolRules.poolId, poolId));
+  }
+  const members = await db
+    .select({ id: memberships.id, email: users.email })
+    .from(memberships)
+    .innerJoin(users, eq(users.id, memberships.userId))
+    .where(eq(memberships.poolId, poolId));
+  for (const member of members) {
+    await db
+      .update(memberships)
+      .set({ startingPoints: STARTING_POINTS[order.indexOf(member.email)] ?? 0, updatedAt: now })
+      .where(eq(memberships.id, member.id));
+  }
+  await db.insert(memberships).values(
+    WAITING.map((person) => ({
+      poolId,
+      placeholderName: person.name,
+      startingPoints: person.startingPoints,
+      role: 'player' as const,
+      status: 'active' as const,
+      joinedAt: now,
+    })),
+  );
+};
+
+/**
+ * Gives each open score of a Home/Away league's players the tap it sets in the app: Home for a
+ * home win, Away for an away win or a draw (#483). Returns how many taps were added.
+ */
+const addTapsFromScores = async (db: Database, poolId: string): Promise<number> => {
+  const members = await db
+    .select({ userId: memberships.userId })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.poolId, poolId),
+        eq(memberships.status, 'active'),
+        isNotNull(memberships.userId),
+      ),
+    );
+  const userIds = members.flatMap(({ userId }) => (userId === null ? [] : [userId]));
+  if (userIds.length === 0) return 0;
+  const rows = await db
+    .select({
+      id: picks.id,
+      homeGoals: picks.homeGoals,
+      awayGoals: picks.awayGoals,
+    })
+    .from(picks)
+    .where(
+      and(
+        inArray(picks.userId, userIds),
+        isNull(picks.side),
+        isNull(picks.sideCiphertext),
+        isNotNull(picks.scoreRevealedAt),
+      ),
+    );
+  const byTap = { home: [] as string[], away: [] as string[] };
+  for (const row of rows) {
+    if (row.homeGoals === null || row.awayGoals === null) continue;
+    byTap[tapForScore({ home: row.homeGoals, away: row.awayGoals })].push(row.id);
+  }
+  for (const side of ['home', 'away'] as const) {
+    const ids = byTap[side];
+    // In batches, to stay well under Postgres's limit on values in one statement.
+    for (let start = 0; start < ids.length; start += 1000) {
+      await db
+        .update(picks)
+        .set({ side, sideRevealedAt: sql`${picks.scoreRevealedAt}` })
+        .where(inArray(picks.id, ids.slice(start, start + 1000)));
+    }
+  }
+  return byTap.home.length + byTap.away.length;
+};

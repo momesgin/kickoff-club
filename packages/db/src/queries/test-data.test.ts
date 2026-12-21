@@ -1,0 +1,232 @@
+import { tapForScore } from '@kickoff/core';
+import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { competitions, rounds, seasons } from '../schema/competitions.ts';
+import { results } from '../schema/matches.ts';
+import { picks } from '../schema/picks.ts';
+import { memberships, poolRules, pools } from '../schema/pools.ts';
+import { roundStandings } from '../schema/standings.ts';
+import { users } from '../schema/users.ts';
+import { createTestDatabase, fixtures } from '../testing/index.ts';
+import { makeCompetitionLeagues } from './competition-leagues.ts';
+import { makeTestData, TEST_LEAGUE_NAMES } from './test-data.ts';
+
+import type { DatabaseConnection } from '../database.ts';
+
+const now = new Date('2026-12-21T12:00:00Z');
+const lockedAt = new Date('2026-12-01T11:00:00Z');
+const me = { name: 'Mo', email: 'mo@example.com' };
+
+describe('local test data', () => {
+  let connection: DatabaseConnection;
+  let competitionLeagueId: string;
+
+  /** Active people in a league, by email; placeholders by name. */
+  const membersOf = async (poolId: string) =>
+    connection.db
+      .select({
+        email: users.email,
+        placeholder: memberships.placeholderName,
+        role: memberships.role,
+        startingPoints: memberships.startingPoints,
+      })
+      .from(memberships)
+      .leftJoin(users, eq(users.id, memberships.userId))
+      .where(and(eq(memberships.poolId, poolId), eq(memberships.status, 'active')));
+
+  const leagueId = async (name: string) => {
+    const [pool] = await connection.db
+      .select({ id: pools.id })
+      .from(pools)
+      .where(eq(pools.name, name));
+    if (!pool) throw new Error(`no league ${name}`);
+    return pool.id;
+  };
+
+  beforeAll(async () => {
+    connection = await createTestDatabase();
+    const make = fixtures(connection.db);
+    // A Premier League season with 12 played rounds of 2 matches and one open round.
+    const first = await make.round(1, { externalId: 'PL' });
+    const [season] = await connection.db
+      .select({ competitionId: seasons.competitionId })
+      .from(seasons)
+      .where(eq(seasons.id, first.seasonId));
+    await connection.db
+      .update(competitions)
+      .set({ slug: 'premier-league', shortName: 'EPL' })
+      .where(eq(competitions.id, season?.competitionId ?? ''));
+    const roundIds = [first.id];
+    for (let number = 2; number <= 13; number += 1) {
+      const [round] = await connection.db
+        .insert(rounds)
+        .values({ seasonId: first.seasonId, number })
+        .returning({ id: rounds.id });
+      roundIds.push(round?.id ?? '');
+    }
+    for (const [index, roundId] of roundIds.entries()) {
+      const played = index < 12;
+      if (played) {
+        await connection.db.update(rounds).set({ lockedAt }).where(eq(rounds.id, roundId));
+      }
+      for (let n = 0; n < 2; n += 1) {
+        const match = await make.match({
+          roundId,
+          kickoffAt: played
+            ? new Date(Date.UTC(2026, 7, 16 + 7 * index, 12 + n))
+            : new Date(Date.UTC(2026, 11, 27, 12 + n)),
+          status: played ? 'finished' : 'scheduled',
+        });
+        if (played) {
+          await connection.db
+            .insert(results)
+            .values({ matchId: match.id, homeScore: n + 1, awayScore: 1 });
+        }
+      }
+    }
+    await makeCompetitionLeagues(connection.db, now);
+    competitionLeagueId = await leagueId('Everyone’s EPL');
+  });
+
+  afterAll(async () => {
+    await connection.close();
+  });
+
+  it('makes a score league and a Home/Away league with you as admin', async () => {
+    const result = await makeTestData(connection.db, {
+      competitionSlug: 'premier-league',
+      admin: me,
+      seed: 1,
+      now,
+    });
+
+    expect(result.leagues.map((league) => [league.name, league.created])).toEqual([
+      [TEST_LEAGUE_NAMES.score, true],
+      [TEST_LEAGUE_NAMES.homeAway, true],
+    ]);
+    const score = await membersOf(await leagueId(TEST_LEAGUE_NAMES.score));
+    expect(score).toHaveLength(9);
+    expect(score.find((member) => member.email === me.email)?.role).toBe('admin');
+
+    const homeAwayId = await leagueId(TEST_LEAGUE_NAMES.homeAway);
+    const [rules] = await connection.db
+      .select({ pickStyle: poolRules.pickStyle, first: rounds.number })
+      .from(poolRules)
+      .innerJoin(rounds, eq(rounds.id, poolRules.startsFromRoundId))
+      .where(eq(poolRules.poolId, homeAwayId));
+    expect(rules).toEqual({ pickStyle: 'home_away', first: 10 });
+    const homeAway = await membersOf(homeAwayId);
+    expect(homeAway).toHaveLength(8);
+    expect(homeAway.find((member) => member.email === me.email)?.startingPoints).toBe(52);
+    expect(homeAway.find((member) => member.email === 'test-ali@example.com')?.startingPoints).toBe(
+      50,
+    );
+    expect(
+      homeAway.filter((member) => member.placeholder !== null).map((m) => m.placeholder),
+    ).toEqual(['Max', 'Zoe']);
+  });
+
+  it('puts the fake players in EPL, but leaves your own welcome step to you', async () => {
+    const epl = await membersOf(competitionLeagueId);
+    expect(epl.map((member) => member.email).sort()).toEqual(
+      ['ali', 'jo', 'kam', 'lena', 'priya', 'ravi', 'sara', 'tom'].map(
+        (name) => `test-${name}@example.com`,
+      ),
+    );
+    const [mine] = await connection.db
+      .select({ onboardedAt: users.onboardedAt })
+      .from(users)
+      .where(eq(users.email, me.email));
+    expect(mine?.onboardedAt).toBeNull();
+  });
+
+  it('saves a score for each pick, and the Home or Away it gives for Home/Away players', async () => {
+    const homeAway = (await membersOf(await leagueId(TEST_LEAGUE_NAMES.homeAway))).flatMap(
+      (member) => (member.email === null ? [] : [member.email]),
+    );
+    const rows = await connection.db
+      .select({
+        email: users.email,
+        side: picks.side,
+        sideRevealedAt: picks.sideRevealedAt,
+        homeGoals: picks.homeGoals,
+        awayGoals: picks.awayGoals,
+        scoreRevealedAt: picks.scoreRevealedAt,
+      })
+      .from(picks)
+      .innerJoin(users, eq(users.id, picks.userId));
+
+    // 9 people, 24 played matches, about one pick in twelve left out.
+    expect(rows.length).toBeGreaterThan(180);
+    expect(rows.length).toBeLessThan(216);
+    expect(rows.every((row) => row.scoreRevealedAt?.getTime() === lockedAt.getTime())).toBe(true);
+    for (const row of rows) {
+      if (homeAway.includes(row.email)) {
+        expect(row.side).toBe(tapForScore({ home: row.homeGoals ?? 0, away: row.awayGoals ?? 0 }));
+        expect(row.sideRevealedAt).toEqual(lockedAt);
+      } else {
+        expect(row.side).toBeNull();
+      }
+    }
+  });
+
+  it('works out every league’s table', async () => {
+    for (const poolId of [
+      await leagueId(TEST_LEAGUE_NAMES.score),
+      await leagueId(TEST_LEAGUE_NAMES.homeAway),
+      competitionLeagueId,
+    ]) {
+      const rows = await connection.db
+        .select({ roundId: roundStandings.roundId })
+        .from(roundStandings)
+        .where(eq(roundStandings.poolId, poolId));
+      expect(rows.length).toBeGreaterThan(0);
+    }
+    // The Home/Away league counts from round 10, so its table has rounds 10 to 12 only.
+    const homeAwayRounds = await connection.db
+      .selectDistinct({ number: rounds.number })
+      .from(roundStandings)
+      .innerJoin(rounds, eq(rounds.id, roundStandings.roundId))
+      .where(eq(roundStandings.poolId, await leagueId(TEST_LEAGUE_NAMES.homeAway)));
+    expect(homeAwayRounds.map((row) => row.number).sort((a, b) => a - b)).toEqual([10, 11, 12]);
+  });
+
+  it('adds nothing when run again', async () => {
+    const before = await connection.db.select({ id: picks.id }).from(picks);
+    const placeholders = await connection.db
+      .select({ id: memberships.id })
+      .from(memberships)
+      .where(isNull(memberships.userId));
+
+    const again = await makeTestData(connection.db, {
+      competitionSlug: 'premier-league',
+      admin: me,
+      seed: 1,
+      now,
+    });
+
+    expect(again.leagues.every((league) => !league.created)).toBe(true);
+    expect(again.picksAdded).toBe(0);
+    expect(again.tapsAdded).toBe(0);
+    expect(again.playersAddedToCompetitionLeagues).toBe(0);
+    expect(await connection.db.select({ id: picks.id }).from(picks)).toHaveLength(before.length);
+    expect(
+      await connection.db
+        .select({ id: memberships.id })
+        .from(memberships)
+        .where(isNull(memberships.userId)),
+    ).toHaveLength(placeholders.length);
+    const unrevealed = await connection.db
+      .select({ id: picks.id })
+      .from(picks)
+      .where(and(isNotNull(picks.side), isNull(picks.sideRevealedAt)));
+    expect(unrevealed).toEqual([]);
+    expect(
+      await connection.db
+        .select({ id: users.id })
+        .from(users)
+        .where(inArray(users.email, ['test-sam@example.com'])),
+    ).toEqual([]);
+  });
+});
