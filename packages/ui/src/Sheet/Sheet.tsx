@@ -69,6 +69,14 @@ export function Sheet({
       // Start on the sheet itself rather than its first row: a ring on the first choice reads as
       // "already chosen", and screen readers announce the sheet's name first. Tab reaches the rows.
       dialog.focus();
+      // A long list opens on the current choice, in the middle where it fits (#546). The dialog
+      // is the scroller.
+      const current = dialog.querySelector('[aria-current]');
+      if (current) {
+        const box = dialog.getBoundingClientRect();
+        const row = current.getBoundingClientRect();
+        dialog.scrollTop += row.top - box.top - (box.height - row.height) / 2;
+      }
     }
     if (!open && dialog.open) dialog.close();
   }, [open]);

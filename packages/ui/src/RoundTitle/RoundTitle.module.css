@@ -1,10 +1,11 @@
 /* Penpot header / matchweek-title: title 24 bold, chevron, state badge under the title (#253).
-   On phones the arrows sit at both ends with the title and badge between; on wide screens both
-   arrows hug them. Either way they line up with the title. */
+   The arrows hug the title and line up with it (#546): centred on phones, at the start on wide
+   screens. */
 .roundTitle {
   display: flex;
-  gap: var(--space-8);
+  gap: var(--space-4);
   align-items: flex-start;
+  justify-content: center;
   min-inline-size: 0;
   color: inherit;
 }
@@ -70,15 +71,22 @@
   border-radius: var(--radius-full);
 }
 
-/* A subtle 32px circle inside the 44px tap area, in the colour around it. */
+/* A subtle 40px circle inside the 44px tap area, in the colour around it. */
 .arrow::before {
   position: absolute;
-  inset: var(--space-6);
+  inset: var(--space-2);
   content: '';
   border: var(--border-width-thin) solid color-mix(in srgb, currentcolor 30%, transparent);
   border-radius: var(--radius-full);
 }
 
+/* 24px chevrons, a little bigger than the usual icon. */
+.arrow .arrowIcon {
+  inline-size: calc(var(--size-icon) + var(--space-4));
+  block-size: calc(var(--size-icon) + var(--space-4));
+}
+
+/* Keeps the title centred on phones at the first and last round. */
 .placeholder {
   visibility: hidden;
 }
@@ -89,26 +97,18 @@
   outline-offset: var(--border-width-ring);
 }
 
-/* Phone: ‹  Matchweek 14 ⌄  ›, with [Finished] under the title */
+/* ‹ Matchweek 14 ⌄ ›, with [Finished] under the title */
 .previous {
   order: 0;
-  margin-inline-end: auto;
 }
 
 .next {
-  order: 3;
-  margin-inline-start: auto;
+  order: 2;
 }
 
 @media (width >= 48rem) {
-  /* Desktop: ‹ Matchweek 14 ⌄ ›, with [Finished] under the title */
-  .previous,
-  .next {
-    margin: 0;
-  }
-
-  .next {
-    order: 2;
+  .roundTitle {
+    justify-content: flex-start;
   }
 
   .placeholder {

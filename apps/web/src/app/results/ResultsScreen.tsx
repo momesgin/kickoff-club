@@ -130,26 +130,24 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
     <div className={styles.screen}>
       {header}
       <main className={styles.main}>
-        <PageTitle title="Results">
-          <div className={styles.switcher}>
-            <RoundSwitcher
-              className={styles.roundTitle}
-              title={name(round)}
-              state={round.state}
-              currentId={round.id}
-              previous={link(rounds[index - 1])}
-              next={link(rounds[index + 1])}
-              roundLabel={first.roundLabel}
-              rounds={rounds.toReversed().map((summary) => ({
-                id: summary.id,
-                label: name(summary),
-                href: resultsHref(summary.number),
-                // Who won a round depends on the league, so the list only gives its day and state.
-                detail: roundDetail(summary, {}, user.timeZone),
-              }))}
-            />
-          </div>
-        </PageTitle>
+        <PageTitle title="Results" />
+        <div className={styles.roundSwitcher}>
+          <RoundSwitcher
+            title={name(round)}
+            state={round.state}
+            currentId={round.id}
+            previous={link(rounds[index - 1])}
+            next={link(rounds[index + 1])}
+            roundLabel={first.roundLabel}
+            rounds={rounds.toReversed().map((summary) => ({
+              id: summary.id,
+              label: name(summary),
+              href: resultsHref(summary.number),
+              // Who won a round depends on the league, so the list only gives its day and state.
+              detail: roundDetail(summary, {}, user.timeZone),
+            }))}
+          />
+        </div>
 
         <div className={styles.columns}>
           {(summary !== undefined || notes.length > 0) && (

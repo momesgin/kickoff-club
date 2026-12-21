@@ -235,6 +235,40 @@ export const CentredDesktop: Story = {
   },
 };
 
+const weeks = Array.from({ length: 38 }, (_, index) => `Matchweek ${String(38 - index)}`);
+
+/**
+ * A long list opens on the current choice, not at the top (#546): Matchweek 16 of 38, latest
+ * first, is in view.
+ */
+export const OpensOnCurrent: Story = {
+  args: {
+    title: 'Pick a matchweek',
+    trigger: 'Matchweek 16',
+    render: (close) => (
+      <>
+        {weeks.map((week) => (
+          <SheetItem key={week} current={week === 'Matchweek 16'} onClick={close(week)}>
+            {week}
+          </SheetItem>
+        ))}
+      </>
+    ),
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Matchweek 16' }));
+    const sheet = within(document.body).getByRole('dialog', { name: 'Pick a matchweek' });
+    const current = within(sheet).getByRole('button', { name: 'Matchweek 16' });
+    await waitFor(async () => {
+      const box = sheet.getBoundingClientRect();
+      const row = current.getBoundingClientRect();
+      await expect(sheet.scrollTop).toBeGreaterThan(0);
+      await expect(row.top).toBeGreaterThanOrEqual(box.top);
+      await expect(row.bottom).toBeLessThanOrEqual(box.bottom);
+    });
+  },
+};
+
 /** 320px, long names and many pools: rows wrap, the list scrolls inside the sheet. */
 export const Stress: Story = {
   args: {
