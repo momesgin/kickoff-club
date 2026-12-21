@@ -1,7 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { contrast, kitOutline, luminance } from './kit-contrast.ts';
+import {
+  GLOW_CONTRAST_ON_DARK,
+  colourDistance,
+  contrast,
+  kitGlow,
+  kitOutline,
+  lab,
+  labToHex,
+  luminance,
+} from './kit-contrast.ts';
 import { Shirt } from './Shirt.tsx';
 
 describe('kit contrast', () => {
@@ -35,6 +44,37 @@ describe('kit contrast', () => {
   it('leaves strong colours alone in both themes', () => {
     expect(kitOutline('#ef0107')).toEqual({ light: false, dark: false });
     expect(kitOutline('#fdb913')).toEqual({ light: false, dark: false });
+  });
+});
+
+describe('kit glow', () => {
+  it('turns Lab values back into the same colour', () => {
+    for (const hex of ['#670e36', '#003399', '#fdb913', '#ffffff', '#000000']) {
+      expect(labToHex(lab(hex))).toBe(hex);
+    }
+  });
+
+  it('keeps bright kits as they are in both themes', () => {
+    expect(kitGlow('#db0007')).toEqual({ light: '#db0007', dark: '#db0007' });
+    expect(kitGlow('#fdb913')).toEqual({ light: '#fdb913', dark: '#fdb913' });
+  });
+
+  it('lifts very dark kits on the dark card, keeping their colour (#501)', () => {
+    const dark = '#1e1e24';
+    for (const kit of ['#670e36', '#003399', '#034694']) {
+      const glow = kitGlow(kit);
+      expect(glow.light).toBe(kit);
+      expect(glow.dark).toBeDefined();
+      const lifted = glow.dark ?? kit;
+      expect(contrast(lifted, dark)).toBeGreaterThanOrEqual(GLOW_CONTRAST_ON_DARK);
+      expect(luminance(lifted)).toBeGreaterThan(luminance(kit));
+      expect(colourDistance(lifted, kit)).toBeLessThan(25);
+    }
+  });
+
+  it('gives no glow to black kits on dark and white kits on light', () => {
+    expect(kitGlow('#241f20')).toEqual({ light: '#241f20', dark: undefined });
+    expect(kitGlow('#ffffff')).toEqual({ light: undefined, dark: '#ffffff' });
   });
 });
 

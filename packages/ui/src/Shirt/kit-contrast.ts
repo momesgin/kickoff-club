@@ -76,3 +76,63 @@ export function kitOutline(
     dark: contrast(colour, backgrounds[on].dark) < OUTLINE_BELOW,
   };
 }
+
+/** The `#rrggbb` colour for CIE L*a*b* values. Channels outside sRGB are clipped. */
+export function labToHex([l, a, b]: Triple): string {
+  const fy = (l + 16) / 116;
+  const [fx, fz] = [fy + a / 500, fy - b / 200];
+  const [x, y, z] = [fx, fy, fz].map((t) =>
+    t ** 3 > 216 / 24389 ? t ** 3 : (t - 16 / 116) / (24389 / 27 / 116),
+  ) as Triple;
+  const [xd, zd] = [x * 0.95047, z * 1.08883];
+  const linear = [
+    3.2406 * xd - 1.5372 * y - 0.4986 * zd,
+    -0.9689 * xd + 1.8758 * y + 0.0415 * zd,
+    0.0557 * xd - 0.204 * y + 1.057 * zd,
+  ];
+  return `#${linear
+    .map((channel) => {
+      const c = Math.min(1, Math.max(0, channel));
+      const encoded = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
+      return Math.round(encoded * 255)
+        .toString(16)
+        .padStart(2, '0');
+    })
+    .join('')}`;
+}
+
+/**
+ * A kit glows at least this far from a dark card (#501). Below it, the glow uses a lighter tone
+ * of the same colour. The reds, which glow well, are about 3.2.
+ */
+export const GLOW_CONTRAST_ON_DARK = 2.5;
+
+/** Below this Lab chroma a kit is black, white or grey; lifting it would only grey the card. */
+const NEUTRAL_CHROMA = 15;
+
+/**
+ * The colour a kit glows in on a match card, in each theme; `undefined` for no glow. A kit that
+ * would vanish on the dark card glows in a lighter tone of its own colour (claret stays claret).
+ * Black kits on dark and white kits on light get no glow.
+ */
+export function kitGlow(colour: string): { light: string | undefined; dark: string | undefined } {
+  const [l, a, b] = lab(colour);
+  const neutral = Math.hypot(a, b) < NEUTRAL_CHROMA;
+  let darkGlow: string | undefined = colour;
+  if (contrast(colour, dark.bgSurface) < GLOW_CONTRAST_ON_DARK) {
+    darkGlow = undefined;
+    if (!neutral) {
+      for (let lifted = Math.ceil(l); lifted <= 100; lifted += 1) {
+        const candidate = labToHex([lifted, a, b]);
+        if (contrast(candidate, dark.bgSurface) >= GLOW_CONTRAST_ON_DARK) {
+          darkGlow = candidate;
+          break;
+        }
+      }
+    }
+  }
+  return {
+    light: contrast(colour, light.bgSurface) < OUTLINE_BELOW ? undefined : colour,
+    dark: darkGlow,
+  };
+}

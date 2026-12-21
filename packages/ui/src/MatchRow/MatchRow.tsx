@@ -7,13 +7,14 @@ import { PickToggle } from '../PickToggle/PickToggle.tsx';
 import { ScoreInput } from '../ScoreInput/ScoreInput.tsx';
 import { ScoreStepper } from '../ScoreStepper/ScoreStepper.tsx';
 import a11y from '../shared/a11y.module.css';
-import { kitOutline } from '../Shirt/kit-contrast.ts';
+import { kitGlowStyle } from '../shared/kit-glow.ts';
+import raised from '../shared/raised-card.module.css';
 import { Shirt } from '../Shirt/Shirt.tsx';
 import styles from './MatchRow.module.css';
 
 import type { PickToggleProps } from '../PickToggle/PickToggle.tsx';
 import type { ScoreValue } from '../ScoreInput/ScoreInput.tsx';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 /** `open` can be picked; `locked` has kicked off; `postponed` won't be played on this date. */
 export type MatchStatus = 'open' | 'locked' | 'postponed';
@@ -126,21 +127,10 @@ export function MatchRow({
     );
   };
 
-  // The raised card glows faintly in each team's kit colour on its side (#482), except where the
-  // colour would only darken or grey the card (very dark kits in dark, white kits in light).
-  const homeKit = kitOutline(toggle.home.colour);
-  const awayKit = kitOutline(toggle.away.colour);
+  // The raised card glows faintly in each team's kit colour on its side (#482, #501).
   const card = {
-    className: [
-      styles.scoreOnly,
-      homeKit.light && styles.noHomeGlowOnLight,
-      homeKit.dark && styles.noHomeGlowOnDark,
-      awayKit.light && styles.noAwayGlowOnLight,
-      awayKit.dark && styles.noAwayGlowOnDark,
-    ]
-      .filter(Boolean)
-      .join(' '),
-    style: { '--kit-home': toggle.home.colour, '--kit-away': toggle.away.colour } as CSSProperties,
+    className: [styles.scoreOnly, raised.raisedCard, raised.kitGlow].join(' '),
+    style: kitGlowStyle(toggle.home.colour, toggle.away.colour),
   };
 
   const scoreOnly = (value: ScoreValue) => {
