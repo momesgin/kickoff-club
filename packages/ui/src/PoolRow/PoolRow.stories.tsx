@@ -123,3 +123,19 @@ export const LongNameInNarrowList: Story = {
     }
   },
 };
+
+/** More under the name across the card, like the place and points in the wide league grid (#556). */
+export const WithFooter: Story = {
+  args: {
+    name: 'Brothers',
+    meta: '10 players',
+    access: 'private',
+    admin: true,
+    onOptions: fn(),
+    footer: <span>Your place 1st · 94 points · All 10 picks in</span>,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/Your place 1st/)).toBeVisible();
+    await expect(canvas.getByRole('link', { name: /^Brothers/ })).toBeVisible();
+  },
+};

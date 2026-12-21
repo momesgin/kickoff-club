@@ -15,8 +15,11 @@ export interface LeagueBandProps {
   readonly badge?: ReactNode;
   /** A short line at the end of the row, e.g. "After Matchweek 16". */
   readonly aside?: ReactNode;
-  /** How wide the page's column is on wide screens, so the band lines up with it. */
-  readonly width?: 'narrow' | 'wide';
+  /**
+   * How wide the page's column is on wide screens, so the band lines up with it. Manage is narrow
+   * up to 64rem and wide from there, where its menu sits beside the page (#557).
+   */
+  readonly width?: 'narrow' | 'wide' | 'manage';
 }
 
 /**
@@ -25,7 +28,10 @@ export interface LeagueBandProps {
  * under the header; the tabs follow on the page.
  */
 export function LeagueBand({ league, active, badge, aside, width = 'wide' }: LeagueBandProps) {
-  const sized = width === 'wide' ? styles.wide : styles.narrow;
+  const sized =
+    width === 'wide'
+      ? styles.wide
+      : [styles.narrow, width === 'manage' && styles.manage].filter(Boolean).join(' ');
   return (
     <>
       <div className={[styles.band, headerBandClassName('phone')].join(' ')}>

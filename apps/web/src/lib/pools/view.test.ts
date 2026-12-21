@@ -43,6 +43,7 @@ describe('yourPools', () => {
         leaveHref: '/leagues/sunday/leave',
         admin: true,
         access: 'private',
+        stats: { place: '1st', points: 87, picks: '6 of 10 picked' },
       },
       {
         name: 'Work league',
@@ -51,8 +52,24 @@ describe('yourPools', () => {
         leaveHref: '/leagues/work/leave',
         admin: false,
         access: 'private',
+        stats: { place: '=3rd', points: 64, picks: 'All 10 picks in' },
       },
     ]);
+  });
+
+  it('gives a new league its picks only, and none once the round is locked (#556)', () => {
+    const { place: _place, ...fresh } = sunday;
+    expect(yourPools([fresh]).rows[0]?.stats).toEqual({ picks: '6 of 10 picked' });
+    const locked: PoolOverview = {
+      ...fresh,
+      round: { ...round, window: { state: 'locked', deadline } },
+    };
+    expect(yourPools([locked]).rows[0]?.stats).toBeUndefined();
+  });
+
+  it('gives a finished league its final place and points, but no picks (#556)', () => {
+    const over: PoolOverview = { ...sunday, finished: true };
+    expect(yourPools([over]).finished[0]?.stats).toEqual({ place: '1st', points: 87 });
   });
 
   it('shows public leagues and EPL as public, the rest as private (#528)', () => {
@@ -102,6 +119,7 @@ describe('yourPools', () => {
         leaveHref: '/leagues/work/leave',
         admin: false,
         access: 'private',
+        stats: { place: '=3rd', points: 64 },
       },
     ]);
   });

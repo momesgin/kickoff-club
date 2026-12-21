@@ -123,3 +123,15 @@
   gap: var(--space-4);
   align-items: center;
 }
+
+/* With a footer (#556): the name row, then the footer across the card's full width. No gap
+   between the two lines, so a footer that shows nothing (as on phones) adds no height. */
+.withFooter {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.footer {
+  flex: 1 0 100%;
+  min-inline-size: 0;
+}

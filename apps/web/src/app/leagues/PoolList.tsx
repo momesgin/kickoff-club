@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppLink } from '../../lib/nav.tsx';
 import styles from './pools.module.css';
 
-import type { PoolListRow, YourPoolsView } from '../../lib/pools/view.ts';
+import type { PoolListRow, PoolStats, YourPoolsView } from '../../lib/pools/view.ts';
 import type { Route } from 'next';
 
 interface PoolListProps {
@@ -24,7 +24,31 @@ interface PoolListProps {
   readonly noun?: string;
 }
 
-const withoutLeave = ({ leaveHref: _leaveHref, ...row }: PoolListRow) => row;
+const forRow = ({ leaveHref: _leaveHref, stats, ...row }: PoolListRow) => ({
+  ...row,
+  ...(stats && { footer: <PoolStatsLine stats={stats} /> }),
+});
+
+/** Place, points and picks on the card, shown on wide screens only (#556). */
+function PoolStatsLine({ stats }: { readonly stats: PoolStats }) {
+  return (
+    <span className={styles.cardStats}>
+      {stats.place !== undefined && (
+        <span className={styles.stat}>
+          <span className={styles.statLabel}>Your place</span>
+          <span className={styles.statValue}>{stats.place}</span>
+        </span>
+      )}
+      {stats.points !== undefined && (
+        <span className={styles.stat}>
+          <span className={styles.statLabel}>Points</span>
+          <span className={styles.statValue}>{stats.points}</span>
+        </span>
+      )}
+      {stats.picks !== undefined && <span className={styles.statNote}>{stats.picks}</span>}
+    </span>
+  );
+}
 
 /**
  * The player's pools on Your pools. With many pools only the first few show, with a button for
@@ -58,7 +82,7 @@ export function PoolList({
         {visible.map((row) => (
           <li key={row.href}>
             <PoolRow
-              {...withoutLeave(row)}
+              {...forRow(row)}
               linkAs={AppLink}
               onOptions={() => {
                 setMenu(row);

@@ -21,12 +21,24 @@
   gap: var(--space-12);
 }
 
-/* Right under the page title, and stays in view while the list scrolls under it. On an installed
-   iPhone app it stops under the status bar strip. */
-.tracker {
+/* The tracker sits right under the page title, and stays in view while the list scrolls under it.
+   On an installed iPhone app it stops under the status bar strip. */
+.side {
   position: sticky;
   inset-block-start: var(--safe-top);
   z-index: 1;
+}
+
+/* The side panel's leagues and points show on wide screens only (#555). */
+.sideMore {
+  display: none;
+}
+
+.column {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-12);
 }
 
 .notice {
@@ -75,5 +87,47 @@
     margin-inline: var(--space-16);
     border: var(--border-width-thin) solid var(--color-border-default);
     border-radius: var(--radius-lg);
+  }
+}
+
+/* Wide screens (#555): the cards on the left, and a side panel on the right with the tracker, your
+   leagues and how points work. It stays in view while the cards scroll. */
+@media (width >= 64rem) {
+  /* Only with the cards: an empty state or the season's end keeps the narrow column. */
+  .main:has(.form) {
+    max-width: 75rem;
+  }
+
+  .form {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .column {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .side {
+    display: grid;
+    grid-row: 1;
+    grid-column: 2;
+    gap: var(--space-24);
+    inset-block-start: var(--space-24);
+    padding-inline: var(--space-16);
+  }
+
+  .tracker {
+    margin-inline: 0;
+  }
+
+  .sideMore {
+    display: grid;
+    gap: var(--space-24);
+  }
+
+  .footer {
+    grid-column: 1;
   }
 }

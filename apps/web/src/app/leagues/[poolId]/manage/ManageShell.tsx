@@ -6,7 +6,7 @@ import { LeagueBand } from '../../../_pool/LeagueBand.tsx';
 import { MainHeader } from '../../../_pool/MainHeader.tsx';
 import { AssistantButton } from './assistant/AssistantButton.tsx';
 import styles from './manage.module.css';
-import { ManageTabs } from './ManageTabs.tsx';
+import { ManageMenu, ManageTabs } from './ManageTabs.tsx';
 
 import type { CurrentUser } from '../../../../lib/auth/session.ts';
 import type { PlayerPools } from '../../../../lib/pools/server.ts';
@@ -84,14 +84,22 @@ export function ManageShell({
   return (
     <div className={styles.screen}>
       {header('phone')}
-      <LeagueBand league={leagueOf(pool)} active="manage" width="narrow" />
-      <div className={styles.subTabs}>
-        <ManageTabs poolId={pool.poolId} admin={pool.role === 'admin'} />
+      <LeagueBand league={leagueOf(pool)} active="manage" width="manage" />
+      {/* Tabs on top on phones; a menu on the left on wide screens (#557). */}
+      <div className={styles.body}>
+        <div className={styles.subTabs}>
+          <ManageTabs poolId={pool.poolId} admin={pool.role === 'admin'} />
+        </div>
+        <div className={styles.menu}>
+          <ManageMenu poolId={pool.poolId} admin={pool.role === 'admin'} />
+        </div>
+        <main
+          className={[styles.main, assistant && styles.withAssistant].filter(Boolean).join(' ')}
+        >
+          {notice}
+          {children}
+        </main>
       </div>
-      <main className={[styles.main, assistant && styles.withAssistant].filter(Boolean).join(' ')}>
-        {notice}
-        {children}
-      </main>
       <div className={styles.bottomBar}>
         {assistant && <AssistantButton poolId={pool.poolId} poolName={pool.poolName} />}
         <BottomNav items={mainTabs} active="leagues" linkAs={AppLink} />

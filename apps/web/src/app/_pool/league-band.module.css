@@ -122,3 +122,11 @@
     padding-inline: var(--space-16);
   }
 }
+
+/* Manage from 64rem (#557): as wide as the other league pages, with its menu beside the page. */
+@media (width >= 64rem) {
+  .narrow.manage {
+    max-width: 62.5rem;
+    padding-inline: 0;
+  }
+}
