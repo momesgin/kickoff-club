@@ -80,7 +80,7 @@ export default async function ProfilePage() {
       inLeague={pools.length > 0}
       title="Profile"
       backHref={pools.length > 0 ? picksHref : '/leagues'}
-      backLabel={pools.length > 0 ? 'Back to My picks' : 'Back to Your leagues'}
+      backLabel="Back"
       headerExtra={identity}
       topLevel
     >
