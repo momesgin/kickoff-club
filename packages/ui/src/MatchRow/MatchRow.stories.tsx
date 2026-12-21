@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
 
+import { sampleLogo } from '../shared/sample-logos.ts';
 import { MatchRow } from './MatchRow.tsx';
 
 import type { ScoreValue } from '../ScoreInput/ScoreInput.tsx';
@@ -142,6 +143,32 @@ export const ScoreOnlyKits: Story = {
       />
     </div>
   ),
+};
+
+/**
+ * A team with an uploaded logo also shows it big and faded behind its side, under the kit glow
+ * (#552). A team with a shirt gets none, as on the second card's home side.
+ */
+export const ScoreOnlyLogos: Story = {
+  args: { taps: false, score: { home: 2, away: 1 }, onScoreChange: fn(), onClear: fn() },
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 'var(--space-12)' }}>
+      <MatchRow
+        {...args}
+        home={{ name: 'Reds', colour: '#db0007', logo: sampleLogo('#db0007', 'R') }}
+        away={{ name: 'Blues', colour: '#034694', logo: sampleLogo('#034694', 'B') }}
+      />
+      <MatchRow
+        {...args}
+        home={{ name: 'Brentford', colour: '#e30613' }}
+        away={{ name: 'Whites', colour: '#ffffff', logo: sampleLogo('#ffffff', 'W', '#1d428a') }}
+        score={{ home: null, away: null }}
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('group', { name: 'Reds vs Blues' })).toBeVisible();
+  },
 };
 
 export const ScoreLocked: Story = {

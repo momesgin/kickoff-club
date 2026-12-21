@@ -1,5 +1,6 @@
 import { expect, fn, userEvent } from 'storybook/test';
 
+import { sampleLogo } from '../shared/sample-logos.ts';
 import { ResultsCard } from './ResultsCard.tsx';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -137,6 +138,14 @@ export const Kits: Story = {
       />
     </div>
   ),
+};
+
+/** Uploaded logos show big and faded behind each side, under the kit glow (#552). */
+export const Logos: Story = {
+  args: {
+    home: { name: 'Reds', colour: '#db0007', logo: sampleLogo('#db0007', 'R') },
+    away: { name: 'Blues', colour: '#034694', logo: sampleLogo('#034694', 'B') },
+  },
 };
 
 export const Stress: Story = {

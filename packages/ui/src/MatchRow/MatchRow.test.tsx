@@ -148,6 +148,38 @@ describe('MatchRow', () => {
     expect(card.style.getPropertyValue('--kit-glow-away-dark')).toBe('');
   });
 
+  it('shows a team’s uploaded logo big and faded behind its side, but not a shirt (#552)', () => {
+    const { container } = render(
+      <MatchRow
+        home={{ name: 'Arsenal', colour: '#db0007', logo: '/logos/arsenal.png' }}
+        away={{ name: 'Everton', colour: '#003399' }}
+        taps={false}
+        score={{ home: 1, away: 0 }}
+        onScoreChange={vi.fn()}
+      />,
+    );
+    const faded = container.querySelectorAll('[aria-hidden="true"] > img');
+    expect(faded).toHaveLength(1);
+    expect(faded[0]?.getAttribute('src')).toBe('/logos/arsenal.png');
+    expect(faded[0]?.getAttribute('alt')).toBe('');
+  });
+
+  it('keeps the faded logos out of the empty card’s button name (#552)', () => {
+    const { container } = render(
+      <MatchRow
+        home={{ name: 'Arsenal', colour: '#db0007', logo: '/logos/arsenal.png' }}
+        away={{ name: 'Everton', colour: '#003399', logo: '/logos/everton.png' }}
+        taps={false}
+        score={{ home: null, away: null }}
+        onScoreChange={vi.fn()}
+      />,
+    );
+    expect(container.querySelectorAll('[aria-hidden="true"] > img')).toHaveLength(2);
+    expect(
+      screen.getByRole('button', { name: /^Pick a score:\s*Arsenal\s*Everton\s*Tap to pick$/ }),
+    ).toBeTruthy();
+  });
+
   it('gives very dark kits a lighter glow in dark mode, so it still shows (#501)', () => {
     render(
       <MatchRow
