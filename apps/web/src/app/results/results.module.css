@@ -82,12 +82,76 @@
   z-index: 1;
 }
 
-/* Your points in each league for the round, above your picks (#446). */
-.leagues {
-  display: grid;
-  gap: var(--space-8);
+/* The round's points from your score picks, on top of Results (#495). A raised card like My
+   picks' match cards. */
+.roundPoints {
+  display: flex;
+  gap: var(--space-16);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-16);
+  background: linear-gradient(
+    to bottom,
+    var(--color-bg-card-raised-start),
+    var(--color-bg-card-raised-end)
+  );
+  border-radius: var(--radius-lg);
+  box-shadow:
+    var(--shadow-card-raised),
+    inset 0 var(--border-width-thin) 0 var(--color-border-card-raised-edge);
 }
 
+.pointsTotal {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+  margin: 0;
+}
+
+.pointsValue {
+  font: var(--text-display);
+  letter-spacing: var(--text-display-letter-spacing);
+}
+
+.pointsLabel {
+  display: flex;
+  flex-direction: column;
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  letter-spacing: var(--text-caption-letter-spacing);
+}
+
+.pointsWord {
+  color: var(--color-text-primary);
+  font: var(--text-body-strong);
+  letter-spacing: var(--text-body-strong-letter-spacing);
+}
+
+/* "2 exact scores", "1 right result": the number first, though dt comes first in the HTML. */
+.pointsSplit {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  letter-spacing: var(--text-caption-letter-spacing);
+}
+
+.pointsSplit div {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: var(--space-8);
+  justify-content: flex-end;
+}
+
+.pointsSplit dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  font: var(--text-body-strong);
+  letter-spacing: var(--text-body-strong-letter-spacing);
+}
+
+/* A note for each home or away league, above your picks (#495). */
 .leagueList {
   display: grid;
   gap: var(--space-8);

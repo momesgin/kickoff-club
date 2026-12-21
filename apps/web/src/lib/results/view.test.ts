@@ -5,11 +5,12 @@ import {
   everyonesPicks,
   liveMinute,
   matchPicksSheets,
-  leaguePoints,
   resultCards,
   roundDetail,
+  roundPoints,
   roundStats,
   summariseRounds,
+  tapLeagueNotes,
 } from './view.ts';
 
 import type { ResultCardsInput, ResultGroup, ResultMatch, RoundSummary } from './view.ts';
@@ -693,32 +694,93 @@ describe('matchPicksSheets', () => {
   });
 });
 
-describe('leaguePoints', () => {
-  const leagues = [
-    { poolId: 'a', poolName: 'Brothers' },
-    { poolId: 'b', poolName: 'Office League' },
-  ];
+describe('roundPoints', () => {
+  const card = (
+    id: string,
+    status: ResultGroup['cards'][number]['status'],
+    extra: Partial<ResultGroup['cards'][number]> = {},
+  ): ResultGroup['cards'][number] => ({
+    id,
+    home: { name: 'Arsenal', colour: '#d8232a' },
+    away: { name: 'Everton', colour: '#1d4ed8' },
+    status,
+    ...extra,
+  });
 
-  it('gives each league the player’s points for the round and in total, linking to the round', () => {
-    expect(leaguePoints(leagues, [{ poolId: 'a', roundPoints: 7, totalPoints: 101 }], 18)).toEqual([
+  it('adds up the points of finished matches and counts exact scores and right results', () => {
+    const groups: ResultGroup[] = [
       {
-        poolId: 'a',
-        name: 'Brothers',
-        meta: '7 points this round · 101 in total',
-        href: '/leagues/a/everyone/18',
+        label: 'Sat 26 Dec · 05:30',
+        cards: [
+          card('a', 'final', {
+            yourScore: { home: 2, away: 1 },
+            scorePoints: { kind: 'exact', points: 3 },
+          }),
+          card('b', 'final', {
+            yourScore: { home: 1, away: 3 },
+            scorePoints: { kind: 'result', points: 1 },
+          }),
+          card('c', 'corrected', {
+            yourScore: { home: 2, away: 0 },
+            scorePoints: { kind: 'wrong', points: 0 },
+          }),
+          card('d', 'final', { yourScore: null }),
+          card('e', 'live', { yourScore: { home: 1, away: 0 } }),
+        ],
       },
-      {
-        poolId: 'b',
-        name: 'Office League',
-        meta: 'Not counted yet',
-        href: '/leagues/b/everyone/18',
-      },
+    ];
+    expect(roundPoints(groups)).toEqual({ points: 4, exact: 1, result: 1 });
+  });
+
+  it('is empty before a match has finished', () => {
+    expect(
+      roundPoints([
+        { label: 'x', cards: [card('a', 'live', { yourScore: { home: 1, away: 0 } })] },
+      ]),
+    ).toBeUndefined();
+  });
+
+  it('is empty for a player in no score league', () => {
+    expect(
+      roundPoints([{ label: 'x', cards: [card('a', 'final', { yourPick: 'home' })] }]),
+    ).toBeUndefined();
+  });
+
+  it('gives 0 points when no typed score earned any', () => {
+    expect(roundPoints([{ label: 'x', cards: [card('a', 'final', { yourScore: null })] }])).toEqual(
+      { points: 0, exact: 0, result: 0 },
+    );
+  });
+});
+
+describe('tapLeagueNotes', () => {
+  const leagues = [
+    { poolId: 'a', poolName: 'Brothers', pickStyle: 'home_away' as const },
+    { poolId: 'b', poolName: 'Everyone’s EPL', pickStyle: 'score' as const },
+  ];
+  const meta = 'Your score counts as Home or Away. A draw counts as Away.';
+
+  it('gives a home or away league how many the player got right, linking to its table', () => {
+    expect(
+      tapLeagueNotes(
+        leagues,
+        [
+          { poolId: 'a', correct: 6 },
+          { poolId: 'b', correct: 4 },
+        ],
+        9,
+      ),
+    ).toEqual([{ poolId: 'a', name: 'Brothers: 6 of 9 right', meta, href: '/leagues/a/table' }]);
+  });
+
+  it('shows only the name before a match has finished or the round is counted', () => {
+    expect(tapLeagueNotes(leagues, [], 9)).toMatchObject([{ name: 'Brothers', meta }]);
+    expect(tapLeagueNotes(leagues, [{ poolId: 'a', correct: 0 }], 0)).toMatchObject([
+      { name: 'Brothers' },
     ]);
   });
 
-  it('says 1 point, not 1 points', () => {
-    expect(
-      leaguePoints(leagues.slice(0, 1), [{ poolId: 'a', roundPoints: 1, totalPoints: 1 }], 1),
-    ).toMatchObject([{ meta: '1 point this round · 1 in total' }]);
+  it('gives nothing to a player in no home or away league', () => {
+    expect(tapLeagueNotes(leagues.slice(1), [{ poolId: 'b', correct: 4 }], 9)).toEqual([]);
   });
 });
