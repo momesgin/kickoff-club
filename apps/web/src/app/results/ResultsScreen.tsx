@@ -149,24 +149,30 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
         </PageTitle>
 
         <div className={styles.columns}>
-          {summary && <RoundPoints summary={summary} roundLabel={first.roundLabel.toLowerCase()} />}
-          {notes.length > 0 && (
-            <ul className={styles.leagueList} aria-label="Home or Away leagues">
-              {notes.map((note) => {
-                const pool = pools.find((candidate) => candidate.poolId === note.poolId);
-                return (
-                  <li key={note.poolId}>
-                    <PoolRow
-                      name={note.name}
-                      meta={note.meta}
-                      href={note.href}
-                      {...(pool && { logo: leagueOf(pool).logo })}
-                      linkAs={AppLink}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
+          {(summary !== undefined || notes.length > 0) && (
+            <div className={styles.leagues}>
+              {summary && (
+                <RoundPoints summary={summary} roundLabel={first.roundLabel.toLowerCase()} />
+              )}
+              {notes.length > 0 && (
+                <ul className={styles.leagueList} aria-label="Home or Away leagues">
+                  {notes.map((note) => {
+                    const pool = pools.find((candidate) => candidate.poolId === note.poolId);
+                    return (
+                      <li key={note.poolId}>
+                        <PoolRow
+                          name={note.name}
+                          meta={note.meta}
+                          href={note.href}
+                          {...(pool && { logo: leagueOf(pool).logo })}
+                          linkAs={AppLink}
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
           )}
           <section className={styles.results} aria-labelledby="your-picks">
             <h2 id="your-picks" className={styles.overline}>

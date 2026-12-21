@@ -151,7 +151,13 @@
   letter-spacing: var(--text-body-strong-letter-spacing);
 }
 
-/* A note for each home or away league, above your picks (#495). */
+/* The points box and the home or away notes, above your picks; beside them on wide screens. */
+.leagues {
+  display: grid;
+  gap: var(--space-8);
+}
+
+/* A note for each home or away league (#495). */
 .leagueList {
   display: grid;
   gap: var(--space-8);
@@ -249,7 +255,7 @@
     grid-row: 2;
   }
 
-  /* On Results the points go beside the picks, like the round's stats in a league. */
+  /* On Results the points and notes go beside the picks, like the round's stats in a league. */
   .leagues {
     position: sticky;
     inset-block-start: var(--space-24);
