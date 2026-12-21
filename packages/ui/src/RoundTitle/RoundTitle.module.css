@@ -3,7 +3,7 @@
    screens. */
 .roundTitle {
   display: flex;
-  gap: var(--space-4);
+  gap: var(--space-16);
   align-items: flex-start;
   justify-content: center;
   min-inline-size: 0;
