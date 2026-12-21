@@ -33,6 +33,11 @@ export const icons = {
     kind: 'stroke',
     d: 'M11.5 2.5L6 2.5C5.17 2.5 4.5 3.17 4.5 4L4.5 16C4.5 16.83 5.17 17.5 6 17.5L14 17.5C14.83 17.5 15.5 16.83 15.5 16L15.5 6.5L11.5 2.5M11.5 2.5L11.5 6.5L15.5 6.5',
   },
+  // A globe for public leagues (#527), drawn on the same circle as the clock.
+  globe: {
+    kind: 'stroke',
+    d: 'M17 10C17 13.87 13.87 17 10 17C6.13 17 3 13.87 3 10C3 6.13 6.13 3 10 3C13.87 3 17 6.13 17 10M3 10L17 10M10 3C8.1 4.9 7 7.4 7 10C7 12.6 8.1 15.1 10 17C11.9 15.1 13 12.6 13 10C13 7.4 11.9 4.9 10 3',
+  },
   // Google's "G" in one colour (#152), with the shape of Google's own mark (#287). It takes the
   // text colour, like the other icons. The padded grid sizes it like the outline icons next to it.
   google: {

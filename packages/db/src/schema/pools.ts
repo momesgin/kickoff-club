@@ -24,6 +24,13 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
  */
 export const poolKind = pgEnum('pool_kind', ['private', 'competition']);
 
+/**
+ * Who can join a league someone made (#527). `private`: with the invite link or code, and the admin
+ * approves. `public`: anyone can find it in search and join at once. A competition league (EPL)
+ * keeps `private` here and is shown as public by its kind.
+ */
+export const poolVisibility = pgEnum('pool_visibility', ['private', 'public']);
+
 /** A group of players picking one season together. No money is held; the prize is a note. */
 export const pools = pgTable(
   'pools',
@@ -34,6 +41,7 @@ export const pools = pgTable(
       .references(() => seasons.id, { onDelete: 'restrict' }),
     name: text('name').notNull(),
     kind: poolKind('kind').notNull().default('private'),
+    visibility: poolVisibility('visibility').notNull().default('private'),
     description: text('description'),
     prizeNote: text('prize_note'),
     /** Random code in the invite link. Rotating it cancels old links. */
@@ -62,6 +70,10 @@ export const pools = pgTable(
   (t) => [
     check('pools_name_length', sql`char_length(${t.name}) between 1 and 40`),
     check('pools_competition_no_creator', sql`${t.kind} = 'private' or ${t.createdBy} is null`),
+    check(
+      'pools_competition_not_listed',
+      sql`${t.kind} = 'private' or ${t.visibility} = 'private'`,
+    ),
     index('pools_season_idx').on(t.seasonId),
     // One competition league per season, so making it twice changes nothing.
     uniqueIndex('pools_competition_season_unique')

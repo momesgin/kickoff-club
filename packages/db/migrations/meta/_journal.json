@@ -253,6 +253,13 @@
       "when": 1797842760240,
       "tag": "0035_epl_from_matchweek_17",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797849710021,
+      "tag": "0036_pool_visibility",
+      "breakpoints": true
     }
   ]
 }
