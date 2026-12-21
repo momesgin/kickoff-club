@@ -7,6 +7,8 @@ import {
   listPlayerPools,
   listPoolSummaries,
   listRoundMatches,
+  PUBLIC_SEARCH_LIMIT,
+  searchPublicPools,
 } from '@kickoff/db';
 import {
   AppHeader,
@@ -28,31 +30,47 @@ import { yourPools } from '../../lib/pools/view.ts';
 import { MainHeader } from '../_pool/MainHeader.tsx';
 import { HowItWorks } from './HowItWorks.tsx';
 import { JoinWithCode } from './JoinWithCode.tsx';
+import { LeagueSearch } from './LeagueSearch.tsx';
 import { PoolList } from './PoolList.tsx';
 import styles from './pools.module.css';
+import { PublicResults } from './PublicResults.tsx';
 
 import type { PoolOverview } from '../../lib/pools/view.ts';
+import type { LeagueFilter } from './LeagueSearch.tsx';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Your leagues' };
+
+const filterOf = (value: unknown): LeagueFilter =>
+  value === 'all' || value === 'public' ? value : 'mine';
+
+const players = (count: number) => `${String(count)} ${count === 1 ? 'player' : 'players'}`;
 
 /**
  * Your pools, the Leagues tab (Penpot `phone / your-pools`): every league the player is in, as rows
  * of the same size, those still owing picks first, each with where they stand, their points and
  * the picks still owed (#446). With many pools only the first few show (#414). Pools whose season is
  * over show under them as Finished, with the same limit (#412). The logo in the pool header comes
- * here.
+ * here. Search and filters narrow the list and find public leagues to join (#530).
  */
 export default async function YourPoolsPage({ searchParams }: PageProps<'/leagues'>) {
   const user = await requireUser();
-  const { join, deleted, left, all, finished } = await searchParams;
+  const { join, deleted, left, all, finished, q, show: showParam, search } = await searchParams;
+  const query = typeof q === 'string' ? q.trim().slice(0, 40) : '';
+  const show = filterOf(showParam);
+  const searching = q !== undefined || showParam !== undefined || search !== undefined;
+  const named = (name: string) =>
+    query === '' || name.toLocaleLowerCase().includes(query.toLocaleLowerCase());
   const { db } = database();
   const now = new Date();
-  const [pools, summaries, places, pending] = await Promise.all([
+  const [pools, summaries, places, allPending, publicPools] = await Promise.all([
     listPlayerPools(db, user.id),
     listPoolSummaries(db, user.id),
     listMyPlaces(db, user.id),
     listMyPendingPools(db, user.id),
+    show === 'mine'
+      ? []
+      : searchPublicPools(db, { userId: user.id, query, today: now.toISOString().slice(0, 10) }),
   ]);
 
   // One look at the fixtures per season and per round, however many pools share them.
@@ -114,12 +132,33 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
       }),
     };
   });
-  const view = yourPools(
+  const everything = yourPools(
     overviews.filter((overview) => overview !== undefined),
     now,
   );
-  const hasPools = view.rows.length > 0 || view.finished.length > 0;
+  const hasPools = everything.rows.length > 0 || everything.finished.length > 0;
   const inLeague = pools.length > 0;
+
+  // The player's own leagues that the search and filter leave showing.
+  const showMine = show !== 'public';
+  const view = {
+    ...everything,
+    rows: showMine ? everything.rows.filter((row) => named(row.name)) : [],
+    finished: showMine ? everything.finished.filter((row) => named(row.name)) : [],
+  };
+  const pending = showMine ? allPending.filter((row) => named(row.poolName)) : [];
+  const noneOfMine =
+    showMine &&
+    query !== '' &&
+    hasPools &&
+    view.rows.length + view.finished.length + pending.length === 0;
+  const openAll = all !== undefined || query !== '';
+  const results = publicPools.map((pool) => ({
+    poolId: pool.poolId,
+    name: pool.poolName,
+    meta: `${pool.competitionName} · ${players(pool.playerCount)}`,
+    logo: poolLogo(pool),
+  }));
 
   const main = (
     <main className={styles.main}>
@@ -135,18 +174,25 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
           You left the league. Your points stay on its table.
         </Notice>
       )}
+      <LeagueSearch
+        key={searching ? 'open' : 'closed'}
+        open={searching}
+        query={query}
+        show={show}
+      />
+      {noneOfMine && <p className={styles.note}>None of your leagues match “{query}”.</p>}
       {view.rows.length > 0 &&
         (view.finished.length > 0 ? (
           <section className={styles.section} aria-labelledby="this-season">
             <h2 id="this-season" className={styles.overline}>
               This season
             </h2>
-            <PoolList rows={view.rows} shown={view.shown} open={all !== undefined} />
+            <PoolList rows={view.rows} shown={view.shown} open={openAll} />
           </section>
         ) : (
-          <PoolList rows={view.rows} shown={view.shown} open={all !== undefined} />
+          <PoolList rows={view.rows} shown={view.shown} open={openAll} />
         ))}
-      {!hasPools && pending.length === 0 && (
+      {!hasPools && allPending.length === 0 && show === 'mine' && (
         <EmptyState
           heading="You’re not in a league yet"
           body="Ask a friend for their league’s invite link, or start your own and invite them."
@@ -174,11 +220,28 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
           <PoolList
             rows={view.finished}
             shown={view.finishedShown}
-            open={finished !== undefined}
+            open={finished !== undefined || query !== ''}
             label="Finished leagues"
             allHref="/leagues?finished=1"
             noun="finished leagues"
           />
+        </section>
+      )}
+      {show !== 'mine' && (
+        <section className={styles.section} aria-labelledby="public-results">
+          <h2 id="public-results" className={styles.overline}>
+            {results.length === 0
+              ? query === ''
+                ? 'No public leagues to join yet'
+                : `No public leagues match “${query}”`
+              : results.length === PUBLIC_SEARCH_LIMIT
+                ? `The ${String(results.length)} biggest public leagues`
+                : `${String(results.length)} public ${results.length === 1 ? 'league' : 'leagues'}`}
+          </h2>
+          {results.length > 0 && <PublicResults results={results} />}
+          <p className={styles.note}>
+            Private leagues don’t show in search. They need an invite link or code.
+          </p>
         </section>
       )}
       <Link href="/leagues/new" className={buttonClassName({ fullWidth: true })}>

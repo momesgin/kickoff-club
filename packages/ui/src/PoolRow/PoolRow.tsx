@@ -7,12 +7,19 @@ import styles from './PoolRow.module.css';
 
 import type { PoolLogoProps } from '../PoolLogo/PoolLogo.tsx';
 import type { LinkComponent } from '../shared/link.tsx';
+import type { ReactNode } from 'react';
 
 export interface PoolRowProps {
   name: string;
   /** "Premier League · 3rd of 8 · all 10 picked". */
   meta: string;
-  href: string;
+  /** Where the row goes. Left out for a league you're not in yet, which shows `action` instead. */
+  href?: string;
+  /**
+   * A control at the end of a row with no link, such as Join on a public league from search
+   * (#530).
+   */
+  action?: ReactNode;
   /** The pool's logo: its picture or default trophy. Without it, the name's first letter shows. */
   logo?: PoolLogoProps;
   /** Shows the Admin badge (Penpot `Role=admin`). */
@@ -38,6 +45,7 @@ export function PoolRow({
   href,
   admin = false,
   access,
+  action,
   logo,
   onOptions,
   linkAs: Link = PlainLink,
@@ -77,6 +85,14 @@ export function PoolRow({
   const classes = (...extra: (string | undefined)[]) =>
     [row.row, styles.poolRow, ...extra, className].filter(Boolean).join(' ');
 
+  if (href === undefined) {
+    return (
+      <div className={classes(styles.static)}>
+        {content}
+        {action !== undefined && <span className={row.end}>{action}</span>}
+      </div>
+    );
+  }
   if (!onOptions) {
     return (
       <Link href={href} className={classes()}>

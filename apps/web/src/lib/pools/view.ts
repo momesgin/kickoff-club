@@ -40,7 +40,8 @@ export interface PoolOverview {
  * A row of Your pools, with where its menu's Leave pool goes (#438). None for a league like EPL
  * whose season is still on (#450).
  */
-export type PoolListRow = Omit<PoolRowProps, 'linkAs' | 'className' | 'onOptions'> & {
+export type PoolListRow = Omit<PoolRowProps, 'linkAs' | 'className' | 'onOptions' | 'action'> & {
+  readonly href: string;
   readonly leaveHref?: string;
 };
 

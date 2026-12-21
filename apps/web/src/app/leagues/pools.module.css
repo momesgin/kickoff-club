@@ -210,3 +210,55 @@
   flex-direction: column;
   gap: var(--space-12);
 }
+
+/* Search and filters (#530): behind a search button on phones, always open on wide screens. */
+.search {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.searchBar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.searchToggle {
+  flex: none;
+  inline-size: var(--size-input);
+  block-size: var(--size-input);
+  padding: 0;
+}
+
+.searchForm {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.searchRow {
+  display: flex;
+  gap: var(--space-8);
+  align-items: flex-start;
+}
+
+.searchField {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+@media (width < 48rem) {
+  .searchClosed {
+    display: none;
+  }
+}
+
+@media (width >= 48rem) {
+  .searchBar,
+  .searchRow > .searchToggle {
+    display: none;
+  }
+
+  .searchForm {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}

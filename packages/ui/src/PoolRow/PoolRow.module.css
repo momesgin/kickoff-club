@@ -25,6 +25,11 @@
   outline-offset: var(--space-2);
 }
 
+/* A row with no link (#530) isn't one tap target, so it doesn't light up under the pointer. */
+.static:hover {
+  outline: none;
+}
+
 /* A long name doesn't set the card's width: without this the name's one line made the card wider
    than a phone screen in a grid list. The name still ends in "…" and the meta still wraps. */
 .text {

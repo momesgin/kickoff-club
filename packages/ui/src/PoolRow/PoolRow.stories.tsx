@@ -1,5 +1,6 @@
 import { expect, fn, userEvent } from 'storybook/test';
 
+import { Button } from '../Button/Button.tsx';
 import { PoolRow } from './PoolRow.tsx';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -35,6 +36,25 @@ export const PrivateAndPublic: Story = {
       <PoolRow {...args} name="Office Picks" meta="5th of 23 · 30 pts" access="public" />
     </div>
   ),
+};
+
+/** A public league from search, with Join in place of the chevron (#530). */
+export const WithAction: Story = {
+  args: {
+    name: 'Sunday League',
+    meta: 'Premier League · 18 players',
+    href: undefined,
+    access: 'public',
+    action: (
+      <Button kind="primary" type="button">
+        Join
+      </Button>
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('link')).toBeNull();
+    await expect(canvas.getByRole('button', { name: 'Join' })).toBeVisible();
+  },
 };
 
 export const WithPoolLogo: Story = {
