@@ -16,12 +16,32 @@ export const scoreRules: readonly RuleLine[] = [
   { label: 'Right result', value: points(RIGHT_RESULT_POINTS) },
 ];
 
-/** A home or away league's scoring as one note under the score rule (#491). */
-export const homeAwayNote = (poolName: string, rules: ScoringRules): string =>
-  [
-    `${poolName} reads Home or Away from your score.`,
-    `The right one is ${points(rules.pointsPerCorrectPick)}, and a draw counts as Away.`,
-    rules.missedPickPoints === 0 ? '' : `A missed pick is ${points(rules.missedPickPoints)}.`,
-  ]
-    .filter(Boolean)
-    .join(' ');
+/** "A", "A and B", "A, B and C". */
+export const listNames = (names: readonly string[]): string =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
+
+/** A home or away league: its name and how it counts. */
+export interface HomeAwayLeague extends ScoringRules {
+  readonly poolName: string;
+}
+
+/**
+ * The home or away leagues' scoring as notes under the score rule (#491). Leagues that count the
+ * same share one note, so three such leagues read as one line, not three (#546).
+ */
+export const homeAwayNotes = (leagues: readonly HomeAwayLeague[]): string[] => {
+  const groups = new Map<string, string[]>();
+  for (const league of leagues) {
+    const rule = [
+      `The right one is ${points(league.pointsPerCorrectPick)}, and a draw counts as Away.`,
+      league.missedPickPoints === 0 ? '' : `A missed pick is ${points(league.missedPickPoints)}.`,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    groups.set(rule, [...(groups.get(rule) ?? []), league.poolName]);
+  }
+  return [...groups].map(
+    ([rule, names]) =>
+      `${listNames(names)} ${names.length === 1 ? 'reads' : 'read'} Home or Away from your score. ${rule}`,
+  );
+};

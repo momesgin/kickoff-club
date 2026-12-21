@@ -148,6 +148,38 @@ describe('MatchRow', () => {
     expect(card.style.getPropertyValue('--kit-glow-away-dark')).toBe('');
   });
 
+  it('shows a team’s uploaded logo big and faded behind its side, but not a shirt (#552)', () => {
+    const { container } = render(
+      <MatchRow
+        home={{ name: 'Arsenal', colour: '#db0007', logo: '/logos/arsenal.png' }}
+        away={{ name: 'Everton', colour: '#003399' }}
+        taps={false}
+        score={{ home: 1, away: 0 }}
+        onScoreChange={vi.fn()}
+      />,
+    );
+    const faded = container.querySelectorAll('[aria-hidden="true"] > img');
+    expect(faded).toHaveLength(1);
+    expect(faded[0]?.getAttribute('src')).toBe('/logos/arsenal.png');
+    expect(faded[0]?.getAttribute('alt')).toBe('');
+  });
+
+  it('keeps the faded logos out of the empty card’s button name (#552)', () => {
+    const { container } = render(
+      <MatchRow
+        home={{ name: 'Arsenal', colour: '#db0007', logo: '/logos/arsenal.png' }}
+        away={{ name: 'Everton', colour: '#003399', logo: '/logos/everton.png' }}
+        taps={false}
+        score={{ home: null, away: null }}
+        onScoreChange={vi.fn()}
+      />,
+    );
+    expect(container.querySelectorAll('[aria-hidden="true"] > img')).toHaveLength(2);
+    expect(
+      screen.getByRole('button', { name: /^Pick a score:\s*Arsenal\s*Everton\s*Tap to pick$/ }),
+    ).toBeTruthy();
+  });
+
   it('gives very dark kits a lighter glow in dark mode, so it still shows (#501)', () => {
     render(
       <MatchRow
@@ -225,6 +257,14 @@ describe('MatchRow', () => {
       expect(onClear).toHaveBeenCalledTimes(1);
     });
 
+    it('shows the empty row hint while the card closes, so the card does not jump (#546)', () => {
+      reducedMotion(false);
+      renderPicked(vi.fn());
+      expect(screen.queryByText('Tap to pick')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Clear pick: Arsenal v Everton' }));
+      expect(screen.getByText('Tap to pick')).toBeTruthy();
+    });
+
     it('still takes the pick back if the animation never ends', () => {
       reducedMotion(false);
       vi.useFakeTimers();
@@ -246,19 +286,44 @@ describe('MatchRow', () => {
     });
   });
 
-  it('drops the focus on the score when a tap lands outside the card (#532)', () => {
+  it('shows the pick colour border only while the card is in use (#544)', () => {
     render(
       <>
         <MatchRow {...teams} taps={false} score={{ home: 2, away: 1 }} onScoreChange={vi.fn()} />
         <p>Outside</p>
       </>,
     );
-    const number = screen.getByRole('textbox', { name: 'Arsenal goals' });
-    number.focus();
-    fireEvent.pointerDown(screen.getByText('Arsenal'));
-    expect(document.activeElement).toBe(number);
+    const capsule = () =>
+      screen.getByRole('button', { name: 'Arsenal goals, increase' }).parentElement?.className;
+    // A saved pick starts plain, until the card is used.
+    expect(capsule()).toMatch(/quiet/);
+    fireEvent.click(screen.getByText('Arsenal'));
+    expect(capsule()).not.toMatch(/quiet/);
     fireEvent.pointerDown(screen.getByText('Outside'));
-    expect(document.activeElement).toBe(document.body);
+    expect(capsule()).toMatch(/quiet/);
+    // The focus moving onto the card from the keyboard counts as using it.
+    fireEvent.focusIn(screen.getByRole('textbox', { name: 'Everton goals' }));
+    expect(capsule()).not.toMatch(/quiet/);
+    // Minus at 0 turns disabled and drops the focus to nothing: the card is still in use.
+    fireEvent.focusOut(screen.getByRole('button', { name: 'Everton goals, decrease' }), {
+      relatedTarget: null,
+    });
+    expect(capsule()).not.toMatch(/quiet/);
+    // Focus on something outside the card ends it.
+    fireEvent.focusIn(screen.getByText('Outside'));
+    expect(capsule()).toMatch(/quiet/);
+  });
+
+  it('keeps the pick colour border off when a finger only scrolls over the card', () => {
+    render(
+      <MatchRow {...teams} taps={false} score={{ home: 2, away: 1 }} onScoreChange={vi.fn()} />,
+    );
+    const capsule = () =>
+      screen.getByRole('button', { name: 'Arsenal goals, increase' }).parentElement?.className;
+    // A scroll starts with a pointerdown and ends with no click.
+    fireEvent.pointerDown(screen.getByText('Arsenal'));
+    fireEvent.pointerCancel(screen.getByText('Arsenal'));
+    expect(capsule()).toMatch(/quiet/);
   });
 
   it('can colour a note about a problem', () => {

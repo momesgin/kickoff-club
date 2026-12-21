@@ -79,6 +79,11 @@
   border-radius: var(--radius-full);
 }
 
+/* Something above the title, apart from it. */
+.lead {
+  padding: var(--space-8) var(--space-16) var(--space-4);
+}
+
 .header {
   display: flex;
   flex-direction: column;

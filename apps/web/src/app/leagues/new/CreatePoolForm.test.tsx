@@ -67,12 +67,28 @@ describe('CreatePoolForm', () => {
     fireEvent.click(screen.getByRole('button', { name: /Next/u }));
     fireEvent.change(screen.getByLabelText('League name'), { target: { value: 'Sunday' } });
     fireEvent.click(screen.getByRole('button', { name: /Next/u }));
+    fireEvent.click(screen.getByRole('button', { name: /Next/u }));
 
     expect(
       screen.getByText('Score picks: 3 for the exact score, 1 for the right result.'),
     ).toBeTruthy();
     expect(screen.queryByText('What players pick')).toBeNull();
     expect(screen.queryByLabelText('Points per correct pick')).toBeNull();
+  });
+
+  it('asks who can join before the rules, private unless Public is picked (#527)', () => {
+    render(<CreatePoolForm seasons={seasons} userName="Mo" />);
+    fireEvent.click(screen.getByRole('button', { name: /Next/u }));
+    fireEvent.change(screen.getByLabelText('League name'), { target: { value: 'Sunday' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next: who can join' }));
+
+    expect(screen.getByRole('heading', { name: 'Who can join?' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Private/u })).toHaveProperty('checked', true);
+    expect(screen.queryByText(/People you don’t know/u)).toBeNull();
+
+    fireEvent.click(screen.getByRole('radio', { name: /Public/u }));
+    expect(screen.getByText(/People you don’t know will see the league’s name/u)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next: rules' })).toBeTruthy();
   });
 
   it('offers the Premier League trophy as the league image, with an upload', () => {

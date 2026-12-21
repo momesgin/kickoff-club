@@ -46,6 +46,28 @@ describe('createPoolFor', () => {
     ]);
   });
 
+  it('makes a private league unless the form asks for a public one (#527)', async () => {
+    const round = await make.round();
+    const me = await make.user();
+    const visibilityOf = async (input: object) => {
+      const result = await createPoolFor(connection.db, me.id, input, now);
+      if (result.status !== 'created') throw new Error(result.status);
+      const pools = await listPlayerPools(connection.db, me.id);
+      return pools.find((pool) => pool.poolId === result.poolId)?.visibility;
+    };
+
+    expect(await visibilityOf(form(round.seasonId))).toBe('private');
+    expect(await visibilityOf({ ...form(round.seasonId), visibility: 'public' })).toBe('public');
+    expect(
+      await createPoolFor(
+        connection.db,
+        me.id,
+        { ...form(round.seasonId), visibility: 'everyone' },
+        now,
+      ),
+    ).toMatchObject({ status: 'invalid' });
+  });
+
   it('explains what is wrong with the form', async () => {
     const round = await make.round();
     const me = await make.user();

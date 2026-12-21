@@ -16,7 +16,7 @@ import { scheduleLiveRefresh } from '../../lib/live/index.ts';
 import { AppLink, mainTabs } from '../../lib/nav.tsx';
 import { groupByKickoff } from '../../lib/picks/view.ts';
 import { poolHref } from '../../lib/pools/current.ts';
-import { homeAwayNote, scoreRules } from '../../lib/pools/rules.ts';
+import { homeAwayNotes, listNames, scoreRules } from '../../lib/pools/rules.ts';
 import { loadPlayerSeason } from '../../lib/pools/server.ts';
 import { withTeamLogos } from '../../lib/pools/team-logos.ts';
 import { seasonOverView } from '../../lib/season-end/view.ts';
@@ -31,10 +31,6 @@ import type { Score, Tap } from '@kickoff/core';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'My picks' };
-
-/** "A", "A and B", "A, B and C". */
-const listNames = (names: readonly string[]) =>
-  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
 
 /**
  * My picks (Penpot `phone / my-picks`): one page for every league. One pick counts in every
@@ -130,10 +126,11 @@ export default async function MyPicksPage() {
       <main className={styles.main}>
         <PageTitle
           title="My picks"
+          subtitle="Pick a score for every match before kickoff."
           badge={
             <RulesButton
               rules={scoreLeagues.length > 0 ? scoreRules : []}
-              notes={tapLeagues.map((p) => homeAwayNote(p.poolName, p))}
+              notes={homeAwayNotes(tapLeagues)}
               countsIn={`Your picks count in ${listNames(pools.map((p) => p.poolName))}.`}
             />
           }

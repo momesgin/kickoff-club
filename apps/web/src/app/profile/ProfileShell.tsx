@@ -3,6 +3,7 @@ import { AppHeader, headerBandClassName } from '@kickoff/ui';
 import { AppLink } from '../../lib/nav.tsx';
 import { MainHeader } from '../_pool/MainHeader.tsx';
 import styles from './profile.module.css';
+import { ProfileBackLink } from './ProfileBackLink.tsx';
 
 import type { CurrentUser } from '../../lib/auth/session.ts';
 import type { ReactNode } from 'react';
@@ -19,7 +20,8 @@ interface ProfileShellProps {
   readonly headerExtra?: ReactNode;
   /**
    * The Profile page itself. Wide screens reach it from the avatar in the header, so it gets no
-   * back link there; its sub-pages do, as under Manage.
+   * back link there; its sub-pages do, as under Manage. Its phone back link goes to the page the
+   * player came from, with `backHref` as the fallback.
    */
   readonly topLevel?: boolean;
   readonly children: ReactNode;
@@ -50,7 +52,7 @@ export function ProfileShell({
           title={title}
           backHref={backHref}
           backLabel={backLabel}
-          linkAs={AppLink}
+          linkAs={topLevel ? ProfileBackLink : AppLink}
         />
         {headerExtra}
       </div>

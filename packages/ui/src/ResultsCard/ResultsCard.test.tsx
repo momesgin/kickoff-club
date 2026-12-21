@@ -25,6 +25,23 @@ describe('ResultsCard', () => {
     expect(screen.queryByText('7 backed Arsenal, 3 Chelsea')).toBeNull();
   });
 
+  it('shows each uploaded logo big and faded behind its side, and none for a shirt (#552)', () => {
+    const { container, rerender } = render(<ResultsCard {...base} />);
+    expect(container.querySelectorAll('[aria-hidden="true"] > img')).toHaveLength(0);
+    rerender(
+      <ResultsCard
+        {...base}
+        home={{ ...base.home, logo: '/logos/arsenal.png' }}
+        away={{ ...base.away, logo: '/logos/chelsea.png' }}
+      />,
+    );
+    const faded = [...container.querySelectorAll('[aria-hidden="true"] > img')];
+    expect(faded.map((img) => img.getAttribute('src'))).toEqual([
+      '/logos/arsenal.png',
+      '/logos/chelsea.png',
+    ]);
+  });
+
   it('shows the score you typed and what it earned (#469)', () => {
     const { rerender } = render(
       <ResultsCard

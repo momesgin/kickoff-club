@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PoolRow } from './PoolRow.tsx';
@@ -26,6 +26,34 @@ describe('PoolRow', () => {
   it('shows the Admin badge for admins', () => {
     render(<PoolRow name="Sunday" meta="" href="#" admin />);
     expect(screen.getByText('Admin')).toBeTruthy();
+  });
+
+  it('shows who can join as a badge before the meta (#528)', () => {
+    const { rerender } = render(
+      <PoolRow name="Sunday" meta="2nd of 10" href="/leagues/s" access="private" />,
+    );
+    const privateBadge = within(screen.getByRole('link')).getByText('Private');
+    const privateLook = privateBadge.className;
+
+    rerender(<PoolRow name="Sunday" meta="2nd of 10" href="/leagues/s" access="public" />);
+    const publicBadge = within(screen.getByRole('link')).getByText('Public');
+    expect(screen.queryByText('Private')).toBeNull();
+    // Both badges look the same; the icon and the word tell them apart.
+    expect(publicBadge.className).toBe(privateLook);
+  });
+
+  it('without a link, is no link and shows its action at the end (#530)', () => {
+    render(
+      <PoolRow
+        name="Sunday League"
+        meta="18 players"
+        access="public"
+        action={<button type="button">Join</button>}
+      />,
+    );
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Join' })).toBeTruthy();
+    expect(screen.getByText('Sunday League')).toBeTruthy();
   });
 
   it('has a chevron and no button without onOptions', () => {

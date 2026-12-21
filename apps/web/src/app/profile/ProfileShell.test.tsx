@@ -1,10 +1,14 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { rememberReturnPath } from '../../lib/routes/return-path.ts';
 import { ProfileShell } from './ProfileShell.tsx';
 
 import type { CurrentUser } from '../../lib/auth/session.ts';
 
+beforeEach(() => {
+  window.sessionStorage.clear();
+});
 afterEach(cleanup);
 
 const user: CurrentUser = {
@@ -44,5 +48,36 @@ describe('ProfileShell', () => {
     renderShell(true);
 
     expect(screen.getAllByRole('link', { name: 'Back to Profile' })).toHaveLength(1);
+  });
+
+  describe('the Profile page’s back link', () => {
+    const renderProfile = () =>
+      render(
+        <ProfileShell
+          user={user}
+          inLeague
+          title="Profile"
+          backHref="/picks"
+          backLabel="Back"
+          topLevel
+        >
+          <p>Content</p>
+        </ProfileShell>,
+      );
+
+    it('goes back to the page the player came from', () => {
+      rememberReturnPath(window.sessionStorage, '/leagues/abc/table');
+      renderProfile();
+
+      expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe(
+        '/leagues/abc/table',
+      );
+    });
+
+    it('goes to its default page in a new tab', () => {
+      renderProfile();
+
+      expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/picks');
+    });
   });
 });

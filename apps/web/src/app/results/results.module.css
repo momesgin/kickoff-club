@@ -13,26 +13,6 @@
   flex-direction: column;
 }
 
-/* The matchweek switcher, under the page title in the dark band on phones. */
-.switcher {
-  padding: 0 var(--space-8) var(--space-16);
-}
-
-/* The band is dark in both themes, so the white "In progress" badge (Badge kind strong) keeps its
-   dark-theme colours there. On wide screens the title sits on the page and the badge follows the
-   theme. */
-@media (width < 48rem) {
-  /* A little space between the page title and the matchweek title. */
-  .switcher {
-    padding-block-start: var(--space-8);
-  }
-
-  .roundTitle {
-    --color-action-secondary-bg: var(--color-text-on-header);
-    --color-action-secondary-text: var(--color-bg-header-start);
-  }
-}
-
 .columns {
   display: flex;
   flex-direction: column;
@@ -169,8 +149,9 @@
   font: var(--text-caption);
 }
 
-/* Inside a league the matchweek switcher sits on the page, under the league's tabs (#446). */
-.leagueSwitcher {
+/* The matchweek switcher sits on the page: on Results under the page title (#546), in a league
+   under its tabs (#446). */
+.roundSwitcher {
   padding: var(--space-16) var(--space-16) 0;
 }
 
@@ -181,10 +162,6 @@
 }
 
 @media (width >= 48rem) {
-  .switcher {
-    padding: 0;
-  }
-
   /* In the same column as the rounds' results. */
   .empty {
     width: calc(100% - 2 * var(--space-24));
@@ -227,7 +204,7 @@
     grid-row: 1;
   }
 
-  .leagueSwitcher {
+  .roundSwitcher {
     width: 100%;
     max-width: 62.5rem;
     margin-inline: auto;

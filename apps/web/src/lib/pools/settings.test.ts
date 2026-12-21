@@ -7,6 +7,7 @@ import type { PoolSettings } from '@kickoff/db';
 const settings: PoolSettings = {
   name: 'Sunday Picks',
   prizeNote: null,
+  visibility: 'private',
   competitionName: 'Premier League',
   competitionSlug: 'premier-league',
   seasonName: '2026/27',

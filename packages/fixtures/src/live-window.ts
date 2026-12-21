@@ -19,15 +19,16 @@ export const pollDays = (now: Date): { readonly from: string; readonly to: strin
 
 /**
  * The matches that are on right now, by the provider's own data, so deciding needs no database.
+ * Also used on our own saved matches, to know how long a page keeps reloading (#535).
  *
  * A match is on from its kickoff until {@link SETTLE_HOURS} later. One still not finished after
  * that (a late kickoff, or a provider slow to say full time) stays on for up to
  * {@link STUCK_HOURS}. Postponed and cancelled matches are never on.
  */
-export const matchesOn = (
-  matches: readonly ProviderMatch[],
+export const matchesOn = <M extends Pick<ProviderMatch, 'kickoffAt' | 'status'>>(
+  matches: readonly M[],
   now: Date,
-): readonly ProviderMatch[] => {
+): readonly M[] => {
   const time = now.getTime();
   return matches.filter((match) => {
     if (match.status === 'postponed' || match.status === 'cancelled') return false;

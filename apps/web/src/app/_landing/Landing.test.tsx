@@ -34,6 +34,7 @@ const invite: PoolInvite = {
   competitionSlug: 'premier-league',
   logoVersion: null,
   seasonOver: false,
+  isPublic: false,
 };
 
 afterEach(() => {

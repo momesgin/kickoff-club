@@ -21,6 +21,7 @@ export const createPoolSchema = z.object({
   description: optionalText(120),
   prizeNote: optionalText(120),
   startFrom: z.enum(['season', 'next']),
+  visibility: z.enum(['private', 'public']).default('private'),
 });
 
 export type CreatePoolFormInput = z.input<typeof createPoolSchema>;

@@ -45,6 +45,17 @@ describe('Sheet', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Brentford v Newcastle' })).toBeTruthy();
   });
 
+  it('shows the lead above the title', () => {
+    render(
+      <Sheet open onClose={vi.fn()} title="Scoring rules" lead={<p>Picks are private</p>}>
+        <p>Rows</p>
+      </Sheet>,
+    );
+    const lead = screen.getByText('Picks are private');
+    const title = screen.getByRole('heading', { name: 'Scoring rules' });
+    expect(lead.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('asks to close on a click on the backdrop, not on its content', () => {
     const onClose = vi.fn();
     render(
