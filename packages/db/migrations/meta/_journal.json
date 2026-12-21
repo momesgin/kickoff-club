@@ -246,6 +246,13 @@
       "when": 1797839239382,
       "tag": "0034_team_logos",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797842760240,
+      "tag": "0035_epl_from_matchweek_19",
+      "breakpoints": true
     }
   ]
 }
