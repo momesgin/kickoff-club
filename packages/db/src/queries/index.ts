@@ -148,6 +148,7 @@ export {
   listRoundLeaders,
   listRoundPickSplits,
   listRoundPicks,
+  listRoundScoreCounts,
   listScoredRounds,
   listSeasonRounds,
   listSeasonTablePage,

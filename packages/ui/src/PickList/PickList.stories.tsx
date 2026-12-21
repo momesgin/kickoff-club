@@ -89,6 +89,31 @@ export const WithMore: Story = {
   },
 };
 
+/** A big league (#497): your row, the three most picked scores, and See all. */
+export const BigLeague: Story = {
+  args: {
+    rows: [
+      {
+        id: 'm',
+        name: 'Mo',
+        you: true,
+        score: { home: 2, away: 1 },
+        points: { kind: 'exact', points: 3 },
+      },
+    ],
+    mostPicked: [
+      { score: { home: 2, away: 1 }, share: 31, points: { kind: 'exact', points: 3 } },
+      { score: { home: 1, away: 1 }, share: 18, points: { kind: 'wrong', points: 0 } },
+      { score: { home: 2, away: 0 }, share: 12, points: { kind: 'result', points: 1 } },
+    ],
+    more: { label: 'See all 1,480 picks', onSelect: fn() },
+  },
+  play: async ({ canvas }) => {
+    const most = canvas.getByRole('region', { name: 'Most picked scores' });
+    await expect(most).toHaveTextContent(/2 – 1.*31%.*\+3 exact/);
+  },
+};
+
 /** Under its result, as on a league's Picks tab. */
 export const InResultsCard: Story = {
   render: (args) => (

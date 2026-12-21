@@ -129,6 +129,50 @@ export const listRoundPickSplits = async (
 };
 
 /**
+ * How many of a score league's active players typed each score, per match of a round (#497), for
+ * the most picked scores on a big league's Picks tab. Only revealed scores count, so nothing shows
+ * before the deadline. A home/away league reads taps, not scores, so it gets none.
+ */
+export const listRoundScoreCounts = async (
+  db: Database,
+  poolId: string,
+  roundId: string,
+): Promise<{ matchId: string; score: Score; players: number }[]> => {
+  const pickStyle = await loadPickStyle(db, poolId);
+  if (pickStyle !== 'score') return [];
+  const rows = await db
+    .select({
+      matchId: picks.matchId,
+      homeGoals: picks.homeGoals,
+      awayGoals: picks.awayGoals,
+      players: count(),
+    })
+    .from(picks)
+    .innerJoin(matches, eq(matches.id, picks.matchId))
+    .innerJoin(memberships, eq(memberships.userId, picks.userId))
+    .where(
+      and(
+        eq(matches.roundId, roundId),
+        eq(memberships.poolId, poolId),
+        eq(memberships.status, 'active'),
+        revealedFor(pickStyle),
+      ),
+    )
+    .groupBy(picks.matchId, picks.homeGoals, picks.awayGoals);
+  return rows.flatMap((row) =>
+    row.homeGoals === null || row.awayGoals === null
+      ? []
+      : [
+          {
+            matchId: row.matchId,
+            score: { home: row.homeGoals, away: row.awayGoals },
+            players: row.players,
+          },
+        ],
+  );
+};
+
+/**
  * Active players' revealed picks in a round, for the Everyone's picks grid: everyone's, or only
  * the players given (the rows of one page, #449). Sealed picks have no value yet, so they never
  * show. A score league reads the score (and `side` is its result), a home/away league the tap.

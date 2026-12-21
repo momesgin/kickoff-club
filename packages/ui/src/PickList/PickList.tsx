@@ -7,6 +7,7 @@ import styles from './PickList.module.css';
 
 import type { Pick } from '../PickToggle/PickToggle.tsx';
 import type { ScorePoints } from '../ResultsCard/ResultsCard.tsx';
+import type { CSSProperties } from 'react';
 
 export interface PickListRow {
   /** Stable id for the row (the membership id). */
@@ -24,6 +25,15 @@ export interface PickListRow {
   outcome?: 'right' | 'wrong';
 }
 
+/** One of a big league's most picked scores for a match (#497). */
+export interface MostPickedScore {
+  score: { home: number; away: number };
+  /** Share of the league's picks for the match, 0 to 100. */
+  share: number;
+  /** What the score earned, at full time. */
+  points?: ScorePoints;
+}
+
 export interface PickListProps {
   /** Already in order: the component doesn't sort. */
   rows: readonly PickListRow[];
@@ -32,6 +42,8 @@ export interface PickListProps {
    * league: Home or Away with a tick or cross and 1 or 0, after the score when there is one.
    */
   mode?: 'scores' | 'sides';
+  /** A big league's most picked scores, under the rows: up to three, most picked first (#497). */
+  mostPicked?: readonly MostPickedScore[];
   /** A button under the rows, e.g. "See all 1,480 picks", that opens the full list. */
   more?: { label: string; onSelect: () => void };
   /** What the list is, for screen readers: "Picks in Arsenal 2–1 Everton". */
@@ -49,7 +61,15 @@ const sideWords = { home: 'Home', away: 'Away', draw: 'Draw' } as const;
  * Picks tab (#496). One row per player: name, score and points, or Home or Away in a home or away
  * league.
  */
-export function PickList({ rows, mode = 'scores', more, label, className }: PickListProps) {
+export function PickList({
+  rows,
+  mode = 'scores',
+  mostPicked,
+  more,
+  label,
+  className,
+}: PickListProps) {
+  const top = Math.max(1, ...(mostPicked ?? []).map((entry) => entry.share));
   return (
     <div className={[styles.list, className].filter(Boolean).join(' ')}>
       <ul className={styles.rows} aria-label={label}>
@@ -66,6 +86,39 @@ export function PickList({ rows, mode = 'scores', more, label, className }: Pick
           </li>
         ))}
       </ul>
+      {mostPicked !== undefined && mostPicked.length > 0 && (
+        <section className={styles.mostPicked} aria-label="Most picked scores">
+          <p className={styles.overline} aria-hidden="true">
+            Most picked
+          </p>
+          <ul className={styles.rows}>
+            {mostPicked.map((entry) => (
+              <li key={scoreText(entry.score)} className={styles.mostRow}>
+                <span className={styles.score}>{scoreText(entry.score)}</span>
+                <span className={styles.bar} aria-hidden="true">
+                  <span
+                    className={[styles.fill, entry.points?.kind === 'exact' && styles.exactFill]
+                      .filter(Boolean)
+                      .join(' ')}
+                    style={{ '--share': `${String((entry.share / top) * 100)}%` } as CSSProperties}
+                  />
+                </span>
+                <span className={styles.share}>{entry.share}%</span>
+                <span className={styles.end}>
+                  {entry.points !== undefined && (
+                    <Badge kind={badgeKind[entry.points.kind]}>
+                      {pointsLabel(entry.points)}
+                      {entry.points.points === 0 && (
+                        <span className={a11y.visuallyHidden}> points</span>
+                      )}
+                    </Badge>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {more !== undefined && (
         <button
           type="button"

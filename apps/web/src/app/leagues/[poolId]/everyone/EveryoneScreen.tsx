@@ -6,6 +6,7 @@ import {
   listRoundLeaders,
   listRoundMatches,
   listRoundPicks,
+  listRoundScoreCounts,
   listScoredRounds,
   listSeasonRounds,
 } from '@kickoff/db';
@@ -25,6 +26,7 @@ import {
   everyonesPicks,
   matchPickLists,
   matchPicksSheets,
+  mostPickedScores,
   resultCards,
   roundDetail,
   roundStats,
@@ -145,6 +147,9 @@ export async function EveryoneScreen({
         boardRows.map((row) => row.membershipId),
       )
     : [];
+  const big = board !== undefined && board.players > LIST_EVERYONE_UP_TO;
+  // A big league shows its most picked scores under each match (#497).
+  const scoreCounts = big ? await listRoundScoreCounts(db, pool.poolId, round.id) : [];
   // Your own pick shows in the list under each card, with everyone else's (#496).
   const groups = resultCards({
     round,
@@ -220,7 +225,10 @@ export async function EveryoneScreen({
                 sheets: matchPicksSheets(groups, everyone.players, pool.pickStyle),
                 lists: matchPickLists(groups, everyone.players, pool.pickStyle),
                 listMode: pool.pickStyle === 'score' ? 'scores' : 'sides',
-                ...(board && board.players > LIST_EVERYONE_UP_TO && { bigLeague: board.players }),
+                ...(big && {
+                  bigLeague: board.players,
+                  mostPicked: mostPickedScores(groups, scoreCounts),
+                }),
               })}
             />
             {pages > 1 && board && (

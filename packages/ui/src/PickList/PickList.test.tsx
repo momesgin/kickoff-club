@@ -66,4 +66,24 @@ describe('PickList', () => {
     fireEvent.click(screen.getByRole('button', { name: 'See all 40 picks' }));
     expect(onSelect).toHaveBeenCalledOnce();
   });
+
+  it('lists the most picked scores with their share and points', () => {
+    render(
+      <PickList
+        label="Picks"
+        rows={[]}
+        mostPicked={[
+          { score: { home: 2, away: 1 }, share: 31, points: { kind: 'exact', points: 3 } },
+          { score: { home: 1, away: 1 }, share: 18 },
+        ]}
+      />,
+    );
+    const most = screen.getByRole('region', { name: 'Most picked scores' });
+    expect([...most.querySelectorAll('li')].map(spoken)).toEqual(['2 – 131%+3 exact', '1 – 118%']);
+  });
+
+  it('shows no most picked part when there is none', () => {
+    render(<PickList label="Picks" rows={[]} mostPicked={[]} />);
+    expect(screen.queryByRole('region', { name: 'Most picked scores' })).toBeNull();
+  });
 });
