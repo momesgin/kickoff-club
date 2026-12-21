@@ -15,7 +15,7 @@ afterEach(() => {
 describe('LeagueSearch', () => {
   // On phones search hides behind a button in the page, not in the header (#530).
   it('opens the search in place when the search button is pressed', () => {
-    render(<LeagueSearch open={false} query="" show="mine" />);
+    render(<LeagueSearch open={false} query="" show="all" />);
     const button = screen.getByRole('link', { name: 'Search leagues' });
     expect(button.getAttribute('href')).toBe('/leagues?search=1');
 
@@ -28,6 +28,16 @@ describe('LeagueSearch', () => {
     );
   });
 
+  it('filters by All, Private and Public (#530)', () => {
+    render(<LeagueSearch open query="" show="all" />);
+    expect(screen.getAllByRole('radio').map((radio) => radio.getAttribute('value'))).toEqual([
+      'all',
+      'private',
+      'public',
+    ]);
+    expect(screen.getByRole('radio', { name: 'All' })).toHaveProperty('checked', true);
+  });
+
   it('starts on what the page was loaded with', () => {
     render(<LeagueSearch open query="sun" show="public" />);
     expect(screen.getByRole('searchbox')).toHaveProperty('value', 'sun');
@@ -36,7 +46,7 @@ describe('LeagueSearch', () => {
 
   it('follows the typing once it pauses, and a filter at once', () => {
     vi.useFakeTimers();
-    render(<LeagueSearch open query="" show="mine" />);
+    render(<LeagueSearch open query="" show="all" />);
 
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'su' } });
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'sun' } });
@@ -45,7 +55,7 @@ describe('LeagueSearch', () => {
       vi.advanceTimersByTime(300);
     });
     expect(replace).toHaveBeenCalledOnce();
-    expect(replace).toHaveBeenLastCalledWith('/leagues?q=sun&show=mine', { scroll: false });
+    expect(replace).toHaveBeenLastCalledWith('/leagues?q=sun&show=all', { scroll: false });
 
     fireEvent.click(screen.getByRole('radio', { name: 'Public' }));
     expect(replace).toHaveBeenLastCalledWith('/leagues?q=sun&show=public', { scroll: false });

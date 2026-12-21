@@ -15,7 +15,6 @@ export interface PoolOverview {
   /** Who can join a league someone made (#527). Left out, it counts as private. */
   readonly visibility?: 'private' | 'public';
   readonly role: 'admin' | 'co_admin' | 'player';
-  readonly competitionName: string;
   readonly seasonName: string;
   readonly playerCount: number;
   /** The pool's logo: its picture or its competition's trophy. */
@@ -84,7 +83,6 @@ const owedBy = ({ round }: PoolOverview) =>
 const rowFor = (pool: PoolOverview, now: Date): YourPoolsView['rows'][number] => {
   const { place, round } = pool;
   const parts = [
-    pool.competitionName,
     ...(place
       ? [
           `${placeLabel(place.rank, place.shared)} of ${String(pool.playerCount)}`,
@@ -114,11 +112,11 @@ const rowFor = (pool: PoolOverview, now: Date): YourPoolsView['rows'][number] =>
   };
 };
 
-/** "Premier League 2026/27 · Finished 3rd of 12", or the player count before any round counted. */
+/** "2026/27 · Finished 3rd of 12", or the player count before any round counted. */
 const finishedRowFor = (pool: PoolOverview): YourPoolsView['rows'][number] => ({
   name: pool.poolName,
   meta: [
-    `${pool.competitionName} ${pool.seasonName}`,
+    pool.seasonName,
     pool.place
       ? `Finished ${placeLabel(pool.place.rank, pool.place.shared)} of ${String(pool.playerCount)}`
       : `Finished · ${players(pool.playerCount)}`,

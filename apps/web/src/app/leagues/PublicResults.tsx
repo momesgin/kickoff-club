@@ -12,7 +12,7 @@ import type { JoinPublicState } from './actions.ts';
 export interface PublicResult {
   readonly poolId: string;
   readonly name: string;
-  /** "Premier League · 18 players". */
+  /** "18 players". */
   readonly meta: string;
   readonly logo?: PoolLogoView;
 }

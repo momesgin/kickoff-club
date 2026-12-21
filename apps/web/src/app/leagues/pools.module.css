@@ -224,8 +224,8 @@
 
 .searchToggle {
   flex: none;
-  inline-size: var(--size-input);
-  block-size: var(--size-input);
+  inline-size: var(--size-tap);
+  block-size: var(--size-tap);
   padding: 0;
 }
 

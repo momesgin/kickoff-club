@@ -36,9 +36,11 @@
   contain: inline-size;
 }
 
+/* The image sits at the top of the card, so a long meta line wraps under the text, not around it. */
 .tile {
   display: grid;
   flex: none;
+  align-self: flex-start;
   place-items: center;
   inline-size: var(--size-avatar-lg);
   block-size: var(--size-avatar-lg);

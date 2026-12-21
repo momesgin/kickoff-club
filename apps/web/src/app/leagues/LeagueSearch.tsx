@@ -1,6 +1,6 @@
 'use client';
 
-import { buttonClassName, Icon, SegmentedControl, TextField } from '@kickoff/ui';
+import { buttonClassName, FilterChips, Icon, TextField } from '@kickoff/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -9,7 +9,7 @@ import styles from './pools.module.css';
 
 import type { Route } from 'next';
 
-export type LeagueFilter = 'all' | 'mine' | 'public';
+export type LeagueFilter = 'all' | 'private' | 'public';
 
 interface LeagueSearchProps {
   /** Open from the start: the page was loaded with a search or a filter. */
@@ -20,7 +20,7 @@ interface LeagueSearchProps {
 
 const FILTERS = [
   { value: 'all', label: 'All' },
-  { value: 'mine', label: 'Mine' },
+  { value: 'private', label: 'Private' },
   { value: 'public', label: 'Public' },
 ] as const;
 
@@ -113,7 +113,7 @@ export function LeagueSearch({ open: openAtStart, query, show }: LeagueSearchPro
             <Icon name="close" />
           </Link>
         </div>
-        <SegmentedControl
+        <FilterChips
           legend="Show leagues"
           name="show"
           options={FILTERS}

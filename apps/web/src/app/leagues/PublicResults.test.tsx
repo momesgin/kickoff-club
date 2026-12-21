@@ -12,8 +12,8 @@ afterEach(() => {
 });
 
 const results = [
-  { poolId: 'p1', name: 'Sunday League', meta: 'Premier League · 18 players' },
-  { poolId: 'p2', name: 'Sunnyside FC', meta: 'Premier League · 7 players' },
+  { poolId: 'p1', name: 'Sunday League', meta: '18 players' },
+  { poolId: 'p2', name: 'Sunnyside FC', meta: '7 players' },
 ];
 
 describe('PublicResults', () => {

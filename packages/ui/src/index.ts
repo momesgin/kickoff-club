@@ -24,6 +24,8 @@ export { CodeInput, digitsOnly } from './CodeInput/CodeInput.tsx';
 export type { CodeInputProps } from './CodeInput/CodeInput.tsx';
 export { ChoiceCards } from './ChoiceCards/ChoiceCards.tsx';
 export type { ChoiceCardsProps, ChoiceOption } from './ChoiceCards/ChoiceCards.tsx';
+export { FilterChips } from './FilterChips/FilterChips.tsx';
+export type { FilterChip, FilterChipsProps } from './FilterChips/FilterChips.tsx';
 export { SegmentedControl } from './SegmentedControl/SegmentedControl.tsx';
 export type { SegmentedControlProps, SegmentOption } from './SegmentedControl/SegmentedControl.tsx';
 export { Stepper } from './Stepper/Stepper.tsx';
