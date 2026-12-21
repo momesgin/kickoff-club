@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 
 import { Badge } from '../Badge/Badge.tsx';
 import { PickToggle } from '../PickToggle/PickToggle.tsx';
@@ -62,6 +62,12 @@ const noteTones = {
   danger: styles.noteDanger,
 } as const;
 
+const closeFallbackMs = 400;
+
+const prefersReducedMotion = () =>
+  typeof window.matchMedia !== 'function' ||
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const badges = {
   locked: { kind: 'neutral', label: 'Locked' },
   postponed: { kind: 'warning', label: 'Postponed' },
@@ -100,11 +106,47 @@ export function MatchRow({
   const [started, setStarted] = useState(false);
   // Set by the Clear button, so the focus lands on the empty row that replaces the buttons.
   const [cleared, setCleared] = useState(false);
+  // Set by the Clear button while the card closes; the pick goes when the animation ends.
+  const [closing, setClosing] = useState(false);
   const startRef = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<HTMLFieldSetElement>(null);
   const empty = score?.home === null && score.away === null;
   useEffect(() => {
     if (cleared && empty) startRef.current?.focus();
   }, [cleared, empty]);
+
+  const finishClear = () => {
+    setClosing(false);
+    setCleared(true);
+    onClear?.();
+  };
+  // If the animation never ends, e.g. on a hidden page, the pick still goes.
+  const closeAnyway = useEffectEvent(finishClear);
+  useEffect(() => {
+    if (!closing) return;
+    const timer = setTimeout(closeAnyway, closeFallbackMs);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [closing]);
+
+  // A tap outside the card takes the focus and its ring off the score. Phones keep the focus on a
+  // tap that lands on nothing focusable, so the ring would stay.
+  const picked = score !== undefined && !empty && !taps && !locked;
+  useEffect(() => {
+    if (!picked) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const card = cardRef.current;
+      const focused = document.activeElement;
+      if (!card || !(focused instanceof HTMLElement) || !card.contains(focused)) return;
+      if (event.target instanceof Node && card.contains(event.target)) return;
+      focused.blur();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [picked]);
   const boxes = score && (
     <ScoreInput
       homeName={toggle.home.name}
@@ -144,6 +186,8 @@ export function MatchRow({
         static={isStatic}
         focusOnStart={started}
         opening={started}
+        closing={closing}
+        onClosed={finishClear}
         aria-describedby={describedBy}
       />
     );
@@ -173,6 +217,7 @@ export function MatchRow({
     }
     return (
       <fieldset
+        ref={cardRef}
         className={card.className}
         style={card.style}
         disabled={locked}
@@ -191,8 +236,8 @@ export function MatchRow({
             aria-label={clearLabel ?? `Clear pick: ${toggle.home.name} v ${toggle.away.name}`}
             onClick={() => {
               setStarted(false);
-              setCleared(true);
-              onClear();
+              if (prefersReducedMotion()) finishClear();
+              else setClosing(true);
             }}
           >
             {clearText}

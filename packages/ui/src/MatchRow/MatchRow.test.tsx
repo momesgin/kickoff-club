@@ -1,11 +1,19 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MatchRow } from './MatchRow.tsx';
 
 const teams = {
   home: { name: 'Arsenal', colour: '#db0007' },
   away: { name: 'Everton', colour: '#003399' },
+};
+
+// jsdom has no AnimationEvent, so React listens for the prefixed name there.
+const endAnimation = (element: Element) =>
+  fireEvent(element, new Event('webkitAnimationEnd', { bubbles: true }));
+
+const reducedMotion = (reduce: boolean) => {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: reduce, media: query }));
 };
 
 const radiosDisabled = () =>
@@ -157,6 +165,7 @@ describe('MatchRow', () => {
   });
 
   it('takes a picked score back with Clear, but not once locked (#484)', () => {
+    reducedMotion(true);
     const onClear = vi.fn();
     const { rerender } = render(
       <MatchRow
@@ -183,6 +192,73 @@ describe('MatchRow', () => {
       />,
     );
     expect(screen.queryByRole('button', { name: /^Clear pick/ })).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  describe('closing with Clear (#532)', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    });
+    const renderPicked = (onClear: () => void) =>
+      render(
+        <MatchRow
+          {...teams}
+          taps={false}
+          score={{ home: 2, away: 1 }}
+          onScoreChange={vi.fn()}
+          onClear={onClear}
+        />,
+      );
+
+    it('takes the pick back once the card has closed', () => {
+      reducedMotion(false);
+      const onClear = vi.fn();
+      renderPicked(onClear);
+      fireEvent.click(screen.getByRole('button', { name: 'Clear pick: Arsenal v Everton' }));
+      expect(onClear).not.toHaveBeenCalled();
+      const plus = screen.getByRole('button', { name: 'Arsenal goals, increase' });
+      // The buttons' fade ending doesn't count, only the capsule's shrink.
+      endAnimation(plus);
+      expect(onClear).not.toHaveBeenCalled();
+      if (plus.parentElement) endAnimation(plus.parentElement);
+      expect(onClear).toHaveBeenCalledTimes(1);
+    });
+
+    it('still takes the pick back if the animation never ends', () => {
+      reducedMotion(false);
+      vi.useFakeTimers();
+      const onClear = vi.fn();
+      renderPicked(onClear);
+      fireEvent.click(screen.getByRole('button', { name: 'Clear pick: Arsenal v Everton' }));
+      act(() => {
+        vi.advanceTimersByTime(400);
+      });
+      expect(onClear).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes the pick back at once with reduced motion', () => {
+      reducedMotion(true);
+      const onClear = vi.fn();
+      renderPicked(onClear);
+      fireEvent.click(screen.getByRole('button', { name: 'Clear pick: Arsenal v Everton' }));
+      expect(onClear).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('drops the focus on the score when a tap lands outside the card (#532)', () => {
+    render(
+      <>
+        <MatchRow {...teams} taps={false} score={{ home: 2, away: 1 }} onScoreChange={vi.fn()} />
+        <p>Outside</p>
+      </>,
+    );
+    const number = screen.getByRole('textbox', { name: 'Arsenal goals' });
+    number.focus();
+    fireEvent.pointerDown(screen.getByText('Arsenal'));
+    expect(document.activeElement).toBe(number);
+    fireEvent.pointerDown(screen.getByText('Outside'));
+    expect(document.activeElement).toBe(document.body);
   });
 
   it('can colour a note about a problem', () => {
