@@ -1,5 +1,5 @@
 -- This season's league that everyone is in moved to the app halfway through, so it counts from
--- Matchweek 19 (#515). Next season's league counts from Matchweek 1 as usual. Changing the rules
+-- Matchweek 20 (#515). Next season's league counts from Matchweek 1 as usual. Changing the rules
 -- marks the league's table to be worked out again (pool_rules_mark_pool).
 UPDATE "pool_rules" SET "starts_from_round_id" = "rounds"."id"
 FROM "pools", "seasons", "competitions", "rounds"
@@ -10,7 +10,7 @@ WHERE "pools"."id" = "pool_rules"."pool_id"
   AND "competitions"."id" = "seasons"."competition_id"
   AND "competitions"."external_id" = 'PL'
   AND "rounds"."season_id" = "seasons"."id"
-  AND "rounds"."number" = 19;--> statement-breakpoint
+  AND "rounds"."number" = 20;--> statement-breakpoint
 -- Its table rows for earlier rounds go now, so the table is right before the next scoring run.
 DELETE FROM "round_standings"
 USING "pools", "pool_rules", "rounds" AS "counted", "rounds" AS "first"
