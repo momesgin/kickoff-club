@@ -85,6 +85,55 @@
   text-align: end;
 }
 
+/* A big league's most picked scores (#497): score, bar, share and points. */
+.mostPicked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.overline {
+  margin: 0;
+  padding-inline: var(--space-8);
+  color: var(--color-text-secondary);
+  font: var(--text-overline);
+  letter-spacing: var(--text-overline-letter-spacing);
+  text-transform: var(--text-overline-text-transform);
+}
+
+.mostRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: var(--space-8);
+  align-items: center;
+  padding: var(--space-4) var(--space-8);
+  font: var(--text-small);
+}
+
+.bar {
+  block-size: var(--space-6);
+  overflow: hidden;
+  background: var(--color-chart-bar-empty);
+  border-radius: var(--radius-full);
+}
+
+.fill {
+  display: block;
+  inline-size: var(--share);
+  block-size: 100%;
+  background: var(--color-chart-bar-muted);
+  border-radius: var(--radius-full);
+}
+
+.exactFill {
+  background: var(--color-chart-bar-strong);
+}
+
+.share {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
 .more {
   align-self: center;
   padding: var(--space-6) var(--space-12);

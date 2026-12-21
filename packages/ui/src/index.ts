@@ -54,7 +54,7 @@ export { pointsLabel, ResultsCard } from './ResultsCard/ResultsCard.tsx';
 export type { ResultsCardProps, ResultStatus, ScorePoints } from './ResultsCard/ResultsCard.tsx';
 export { MatchPicks } from './MatchPicks/MatchPicks.tsx';
 export { PickList } from './PickList/PickList.tsx';
-export type { PickListProps, PickListRow } from './PickList/PickList.tsx';
+export type { MostPickedScore, PickListProps, PickListRow } from './PickList/PickList.tsx';
 export type { MatchPicker, MatchPicksProps } from './MatchPicks/MatchPicks.tsx';
 export { Movement } from './Movement/Movement.tsx';
 export type { MovementProps } from './Movement/Movement.tsx';

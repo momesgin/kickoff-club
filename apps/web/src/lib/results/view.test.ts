@@ -6,6 +6,7 @@ import {
   liveMinute,
   matchPickLists,
   matchPicksSheets,
+  mostPickedScores,
   resultCards,
   roundDetail,
   roundPoints,
@@ -758,6 +759,63 @@ describe('matchPickLists', () => {
       { id: 'a', name: 'Ali', side: 'home', outcome: 'right' },
       { id: 'h', name: 'Hamid', side: 'away', outcome: 'wrong' },
       { id: 's', name: 'Saeed' },
+    ]);
+  });
+});
+
+describe('mostPickedScores', () => {
+  const ars = { name: 'Arsenal', colour: '#d8232a' };
+  const eve = { name: 'Everton', colour: '#1d4ed8' };
+  const groups: ResultGroup[] = [
+    {
+      label: 'Sat 26 Dec · 05:30',
+      cards: [
+        { id: 'ft', home: ars, away: eve, status: 'final', score: { home: 2, away: 1 } },
+        { id: 'live', home: eve, away: ars, status: 'live', score: { home: 0, away: 0 } },
+        { id: 'none', home: ars, away: eve, status: 'final', score: { home: 1, away: 0 } },
+      ],
+    },
+  ];
+  const count = (matchId: string, home: number, away: number, players: number) => ({
+    matchId,
+    score: { home, away },
+    players,
+  });
+
+  it('keeps the three most picked scores per match, with shares and points at full time', () => {
+    const lists = mostPickedScores(groups, [
+      count('ft', 2, 1, 31),
+      count('ft', 1, 1, 18),
+      count('ft', 2, 0, 12),
+      count('ft', 0, 2, 12),
+      count('ft', 3, 3, 27),
+      count('live', 1, 0, 3),
+      count('live', 0, 1, 1),
+    ]);
+    expect(lists.ft).toEqual([
+      { score: { home: 2, away: 1 }, share: 31, points: { kind: 'exact', points: 3 } },
+      { score: { home: 3, away: 3 }, share: 27, points: { kind: 'wrong', points: 0 } },
+      { score: { home: 1, away: 1 }, share: 18, points: { kind: 'wrong', points: 0 } },
+    ]);
+    // Still playing: no points yet.
+    expect(lists.live).toEqual([
+      { score: { home: 1, away: 0 }, share: 75 },
+      { score: { home: 0, away: 1 }, share: 25 },
+    ]);
+    expect(lists.none).toBeUndefined();
+  });
+
+  it('breaks a tie on players with the lower score first', () => {
+    expect(
+      mostPickedScores(groups, [
+        count('ft', 2, 0, 1),
+        count('ft', 0, 2, 1),
+        count('ft', 1, 0, 1),
+      ]).ft?.map((entry) => entry.score),
+    ).toEqual([
+      { home: 1, away: 0 },
+      { home: 0, away: 2 },
+      { home: 2, away: 0 },
     ]);
   });
 });

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import styles from './results.module.css';
 
 import type { MatchPicksView, ResultGroup } from '../../lib/results/view.ts';
-import type { PickListRow } from '@kickoff/ui';
+import type { MostPickedScore, PickListRow } from '@kickoff/ui';
 
 export interface ResultsMatchesProps {
   readonly groups: readonly ResultGroup[];
@@ -21,6 +21,8 @@ export interface ResultsMatchesProps {
   readonly listMode?: 'scores' | 'sides';
   /** Players in a big league, for "See all 1,480 picks". Leave out for a small league. */
   readonly bigLeague?: number;
+  /** A big league's most picked scores, by match id (#497). */
+  readonly mostPicked?: Readonly<Record<string, readonly MostPickedScore[]>>;
 }
 
 /**
@@ -33,6 +35,7 @@ export function ResultsMatches({
   lists,
   listMode = 'scores',
   bigLeague,
+  mostPicked,
 }: ResultsMatchesProps) {
   const [open, setOpen] = useState(false);
   // Kept after closing, so the sheet keeps its content while it slides away.
@@ -61,6 +64,8 @@ export function ResultsMatches({
                     label={`Picks in ${title}`}
                     mode={listMode}
                     rows={bigLeague === undefined ? list : list.filter((row) => row.you === true)}
+                    {...(bigLeague !== undefined &&
+                      mostPicked?.[id] && { mostPicked: mostPicked[id] })}
                     {...(bigLeague !== undefined &&
                       picks && {
                         more: {

@@ -15,6 +15,7 @@ import { poolHref } from '../pools/current.ts';
 import type { MatchStatus, PickStyle, Score, Side, Tap } from '@kickoff/core';
 import type {
   MatchPicker,
+  MostPickedScore,
   PickListRow,
   PicksMatch,
   PlayerPick,
@@ -604,6 +605,44 @@ export const matchPickLists = (
         a.row.name.localeCompare(b.row.name),
     );
     lists[card.id] = rows.map(({ row }) => row);
+  }
+  return lists;
+};
+
+/**
+ * A big score league's three most picked scores per match (#497), by match id: most players
+ * first, then the lower score, each with its share of the match's picks and, at full time, what
+ * it earned. Only for revealed rounds: the counts hold revealed scores only.
+ */
+export const mostPickedScores = (
+  groups: readonly ResultGroup[],
+  counts: readonly { matchId: string; score: Score; players: number }[],
+): Record<string, MostPickedScore[]> => {
+  const lists: Record<string, MostPickedScore[]> = {};
+  for (const card of groups.flatMap((group) => group.cards)) {
+    const mine = counts.filter((entry) => entry.matchId === card.id);
+    const total = mine.reduce((sum, entry) => sum + entry.players, 0);
+    if (total === 0) continue;
+    const final =
+      (card.status === 'final' || card.status === 'corrected') && card.score !== undefined
+        ? card.score
+        : undefined;
+    lists[card.id] = mine
+      .toSorted(
+        (a, b) =>
+          b.players - a.players ||
+          a.score.home + a.score.away - (b.score.home + b.score.away) ||
+          a.score.home - b.score.home,
+      )
+      .slice(0, 3)
+      .map((entry) => {
+        const points = final === undefined ? undefined : pointsFor(final, entry.score);
+        return {
+          score: entry.score,
+          share: Math.round((entry.players / total) * 100),
+          ...(points && { points }),
+        };
+      });
   }
   return lists;
 };

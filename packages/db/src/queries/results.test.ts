@@ -15,6 +15,7 @@ import {
   listRoundLeaders,
   listRoundPickSplits,
   listRoundPicks,
+  listRoundScoreCounts,
   listScoredRounds,
   listSeasonRounds,
   listSeasonTablePage,
@@ -162,6 +163,37 @@ describe('results queries', () => {
       { matchId: early.id, side: 'draw', players: 1 },
     ]);
     expect(caiInScore.poolId).toBe(scorePool.id);
+  });
+
+  it('counts each revealed score per match in a score league, and none in a home/away league (#497)', async () => {
+    const { round, pool, ana, ben, cai, early, late } = await setUp();
+    const scorePool = await make.pool(round.seasonId, ana.id, 'score');
+    await make.membership({ poolId: scorePool.id, userId: ana.id });
+    await make.membership({ poolId: scorePool.id, userId: ben.id, status: 'left' });
+    await make.membership({ poolId: scorePool.id, userId: cai.id });
+    const scored = (homeGoals: number, awayGoals: number) => ({
+      homeGoals,
+      awayGoals,
+      scoreRevealedAt: revealedAt,
+    });
+    await connection.db.insert(picks).values([
+      { userId: ana.id, matchId: early.id, ...scored(2, 1) },
+      { userId: cai.id, matchId: early.id, ...scored(2, 1) },
+      // Ben left the league, so his score doesn't count.
+      { userId: ben.id, matchId: early.id, ...scored(0, 0) },
+      { userId: ana.id, matchId: late.id, ...scored(1, 1) },
+      // Still sealed: no score to count yet.
+      { userId: cai.id, matchId: late.id, scoreCiphertext: 'sealed', scoreDrandRound: 1 },
+    ]);
+
+    expect(await listRoundScoreCounts(connection.db, scorePool.id, round.id)).toEqual(
+      expect.arrayContaining([
+        { matchId: early.id, score: { home: 2, away: 1 }, players: 2 },
+        { matchId: late.id, score: { home: 1, away: 1 }, players: 1 },
+      ]),
+    );
+    expect(await listRoundScoreCounts(connection.db, scorePool.id, round.id)).toHaveLength(2);
+    expect(await listRoundScoreCounts(connection.db, pool.id, round.id)).toEqual([]);
   });
 
   it('adds up exact scores and right results up to the round, for a score league (#469)', async () => {
