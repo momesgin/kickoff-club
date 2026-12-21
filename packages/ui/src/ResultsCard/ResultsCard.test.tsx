@@ -143,4 +143,19 @@ describe('ResultsCard', () => {
     fireEvent.click(button);
     expect(onSelect).toHaveBeenCalledOnce();
   });
+
+  it('puts its children at the bottom once picks are open, and not while sealed', () => {
+    const { rerender } = render(
+      <ResultsCard {...base} status="final" score={{ home: 2, away: 1 }}>
+        <p>Everyone’s picks</p>
+      </ResultsCard>,
+    );
+    expect(screen.getByText('Everyone’s picks')).toBeTruthy();
+    rerender(
+      <ResultsCard {...base} status="sealed">
+        <p>Everyone’s picks</p>
+      </ResultsCard>,
+    );
+    expect(screen.queryByText('Everyone’s picks')).toBeNull();
+  });
 });

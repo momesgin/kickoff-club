@@ -1,0 +1,106 @@
+/* Everyone's picks under one match on a league's Picks tab (#496). */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding-block-start: var(--space-12);
+  border-block-start: var(--border-width-thin) solid var(--color-border-default);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: var(--space-8);
+  align-items: center;
+  min-width: 0;
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-md);
+  font: var(--text-small);
+}
+
+/* Home or away rows have one more cell: score, Home or Away, points. */
+.row:has(.side) {
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+}
+
+.you {
+  background: var(--color-bg-you);
+}
+
+.name {
+  min-width: 0;
+  overflow-x: clip;
+  font: var(--text-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.you .name {
+  font: var(--text-body-strong);
+}
+
+.score {
+  font: var(--text-body-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.none {
+  grid-column: 3 / -1;
+  color: var(--color-text-secondary);
+}
+
+.end {
+  justify-self: end;
+}
+
+.side {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  font: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.right {
+  color: var(--color-status-success-text);
+}
+
+.wrong {
+  color: var(--color-status-danger-text);
+}
+
+.sidePoints {
+  min-inline-size: var(--space-16);
+  font: var(--text-body-strong);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.more {
+  align-self: center;
+  padding: var(--space-6) var(--space-12);
+  color: var(--color-text-primary);
+  font: var(--text-body-strong);
+  background: none;
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.more:hover {
+  background: var(--color-bg-sunken);
+}
+
+.more:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
+}

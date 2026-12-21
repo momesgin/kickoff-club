@@ -34,6 +34,6 @@ export type LeagueTabId = 'table' | 'everyone' | 'manage';
 /** The tabs inside a league. Admins and co-admins get a third, Manage. */
 export const leagueTabs = (poolId: string, admin = false): readonly NavItem<LeagueTabId>[] => [
   { id: 'table', label: 'Table', href: poolHref(poolId, 'table') },
-  { id: 'everyone', label: 'Everyone’s picks', href: poolHref(poolId, 'everyone') },
+  { id: 'everyone', label: 'Picks', href: poolHref(poolId, 'everyone') },
   ...(admin ? [{ id: 'manage', label: 'Manage', href: `/leagues/${poolId}/manage` } as const] : []),
 ];

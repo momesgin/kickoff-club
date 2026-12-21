@@ -5,7 +5,7 @@ import { EveryoneScreen } from '../EveryoneScreen.tsx';
 
 import type { Metadata } from 'next';
 
-export const metadata: Metadata = { title: 'Everyone’s picks' };
+export const metadata: Metadata = { title: 'Picks' };
 
 export default async function RoundEveryonesPicksPage({
   params,

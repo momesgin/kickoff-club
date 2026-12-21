@@ -19,11 +19,11 @@ describe('LeagueBand', () => {
     expect(screen.getByRole('link', { name: 'Leagues' }).getAttribute('href')).toBe('/leagues');
   });
 
-  it('shows Table and Everyone’s picks to players, with the current one marked', () => {
+  it('shows Table and Picks to players, with the current one marked', () => {
     render(<LeagueBand league={league} active="everyone" />);
     const tabs = screen.getByRole('navigation', { name: 'Sunday Picks' });
     const links = [...tabs.querySelectorAll('a')];
-    expect(links.map((link) => link.textContent)).toEqual(['Table', 'Everyone’s picks']);
+    expect(links.map((link) => link.textContent)).toEqual(['Table', 'Picks']);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/leagues/sunday/table',
       '/leagues/sunday/everyone',
