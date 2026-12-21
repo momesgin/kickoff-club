@@ -265,7 +265,8 @@ describe('MatchRow', () => {
       screen.getByRole('button', { name: 'Arsenal goals, increase' }).parentElement?.className;
     // A saved pick starts plain, until the card is used.
     expect(capsule()).toMatch(/quiet/);
-    fireEvent.pointerDown(screen.getByText('Arsenal'));
+    fireEvent.pointerDown(screen.getByText('Arsenal'), { pointerId: 1 });
+    fireEvent.pointerUp(screen.getByText('Arsenal'), { pointerId: 1 });
     expect(capsule()).not.toMatch(/quiet/);
     fireEvent.pointerDown(screen.getByText('Outside'));
     expect(capsule()).toMatch(/quiet/);
@@ -280,6 +281,26 @@ describe('MatchRow', () => {
     // Focus on something outside the card ends it.
     fireEvent.focusIn(screen.getByText('Outside'));
     expect(capsule()).toMatch(/quiet/);
+  });
+
+  it('keeps the pick colour border off when a touch on the card turns into a scroll (#554)', () => {
+    render(
+      <MatchRow {...teams} taps={false} score={{ home: 2, away: 1 }} onScoreChange={vi.fn()} />,
+    );
+    const plus = screen.getByRole('button', { name: 'Arsenal goals, increase' });
+    const capsule = () => plus.parentElement?.className;
+    // A scroll starts like a tap, then the browser takes the touch over and cancels it.
+    fireEvent.pointerDown(plus, { pointerId: 1, pointerType: 'touch' });
+    expect(capsule()).toMatch(/quiet/);
+    fireEvent.pointerCancel(plus, { pointerId: 1, pointerType: 'touch' });
+    expect(capsule()).toMatch(/quiet/);
+    // A pointerup from another touch doesn't count either.
+    fireEvent.pointerUp(plus, { pointerId: 2, pointerType: 'touch' });
+    expect(capsule()).toMatch(/quiet/);
+    // A real tap, where the press ends on the card, does.
+    fireEvent.pointerDown(plus, { pointerId: 3, pointerType: 'touch' });
+    fireEvent.pointerUp(plus, { pointerId: 3, pointerType: 'touch' });
+    expect(capsule()).not.toMatch(/quiet/);
   });
 
   it('can colour a note about a problem', () => {

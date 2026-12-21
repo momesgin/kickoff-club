@@ -143,6 +143,19 @@ export function MatchRow({
     const markInUse = () => {
       setActive(true);
     };
+    // A tap counts when the press ends on the card. A touch that turns into a scroll gets
+    // pointercancel instead of pointerup, so scrolling over the card doesn't light it up (#554).
+    let press: number | null = null;
+    const pressStart = (event: PointerEvent) => {
+      press = event.pointerId;
+    };
+    const pressEnd = (event: PointerEvent) => {
+      if (press === event.pointerId) setActive(true);
+      press = null;
+    };
+    const pressCancel = () => {
+      press = null;
+    };
     // Focus landing elsewhere, not focus leaving the card: a button that turns disabled, like
     // minus at 0, loses the focus to nothing while the card is still in use.
     const focusElsewhere = (event: FocusEvent) => {
@@ -151,12 +164,16 @@ export function MatchRow({
     const tapAnywhere = (event: PointerEvent) => {
       if (!inside(event.target)) setActive(false);
     };
-    card.addEventListener('pointerdown', markInUse);
+    card.addEventListener('pointerdown', pressStart);
+    card.addEventListener('pointerup', pressEnd);
+    card.addEventListener('pointercancel', pressCancel);
     card.addEventListener('focusin', markInUse);
     document.addEventListener('focusin', focusElsewhere);
     document.addEventListener('pointerdown', tapAnywhere);
     return () => {
-      card.removeEventListener('pointerdown', markInUse);
+      card.removeEventListener('pointerdown', pressStart);
+      card.removeEventListener('pointerup', pressEnd);
+      card.removeEventListener('pointercancel', pressCancel);
       card.removeEventListener('focusin', markInUse);
       document.removeEventListener('focusin', focusElsewhere);
       document.removeEventListener('pointerdown', tapAnywhere);
