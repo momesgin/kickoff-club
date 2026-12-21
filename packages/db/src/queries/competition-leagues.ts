@@ -21,7 +21,7 @@ export const COMPETITION_LEAGUE_RULES = {
 /**
  * The name of the league that everyone is in: "Everyone’s EPL" for the short name EPL (#493).
  * This season's league started halfway through, so migration 0033 named it "Everyone’s EPL ·
- * Second Half" and migration 0035 makes it count from Matchweek 20 (#515).
+ * Second Half" and migration 0035 makes it count from Matchweek 17 (#515).
  */
 export const competitionLeagueName = (shortName: string): string => `Everyone’s ${shortName}`;
 
