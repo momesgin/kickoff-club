@@ -560,39 +560,68 @@ export const matchPicksSheets = (
   return sheets;
 };
 
-/** A league on Results: the player's points in it for the round, and a link to its picks. */
-export interface LeaguePointsRow {
+/** The player's points for the round from their score picks, for the box on top of Results. */
+export interface RoundPointsView {
+  readonly points: number;
+  readonly exact: number;
+  readonly result: number;
+}
+
+/**
+ * Adds up what the player's typed scores earned in the round's finished matches (#495). Every
+ * score league scores 3 / 1 / 0 from the same picks, so this is the same in each of them. None
+ * until a match has finished, or for a player in no score league (their cards carry no score).
+ */
+export const roundPoints = (groups: readonly ResultGroup[]): RoundPointsView | undefined => {
+  const finished = groups
+    .flatMap((group) => group.cards)
+    .filter(
+      (card) =>
+        (card.status === 'final' || card.status === 'corrected') && card.yourScore !== undefined,
+    );
+  if (finished.length === 0) return undefined;
+  const earned = finished.flatMap((card) => (card.scorePoints ? [card.scorePoints] : []));
+  return {
+    points: earned.reduce((sum, points) => sum + points.points, 0),
+    exact: earned.filter((points) => points.kind === 'exact').length,
+    result: earned.filter((points) => points.kind === 'result').length,
+  };
+};
+
+/** A home or away league on Results: how the player did in it, and how it reads a score. */
+export interface TapLeagueNote {
   readonly poolId: string;
+  /** "Brothers: 6 of 9 right", or the league's name before a match in the round has finished. */
   readonly name: string;
-  /** "6 points this round · 96 in total", or "Not counted yet" before its picks are open. */
   readonly meta: string;
-  /** The league's Everyone's picks for the round. */
+  /** The league's table. */
   readonly href: Route;
 }
 
-const pointsLabel = (points: number) => `${String(points)} ${points === 1 ? 'point' : 'points'}`;
-
 /**
- * The player's points for one round in each of their leagues (#446). Results shows the matches
- * and the player's picks once, then this, since points can differ between leagues.
+ * One note per home or away league the player is in (#495). These leagues read Home or Away from
+ * the typed score, so their points differ from the score leagues' and get a line of their own.
  */
-export const leaguePoints = (
-  leagues: readonly { readonly poolId: string; readonly poolName: string }[],
-  mine: readonly {
+export const tapLeagueNotes = (
+  leagues: readonly {
     readonly poolId: string;
-    readonly roundPoints: number;
-    readonly totalPoints: number;
+    readonly poolName: string;
+    readonly pickStyle: PickStyle;
   }[],
-  roundNumber: number,
-): LeaguePointsRow[] =>
-  leagues.map((league) => {
-    const row = mine.find((candidate) => candidate.poolId === league.poolId);
-    return {
-      poolId: league.poolId,
-      name: league.poolName,
-      meta: row
-        ? `${pointsLabel(row.roundPoints)} this round · ${String(row.totalPoints)} in total`
-        : 'Not counted yet',
-      href: poolHref(league.poolId, 'everyone', `/${String(roundNumber)}`),
-    };
-  });
+  mine: readonly { readonly poolId: string; readonly correct: number }[],
+  counted: number,
+): TapLeagueNote[] =>
+  leagues
+    .filter((league) => league.pickStyle === 'home_away')
+    .map((league) => {
+      const row = mine.find((candidate) => candidate.poolId === league.poolId);
+      return {
+        poolId: league.poolId,
+        name:
+          row === undefined || counted === 0
+            ? league.poolName
+            : `${league.poolName}: ${String(row.correct)} of ${String(counted)} right`,
+        meta: 'Your score counts as Home or Away. A draw counts as Away.',
+        href: poolHref(league.poolId, 'table'),
+      };
+    });

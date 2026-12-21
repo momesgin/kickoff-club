@@ -17,24 +17,27 @@ import { loadPlayerSeason } from '../../lib/pools/server.ts';
 import { withTeamLogos } from '../../lib/pools/team-logos.ts';
 import {
   defaultRound,
-  leaguePoints,
   resultCards,
   roundDetail,
+  roundPoints,
   summariseRounds,
+  tapLeagueNotes,
 } from '../../lib/results/view.ts';
 import { MainHeader } from '../_pool/MainHeader.tsx';
 import { PageTitle } from '../_pool/PageTitle.tsx';
 import { LiveRefresh } from './LiveRefresh.tsx';
 import styles from './results.module.css';
 import { ResultsMatches } from './ResultsMatches.tsx';
+import { RoundPoints } from './RoundPoints.tsx';
 import { RoundSwitcher } from './RoundSwitcher.tsx';
 
 import type { RoundSummary } from '../../lib/results/view.ts';
 import type { PickStyle, Score, Tap } from '@kickoff/core';
 
 /**
- * Results (#446): one round's matches with the player's own picks, shown once, and their points
- * in each league for the round. How everyone picked lives in each league, under Leagues.
+ * Results (#446): one round's matches with the player's own picks, shown once. On top, the
+ * round's points from their score picks, the same in every score league, and a note for each home
+ * or away league, which counts differently (#495). How everyone picked lives in each league.
  * `roundNumber` comes from /results/<number>; without it, the latest round past its deadline.
  */
 export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
@@ -91,7 +94,8 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
   const matches = withTeamLogos(roundMatches, first.poolId, logos);
   // The reveal job writes the round's tables once every pick in it is open.
   const revealed = standings.length > 0;
-  // Taps show for a player in a home/away league, scores for a player in a score league (#469).
+  // A player in a score league sees their scores; taps only show for a player in no score league,
+  // since a home/away league reads Home or Away from the score (#495).
   const myTaps = new Map<string, Tap>();
   const myScores = new Map<string, Score>();
   for (const pick of mine) {
@@ -106,11 +110,13 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
     matches,
     pickStyle,
     revealed,
-    ...(hasTapLeague && { myTaps }),
+    ...(hasTapLeague && !hasScoreLeague && { myTaps }),
     ...(hasScoreLeague && { myScores }),
     timeZone: user.timeZone,
   });
-  const points = revealed ? leaguePoints(pools, standings, round.number) : [];
+  const summary = revealed ? roundPoints(groups) : undefined;
+  const counted = matches.filter((match) => match.status === 'finished').length;
+  const notes = tapLeagueNotes(pools, standings, counted);
 
   const name = (summary: RoundSummary) => `${first.roundLabel} ${String(summary.number)}`;
   const link = (summary: RoundSummary | undefined) =>
@@ -143,28 +149,30 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
         </PageTitle>
 
         <div className={styles.columns}>
-          {points.length > 0 && (
-            <section className={styles.leagues} aria-labelledby="league-points">
-              <h2 id="league-points" className={styles.overline}>
-                Your points this {first.roundLabel.toLowerCase()}
-              </h2>
-              <ul className={styles.leagueList}>
-                {points.map((row) => {
-                  const pool = pools.find((candidate) => candidate.poolId === row.poolId);
-                  return (
-                    <li key={row.poolId}>
-                      <PoolRow
-                        name={row.name}
-                        meta={row.meta}
-                        href={row.href}
-                        {...(pool && { logo: leagueOf(pool).logo })}
-                        linkAs={AppLink}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
+          {(summary !== undefined || notes.length > 0) && (
+            <div className={styles.leagues}>
+              {summary && (
+                <RoundPoints summary={summary} roundLabel={first.roundLabel.toLowerCase()} />
+              )}
+              {notes.length > 0 && (
+                <ul className={styles.leagueList} aria-label="Home or Away leagues">
+                  {notes.map((note) => {
+                    const pool = pools.find((candidate) => candidate.poolId === note.poolId);
+                    return (
+                      <li key={note.poolId}>
+                        <PoolRow
+                          name={note.name}
+                          meta={note.meta}
+                          href={note.href}
+                          {...(pool && { logo: leagueOf(pool).logo })}
+                          linkAs={AppLink}
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
           )}
           <section className={styles.results} aria-labelledby="your-picks">
             <h2 id="your-picks" className={styles.overline}>
