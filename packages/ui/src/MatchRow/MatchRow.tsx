@@ -235,7 +235,7 @@ export function MatchRow({
     return (
       <fieldset
         ref={cardRef}
-        className={card.className}
+        className={[card.className, closing && styles.closingCard].filter(Boolean).join(' ')}
         style={card.style}
         disabled={locked}
         aria-describedby={describedBy}
@@ -246,6 +246,11 @@ export function MatchRow({
         {team('home')}
         {capsules(false)}
         {team('away')}
+        {closing && (
+          <span className={[styles.hint, styles.hintIn].join(' ')} aria-hidden="true">
+            {startHint}
+          </span>
+        )}
         {!locked && onClear && (
           <button
             type="button"
