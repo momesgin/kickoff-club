@@ -246,19 +246,32 @@ describe('MatchRow', () => {
     });
   });
 
-  it('drops the focus on the score when a tap lands outside the card (#532)', () => {
+  it('shows the pick colour border only while the card is in use (#544)', () => {
     render(
       <>
         <MatchRow {...teams} taps={false} score={{ home: 2, away: 1 }} onScoreChange={vi.fn()} />
         <p>Outside</p>
       </>,
     );
-    const number = screen.getByRole('textbox', { name: 'Arsenal goals' });
-    number.focus();
+    const capsule = () =>
+      screen.getByRole('button', { name: 'Arsenal goals, increase' }).parentElement?.className;
+    // A saved pick starts plain, until the card is used.
+    expect(capsule()).toMatch(/quiet/);
     fireEvent.pointerDown(screen.getByText('Arsenal'));
-    expect(document.activeElement).toBe(number);
+    expect(capsule()).not.toMatch(/quiet/);
     fireEvent.pointerDown(screen.getByText('Outside'));
-    expect(document.activeElement).toBe(document.body);
+    expect(capsule()).toMatch(/quiet/);
+    // The focus moving onto the card from the keyboard counts as using it.
+    fireEvent.focusIn(screen.getByRole('textbox', { name: 'Everton goals' }));
+    expect(capsule()).not.toMatch(/quiet/);
+    // Minus at 0 turns disabled and drops the focus to nothing: the card is still in use.
+    fireEvent.focusOut(screen.getByRole('button', { name: 'Everton goals, decrease' }), {
+      relatedTarget: null,
+    });
+    expect(capsule()).not.toMatch(/quiet/);
+    // Focus on something outside the card ends it.
+    fireEvent.focusIn(screen.getByText('Outside'));
+    expect(capsule()).toMatch(/quiet/);
   });
 
   it('can colour a note about a problem', () => {
