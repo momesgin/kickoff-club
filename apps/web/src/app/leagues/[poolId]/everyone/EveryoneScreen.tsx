@@ -180,7 +180,7 @@ export async function EveryoneScreen({
     <div className={styles.screen}>
       {header}
       <main className={styles.main}>
-        <div className={styles.leagueSwitcher}>
+        <div className={styles.roundSwitcher}>
           <RoundSwitcher
             title={name(round)}
             state={round.state}

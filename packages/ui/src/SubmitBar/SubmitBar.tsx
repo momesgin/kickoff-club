@@ -75,7 +75,11 @@ export function SubmitBar({
           className={[styles.count, done && styles.done, toneClass].filter(Boolean).join(' ')}
           role="status"
         >
-          {done && <Icon name="check" size="sm" />}
+          {done && (
+            <span className={styles.checkCircle}>
+              <Icon name="check" size="sm" />
+            </span>
+          )}
           {count}
         </p>
       </div>
