@@ -45,7 +45,7 @@ const props = (overrides: Partial<PicksFormProps> = {}): PicksFormProps => ({
   roundId,
   title: 'Matchweek 15',
   locksAt: 'Sat 13 Dec, 12:30',
-  timeLeft: '1d 16h',
+  renderedAt: '2026-12-12T10:00:00.000Z',
   deadline,
   locked: false,
   tapLeagueNames: ['Local League'],
@@ -358,7 +358,7 @@ describe('PicksForm', () => {
     render(<PicksForm {...props()} />);
 
     const card = screen.getByRole('region', { name: 'Matchweek 15 deadline' });
-    expect(card.textContent).toBe('Picks lock Sat 13 Dec, 12:301d 16h left');
+    expect(card.textContent).toBe('Picks lock Sat 13 Dec, 12:301d 2h 30m 00s left');
     // The tracker's line only says how saving is going.
     expect(screen.getByText('No picks saved yet')).toBeDefined();
   });

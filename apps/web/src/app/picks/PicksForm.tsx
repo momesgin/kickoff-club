@@ -25,8 +25,8 @@ export interface PicksFormProps {
   readonly title: string;
   /** When picks lock, in the player's time zone: "Sat 26 Dec, 12:30". */
   readonly locksAt: string;
-  /** How long until picks lock, when the page was sent: "1d 16h". */
-  readonly timeLeft: string;
+  /** ISO time the page was made on the server, for the deadline counter's first count. */
+  readonly renderedAt: string;
   /** ISO time of the deadline: picks are sealed to the drand round at this moment. */
   readonly deadline: string;
   readonly locked: boolean;
@@ -243,7 +243,8 @@ export function PicksForm(props: PicksFormProps) {
           className={styles.deadline}
           label={`${props.title} deadline`}
           meta={`Picks lock ${props.locksAt}`}
-          timeLeft={`${props.timeLeft} left`}
+          deadline={props.deadline}
+          renderedAt={props.renderedAt}
         />
       )}
       {/* The saved picks tracker stays in view at the top while the list scrolls under it. On wide

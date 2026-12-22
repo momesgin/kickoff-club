@@ -1,4 +1,4 @@
-import { formatKickoff, formatTimeLeft } from '@kickoff/core';
+import { formatKickoff } from '@kickoff/core';
 import {
   findCurrentRound,
   listMyPlaces,
@@ -115,7 +115,7 @@ export default async function MyPicksPage() {
         title={`${first.roundLabel} ${String(round.number)}`}
         deadline={round.window.deadline.toISOString()}
         locksAt={formatKickoff(round.window.deadline, user.timeZone)}
-        timeLeft={formatTimeLeft(round.window.deadline, now)}
+        renderedAt={now.toISOString()}
         locked={round.window.state === 'locked'}
         tapLeagueNames={tapLeagues.map((p) => p.poolName)}
         scoreLeagueNames={scoreLeagues.map((p) => p.poolName)}

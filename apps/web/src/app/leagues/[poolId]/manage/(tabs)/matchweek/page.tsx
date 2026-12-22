@@ -1,4 +1,4 @@
-import { formatKickoff, formatTimeLeft } from '@kickoff/core';
+import { formatKickoff } from '@kickoff/core';
 import { findCurrentRound, listRoundProgress } from '@kickoff/db';
 import { buttonClassName, EmptyState, Icon, Notice } from '@kickoff/ui';
 import Link from 'next/link';
@@ -107,7 +107,8 @@ export default async function MatchweekPage({
       <DeadlineCard
         label={title}
         meta={`${title} · picks lock ${deadline}`}
-        timeLeft={`${formatTimeLeft(round.window.deadline, now)} left`}
+        deadline={round.window.deadline.toISOString()}
+        renderedAt={now.toISOString()}
         line={view.inLine}
       />
 
