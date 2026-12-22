@@ -1,30 +1,98 @@
 # Kickoff Club
 
-Weekly sports picks with friends. Pick a side for every match, your picks stay sealed until kickoff,
-and the table updates itself when the results come in. Built for the Premier League first, designed
-to take other competitions later.
+Weekly Premier League score picks. Guess the score of every match. Your picks stay sealed until
+the deadline, even from the league admin, and the tables update themselves when the results come
+in.
 
-> Status: early development. The build plan lives in the GitHub milestones and issues.
+Play in Everyone's EPL, the league every player is in. Make a private league for your friends, or
+find a public league and join it in one tap. It is free to play and it is not a betting app: no
+money goes in or out.
+
+> Status: in active development. The build plan lives in the GitHub milestones and issues.
+
+## See it in action
+
+<!-- Demo videos: drag each file into a comment on issue #401, copy the link GitHub gives you,
+     and paste it on its own line in place of the "video" comment under the right caption. -->
+
+**Make your picks.** Tap a match, set the score with plus and minus, and watch the saved picks
+tracker fill up.
+
+<!-- video: make your picks -->
+
+**Sealed, then revealed.** Before the deadline nobody can see your picks. After it, see what
+everyone picked and how many points it got.
+
+<!-- video: sealed, then revealed -->
+
+**Find a league.** Search public leagues, filter by Private or Public, and join one in one tap.
+Or make your own.
+
+<!-- video: find a league -->
+
+**Results and the table.** Switch between matchweeks, see the points for each match and how the
+table moved.
+
+<!-- video: results and the table -->
+
+**A league that moved in partway.** A Home/Away league with starting points, like a group that
+played somewhere else before.
+
+<!-- video: a league that moved in partway -->
+
+**On a computer.** Wider pages with a side panel on My picks, a grid of leagues and a side menu
+in Manage.
+
+<!-- video: on a computer -->
+
+## What you can do
+
+- **Score picks:** an exact score gets 3 points and the right result (win or draw) gets 1. Each
+  pick saves as you make it, and you can change or clear it until the deadline.
+- **Sealed picks:** picks are locked with timelock encryption until the deadline, so nobody can
+  read them early, not even the admin or the database. After the deadline everyone's picks show
+  under each match, and big leagues show the most picked scores.
+- **Everyone's EPL:** every player is in it, with no sign-up step.
+- **Private and public leagues:** you join a private league with an invite link or code, and the
+  admin approves you. A public league shows in search, and anyone can join it at once. The Leagues
+  page has a search box and All, Private and Public filters.
+- **Home/Away leagues:** a league that played Home or Away before it moved here can keep that.
+  Players still enter a score, and it counts as Home or Away. A draw counts as Away.
+- **Moving a league in:** give players starting points, or let Claude read old league screenshots
+  and CSV files. The admin checks the result before anything is saved.
+- **Results and tables:** results for each matchweek, live scores while matches are on, and a
+  table that reloads itself during matches.
+- **League admin:** invite players, approve requests, change settings, upload team images, see a
+  log of admin actions, start the next season or delete the league. An AI assistant can make admin
+  changes too, and the admin approves or undoes each one.
+- **Reminders:** an email before the deadline, at a time each player chooses.
+- **Claude can read your leagues:** connect Claude, or another AI app, to the Kickoff Club MCP
+  server and ask "How am I doing in my league?". See [docs/ai.md](docs/ai.md).
+- **Phones and computers:** add it to your Home Screen like an app. On a computer the pages use
+  the wider screen. Dark theme by default, with a light theme too.
 
 ## Repository layout
 
 This is a [pnpm](https://pnpm.io) workspace managed with [Turborepo](https://turborepo.com).
 `apps/` holds things we deploy or run; `packages/` holds code the apps share.
 
-| Path                    | What it is                                                         |
-| ----------------------- | ------------------------------------------------------------------ |
-| `apps/web`              | Next.js web app: pages, server actions and API routes              |
-| `packages/tokens`       | Design tokens from the Penpot file, compiled to CSS variables      |
-| `packages/ui`           | React components that mirror the Penpot library, with Storybook    |
-| `packages/core`         | Pure domain logic: scoring, deadlines and sealed picks             |
-| `packages/db`           | Postgres schema, migrations and typed queries                      |
-| `packages/email`        | Email templates and sender                                         |
-| `packages/fixtures`     | Fixtures provider (football-data.org) and the scheduled sync       |
-| `packages/import`       | Reads old league screenshots with Claude, with self-checks         |
-| `packages/pool-actions` | What can be read and done in a pool, defined once for every caller |
-| `packages/agent`        | Pool assistant: AI model adapters and the agent loop               |
-| `packages/config`       | Shared TypeScript and Vitest settings                              |
-| `packages/mcp-server`   | Kickoff Club MCP server that exposes picks and standings to Claude |
+| Path                    | What it is                                                           |
+| ----------------------- | -------------------------------------------------------------------- |
+| `apps/web`              | Next.js web app: pages, server actions and API routes                |
+| `packages/tokens`       | Design tokens from the Penpot file, compiled to CSS variables        |
+| `packages/ui`           | React components that mirror the Penpot library, with Storybook      |
+| `packages/core`         | Pure domain logic: scoring, deadlines and sealed picks               |
+| `packages/db`           | Postgres schema, migrations and typed queries                        |
+| `packages/email`        | Email templates and sender                                           |
+| `packages/fixtures`     | Fixtures provider (football-data.org) and the scheduled sync         |
+| `packages/import`       | Reads old league screenshots with Claude, with self-checks           |
+| `packages/pool-actions` | What can be read and done in a league, defined once for every caller |
+| `packages/agent`        | League assistant: AI model adapters and the agent loop               |
+| `packages/config`       | Shared TypeScript and Vitest settings                                |
+| `packages/mcp-server`   | Kickoff Club MCP server that exposes picks and standings to Claude   |
+
+Early code called a league a "pool", so some names in the code, like `pool-actions` and
+`db:test-pool`, still say pool.
 
 How the AI parts work, including how to connect Claude to Kickoff Club, is in
 [docs/ai.md](docs/ai.md).
@@ -76,7 +144,7 @@ like a league that moved to the app partway through. Players in it also get the 
 their score gives, as the app saves it. `--seed` changes the picks. It only runs against a
 database on this computer. Running it again only adds what is missing.
 
-#### A test pool
+#### One test league
 
 To try one league on its own, or to get CSV files for the import:
 
@@ -84,8 +152,8 @@ To try one league on its own, or to get CSV files for the import:
 pnpm --filter @kickoff/db db:test-pool --admin you@example.com --csv ../../csv-test
 ```
 
-`--admin` makes you the pool's admin; leave it out for a fake one. `--players` (default 8),
-`--home-away` (Home or Away taps in place of scores) and `--seed` change the pool, and `--csv` writes the last
+`--admin` makes you the league's admin; leave it out for a fake one. `--players` (default 8),
+`--home-away` (Home or Away taps in place of scores) and `--seed` change the league, and `--csv` writes the last
 two weeks as CSV files with the answer the import should give. It only runs against a database
 on this computer. Running it again with the same seed only adds weeks played since.
 
@@ -118,6 +186,11 @@ Run a task for one workspace with a filter, for example `pnpm turbo run test --f
 Development is done with [Claude Code](https://claude.com/claude-code), with every change reviewed
 by a human before it merges. Each change starts as a GitHub issue and lands as one small pull request
 with a Conventional Commit title.
+
+## Football data
+
+Football data provided by the Football-Data.org API ([football-data.org](https://www.football-data.org)).
+The repository has no club logos: an admin uploads team images in the app.
 
 ## License
 
