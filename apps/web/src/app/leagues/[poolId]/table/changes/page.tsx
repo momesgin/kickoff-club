@@ -1,12 +1,12 @@
 import { listPoolActivity } from '@kickoff/db';
-import { ActivityItem, AppHeader, EmptyState } from '@kickoff/ui';
+import { ActivityItem, EmptyState } from '@kickoff/ui';
 
 import { requireUser } from '../../../../../lib/auth/server.ts';
 import { database } from '../../../../../lib/db.ts';
-import { AppLink } from '../../../../../lib/nav.tsx';
 import { activityDays, pointChangeKinds } from '../../../../../lib/pools/activity.ts';
 import { poolHref } from '../../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../../lib/pools/server.ts';
+import { SubPageHeader } from '../../../../_pool/SubPageHeader.tsx';
 import styles from './changes.module.css';
 
 import type { Metadata } from 'next';
@@ -30,12 +30,12 @@ export default async function TableChangesPage({
 
   return (
     <div className={styles.screen}>
-      <AppHeader
-        variant="back"
+      <SubPageHeader
+        user={{ name: user.name }}
         title="Admin changes to the table"
         backHref={poolHref(pool.poolId, 'table')}
         backLabel="Back to Table"
-        linkAs={AppLink}
+        active="leagues"
       />
       <main className={styles.main}>
         <p className={styles.note}>

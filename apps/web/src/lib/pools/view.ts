@@ -1,3 +1,5 @@
+import { placeLabel } from '@kickoff/core';
+
 import { poolHref } from './current.ts';
 
 import type { PoolLogoView } from './pool-logo.ts';
@@ -37,10 +39,24 @@ export interface PoolOverview {
  * A row of Your pools, with where its menu's Leave pool goes (#438). None for a league like EPL
  * whose season is still on (#450).
  */
-export type PoolListRow = Omit<PoolRowProps, 'linkAs' | 'className' | 'onOptions' | 'action'> & {
+export type PoolListRow = Omit<
+  PoolRowProps,
+  'linkAs' | 'className' | 'onOptions' | 'action' | 'footer'
+> & {
   readonly href: string;
   readonly leaveHref?: string;
+  /** What the card shows under the name on wide screens (#556). */
+  readonly stats?: PoolStats;
 };
+
+/** Where the player stands in a league and their picks for its round, on wide screens (#556). */
+export interface PoolStats {
+  /** "1st", "=5th": after the latest scored round. */
+  readonly place?: string;
+  readonly points?: number;
+  /** "All 10 picks in", "3 of 10 picked": while the round is open. */
+  readonly picks?: string;
+}
 
 export interface YourPoolsView {
   /**
@@ -78,6 +94,22 @@ const leaveHref = (poolId: string) => `/leagues/${poolId}/leave`;
 const owedBy = ({ round }: PoolOverview) =>
   round?.window.state === 'open' && round.picked < round.total ? round.window.deadline : undefined;
 
+/** The card's place, points and picks on wide screens (#556), or nothing to show. */
+const statsOf = (pool: PoolOverview): PoolStats | undefined => {
+  const { place, round } = pool;
+  const picks =
+    !pool.finished && round?.window.state === 'open' && round.total > 0
+      ? round.picked === round.total
+        ? `All ${String(round.total)} picks in`
+        : `${String(round.picked)} of ${String(round.total)} picked`
+      : undefined;
+  if (!place && picks === undefined) return undefined;
+  return {
+    ...(place && { place: placeLabel(place.rank, place.shared), points: place.totalPoints }),
+    ...(picks !== undefined && { picks }),
+  };
+};
+
 /** A league as a row: its name, and only its player count under it (#546). */
 const rowFor = (pool: PoolOverview): YourPoolsView['rows'][number] => ({
   name: pool.poolName,
@@ -90,6 +122,7 @@ const rowFor = (pool: PoolOverview): YourPoolsView['rows'][number] => ({
   admin: isAdmin(pool),
   access: accessOf(pool),
   ...(pool.logo && { logo: pool.logo }),
+  ...(statsOf(pool) && { stats: statsOf(pool) }),
 });
 
 /**

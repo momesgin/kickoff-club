@@ -162,7 +162,7 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
   }));
 
   const main = (
-    <main className={styles.main}>
+    <main className={[styles.main, hasPools && styles.withPools].filter(Boolean).join(' ')}>
       {/* After a delete (#404). It names no pool, so a link someone sends can't show a made-up one. */}
       {deleted !== undefined && (
         <Notice kind="info" icon="check" live>
@@ -251,11 +251,14 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
           </p>
         </section>
       )}
-      <Link href="/leagues/new" className={buttonClassName({ fullWidth: true })}>
-        <Icon name="plus" />
-        Create a league
-      </Link>
-      <JoinWithCode open={join !== undefined} />
+      {/* With leagues, wide screens show these beside the title instead (#556). */}
+      <div className={[styles.actions, hasPools && styles.actionsBelow].filter(Boolean).join(' ')}>
+        <Link href="/leagues/new" className={buttonClassName({ fullWidth: true })}>
+          <Icon name="plus" />
+          Create a league
+        </Link>
+        <JoinWithCode open={join !== undefined} />
+      </div>
       <p className={styles.note}>
         Anyone can create a league. You’ll be its admin, and you play like everyone else.
       </p>
@@ -275,11 +278,20 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
         />
       )}
       <div className={[styles.band, headerBandClassName('phone')].join(' ')}>
-        <div className={[styles.bandInner, !hasPools && styles.wide].filter(Boolean).join(' ')}>
+        <div className={[styles.bandInner, hasPools ? styles.withPools : styles.wide].join(' ')}>
           <h1 className={styles.title}>Your leagues</h1>
           <p className={styles.lede} dir="auto">
             {hasPools ? 'Pick a league, or start a new one.' : `Welcome, ${user.name}.`}
           </p>
+          {hasPools && (
+            <div className={styles.bandActions}>
+              <JoinWithCode open={join !== undefined} fullWidth={false} />
+              <Link href="/leagues/new" className={buttonClassName()}>
+                <Icon name="plus" />
+                Create a league
+              </Link>
+            </div>
+          )}
         </div>
       </div>
       {hasPools ? (

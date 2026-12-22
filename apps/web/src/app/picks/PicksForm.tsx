@@ -40,6 +40,8 @@ export interface PicksFormProps {
   readonly revealed: Readonly<Record<string, { tap: Tap | null; score: Score | null }>>;
   /** The tab bar: it stays in view at the foot of the page, under the install banner. */
   readonly nav?: ReactNode;
+  /** More for the side panel under the tracker, on wide screens only (#555). */
+  readonly aside?: ReactNode;
 }
 
 const plural = (count: number, one: string, many: string) =>
@@ -231,62 +233,73 @@ export function PicksForm(props: PicksFormProps) {
 
   return (
     <div className={styles.form}>
-      {/* The saved picks tracker stays in view at the top while the list scrolls under it. */}
-      <SubmitBar
-        className={styles.tracker}
-        title={props.title}
-        titleAs="h2"
-        detail={detail.text}
-        tone={detail.tone}
-        picked={picked}
-        saved={saved}
-        total={pickable.length}
-        allSaved={allSaved}
-        locked={locked}
-      />
-      {notice}
-      {taps && (
-        <Notice className={styles.notice} icon="info">
-          {tapNames} reads Home or Away from your score. A draw counts as Away.
-        </Notice>
-      )}
-      <div className={styles.list}>
-        {groups.map((group) => (
-          <Fragment key={group.label}>
-            <Divider label={group.label} as="h3" />
-            {group.matches.map((match) => {
-              const note = noteFor(match.id, match.status);
-              const pick = picks[match.id];
-              const open = revealed[match.id];
-              return (
-                <MatchRow
-                  key={match.id}
-                  name={`pick-${match.id}`}
-                  home={match.home}
-                  away={match.away}
-                  taps={false}
-                  status={
-                    match.status === 'postponed' || match.status === 'cancelled'
-                      ? 'postponed'
-                      : locked
-                        ? 'locked'
-                        : 'open'
-                  }
-                  statusLabel={match.status === 'cancelled' ? 'Cancelled' : undefined}
-                  note={note?.text}
-                  noteTone={note?.tone}
-                  score={pick?.score ?? open?.score ?? { home: null, away: null }}
-                  onScoreChange={(score) => {
-                    typeScore(match.id, score);
-                  }}
-                  onClear={() => {
-                    clearPick(match.id);
-                  }}
-                />
-              );
-            })}
-          </Fragment>
-        ))}
+      {/* The saved picks tracker stays in view at the top while the list scrolls under it. On wide
+          screens it heads a side panel beside the list instead (#555). */}
+      <div className={styles.side}>
+        <SubmitBar
+          className={styles.tracker}
+          title={props.title}
+          titleAs="h2"
+          detail={detail.text}
+          tone={detail.tone}
+          picked={picked}
+          saved={saved}
+          total={pickable.length}
+          allSaved={allSaved}
+          locked={locked}
+        />
+        {props.aside !== undefined && <div className={styles.sideMore}>{props.aside}</div>}
+      </div>
+      <div className={styles.column}>
+        {notice}
+        {taps && (
+          <Notice
+            className={[styles.notice, props.aside !== undefined && styles.tapNote]
+              .filter(Boolean)
+              .join(' ')}
+            icon="info"
+          >
+            {tapNames} reads Home or Away from your score. A draw counts as Away.
+          </Notice>
+        )}
+        <div className={styles.list}>
+          {groups.map((group) => (
+            <Fragment key={group.label}>
+              <Divider label={group.label} as="h3" />
+              {group.matches.map((match) => {
+                const note = noteFor(match.id, match.status);
+                const pick = picks[match.id];
+                const open = revealed[match.id];
+                return (
+                  <MatchRow
+                    key={match.id}
+                    name={`pick-${match.id}`}
+                    home={match.home}
+                    away={match.away}
+                    taps={false}
+                    status={
+                      match.status === 'postponed' || match.status === 'cancelled'
+                        ? 'postponed'
+                        : locked
+                          ? 'locked'
+                          : 'open'
+                    }
+                    statusLabel={match.status === 'cancelled' ? 'Cancelled' : undefined}
+                    note={note?.text}
+                    noteTone={note?.tone}
+                    score={pick?.score ?? open?.score ?? { home: null, away: null }}
+                    onScoreChange={(score) => {
+                      typeScore(match.id, score);
+                    }}
+                    onClear={() => {
+                      clearPick(match.id);
+                    }}
+                  />
+                );
+              })}
+            </Fragment>
+          ))}
+        </div>
       </div>
       <div className={styles.footer}>
         {/* Once the player has saved picks, they have used the app and may want it again next

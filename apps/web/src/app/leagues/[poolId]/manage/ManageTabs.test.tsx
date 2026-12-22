@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ManageTabs } from './ManageTabs.tsx';
+import { ManageMenu, ManageTabs } from './ManageTabs.tsx';
 
 const segment = vi.hoisted((): { current: string | null } => ({ current: 'members' }));
 vi.mock('next/navigation', () => ({ useSelectedLayoutSegment: () => segment.current }));
@@ -38,5 +38,26 @@ describe('ManageTabs', () => {
     expect(screen.getByRole('link', { name: 'Activity' }).getAttribute('aria-current')).toBe(
       'page',
     );
+  });
+
+  it('offers the same pages as a menu, the current one marked (#557)', () => {
+    segment.current = 'settings';
+    render(<ManageMenu poolId="p1" admin />);
+
+    const menu = screen.getByRole('navigation', { name: 'Manage' });
+    expect(menu.querySelectorAll('a')).toHaveLength(4);
+    expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+    expect(screen.getByRole('link', { name: 'Members' }).getAttribute('href')).toBe(
+      '/leagues/p1/manage/members',
+    );
+  });
+
+  it('leaves Settings out of the menu for co-admins (#557)', () => {
+    segment.current = 'members';
+    render(<ManageMenu poolId="p1" admin={false} />);
+
+    expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
   });
 });

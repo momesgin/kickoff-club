@@ -1,0 +1,64 @@
+/* The side panel on My picks, wide screens only (#555). */
+.section {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.overline {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-overline);
+  letter-spacing: var(--text-overline-letter-spacing);
+  text-transform: var(--text-overline-text-transform);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-8);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+/* The points as rows on one card, like the info button's sheet. */
+.rules {
+  display: grid;
+  margin: 0;
+  padding-inline: var(--space-16);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.rule {
+  display: flex;
+  gap: var(--space-16);
+  align-items: baseline;
+  justify-content: space-between;
+  padding-block: var(--space-12);
+  font: var(--text-body);
+  border-block-end: var(--border-width-thin) solid var(--color-border-default);
+}
+
+.rule:last-child {
+  border-block-end: 0;
+}
+
+.rule dt {
+  color: var(--color-text-primary);
+}
+
+.rule dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  font: var(--text-body-strong);
+  letter-spacing: var(--text-body-strong-letter-spacing);
+  text-align: end;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}

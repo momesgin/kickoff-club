@@ -10,13 +10,15 @@ import styles from './pools.module.css';
 interface JoinWithCodeProps {
   /** Open from the start, as when a broken invite or an old /join link sends the player here. */
   readonly open?: boolean;
+  /** The button fills its column, as at the foot of the list. Beside the title it doesn't (#556). */
+  readonly fullWidth?: boolean;
 }
 
 /**
  * "Join with a link or code" on Your pools. Pressing it opens the field on the same page (#209).
  * Without JavaScript the link loads the page with the field open.
  */
-export function JoinWithCode({ open: openAtStart = false }: JoinWithCodeProps) {
+export function JoinWithCode({ open: openAtStart = false, fullWidth = true }: JoinWithCodeProps) {
   const [open, setOpen] = useState(openAtStart);
   const [state, action, pending] = useActionState(openInviteAction, null);
 
@@ -25,7 +27,7 @@ export function JoinWithCode({ open: openAtStart = false }: JoinWithCodeProps) {
       <Link
         href="/leagues?join=1"
         scroll={false}
-        className={buttonClassName({ kind: 'outline', fullWidth: true })}
+        className={buttonClassName({ kind: 'outline', fullWidth })}
         onClick={(event) => {
           event.preventDefault();
           setOpen(true);

@@ -27,8 +27,8 @@ export interface SheetProps {
    */
   variant?: 'list' | 'options';
   /**
-   * Without an anchor, wide screens get a dialog in the middle of the screen instead of a
-   * full-width sheet. For content that isn't about one button, e.g. who picked what in a match.
+   * Without an anchor, wide screens get a dialog in the middle of the screen (the default since
+   * #559) instead of a full-width sheet. `false` keeps the full-width sheet.
    */
   centred?: boolean;
   /** Hide the title on screen when the dropdown's context already says it (it is still read). */
@@ -51,7 +51,7 @@ export function Sheet({
   lead,
   anchorRef,
   variant = 'list',
-  centred = false,
+  centred = true,
   hideTitleWhenAnchored = false,
   children,
   className,

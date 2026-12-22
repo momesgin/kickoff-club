@@ -1,11 +1,11 @@
 import { isSeasonFinished, listPoolMembers } from '@kickoff/db';
-import { AppHeader, buttonClassName } from '@kickoff/ui';
+import { buttonClassName } from '@kickoff/ui';
 import Link from 'next/link';
 
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
-import { AppLink } from '../../../../lib/nav.tsx';
 import { loadPool } from '../../../../lib/pools/server.ts';
+import { SubPageHeader } from '../../../_pool/SubPageHeader.tsx';
 import { leavePoolAction } from './actions.ts';
 import styles from './leave.module.css';
 import { LeaveForm } from './LeaveForm.tsx';
@@ -70,12 +70,12 @@ export default async function LeavePoolPage({ params }: PageProps<'/leagues/[poo
 
   return (
     <div className={styles.screen}>
-      <AppHeader
-        variant="back"
+      <SubPageHeader
+        user={{ name: user.name }}
         title="Leave league"
         backHref="/leagues"
         backLabel="Back to Your leagues"
-        linkAs={AppLink}
+        active="leagues"
       />
       <main className={styles.main}>{content}</main>
     </div>

@@ -1,5 +1,5 @@
 import { findInviteCode, listEmailInvites } from '@kickoff/db';
-import { AppHeader, Button, buttonClassName, Icon, Notice } from '@kickoff/ui';
+import { Button, buttonClassName, Icon, Notice } from '@kickoff/ui';
 import { headers } from 'next/headers';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -8,18 +8,18 @@ import { notFound } from 'next/navigation';
 import { env } from '../../../../env.ts';
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
-import { AppLink } from '../../../../lib/nav.tsx';
 import { poolHref } from '../../../../lib/pools/current.ts';
 import { isPoolFinished } from '../../../../lib/pools/finished.ts';
 import { inviteUrl, isPhoneBrowser, whatsAppShareUrl } from '../../../../lib/pools/invite.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
+import { SubPageHeader } from '../../../_pool/SubPageHeader.tsx';
 import { CopyButton } from '../../../_shared/CopyButton.tsx';
 import { cancelInviteAction } from './actions.ts';
 import { EmailInviteForm } from './EmailInviteForm.tsx';
 import styles from './invite.module.css';
 import { WhatsAppButton } from './WhatsAppButton.tsx';
 
-import type { Metadata } from 'next';
+import type { Metadata, Route } from 'next';
 
 export const metadata: Metadata = { title: 'Invite players' };
 
@@ -56,12 +56,12 @@ export default async function InvitePage({
 
   return (
     <div className={styles.screen}>
-      <AppHeader
-        variant="back"
+      <SubPageHeader
+        user={{ name: user.name }}
         title="Invite players"
-        backHref={`/leagues/${pool.poolId}/manage/members`}
+        backHref={`/leagues/${pool.poolId}/manage/members` as Route}
         backLabel="Back to Members"
-        linkAs={AppLink}
+        active="leagues"
       />
       <main className={styles.main}>
         {finished ? (

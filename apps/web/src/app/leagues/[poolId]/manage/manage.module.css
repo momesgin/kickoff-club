@@ -4,7 +4,6 @@
   flex-direction: column;
   min-height: calc(100dvh - var(--safe-top));
   color: var(--color-text-primary);
-  background: var(--color-bg-page);
 }
 
 .title {
@@ -14,6 +13,18 @@
   font: var(--text-title);
   letter-spacing: var(--text-title-letter-spacing);
   text-box: trim-both cap alphabetic;
+}
+
+/* The tabs and the page under them on phones; the menu and the page side by side from 64rem. */
+.body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+/* The menu on the left shows from 64rem only (#557). */
+.menu {
+  display: none;
 }
 
 .subTabs {
@@ -207,5 +218,81 @@
   :global(:root:not([data-theme='light'], [data-theme='dark'])) .addPlayers {
     background: var(--color-action-primary-bg);
     color: var(--color-action-primary-text);
+  }
+}
+
+/* Wide screens (#557): Matchweek, Members, Settings and Activity as a menu on the left. */
+.menuList {
+  display: grid;
+  gap: var(--space-4);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--size-tap);
+  padding-inline: var(--space-16);
+  color: var(--color-text-secondary);
+  font: var(--text-body);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+}
+
+.menuItem:hover {
+  color: var(--color-text-primary);
+  background: var(--color-bg-sunken);
+}
+
+.menuItem:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
+}
+
+/* The page showing now: a raised row with the accent bar at its start. */
+.menuItem[aria-current='page'] {
+  color: var(--color-text-primary);
+  font: var(--text-body-strong);
+  letter-spacing: var(--text-body-strong-letter-spacing);
+  background: var(--color-bg-surface);
+  box-shadow: inset var(--border-width-ring) 0 0 var(--color-accent-picked);
+}
+
+@media (width >= 64rem) {
+  .body {
+    display: grid;
+    grid-template-columns: calc(var(--space-40) * 6) minmax(0, 1fr);
+    column-gap: var(--space-40);
+    align-content: start;
+    align-items: start;
+    width: 100%;
+    max-width: 62.5rem;
+    padding-inline: var(--space-24);
+    margin-inline: auto;
+  }
+
+  .subTabs {
+    display: none;
+  }
+
+  .menu {
+    position: sticky;
+    inset-block-start: var(--space-24);
+    display: block;
+    grid-row: 1;
+    grid-column: 1;
+    padding-block-start: var(--space-24);
+  }
+
+  /* Only the page beside the menu: a page one level under a tab keeps its own column. */
+  .body > .main {
+    grid-row: 1;
+    grid-column: 2;
+    max-width: none;
+    padding-block-start: var(--space-24);
+    padding-inline: 0;
+    margin: 0;
   }
 }

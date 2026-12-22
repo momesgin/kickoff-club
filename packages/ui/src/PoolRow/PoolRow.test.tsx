@@ -74,4 +74,24 @@ describe('PoolRow', () => {
     fireEvent.click(button);
     expect(onOptions).toHaveBeenCalledOnce();
   });
+
+  it('shows a footer under the name, inside the link when there is no menu (#556)', () => {
+    render(<PoolRow name="Sunday" meta="6 players" href="/leagues/s" footer="1st · 94 points" />);
+    const link = screen.getByRole('link', { name: /^Sunday/ });
+    expect(within(link).getByText('1st · 94 points')).toBeTruthy();
+  });
+
+  it('keeps the footer out of the menu button (#556)', () => {
+    render(
+      <PoolRow
+        name="Sunday"
+        meta="6 players"
+        href="/leagues/s"
+        onOptions={vi.fn()}
+        footer="1st · 94 points"
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Options for Sunday' });
+    expect(button.contains(screen.getByText('1st · 94 points'))).toBe(false);
+  });
 });
