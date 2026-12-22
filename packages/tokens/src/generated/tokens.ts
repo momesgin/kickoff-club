@@ -199,7 +199,7 @@ export const opacity = {
   disabled: 0.4,
   'kit-glow': 0.22,
   'kit-logo': 0.05,
-  pattern: 0.045,
+  pattern: 0.0315,
 } as const;
 
 /** Font family names (without fallbacks). */

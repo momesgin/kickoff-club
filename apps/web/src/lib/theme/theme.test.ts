@@ -7,12 +7,13 @@ describe('parseTheme', () => {
   it('reads a saved choice', () => {
     expect(parseTheme('light')).toBe('light');
     expect(parseTheme('dark')).toBe('dark');
+    expect(parseTheme('system')).toBe('system');
   });
 
-  it('falls back to system for a missing or tampered cookie', () => {
-    expect(parseTheme(undefined)).toBe('system');
-    expect(parseTheme('purple')).toBe('system');
-    expect(parseTheme('')).toBe('system');
+  it('falls back to dark for a missing or tampered cookie', () => {
+    expect(parseTheme(undefined)).toBe('dark');
+    expect(parseTheme('purple')).toBe('dark');
+    expect(parseTheme('')).toBe('dark');
   });
 });
 
