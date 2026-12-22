@@ -20,7 +20,12 @@
   gap: var(--space-12);
 }
 
-/* The tracker sits right under the page title, and stays in view while the list scrolls under it.
+/* How long until picks lock (#575): above the tracker, and it scrolls away with the page. */
+.deadline {
+  margin: var(--space-16) var(--space-16) 0;
+}
+
+/* The tracker sits under the deadline, and stays in view while the list scrolls under it.
    On an installed iPhone app it stops under the status bar strip. */
 .side {
   position: sticky;
@@ -82,6 +87,10 @@
     padding-block-start: var(--space-24);
   }
 
+  .deadline {
+    margin-block-start: 0;
+  }
+
   .tracker {
     margin-inline: var(--space-16);
     border: var(--border-width-thin) solid var(--color-border-default);
@@ -108,6 +117,16 @@
     grid-column: 1;
   }
 
+  /* The deadline heads the side panel, and scrolls away while the tracker stays in view. */
+  .deadline {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .deadline ~ .column {
+    grid-row: 1 / span 2;
+  }
+
   .side {
     display: grid;
     grid-row: 1;
@@ -115,6 +134,10 @@
     gap: var(--space-24);
     inset-block-start: var(--space-24);
     padding-inline: var(--space-16);
+  }
+
+  .deadline ~ .side {
+    grid-row: 2;
   }
 
   .tracker {

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  deadlineLabel,
   formatKickoff,
   formatTimeLeft,
   roundDeadline,
@@ -171,26 +170,5 @@ describe('formatKickoff', () => {
     expect(() => formatKickoff(at('2026-12-12T12:30:00Z'), 'Mars/Olympus_Mons')).toThrow(
       RangeError,
     );
-  });
-});
-
-describe('deadlineLabel', () => {
-  const deadline = at('2026-12-12T12:30:00Z');
-
-  it('counts down while open', () => {
-    expect(
-      deadlineLabel({ state: 'open', deadline }, at('2026-12-10T20:30:00Z'), 'America/Los_Angeles'),
-    ).toBe('Locks in 1d 16h');
-  });
-
-  it('shows the lock time in the player’s zone once locked', () => {
-    const locked = { state: 'locked', deadline } as const;
-    const now = at('2026-12-12T13:00:00Z');
-    expect(deadlineLabel(locked, now, 'Europe/London')).toBe('Locked at 12:30 Sat');
-    expect(deadlineLabel(locked, now, 'America/Los_Angeles')).toBe('Locked at 04:30 Sat');
-  });
-
-  it('has nothing to say for an empty round', () => {
-    expect(deadlineLabel({ state: 'empty' }, at('2026-12-12T13:00:00Z'), 'UTC')).toBeNull();
   });
 });

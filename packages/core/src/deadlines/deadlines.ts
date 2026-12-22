@@ -118,17 +118,6 @@ export function formatKickoff(at: Date, timeZone: string): string {
   return `${weekday} ${day} ${month}, ${time}`;
 }
 
-/**
- * The submit bar's deadline line, in the player's time zone: "Locks in 1d 16h" while open,
- * "Locked at 12:30 Sat" after. Null for an empty round, which has no deadline to show.
- */
-export function deadlineLabel(window: RoundWindow, now: Date, timeZone: string): string | null {
-  if (window.state === 'empty') return null;
-  if (window.state === 'open') return `Locks in ${formatTimeLeft(window.deadline, now)}`;
-  const { weekday, time } = partsIn(window.deadline, timeZone);
-  return `Locked at ${time} ${weekday}`;
-}
-
 /** The time in milliseconds, refusing an invalid Date rather than letting NaN compare false. */
 function instant(at: Date): number {
   const time = at.getTime();
