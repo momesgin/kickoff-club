@@ -1,5 +1,69 @@
 # Changelog
 
+## [0.11.0](https://github.com/momesgin/kickoff-club/compare/v0.10.0...v0.11.0) (2026-12-22)
+
+
+### Features
+
+* **db:** everyone is in EPL, with no tap ([#478](https://github.com/momesgin/kickoff-club/issues/478)) ([3cc932f](https://github.com/momesgin/kickoff-club/commit/3cc932f990d5a1dc722cb1d96471eb6a4e26267c))
+* **db:** make the app owner admin of competition leagues ([#508](https://github.com/momesgin/kickoff-club/issues/508)) ([6311d0e](https://github.com/momesgin/kickoff-club/commit/6311d0eab59aaff21a4f56b7a0005ecaa0f4804c))
+* **db:** one command for local test data ([#520](https://github.com/momesgin/kickoff-club/issues/520)) ([944f96f](https://github.com/momesgin/kickoff-club/commit/944f96f3b37dc927788c680296f2597084f92932))
+* **db:** rename EPL to Everyone’s EPL · Second Half ([#494](https://github.com/momesgin/kickoff-club/issues/494)) ([e75787d](https://github.com/momesgin/kickoff-club/commit/e75787d630556d9d12c61ee2041bc0a8275a61a6))
+* **db:** reset script and Home/Away league seed with starting points ([#506](https://github.com/momesgin/kickoff-club/issues/506)) ([aa641c5](https://github.com/momesgin/kickoff-club/commit/aa641c53ba0e7afc87da70b2f4f3091068925ced))
+* **mcp-server:** the assistant and MCP tools read score picks ([#479](https://github.com/momesgin/kickoff-club/issues/479)) ([7cf030a](https://github.com/momesgin/kickoff-club/commit/7cf030a8c8afc8949ff9be9ce607e0050f8a0cce))
+* private and public leagues, with search and filters on the Leagues page ([#537](https://github.com/momesgin/kickoff-club/issues/537)) ([5425f47](https://github.com/momesgin/kickoff-club/commit/5425f471c1bb6667a48edc73c6ba6f978b927c2d))
+* score picks, with a sealed score on each pick ([#474](https://github.com/momesgin/kickoff-club/issues/474)) ([168bdeb](https://github.com/momesgin/kickoff-club/commit/168bdebda0af1a4b3cabe9b26f576b357fc919be))
+* **ui:** animate opening pick cards, restore bottom bar icon colour, space Results title ([#524](https://github.com/momesgin/kickoff-club/issues/524)) ([77f3be1](https://github.com/momesgin/kickoff-club/commit/77f3be1a1240b76326799e220b9714d381ade733))
+* **ui:** capsule score stepper with plus and minus buttons ([#485](https://github.com/momesgin/kickoff-club/issues/485)) ([89958af](https://github.com/momesgin/kickoff-club/commit/89958afa417b6b0ac83b8b705c60288894793054))
+* **ui:** faded team logo backgrounds on cards, plus scroll highlight fix and neutral Public badge ([#553](https://github.com/momesgin/kickoff-club/issues/553)) ([5eb4c38](https://github.com/momesgin/kickoff-club/commit/5eb4c387bcdea5e04c896bcfa591f0378229f630))
+* **ui:** pick cards drop the score highlight on an outside tap, open and close faster ([#533](https://github.com/momesgin/kickoff-club/issues/533)) ([30a20c9](https://github.com/momesgin/kickoff-club/commit/30a20c9d179a80e37819fb850aa109231963801f))
+* **ui:** raised look for league cards ([#504](https://github.com/momesgin/kickoff-club/issues/504)) ([0ea5a27](https://github.com/momesgin/kickoff-club/commit/0ea5a2746f8f654def4450c61addee29a19471af))
+* **ui:** raised look for result cards and glow for dark kits ([#502](https://github.com/momesgin/kickoff-club/issues/502)) ([a6868b2](https://github.com/momesgin/kickoff-club/commit/a6868b2bfc762a9f95d381836c2aeaf6779535ab))
+* **ui:** raised match cards with team colours ([#486](https://github.com/momesgin/kickoff-club/issues/486)) ([939c0a2](https://github.com/momesgin/kickoff-club/commit/939c0a2079890e96eaec669768a271265fc07286))
+* **ui:** simpler league table and less lime ([#522](https://github.com/momesgin/kickoff-club/issues/522)) ([04647a3](https://github.com/momesgin/kickoff-club/commit/04647a3995fd1857420f67855ebac83ff7e66803))
+* **web:** call pools leagues ([#462](https://github.com/momesgin/kickoff-club/issues/462)) ([8b9a181](https://github.com/momesgin/kickoff-club/commit/8b9a1818244b3c1ee56897a0716ef8233ac55ad5))
+* **web:** clear a saved pick before the deadline ([#488](https://github.com/momesgin/kickoff-club/issues/488)) ([8c367b1](https://github.com/momesgin/kickoff-club/commit/8c367b1750de231f29aeb040976f9afa463fa6b9))
+* **web:** desktop layouts for My picks, Your leagues and Manage ([#558](https://github.com/momesgin/kickoff-club/issues/558)) ([15e8f75](https://github.com/momesgin/kickoff-club/commit/15e8f751d7b8fd565a0589fe794a2f9af4915418))
+* **web:** every new league uses score picks ([#477](https://github.com/momesgin/kickoff-club/issues/477)) ([0165870](https://github.com/momesgin/kickoff-club/commit/0165870dbc499d31aa7c8c31eb3727edc92a2644))
+* **web:** fainter background pattern and dark theme by default ([#562](https://github.com/momesgin/kickoff-club/issues/562)) ([b67b20f](https://github.com/momesgin/kickoff-club/commit/b67b20f90606a806143712c5bdeb266683782ca8))
+* **web:** give the league page one tab row with picks under each match ([#499](https://github.com/momesgin/kickoff-club/issues/499)) ([bad686b](https://github.com/momesgin/kickoff-club/commit/bad686b4d20db31dbc6a6f807f2fd31b163c804c))
+* **web:** league table reloads itself while matches are on and from the next kickoff ([#536](https://github.com/momesgin/kickoff-club/issues/536)) ([a67b594](https://github.com/momesgin/kickoff-club/commit/a67b5947bf2077b278fca697b329778bb3a2f7f5))
+* **web:** matchweek switcher on the Results page, bigger arrows, list opens on the selected week ([#547](https://github.com/momesgin/kickoff-club/issues/547)) ([724f534](https://github.com/momesgin/kickoff-club/commit/724f5344e0f8b0668f8ea8e719a9897e7308e362))
+* **web:** move the "count in" line into the scoring rules and trim them ([#490](https://github.com/momesgin/kickoff-club/issues/490)) ([14a0fc6](https://github.com/momesgin/kickoff-club/commit/14a0fc66eaf12497d8274d9567ce3e4295d56d17))
+* **web:** one pick per player for every league ([#459](https://github.com/momesgin/kickoff-club/issues/459)) ([80bf7b4](https://github.com/momesgin/kickoff-club/commit/80bf7b46ddd346e1427ae30755f70b67c0589116))
+* **web:** one reminder email per player for all their leagues ([#460](https://github.com/momesgin/kickoff-club/issues/460)) ([da99e18](https://github.com/momesgin/kickoff-club/commit/da99e18f123165ff8954f76fd84228e6c6d722e3))
+* **web:** paged tables and Everyone's picks ([#465](https://github.com/momesgin/kickoff-club/issues/465)) ([716eabe](https://github.com/momesgin/kickoff-club/commit/716eabe39e91f5fc0d5070ee5ed5c6b414328bbf))
+* **web:** saved picks tracker with a progress bar at the top of My picks ([#526](https://github.com/momesgin/kickoff-club/issues/526)) ([a022563](https://github.com/momesgin/kickoff-club/commit/a022563aee9a001c7dcc144939cff49241d00ba8))
+* **web:** score only on My picks; home/away leagues read Home or Away from the score ([#487](https://github.com/momesgin/kickoff-club/issues/487)) ([5ea4164](https://github.com/momesgin/kickoff-club/commit/5ea4164ab3f86ebc3659029ca6e23bd0932c130a))
+* **web:** scores and points on Results, Everyone's picks and the Table ([#476](https://github.com/momesgin/kickoff-club/issues/476)) ([2d4f1c4](https://github.com/momesgin/kickoff-club/commit/2d4f1c42b05ac85a3b20927f170c23ea78138433))
+* **web:** show one scoring rule and a note for home or away leagues ([#492](https://github.com/momesgin/kickoff-club/issues/492)) ([bccf1a0](https://github.com/momesgin/kickoff-club/commit/bccf1a07d8887535994c13d4868952f8a0fe2a8b))
+* **web:** show starting points as the table before the first round ([#510](https://github.com/momesgin/kickoff-club/issues/510)) ([abf262b](https://github.com/momesgin/kickoff-club/commit/abf262b1fb16299b8087bba182bd6c11ccc5997b))
+* **web:** show the most picked scores in big leagues ([#500](https://github.com/momesgin/kickoff-club/issues/500)) ([638e67c](https://github.com/momesgin/kickoff-club/commit/638e67cb19c2c9d7c27ba8794e998449d92c6e27))
+* **web:** show the week's points and one home or away note on Results ([#498](https://github.com/momesgin/kickoff-club/issues/498)) ([160246d](https://github.com/momesgin/kickoff-club/commit/160246d472da721744c5c8f6e6bdbd00daa8b805))
+* **web:** sign-in page shows the current app screens and says it is free and not for betting ([#538](https://github.com/momesgin/kickoff-club/issues/538)) ([d05573f](https://github.com/momesgin/kickoff-club/commit/d05573f19f9c92fcd253a56517741111026e1907))
+* **web:** starting points for players when a league moves to the app ([#457](https://github.com/momesgin/kickoff-club/issues/457)) ([373affb](https://github.com/momesgin/kickoff-club/commit/373affb3f8891d571b77cf328db21e86cd0cc545))
+* **web:** team images saved on the team, uploaded from the EPL league ([#512](https://github.com/momesgin/kickoff-club/issues/512)) ([409e664](https://github.com/momesgin/kickoff-club/commit/409e664c52120f261d4b732ec501c1ed1be5d4aa))
+* **web:** the app without the pool selector ([#461](https://github.com/momesgin/kickoff-club/issues/461)) ([99764e3](https://github.com/momesgin/kickoff-club/commit/99764e372ff78b21f641b24bb2dd925c27873551))
+* **web:** the EPL league, made by Kickoff Club ([#464](https://github.com/momesgin/kickoff-club/issues/464)) ([4b94128](https://github.com/momesgin/kickoff-club/commit/4b94128cdf4fced091e2429a250ac96ddcb9cd0f))
+* **web:** the import reads names and points, and makes starting points ([#458](https://github.com/momesgin/kickoff-club/issues/458)) ([f33088f](https://github.com/momesgin/kickoff-club/commit/f33088f1140d850165160c599c5e1f32d5f0c1e4))
+* **web:** type the score on My picks, with Home or Away for the friends' league ([#475](https://github.com/momesgin/kickoff-club/issues/475)) ([9be010e](https://github.com/momesgin/kickoff-club/commit/9be010e3ec1d7b5c6916030b5d39097272611387))
+
+
+### Bug fixes
+
+* **db:** Everyone's EPL starts fresh from Matchweek 17 ([#518](https://github.com/momesgin/kickoff-club/issues/518)) ([1a36b80](https://github.com/momesgin/kickoff-club/commit/1a36b80755bdfb08f3d0cd6bb0c256e1449c5718))
+* **db:** let a fresh migrate pass 0028 on Postgres 16 ([#543](https://github.com/momesgin/kickoff-club/issues/543)) ([a6b61ea](https://github.com/momesgin/kickoff-club/commit/a6b61eab9a16a4d39e4d5b4d51c9276fa2572e9c))
+* **ui:** bigger team images, league cards that fit on phones, bolder menu dots ([#514](https://github.com/momesgin/kickoff-club/issues/514)) ([f866da3](https://github.com/momesgin/kickoff-club/commit/f866da3f5ad2518f52c83ce3c9cc0fefb1466048))
+* **ui:** pick cards drop the lime score border on a tap outside, not the focus ([#545](https://github.com/momesgin/kickoff-club/issues/545)) ([0726497](https://github.com/momesgin/kickoff-club/commit/0726497ce2eb0f582f47f282a1fb5ed57d90848d))
+* **web:** no Home/Away line under each pick on My picks ([#519](https://github.com/momesgin/kickoff-club/issues/519)) ([709f406](https://github.com/momesgin/kickoff-club/commit/709f4067fbf4485d902968a4e222d8fbe25d20e8))
+* **web:** profile back button returns to the previous page, sign out shows the landing page ([#549](https://github.com/momesgin/kickoff-club/issues/549)) ([0d5ffcd](https://github.com/momesgin/kickoff-club/commit/0d5ffcde8df26888b11de8c3df96880d85b1a57f))
+
+
+### Performance
+
+* **web:** open sealed picks in batches ([#455](https://github.com/momesgin/kickoff-club/issues/455)) ([fcc38da](https://github.com/momesgin/kickoff-club/commit/fcc38da271c7f38d06181b9ecace7680112880fc))
+* **web:** score only the pools and rounds that changed ([#456](https://github.com/momesgin/kickoff-club/issues/456)) ([b989817](https://github.com/momesgin/kickoff-club/commit/b98981706375d0c152dcd7d740932012a6ce5a1a))
+
 ## [0.10.0](https://github.com/momesgin/kickoff-club/compare/v0.9.0...v0.10.0) (2026-12-16)
 
 
