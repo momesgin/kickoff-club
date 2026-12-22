@@ -178,6 +178,8 @@ export const size = {
   'avatar-sm': 24,
   'avatar-lg': 40,
   shirt: 28,
+  'kit-logo': 170,
+  'pattern-tile': 480,
   'check-badge': 16,
   dot: 8,
   input: 320,
@@ -187,6 +189,7 @@ export const size = {
 export const borderWidth = {
   thin: 1,
   ring: 2,
+  button: 1.5,
   edge: 3,
 } as const;
 
@@ -195,6 +198,8 @@ export const opacity = {
   pressed: 0.85,
   disabled: 0.4,
   'kit-glow': 0.22,
+  'kit-logo': 0.05,
+  pattern: 0.0315,
 } as const;
 
 /** Font family names (without fallbacks). */

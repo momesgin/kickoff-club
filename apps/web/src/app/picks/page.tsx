@@ -1,8 +1,10 @@
 import { deadlineLabel } from '@kickoff/core';
 import {
   findCurrentRound,
+  listMyPlaces,
   listMyRoundPicks,
   listPoolLogoVersions,
+  listPoolSummaries,
   listRoundMatches,
   listTeamLogoVersions,
   loadPoolRecap,
@@ -14,9 +16,10 @@ import { requireUser } from '../../lib/auth/server.ts';
 import { database } from '../../lib/db.ts';
 import { scheduleLiveRefresh } from '../../lib/live/index.ts';
 import { AppLink, mainTabs } from '../../lib/nav.tsx';
+import { sideLeagues } from '../../lib/picks/side.ts';
 import { groupByKickoff } from '../../lib/picks/view.ts';
 import { poolHref } from '../../lib/pools/current.ts';
-import { homeAwayNote, scoreRules } from '../../lib/pools/rules.ts';
+import { homeAwayNotes, listNames, scoreRules } from '../../lib/pools/rules.ts';
 import { loadPlayerSeason } from '../../lib/pools/server.ts';
 import { withTeamLogos } from '../../lib/pools/team-logos.ts';
 import { seasonOverView } from '../../lib/season-end/view.ts';
@@ -24,6 +27,7 @@ import { MainHeader } from '../_pool/MainHeader.tsx';
 import { PageTitle } from '../_pool/PageTitle.tsx';
 import styles from './picks.module.css';
 import { PicksForm } from './PicksForm.tsx';
+import { PicksSide } from './PicksSide.tsx';
 import { RulesButton } from './RulesButton.tsx';
 import { SeasonOver } from './SeasonOver.tsx';
 
@@ -31,10 +35,6 @@ import type { Score, Tap } from '@kickoff/core';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'My picks' };
-
-/** "A", "A and B", "A, B and C". */
-const listNames = (names: readonly string[]) =>
-  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
 
 /**
  * My picks (Penpot `phone / my-picks`): one page for every league. One pick counts in every
@@ -89,13 +89,16 @@ export default async function MyPicksPage() {
     );
   } else {
     nav = undefined;
-    const [roundMatches, logos, ownLogos, mine] = await Promise.all([
+    const [roundMatches, logos, ownLogos, mine, summaries, places] = await Promise.all([
       listRoundMatches(db, round.id),
       // A league's own team logos show to a player in that league alone. With more leagues, each
       // may have its own, so the teams' own logos (#511) or the shirts show.
       pools.length === 1 ? listPoolLogoVersions(db, first.poolId) : new Map<string, string>(),
       listTeamLogoVersions(db),
       listMyRoundPicks(db, user.id, round.id),
+      // Where the player stands in each league, for the side panel on wide screens (#555).
+      listPoolSummaries(db, user.id),
+      listMyPlaces(db, user.id),
     ]);
     const matches = withTeamLogos(roundMatches, first.poolId, logos, ownLogos);
     const revealed: Record<string, { tap: Tap | null; score: Score | null }> = {};
@@ -120,6 +123,17 @@ export default async function MyPicksPage() {
         heldScoreMatchIds={mine.filter((pick) => pick.hasScore).map((pick) => pick.matchId)}
         revealed={revealed}
         nav={tabBar}
+        aside={
+          <PicksSide
+            leagues={sideLeagues(
+              pools,
+              new Map(summaries.map((summary) => [summary.poolId, summary.playerCount])),
+              places,
+            )}
+            rules={scoreLeagues.length > 0 ? scoreRules : []}
+            notes={homeAwayNotes(tapLeagues)}
+          />
+        }
       />
     );
   }
@@ -130,10 +144,11 @@ export default async function MyPicksPage() {
       <main className={styles.main}>
         <PageTitle
           title="My picks"
+          subtitle="Pick a score for every match before kickoff."
           badge={
             <RulesButton
               rules={scoreLeagues.length > 0 ? scoreRules : []}
-              notes={tapLeagues.map((p) => homeAwayNote(p.poolName, p))}
+              notes={homeAwayNotes(tapLeagues)}
               countsIn={`Your picks count in ${listNames(pools.map((p) => p.poolName))}.`}
             />
           }

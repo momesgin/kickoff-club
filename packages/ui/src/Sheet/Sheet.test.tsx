@@ -45,6 +45,17 @@ describe('Sheet', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Brentford v Newcastle' })).toBeTruthy();
   });
 
+  it('shows the lead above the title', () => {
+    render(
+      <Sheet open onClose={vi.fn()} title="Scoring rules" lead={<p>Picks are private</p>}>
+        <p>Rows</p>
+      </Sheet>,
+    );
+    const lead = screen.getByText('Picks are private');
+    const title = screen.getByRole('heading', { name: 'Scoring rules' });
+    expect(lead.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('asks to close on a click on the backdrop, not on its content', () => {
     const onClose = vi.fn();
     render(
@@ -81,16 +92,16 @@ describe('Sheet', () => {
     expect(screen.getByRole('dialog').tabIndex).toBe(0);
   });
 
-  it('is centred on wide screens only when asked and not anchored', () => {
+  it('is centred on wide screens without an anchor, unless asked not to (#559)', () => {
     const { rerender } = render(
-      <Sheet open onClose={vi.fn()} title="Arsenal 2 – 1 Chelsea" centred>
+      <Sheet open onClose={vi.fn()} title="Arsenal 2 – 1 Chelsea">
         <p>rows</p>
       </Sheet>,
     );
     const dialog = screen.getByRole('dialog');
     expect(dialog.className).toMatch(/centred/);
     rerender(
-      <Sheet open onClose={vi.fn()} title="Arsenal 2 – 1 Chelsea">
+      <Sheet open onClose={vi.fn()} title="Arsenal 2 – 1 Chelsea" centred={false}>
         <p>rows</p>
       </Sheet>,
     );

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 480 480">
+<!-- Kickoff Club page pattern (#560): one tile that repeats with no seam. Used as a mask, so only its shape matters. Made by kickoff-club/desktop-layout/pattern_tile.py. -->
+<defs>
+<symbol id="ball" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="8.6"/><path d="M10 6.6 13.2 8.9 12 12.7H8L6.8 8.9Z" fill="#000"/><path d="M10 6.6V1.4M13.2 8.9 18.2 7.3M12 12.7 15.1 17M8 12.7 4.9 17M6.8 8.9 1.8 7.3"/></symbol>
+<symbol id="shirt" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 1.6 8.4 3.2H11.6L13.6 1.6 19 4.8 17 8.4 15 7.4V18.4H5V7.4L3 8.4 1 4.8Z"/></symbol>
+<symbol id="whistle" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="6" cy="12" rx="4.4" ry="4.4"/><path d="M8.4 8H18.8V11.2H10"/><circle cx="3.6" cy="4.8" r="1.6"/></symbol>
+<symbol id="trophy" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 2.4H15.6V5.6A5.6 5.6 0 0 1 4.4 5.6Z"/><path d="M4.4 4.4H2V6A3 3 0 0 0 5 9"/><path d="M15.6 4.4H18V6A3 3 0 0 1 15 9"/><path d="M10 11.2V16M6 18.4H14V16H6Z"/></symbol>
+<symbol id="goal" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.2 17.2V4H18.8V17.2"/><path d="M4.7 4V17.2M8.2 4V17.2M11.8 4V17.2M15.3 4V17.2M1.2 8.4H18.8M1.2 12.8H18.8" stroke-width="0.8"/></symbol>
+<symbol id="flag" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 1.2V18.8"/><path d="M6 1.6 16.4 4.4 6 7.2Z"/><path d="M2 18.8A4 3 0 0 1 10 18.8"/></symbol>
+<symbol id="boot" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 1.6H10.4L10.8 9.2 18.4 11.6 18.8 14.8H2L2.4 8Z"/><path d="M4 14.8V17.2M8.4 14.8V17.2M13.2 14.8V17.2M16.8 14.8V17.2"/></symbol>
+<symbol id="stopwatch" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10.8" r="7.2"/><path d="M8.4 1.2H11.6M10 1.2V3.6M10 10.8V6.8M10 10.8 12.8 12.4"/></symbol>
+<symbol id="cone" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 1.2 16 16.8H4Z"/><path d="M7.2 9.2H12.8M1.6 18.4H18.4"/></symbol>
+<symbol id="card" viewBox="0 0 20 20" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5.2" y="1.6" width="9.6" height="16.8" rx="1.2"/></symbol>
+</defs>
+<use href="#shirt" x="67.7" y="319.6" width="23.0" height="23.0" transform="rotate(-34 79.2 331.1)"/>
+<use href="#cone" x="-8.6" y="328.0" width="26.0" height="26.0" transform="rotate(-40 4.4 341.0)"/>
+<use href="#cone" x="471.4" y="328.0" width="26.0" height="26.0" transform="rotate(-40 484.4 341.0)"/>
+<use href="#ball" x="21.9" y="237.5" width="31.7" height="31.7" transform="rotate(-27 37.8 253.3)"/>
+<use href="#flag" x="396.3" y="221.9" width="24.6" height="24.6" transform="rotate(23 408.5 234.2)"/>
+<use href="#ball" x="164.6" y="362.6" width="30.8" height="30.8" transform="rotate(-39 180.0 378.0)"/>
+<use href="#goal" x="358.0" y="376.4" width="24.6" height="24.6" transform="rotate(-3 370.3 388.8)"/>
+<use href="#stopwatch" x="344.2" y="175.1" width="33.0" height="33.0" transform="rotate(-1 360.7 191.6)"/>
+<use href="#goal" x="431.6" y="141.8" width="29.6" height="29.6" transform="rotate(33 446.4 156.6)"/>
+<use href="#ball" x="13.4" y="392.9" width="30.0" height="30.0" transform="rotate(-37 28.4 407.9)"/>
+<use href="#ball" x="493.4" y="392.9" width="30.0" height="30.0" transform="rotate(-37 508.4 407.9)"/>
+<use href="#stopwatch" x="49.7" y="176.5" width="33.0" height="33.0" transform="rotate(33 66.2 193.1)"/>
+<use href="#shirt" x="285.3" y="239.8" width="22.4" height="22.4" transform="rotate(14 296.5 251.0)"/>
+<use href="#cone" x="354.3" y="278.2" width="31.4" height="31.4" transform="rotate(-37 370.0 293.9)"/>
+<use href="#boot" x="423.0" y="-40.7" width="28.3" height="28.3" transform="rotate(-13 437.1 -26.6)"/>
+<use href="#boot" x="423.0" y="439.3" width="28.3" height="28.3" transform="rotate(-13 437.1 453.4)"/>
+<use href="#stopwatch" x="-8.3" y="83.6" width="22.0" height="22.0" transform="rotate(-36 2.7 94.6)"/>
+<use href="#stopwatch" x="471.7" y="83.6" width="22.0" height="22.0" transform="rotate(-36 482.7 94.6)"/>
+<use href="#stopwatch" x="411.3" y="322.5" width="22.6" height="22.6" transform="rotate(11 422.7 333.8)"/>
+<use href="#ball" x="365.0" y="66.3" width="31.3" height="31.3" transform="rotate(-3 380.7 81.9)"/>
+<use href="#shirt" x="51.5" y="69.7" width="28.2" height="28.2" transform="rotate(36 65.5 83.8)"/>
+<use href="#trophy" x="296.6" y="-28.6" width="29.1" height="29.1" transform="rotate(1 311.1 -14.1)"/>
+<use href="#trophy" x="296.6" y="451.4" width="29.1" height="29.1" transform="rotate(1 311.1 465.9)"/>
+<use href="#flag" x="280.1" y="113.0" width="25.8" height="25.8" transform="rotate(-29 293.0 125.8)"/>
+<use href="#whistle" x="383.8" y="8.8" width="25.3" height="25.3" transform="rotate(17 396.5 21.5)"/>
+<use href="#whistle" x="383.8" y="488.8" width="25.3" height="25.3" transform="rotate(17 396.5 501.5)"/>
+<use href="#ball" x="313.4" y="328.0" width="23.9" height="23.9" transform="rotate(7 325.3 339.9)"/>
+<use href="#shirt" x="219.1" y="393.6" width="33.6" height="33.6" transform="rotate(22 235.9 410.4)"/>
+<use href="#boot" x="222.6" y="213.7" width="25.4" height="25.4" transform="rotate(-24 235.3 226.5)"/>
+<use href="#goal" x="223.2" y="283.7" width="22.8" height="22.8" transform="rotate(-33 234.6 295.1)"/>
+<use href="#trophy" x="-26.7" y="22.3" width="23.3" height="23.3" transform="rotate(29 -15.1 34.0)"/>
+<use href="#trophy" x="453.3" y="22.3" width="23.3" height="23.3" transform="rotate(29 464.9 34.0)"/>
+<use href="#cone" x="212.8" y="3.8" width="29.1" height="29.1" transform="rotate(27 227.3 18.4)"/>
+<use href="#cone" x="212.8" y="483.8" width="29.1" height="29.1" transform="rotate(27 227.3 498.4)"/>
+<use href="#flag" x="130.9" y="290.9" width="29.3" height="29.3" transform="rotate(-4 145.6 305.5)"/>
+<use href="#flag" x="171.2" y="160.3" width="27.4" height="27.4" transform="rotate(18 184.9 174.0)"/>
+<use href="#goal" x="60.3" y="2.7" width="32.8" height="32.8" transform="rotate(-18 76.7 19.1)"/>
+<use href="#goal" x="60.3" y="482.7" width="32.8" height="32.8" transform="rotate(-18 76.7 499.1)"/>
+<use href="#stopwatch" x="308.4" y="34.6" width="33.1" height="33.1" transform="rotate(-21 325.0 51.1)"/>
+<use href="#trophy" x="96.2" y="372.8" width="30.0" height="30.0" transform="rotate(-3 111.2 387.9)"/>
+<use href="#whistle" x="112.5" y="114.6" width="24.5" height="24.5" transform="rotate(39 124.7 126.9)"/>
+<use href="#cone" x="120.9" y="226.6" width="29.5" height="29.5" transform="rotate(-38 135.7 241.4)"/>
+<use href="#card" x="134.6" y="-15.1" width="30.6" height="30.6" transform="rotate(-29 149.9 0.3)"/>
+<use href="#card" x="134.6" y="464.9" width="30.6" height="30.6" transform="rotate(-29 149.9 480.3)"/>
+<use href="#stopwatch" x="170.2" y="82.9" width="27.3" height="27.3" transform="rotate(-22 183.8 96.5)"/>
+<use href="#goal" x="277.2" y="173.3" width="30.9" height="30.9" transform="rotate(-18 292.6 188.7)"/>
+</svg>

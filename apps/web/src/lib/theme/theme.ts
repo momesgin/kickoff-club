@@ -1,4 +1,4 @@
-/** `system` follows the device setting; the others override it. */
+/** `system` follows the device setting; the others override it. Dark is the default (#561). */
 export const themes = ['system', 'light', 'dark'] as const;
 export type Theme = (typeof themes)[number];
 
@@ -11,8 +11,12 @@ export const themeCookieMaxAge = 60 * 60 * 24 * 365;
 export const isTheme = (value: unknown): value is Theme =>
   typeof value === 'string' && (themes as readonly string[]).includes(value);
 
+/** The theme for anyone who hasn't chosen one. */
+export const defaultTheme: Theme = 'dark';
+
 /** Turns a cookie value (possibly missing or tampered with) into a theme. */
-export const parseTheme = (value: string | undefined): Theme => (isTheme(value) ? value : 'system');
+export const parseTheme = (value: string | undefined): Theme =>
+  isTheme(value) ? value : defaultTheme;
 
 /**
  * The `data-theme` attribute for `<html>`. System gets none, so the CSS falls back to the

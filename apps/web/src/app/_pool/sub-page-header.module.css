@@ -1,0 +1,52 @@
+/* The top of a page one level under another (#559). */
+.wideOnly {
+  display: none;
+}
+
+/* The back link and title, in the same 40rem column as the page under them. */
+.top {
+  display: grid;
+  gap: var(--space-8);
+  width: 100%;
+  max-width: 40rem;
+  padding: var(--space-24) var(--space-16) 0;
+  margin-inline: auto;
+}
+
+.back {
+  display: inline-flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-self: start;
+  min-block-size: var(--size-tap);
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+.back:hover {
+  color: var(--color-text-primary);
+}
+
+.back:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  font: var(--text-title);
+  letter-spacing: var(--text-title-letter-spacing);
+}
+
+@media (width >= 48rem) {
+  .phoneOnly {
+    display: none;
+  }
+
+  .wideOnly {
+    display: block;
+  }
+}

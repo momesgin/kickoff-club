@@ -4,7 +4,6 @@
   flex-direction: column;
   min-height: calc(100dvh - var(--safe-top));
   color: var(--color-text-primary);
-  background: var(--color-bg-page);
 }
 
 .main {

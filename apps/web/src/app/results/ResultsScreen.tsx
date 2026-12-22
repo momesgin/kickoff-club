@@ -35,6 +35,8 @@ import { RoundSwitcher } from './RoundSwitcher.tsx';
 import type { RoundSummary } from '../../lib/results/view.ts';
 import type { PickStyle, Score, Tap } from '@kickoff/core';
 
+const resultsSubtitle = 'See how your picks did, week by week.';
+
 /**
  * Results (#446): one round's matches with the player's own picks, shown once. On top, the
  * round's points from their score picks, the same in every score league, and a note for each home
@@ -71,7 +73,7 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
       <div className={styles.screen}>
         {header}
         <main className={styles.main}>
-          <PageTitle title="Results" />
+          <PageTitle title="Results" subtitle={resultsSubtitle} />
           <EmptyState
             className={styles.empty}
             icon="clock"
@@ -130,26 +132,24 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
     <div className={styles.screen}>
       {header}
       <main className={styles.main}>
-        <PageTitle title="Results">
-          <div className={styles.switcher}>
-            <RoundSwitcher
-              className={styles.roundTitle}
-              title={name(round)}
-              state={round.state}
-              currentId={round.id}
-              previous={link(rounds[index - 1])}
-              next={link(rounds[index + 1])}
-              roundLabel={first.roundLabel}
-              rounds={rounds.toReversed().map((summary) => ({
-                id: summary.id,
-                label: name(summary),
-                href: resultsHref(summary.number),
-                // Who won a round depends on the league, so the list only gives its day and state.
-                detail: roundDetail(summary, {}, user.timeZone),
-              }))}
-            />
-          </div>
-        </PageTitle>
+        <PageTitle title="Results" subtitle={resultsSubtitle} />
+        <div className={styles.roundSwitcher}>
+          <RoundSwitcher
+            title={name(round)}
+            state={round.state}
+            currentId={round.id}
+            previous={link(rounds[index - 1])}
+            next={link(rounds[index + 1])}
+            roundLabel={first.roundLabel}
+            rounds={rounds.toReversed().map((summary) => ({
+              id: summary.id,
+              label: name(summary),
+              href: resultsHref(summary.number),
+              // Who won a round depends on the league, so the list only gives its day and state.
+              detail: roundDetail(summary, {}, user.timeZone),
+            }))}
+          />
+        </div>
 
         <div className={styles.columns}>
           {(summary !== undefined || notes.length > 0) && (

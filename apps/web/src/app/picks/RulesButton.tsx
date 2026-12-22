@@ -1,7 +1,7 @@
 'use client';
 
-import { Icon, Sheet } from '@kickoff/ui';
-import { useRef, useState } from 'react';
+import { Icon, Notice, Sheet } from '@kickoff/ui';
+import { useId, useRef, useState } from 'react';
 
 import styles from './rules-button.module.css';
 
@@ -29,13 +29,15 @@ const RuleList = ({ rules }: { readonly rules: readonly RuleLine[] }) => (
 
 /**
  * The info button next to the My picks title (#261). It opens the scoring rules in the bottom
- * sheet on phones, and in a dropdown under the button on wide screens. The sheet first says which
- * leagues the picks count in (#489), then lists the one score rule, with a note for each home or
- * away league (#491). A note on how picks are kept private ends the sheet (#407).
+ * sheet on phones, and in a dropdown under the button on wide screens. How picks are kept private
+ * sits above the title, apart from the rules (#407, #546). Under the title it says which leagues
+ * the picks count in (#489), then the one score rule and the home or away leagues' notes (#491).
  */
 export function RulesButton({ rules, notes, countsIn }: RulesButtonProps) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const pointsId = useId();
+  const homeAwayId = useId();
 
   return (
     <>
@@ -60,18 +62,34 @@ export function RulesButton({ rules, notes, countsIn }: RulesButtonProps) {
         title="Scoring rules"
         subtitle={countsIn}
         anchorRef={buttonRef}
+        lead={
+          <Notice kind="info" className={styles.privacy}>
+            Your picks are encrypted on this device before they’re sent. Nobody can read them until
+            the first match starts, not the league admin and not Kickoff Club itself. Until then,
+            only this device can show them.
+          </Notice>
+        }
       >
-        {rules.length > 0 && <RuleList rules={rules} />}
-        {notes.map((note) => (
-          <p key={note} className={styles.note} dir="auto">
-            {note}
-          </p>
-        ))}
-        <p className={styles.privacy}>
-          Your picks are encrypted on this device before they’re sent. Nobody can read them, not
-          even the league admin, until the first kickoff. Until then, only this device can show
-          them.
-        </p>
+        {rules.length > 0 && (
+          <section className={styles.section} aria-labelledby={pointsId}>
+            <h3 id={pointsId} className={styles.overline}>
+              Points
+            </h3>
+            <RuleList rules={rules} />
+          </section>
+        )}
+        {notes.length > 0 && (
+          <section className={styles.section} aria-labelledby={homeAwayId}>
+            <h3 id={homeAwayId} className={styles.overline}>
+              Home or Away leagues
+            </h3>
+            {notes.map((note) => (
+              <p key={note} className={styles.note} dir="auto">
+                {note}
+              </p>
+            ))}
+          </section>
+        )}
       </Sheet>
     </>
   );

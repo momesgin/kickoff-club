@@ -44,6 +44,10 @@ describe('SubmitBar', () => {
     rerender(<SubmitBar {...base} picked={10} saved={10} allSaved />);
     expect(screen.getByRole('status').textContent).toBe('All 10 saved');
     expect(screen.getByRole('status').className).toMatch(/done/);
+    // The check sits in its circle (#546).
+    expect(screen.getByRole('status').querySelector('svg')?.parentElement?.className).toMatch(
+      /checkCircle/,
+    );
     expect(count(parts(container), 'saved')).toBe(10);
   });
 

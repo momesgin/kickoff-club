@@ -31,6 +31,11 @@ export interface PoolRowProps {
    * pools). The row's name and meta stay one link.
    */
   onOptions?: () => void;
+  /**
+   * More under the name and meta, the card's full width, e.g. the player's place and points in
+   * the league grid on wide screens (#556). It is part of the row's link, when it has one.
+   */
+  footer?: ReactNode;
   linkAs?: LinkComponent;
   className?: string;
 }
@@ -48,6 +53,7 @@ export function PoolRow({
   action,
   logo,
   onOptions,
+  footer,
   linkAs: Link = PlainLink,
   className,
 }: PoolRowProps) {
@@ -65,7 +71,7 @@ export function PoolRow({
         </span>
         {access ? (
           <span className={styles.metaLine}>
-            <Badge kind={access === 'public' ? 'success' : 'neutral'} className={styles.access}>
+            <Badge kind="neutral" className={styles.access}>
               <Icon name={access === 'public' ? 'globe' : 'lock'} size="sm" />
               {access === 'public' ? 'Public' : 'Private'}
             </Badge>
@@ -83,13 +89,17 @@ export function PoolRow({
     </>
   );
   const classes = (...extra: (string | undefined)[]) =>
-    [row.row, styles.poolRow, ...extra, className].filter(Boolean).join(' ');
+    [row.row, styles.poolRow, footer !== undefined && styles.withFooter, ...extra, className]
+      .filter(Boolean)
+      .join(' ');
+  const end = footer !== undefined && <span className={styles.footer}>{footer}</span>;
 
   if (href === undefined) {
     return (
       <div className={classes(styles.static)}>
         {content}
         {action !== undefined && <span className={row.end}>{action}</span>}
+        {end}
       </div>
     );
   }
@@ -98,6 +108,7 @@ export function PoolRow({
       <Link href={href} className={classes()}>
         {content}
         <Icon name="chevron-right" className={row.end} />
+        {end}
       </Link>
     );
   }
@@ -116,6 +127,7 @@ export function PoolRow({
       >
         <Icon name="more-vertical" />
       </button>
+      {end}
     </div>
   );
 }

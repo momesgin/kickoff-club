@@ -32,11 +32,14 @@ describe('PoolRow', () => {
     const { rerender } = render(
       <PoolRow name="Sunday" meta="2nd of 10" href="/leagues/s" access="private" />,
     );
-    expect(within(screen.getByRole('link')).getByText('Private')).toBeTruthy();
+    const privateBadge = within(screen.getByRole('link')).getByText('Private');
+    const privateLook = privateBadge.className;
 
     rerender(<PoolRow name="Sunday" meta="2nd of 10" href="/leagues/s" access="public" />);
-    expect(within(screen.getByRole('link')).getByText('Public')).toBeTruthy();
+    const publicBadge = within(screen.getByRole('link')).getByText('Public');
     expect(screen.queryByText('Private')).toBeNull();
+    // Both badges look the same; the icon and the word tell them apart.
+    expect(publicBadge.className).toBe(privateLook);
   });
 
   it('without a link, is no link and shows its action at the end (#530)', () => {
@@ -70,5 +73,25 @@ describe('PoolRow', () => {
 
     fireEvent.click(button);
     expect(onOptions).toHaveBeenCalledOnce();
+  });
+
+  it('shows a footer under the name, inside the link when there is no menu (#556)', () => {
+    render(<PoolRow name="Sunday" meta="6 players" href="/leagues/s" footer="1st · 94 points" />);
+    const link = screen.getByRole('link', { name: /^Sunday/ });
+    expect(within(link).getByText('1st · 94 points')).toBeTruthy();
+  });
+
+  it('keeps the footer out of the menu button (#556)', () => {
+    render(
+      <PoolRow
+        name="Sunday"
+        meta="6 players"
+        href="/leagues/s"
+        onOptions={vi.fn()}
+        footer="1st · 94 points"
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Options for Sunday' });
+    expect(button.contains(screen.getByText('1st · 94 points'))).toBe(false);
   });
 });

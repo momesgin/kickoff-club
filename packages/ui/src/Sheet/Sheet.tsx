@@ -14,6 +14,8 @@ export interface SheetProps {
   title: string;
   /** A line under the title, e.g. "Full time · data feed says 1–1". */
   subtitle?: string;
+  /** Shown above the title, apart from the rest, e.g. how picks are kept private. */
+  lead?: ReactNode;
   /**
    * The button that opened it. On wide screens the sheet becomes a dropdown under this element;
    * without one it stays a sheet. Focus goes back to it on close either way.
@@ -25,8 +27,8 @@ export interface SheetProps {
    */
   variant?: 'list' | 'options';
   /**
-   * Without an anchor, wide screens get a dialog in the middle of the screen instead of a
-   * full-width sheet. For content that isn't about one button, e.g. who picked what in a match.
+   * Without an anchor, wide screens get a dialog in the middle of the screen (the default since
+   * #559) instead of a full-width sheet. `false` keeps the full-width sheet.
    */
   centred?: boolean;
   /** Hide the title on screen when the dropdown's context already says it (it is still read). */
@@ -46,9 +48,10 @@ export function Sheet({
   onClose,
   title,
   subtitle,
+  lead,
   anchorRef,
   variant = 'list',
-  centred = false,
+  centred = true,
   hideTitleWhenAnchored = false,
   children,
   className,
@@ -69,6 +72,14 @@ export function Sheet({
       // Start on the sheet itself rather than its first row: a ring on the first choice reads as
       // "already chosen", and screen readers announce the sheet's name first. Tab reaches the rows.
       dialog.focus();
+      // A long list opens on the current choice, in the middle where it fits (#546). The dialog
+      // is the scroller.
+      const current = dialog.querySelector('[aria-current]');
+      if (current) {
+        const box = dialog.getBoundingClientRect();
+        const row = current.getBoundingClientRect();
+        dialog.scrollTop += row.top - box.top - (box.height - row.height) / 2;
+      }
     }
     if (!open && dialog.open) dialog.close();
   }, [open]);
@@ -142,6 +153,7 @@ export function Sheet({
     >
       <div className={styles.content}>
         <div className={styles.grabber} aria-hidden="true" />
+        {lead !== undefined && <div className={styles.lead}>{lead}</div>}
         <div
           className={[styles.header, hideTitleWhenAnchored && anchored && styles.titleHidden]
             .filter(Boolean)

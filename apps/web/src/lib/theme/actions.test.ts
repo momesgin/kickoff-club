@@ -17,7 +17,7 @@ describe('setTheme', () => {
     vi.clearAllMocks();
   });
 
-  it('remembers light or dark for a year in an HTTP-only cookie', async () => {
+  it('remembers the choice for a year in an HTTP-only cookie', async () => {
     await submit('dark');
     expect(store.set).toHaveBeenCalledWith(
       'theme',
@@ -26,10 +26,10 @@ describe('setTheme', () => {
     );
   });
 
-  it('clears the cookie for system, so the device setting applies', async () => {
+  it('saves system too, so it is not replaced by the dark default', async () => {
     await submit('system');
-    expect(store.delete).toHaveBeenCalledWith('theme');
-    expect(store.set).not.toHaveBeenCalled();
+    expect(store.set).toHaveBeenCalledWith('theme', 'system', expect.anything());
+    expect(store.delete).not.toHaveBeenCalled();
   });
 
   it('ignores anything else', async () => {

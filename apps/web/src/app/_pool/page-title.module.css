@@ -46,6 +46,18 @@
   white-space: nowrap;
 }
 
+/* A one-line note under the title, like the one on Leagues. */
+.subtitle {
+  margin: 0;
+  padding: var(--space-4) var(--space-16) var(--space-16);
+  color: var(--color-text-on-header-muted);
+  font: var(--text-caption);
+}
+
+.subtitle:not(:last-child) {
+  padding-block-end: var(--space-8);
+}
+
 @media (width >= 48rem) {
   .band {
     color: var(--color-text-primary);
@@ -92,6 +104,16 @@
     overflow: visible;
     white-space: normal;
     clip-path: none;
+  }
+
+  .subtitle {
+    display: none;
+  }
+
+  .sameOnWide .subtitle {
+    display: block;
+    padding: var(--space-8) var(--space-16) 0;
+    color: var(--color-text-secondary);
   }
 
   .sameOnWide .aside {

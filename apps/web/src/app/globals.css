@@ -43,6 +43,22 @@ body::before {
   pointer-events: none;
 }
 
+/* A faint pattern of football icons behind every page (#560), in the text colour: light icons on
+   dark, dark on light. Pages have no background of their own, so it shows in the gaps between the
+   cards. It sits under all the page's content, stays still while the page scrolls and catches no
+   tap. The tile is a mask, so only its shape matters. */
+body::after {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  background: var(--color-text-primary);
+  opacity: var(--opacity-pattern);
+  mask-image: url('/patterns/football.svg');
+  mask-size: var(--size-pattern-tile);
+  pointer-events: none;
+}
+
 /* The text cursor uses the focus ring colour: lime in dark mode, near-black in light, where lime
    would be hard to see on white. Zero specificity, so a component can still hide it. */
 :where(input, textarea) {
