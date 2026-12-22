@@ -107,6 +107,13 @@
   font: var(--text-body);
 }
 
+.free {
+  margin: 0;
+  color: var(--color-text-primary);
+  font: var(--text-small);
+  font-weight: var(--font-weight-semibold);
+}
+
 .card {
   display: flex;
   gap: var(--space-12);
