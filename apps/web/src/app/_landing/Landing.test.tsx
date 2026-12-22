@@ -7,6 +7,7 @@ import type { PoolInvite } from '@kickoff/db';
 
 const auth = vi.hoisted(() => ({
   signInWithGoogle: vi.fn(),
+  requestEmailCode: vi.fn(),
   failureMessages: { unknown: 'Something went wrong. Please try again.' },
 }));
 vi.mock('../../lib/auth/client.ts', () => auth);
@@ -63,8 +64,8 @@ describe('Landing', () => {
     expect(google.compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  // #158: the email field opens right under the button, with no page change.
-  it('opens the email field under Continue with email, and closes it again', () => {
+  // #573: the button itself turns into the email field, and back on Escape or a tap outside.
+  it('turns Continue with email into the email field, and back again', () => {
     render(<Landing googleEnabled />);
 
     const toggle = screen.getByRole('link', { name: 'Continue with email' });
@@ -75,16 +76,54 @@ describe('Landing', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     const field = screen.getByLabelText('Email');
     expect(document.activeElement).toBe(field);
+    // The field takes the button's place: same spot, and the button is out of the tab order.
+    expect(field.closest('form')?.contains(toggle)).toBe(true);
+    expect(toggle.getAttribute('tabindex')).toBe('-1');
     expect(screen.getByRole('button', { name: 'Send my code' })).toBeTruthy();
 
     fireEvent.keyDown(field, { key: 'Escape' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByLabelText('Email')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Send my code' })).toBeNull();
     expect(document.activeElement).toBe(toggle);
+  });
 
-    fireEvent.click(toggle);
-    fireEvent.click(toggle);
+  it('turns the field back into the button on a tap outside, and keeps what was typed', () => {
+    render(<Landing googleEnabled />);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Continue with email' }));
+    const field = screen.getByLabelText<HTMLInputElement>('Email');
+    fireEvent.change(field, { target: { value: 'mo@example.com' } });
+
+    // A tap inside the field or on Send my code keeps it open.
+    fireEvent.pointerDown(field);
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Send my code' }));
+    expect(screen.getByLabelText('Email')).toBeTruthy();
+
+    fireEvent.pointerDown(screen.getByRole('heading', { level: 1 }));
     expect(screen.queryByLabelText('Email')).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Continue with email' }).getAttribute('aria-expanded'),
+    ).toBe('false');
+
+    fireEvent.click(screen.getByRole('link', { name: 'Continue with email' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('mo@example.com');
+  });
+
+  it('sends the code to the typed address and shows why it could not', async () => {
+    auth.requestEmailCode.mockResolvedValue({ ok: false, reason: 'unknown' });
+    render(<Landing googleEnabled />);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Continue with email' }));
+    const field = screen.getByLabelText('Email');
+    fireEvent.change(field, { target: { value: ' mo@example.com ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send my code' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('Something went wrong. Please try again.');
+    expect(auth.requestEmailCode).toHaveBeenCalledWith('mo@example.com');
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(field.getAttribute('aria-describedby')).toBe(alert.id);
   });
 
   it('makes email the main button when Google is not set up', () => {

@@ -10,8 +10,13 @@
   --landing-win-text: var(--color-action-primary-text);
   --landing-win-pad: var(--space-8);
 
-  min-height: calc(100dvh - var(--safe-top));
-  padding: var(--space-64) var(--space-24) var(--space-32);
+  /* On phones the page fits the screen with no scrolling (#573): the space around the words
+     shrinks on short screens, and the app screens take whatever height is left. */
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--safe-top));
+  padding: clamp(var(--space-16), 6dvh, var(--space-64)) var(--space-24)
+    calc(clamp(var(--space-16), 4dvh, var(--space-32)) + env(safe-area-inset-bottom));
   overflow-x: clip;
 }
 
@@ -56,8 +61,12 @@
 
 /* --- Phones and tablets: one centred column -------------------------------------------- */
 .main {
-  display: grid;
-  justify-items: center;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 0;
   max-width: 36rem;
   margin-inline: auto;
 }
@@ -165,6 +174,14 @@
   gap: var(--space-12);
   width: 100%;
   max-width: 24rem;
+
+  /* Room for "Send my code", kept free while the email field is closed, so opening it moves
+     nothing above it. */
+  padding-block-end: calc(var(--size-tap) + var(--space-12));
+}
+
+.actions:has(.emailOpen) {
+  padding-block-end: 0;
 }
 
 .footnote {
@@ -182,15 +199,20 @@
    don't cut off the side screens (#215). */
 .showcase {
   container-type: inline-size;
+  position: relative;
+
+  /* Penpot: 404 of 390 wide. On a short screen it gets lower, so the words and the buttons all
+     fit with no scrolling (#573). */
+  aspect-ratio: 390 / 404;
+  flex: 0 1 auto;
   width: 100%;
-  margin-block-start: var(--space-32);
+  min-height: 0;
+  margin-block-start: clamp(var(--space-16), 4dvh, var(--space-32));
 }
 
 .fan {
-  position: relative;
-
-  /* Penpot: 404 of 390 wide. On short screens it gets lower, so the buttons stay in view. */
-  height: max(60cqi, min(104cqi, calc(100dvh - var(--safe-top) - 7 * var(--space-64))));
+  position: absolute;
+  inset: 0;
 
   /* Cut at the bottom only: on a tablet the side screens may lean past the column. */
   overflow: visible clip;
@@ -246,6 +268,10 @@
 }
 
 /* An invite is about joining: on a phone the screens would push the buttons down. */
+.invite .showcase {
+  aspect-ratio: auto;
+}
+
 .invite .fan {
   display: none;
 }
@@ -255,10 +281,13 @@
   .page {
     display: grid;
     align-items: center;
+    height: auto;
+    min-height: calc(100dvh - var(--safe-top));
     padding: var(--space-64);
   }
 
   .main {
+    display: grid;
     grid-template-columns: minmax(min-content, 4fr) minmax(0, 5fr);
     gap: var(--space-24) var(--space-64);
     place-items: center start;
@@ -313,6 +342,7 @@
   .showcase {
     grid-row: 1 / span 2;
     grid-column: 2;
+    aspect-ratio: auto;
     width: 100%;
     margin: 0;
   }
@@ -382,6 +412,83 @@
     left: 0;
     width: 24.7cqi;
   }
+}
+
+/* --- The email button and the field it turns into (#573) ----------------------------------- */
+.email {
+  display: grid;
+  gap: var(--space-12);
+}
+
+/* Both sit in one grid cell. The field is exactly as tall as the button, so they swap in place. */
+.emailSlot {
+  display: grid;
+}
+
+.emailSlot > * {
+  grid-area: 1 / 1;
+}
+
+.emailToggle[aria-expanded='true'] {
+  visibility: hidden;
+}
+
+.emailField {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+  height: var(--size-tap);
+  padding-inline: var(--space-16);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-strong);
+}
+
+.emailField[hidden] {
+  display: none;
+}
+
+/* Like the TextField: focus and error are a ring inside the box, so nothing shifts. */
+.emailField:focus-within {
+  box-shadow: inset 0 0 0 var(--border-width-ring) var(--color-focus-ring);
+}
+
+.emailField:has([aria-invalid='true']) {
+  box-shadow: inset 0 0 0 var(--border-width-ring) var(--color-status-danger-text);
+}
+
+.emailLabel {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-8);
+  align-items: center;
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.emailInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  appearance: none;
+
+  /* 16px: iOS Safari zooms the page into any field with smaller text (#156). */
+  font: var(--text-input);
+  letter-spacing: var(--text-input-letter-spacing);
+}
+
+.emailInput:focus {
+  outline: none;
+}
+
+/* With the keyboard open, scrolling "Send my code" into view leaves a little room under it. */
+.email button[type='submit'] {
+  scroll-margin-block-end: var(--space-16);
 }
 
 /* --- Entrance: the check draws in and the screens rise, once. Only transform, opacity and
