@@ -70,7 +70,7 @@ export interface SeasonEndPool {
   readonly seasonName: string;
   readonly roundLabel: string;
   readonly recap: PoolRecap;
-  /** Active players with an account and Weekly recap on, not sent the email yet. */
+  /** Active players with an account and Matchweek recap on, not sent the email yet. */
   readonly players: readonly {
     readonly membershipId: string;
     readonly email: string;

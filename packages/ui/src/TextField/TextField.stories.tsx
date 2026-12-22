@@ -81,7 +81,7 @@ export const Email: Story = {
 export const Stress: Story = {
   args: {
     label: 'What should players call this league when they invite their friends?',
-    hint: 'Players see this name in every email, on the table and in the weekly recap.',
+    hint: 'Players see this name in every email, on the table and in the matchweek recap.',
     error: 'That name is already used by another league you run. Pick something different.',
     defaultValue: 'The Very Long Sunday Morning Friends League Name',
   },

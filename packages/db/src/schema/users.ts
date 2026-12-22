@@ -42,7 +42,7 @@ export const users = pgTable(
     reminderTime: text('reminder_time'),
     /** Email when everyone's picks open at the deadline (#39). */
     revealAlerts: boolean('reveal_alerts').notNull().default(true),
-    /** The weekly recap Claude writes after the round's last game (#49). */
+    /** The matchweek recap Claude writes after the round's last game (#49). */
     weeklyRecap: boolean('weekly_recap').notNull().default(true),
     ...timestamps,
   },

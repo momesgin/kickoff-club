@@ -11,7 +11,8 @@ import { assertLocalDatabase } from './local-only.ts';
  *   pnpm --filter @kickoff/db db:test-data --admin you@example.com
  *
  * Fake players (`test-…@example.com`) in EPL, a score league and a Home/Away league with you as
- * admin, picks in every locked round and every league's table. Run the fixtures sync first. It
+ * admin, four public leagues of other fake players, picks in every locked round and every
+ * league's table. Run the fixtures sync first. It
  * only runs against a database on this computer. Safe to run again: only what is missing is added.
  */
 

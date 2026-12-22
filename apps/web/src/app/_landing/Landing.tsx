@@ -116,7 +116,7 @@ export function Landing({ googleEnabled, invite, inviteCode, inviteGone = false 
                 request and you&apos;re in.
               </>
             ) : (
-              'Weekly picks with your friends. Sealed until kickoff, even from the admin.'
+              'Picks for every matchweek with your friends. Sealed until kickoff, even from the admin.'
             )}
           </p>
           <p className={styles.free}>

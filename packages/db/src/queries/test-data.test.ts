@@ -10,7 +10,8 @@ import { roundStandings } from '../schema/standings.ts';
 import { users } from '../schema/users.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import { makeCompetitionLeagues } from './competition-leagues.ts';
-import { makeTestData, TEST_LEAGUE_NAMES } from './test-data.ts';
+import { searchPublicPools } from './public-pools.ts';
+import { makeTestData, TEST_LEAGUE_NAMES, TEST_PUBLIC_LEAGUES } from './test-data.ts';
 
 import type { DatabaseConnection } from '../database.ts';
 
@@ -104,6 +105,7 @@ describe('local test data', () => {
     expect(result.leagues.map((league) => [league.name, league.created])).toEqual([
       [TEST_LEAGUE_NAMES.score, true],
       [TEST_LEAGUE_NAMES.homeAway, true],
+      ...TEST_PUBLIC_LEAGUES.map((league) => [league.name, true]),
     ]);
     const score = await membersOf(await leagueId(TEST_LEAGUE_NAMES.score));
     expect(score).toHaveLength(9);
@@ -127,13 +129,33 @@ describe('local test data', () => {
     ).toEqual(['Max', 'Zoe']);
   });
 
-  it('puts the fake players in EPL, but leaves your own welcome step to you', async () => {
+  it('makes public leagues of other fake players that you can find in search', async () => {
+    const [mine] = await connection.db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, me.email));
+    const found = await searchPublicPools(connection.db, {
+      userId: mine?.id ?? '',
+      query: '',
+      today: '2026-12-21',
+    });
+    expect(found.map((league) => [league.poolName, league.playerCount])).toEqual(
+      TEST_PUBLIC_LEAGUES.map((league) => [league.name, league.size]),
+    );
+  });
+
+  it('puts the fake players in EPL, enough for a big league, but leaves your welcome step to you', async () => {
     const epl = await membersOf(competitionLeagueId);
-    expect(epl.map((member) => member.email).sort()).toEqual(
-      ['ali', 'jo', 'kam', 'lena', 'priya', 'ravi', 'sara', 'tom'].map(
-        (name) => `test-${name}@example.com`,
+    // 8 players in your leagues and 30 more in the public leagues.
+    expect(epl).toHaveLength(38);
+    expect(epl.map((member) => member.email)).toEqual(
+      expect.arrayContaining(
+        ['ali', 'jo', 'kam', 'lena', 'priya', 'ravi', 'sara', 'tom', 'omar', 'yara'].map(
+          (name) => `test-${name}@example.com`,
+        ),
       ),
     );
+    expect(epl.map((member) => member.email)).not.toContain(me.email);
     const [mine] = await connection.db
       .select({ onboardedAt: users.onboardedAt })
       .from(users)
@@ -157,9 +179,9 @@ describe('local test data', () => {
       .from(picks)
       .innerJoin(users, eq(users.id, picks.userId));
 
-    // 9 people, 24 played matches, about one pick in twelve left out.
-    expect(rows.length).toBeGreaterThan(180);
-    expect(rows.length).toBeLessThan(216);
+    // 39 people, 24 played matches, about one pick in twelve left out.
+    expect(rows.length).toBeGreaterThan(780);
+    expect(rows.length).toBeLessThan(936);
     expect(rows.every((row) => row.scoreRevealedAt?.getTime() === lockedAt.getTime())).toBe(true);
     for (const row of rows) {
       if (homeAway.includes(row.email)) {
@@ -175,6 +197,7 @@ describe('local test data', () => {
     for (const poolId of [
       await leagueId(TEST_LEAGUE_NAMES.score),
       await leagueId(TEST_LEAGUE_NAMES.homeAway),
+      ...(await Promise.all(TEST_PUBLIC_LEAGUES.map((league) => leagueId(league.name)))),
       competitionLeagueId,
     ]) {
       const rows = await connection.db

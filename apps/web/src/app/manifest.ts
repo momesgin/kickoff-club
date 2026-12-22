@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: 'Kickoff Club',
     short_name: 'Kickoff Club',
-    description: 'Weekly sports picks with friends, sealed until kickoff.',
+    description: 'Sports picks with friends for every round, sealed until kickoff.',
     start_url: '/',
     scope: '/',
     display: 'standalone',
