@@ -39,15 +39,17 @@
   color: var(--color-action-secondary-text);
 }
 
+/* A solid fill, so the page's pattern doesn't show through (#560), and a slightly stronger border
+   than a thin line. */
 .outline {
-  background: transparent;
-  box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-strong);
+  background: var(--color-bg-surface);
+  box-shadow: inset 0 0 0 var(--border-width-button) var(--color-border-strong);
   color: var(--color-text-primary);
 }
 
 .outlineOnDark {
   background: var(--color-bg-header-start);
-  box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-strong);
+  box-shadow: inset 0 0 0 var(--border-width-button) var(--color-border-strong);
   color: var(--color-text-on-header);
 }
 

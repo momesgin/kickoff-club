@@ -107,6 +107,7 @@
   --opacity-pattern: 0.045;
   --border-width-thin: 1px;
   --border-width-ring: 2px;
+  --border-width-button: 1.5px;
   --border-width-edge: 3px;
   --color-bg-page: var(--color-gray-50);
   --color-bg-surface: var(--color-gray-0);
