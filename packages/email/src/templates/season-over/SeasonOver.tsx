@@ -19,7 +19,7 @@ export interface SeasonOverProps {
   readonly leaders: SeasonLeaders | null;
   /** The pool's final table. */
   readonly tableUrl: string;
-  /** Where the Weekly recap switch is. */
+  /** Where the Matchweek recap switch is. */
   readonly settingsUrl: string;
 }
 
@@ -32,7 +32,7 @@ export const seasonOverLead = ({ standing, roundWord }: SeasonOverProps) =>
     ? `The last ${roundWord} is played and the final table is in.`
     : `The last ${roundWord} is played and the final table is in. Here’s how your season went.`;
 
-export const seasonOverFooter = 'You got this email because Weekly recap is on.';
+export const seasonOverFooter = 'You got this email because Matchweek recap is on.';
 
 const s = {
   ...base,
@@ -41,7 +41,7 @@ const s = {
 } satisfies Record<string, CSSProperties>;
 
 /**
- * Sent once to each player with Weekly recap on when the pool's season ends (#411): where they
+ * Sent once to each player with Matchweek recap on when the pool's season ends (#411): where they
  * finished, who won, and a link to the final table.
  */
 export function SeasonOver(props: SeasonOverProps) {

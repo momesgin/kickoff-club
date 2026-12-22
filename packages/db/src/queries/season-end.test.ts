@@ -114,7 +114,7 @@ describe('season end', () => {
     expect(found?.recap.leaders).toEqual({ names: ['Sara'], points: 2 });
     expect(found?.recap.tableSize).toBe(3);
     expect(found?.recap.standings.get(rows.mo.id)).toMatchObject({ rank: 2, rounds: 2 });
-    // Not the player with Weekly recap off, the one who left, or the imported name.
+    // Not the player with Matchweek recap off, the one who left, or the imported name.
     expect(found?.players.map((player) => player.membershipId).sort()).toEqual(
       [rows.mo.id, rows.sara.id].sort(),
     );

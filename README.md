@@ -1,8 +1,8 @@
 # Kickoff Club
 
-Weekly Premier League score picks. Guess the score of every match. Your picks stay sealed until
-the deadline, even from the league admin, and the tables update themselves when the results come
-in.
+Premier League score picks for every matchweek. Guess the score of every match. Your picks stay
+sealed until the deadline, even from the league admin, and the tables update themselves when the
+results come in.
 
 Play in Everyone's EPL, the league every player is in. Make a private league for your friends, or
 find a public league and join it in one tap. It is free to play and it is not a betting app: no

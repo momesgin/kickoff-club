@@ -2,7 +2,7 @@
   "name": "kickoff-club",
   "version": "0.11.0",
   "private": true,
-  "description": "Weekly sports picks with friends, sealed until kickoff.",
+  "description": "Sports picks with friends for every round, sealed until kickoff.",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@12.28.0",

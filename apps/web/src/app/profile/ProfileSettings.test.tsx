@@ -39,7 +39,7 @@ describe('ProfileSettings', () => {
     expect(
       screen.getByRole<HTMLInputElement>('switch', { name: /Email me my picks/u }).checked,
     ).toBe(true);
-    expect(screen.getByRole<HTMLInputElement>('switch', { name: /Weekly recap/u }).checked).toBe(
+    expect(screen.getByRole<HTMLInputElement>('switch', { name: /Matchweek recap/u }).checked).toBe(
       false,
     );
   });
@@ -91,7 +91,7 @@ describe('ProfileSettings', () => {
   it('puts a switch back and says so when saving fails', async () => {
     actions.saveEmailPreferences.mockRejectedValueOnce(new Error('offline'));
     render(<ProfileSettings theme="system" emails={emails} />);
-    const recap = screen.getByRole<HTMLInputElement>('switch', { name: /Weekly recap/u });
+    const recap = screen.getByRole<HTMLInputElement>('switch', { name: /Matchweek recap/u });
 
     fireEvent.click(recap);
 
