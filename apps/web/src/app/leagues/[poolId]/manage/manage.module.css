@@ -287,7 +287,8 @@
     padding-block-start: var(--space-24);
   }
 
-  .main {
+  /* Only the page beside the menu: a page one level under a tab keeps its own column. */
+  .body > .main {
     grid-row: 1;
     grid-column: 2;
     max-width: none;

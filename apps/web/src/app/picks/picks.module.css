@@ -130,4 +130,9 @@
   .footer {
     grid-column: 1;
   }
+
+  /* The side panel's points section already says how Home or Away leagues read the score. */
+  .tapNote.tapNote {
+    display: none;
+  }
 }

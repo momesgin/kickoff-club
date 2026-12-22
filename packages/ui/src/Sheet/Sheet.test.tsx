@@ -92,16 +92,16 @@ describe('Sheet', () => {
     expect(screen.getByRole('dialog').tabIndex).toBe(0);
   });
 
-  it('is centred on wide screens only when asked and not anchored', () => {
+  it('is centred on wide screens without an anchor, unless asked not to (#559)', () => {
     const { rerender } = render(
-      <Sheet open onClose={vi.fn()} title="Arsenal 2 – 1 Chelsea" centred>
+      <Sheet open onClose={vi.fn()} title="Arsenal 2 – 1 Chelsea">
         <p>rows</p>
       </Sheet>,
     );
     const dialog = screen.getByRole('dialog');
     expect(dialog.className).toMatch(/centred/);
     rerender(
-      <Sheet open onClose={vi.fn()} title="Arsenal 2 – 1 Chelsea">
+      <Sheet open onClose={vi.fn()} title="Arsenal 2 – 1 Chelsea" centred={false}>
         <p>rows</p>
       </Sheet>,
     );

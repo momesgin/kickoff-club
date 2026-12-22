@@ -130,3 +130,11 @@
     padding-inline: 0;
   }
 }
+
+/* From 64rem the league's tabs keep their own width at the start of the row, not the whole
+   column (#559). */
+@media (width >= 64rem) {
+  .tabs > * {
+    max-inline-size: calc(var(--space-64) * 6);
+  }
+}

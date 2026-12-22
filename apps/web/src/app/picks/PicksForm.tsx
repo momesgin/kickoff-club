@@ -253,7 +253,12 @@ export function PicksForm(props: PicksFormProps) {
       <div className={styles.column}>
         {notice}
         {taps && (
-          <Notice className={styles.notice} icon="info">
+          <Notice
+            className={[styles.notice, props.aside !== undefined && styles.tapNote]
+              .filter(Boolean)
+              .join(' ')}
+            icon="info"
+          >
             {tapNames} reads Home or Away from your score. A draw counts as Away.
           </Notice>
         )}
