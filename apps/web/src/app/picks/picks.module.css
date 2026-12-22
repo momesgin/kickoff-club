@@ -117,7 +117,13 @@
     grid-column: 1;
   }
 
-  /* The deadline heads the side panel, and scrolls away while the tracker stays in view. */
+  /* The deadline heads the side panel, and scrolls away while the tracker stays in view. The
+     cards span both rows; the second row takes their extra height, so the first row stays as tall
+     as the deadline card and the panel sits right under it. */
+  .form:has(> .deadline) {
+    grid-template-rows: auto 1fr;
+  }
+
   .deadline {
     grid-row: 1;
     grid-column: 2;
