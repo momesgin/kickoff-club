@@ -1,7 +1,7 @@
 # Kickoff Club: conventions for agents and humans
 
-Weekly sports picks with friends, sealed until kickoff. TypeScript monorepo (pnpm workspaces +
-Turborepo). Read this before changing code; the README covers setup.
+Sports picks with friends for every round, sealed until kickoff. TypeScript monorepo (pnpm
+workspaces + Turborepo). Read this before changing code; the README covers setup.
 
 ## Commands
 

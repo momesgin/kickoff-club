@@ -135,7 +135,7 @@ export function ProfileSettings({
           <Divider />
           <SettingsRow
             control="switch"
-            label="Weekly recap"
+            label="Matchweek recap"
             hint="Results and table moves, written by Claude after the last game"
             checked={emails.weeklyRecap}
             onChange={(weeklyRecap) => {

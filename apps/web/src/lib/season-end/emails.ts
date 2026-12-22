@@ -13,7 +13,7 @@ export interface SeasonEndEmailRun {
 }
 
 /**
- * Sends the season-over recap (#411) once to each player with Weekly recap on, after the last
+ * Sends the season-over recap (#411) once to each player with Matchweek recap on, after the last
  * round of their pool's season is revealed. Safe to run as often as wanted: each send is claimed
  * first, and given back if it fails.
  */

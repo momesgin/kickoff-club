@@ -13,7 +13,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: { default: 'Kickoff Club', template: '%s · Kickoff Club' },
-  description: 'Weekly sports picks with friends, sealed until kickoff.',
+  description: 'Sports picks with friends for every round, sealed until kickoff.',
   // Private pools: keep the app out of search results until there is a public landing page.
   robots: { index: false, follow: false },
   // Added to an iPhone's home screen, it opens in its own window with a dark status bar over the

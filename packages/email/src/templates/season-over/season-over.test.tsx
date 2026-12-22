@@ -41,7 +41,7 @@ describe('seasonOverEmail', () => {
         '',
         'Final table: https://kickoff.test/leagues/p1/table',
         '',
-        'You got this email because Weekly recap is on. Change it in Settings: https://kickoff.test/profile',
+        'You got this email because Matchweek recap is on. Change it in Settings: https://kickoff.test/profile',
       ].join('\n'),
     );
     expect(email.html).toContain('href="https://kickoff.test/leagues/p1/table"');
