@@ -138,8 +138,8 @@ pnpm --filter @kickoff/db db:test-data --admin you@example.com
 ```
 
 `db:test-data` makes 8 fake players who are in EPL, a score league (Office Picks) and a Home/Away
-league (Sunday Group) with you as admin, a pick for each player in every week played so far, and
-every league's table. Sunday Group counts from Matchweek 10, with starting points and two people
+league (Sunday Group) with you as admin, a pick for each player in every matchweek played so far,
+and every league's table. Sunday Group counts from Matchweek 10, with starting points and two people
 waiting to join, like a league that moved to the app partway through. Players in it also get the
 Home or Away their score gives, as the app saves it. It also makes 30 more fake players in EPL, so
 EPL is big enough to show the most picked scores, and four public leagues of them that you can
