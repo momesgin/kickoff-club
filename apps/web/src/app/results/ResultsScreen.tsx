@@ -35,7 +35,7 @@ import { RoundSwitcher } from './RoundSwitcher.tsx';
 import type { RoundSummary } from '../../lib/results/view.ts';
 import type { PickStyle, Score, Tap } from '@kickoff/core';
 
-const resultsSubtitle = 'See how your picks did, week by week.';
+const resultsSubtitle = 'See how your picks did, matchweek by matchweek.';
 
 /**
  * Results (#446): one round's matches with the player's own picks, shown once. On top, the

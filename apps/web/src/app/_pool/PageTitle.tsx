@@ -11,7 +11,7 @@ export interface PageTitleProps {
   readonly badge?: ReactNode;
   /** A short line at the end of the row, e.g. "Matchweek 16" or "updated 5 min ago". */
   readonly aside?: ReactNode;
-  /** A one-line note under the title, e.g. "See how your picks did, week by week." */
+  /** A one-line note under the title, e.g. "See how your picks did, matchweek by matchweek." */
   readonly subtitle?: string;
   /** Keep the phone layout on wide screens: the title and aside stay in view. */
   readonly sameOnWide?: boolean;
