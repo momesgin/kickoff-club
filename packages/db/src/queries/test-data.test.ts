@@ -94,7 +94,7 @@ describe('local test data', () => {
     await connection.close();
   });
 
-  it('makes a score league and a Home/Away league with you as admin', async () => {
+  it('makes a score league with you as admin, and no Home/Away league unless asked', async () => {
     const result = await makeTestData(connection.db, {
       competitionSlug: 'premier-league',
       admin: me,
@@ -104,12 +104,33 @@ describe('local test data', () => {
 
     expect(result.leagues.map((league) => [league.name, league.created])).toEqual([
       [TEST_LEAGUE_NAMES.score, true],
-      [TEST_LEAGUE_NAMES.homeAway, true],
       ...TEST_PUBLIC_LEAGUES.map((league) => [league.name, true]),
     ]);
+    expect(result.tapsAdded).toBe(0);
+    const homeAwayLeagues = await connection.db
+      .select({ id: poolRules.poolId })
+      .from(poolRules)
+      .where(eq(poolRules.pickStyle, 'home_away'));
+    expect(homeAwayLeagues).toEqual([]);
     const score = await membersOf(await leagueId(TEST_LEAGUE_NAMES.score));
     expect(score).toHaveLength(9);
     expect(score.find((member) => member.email === me.email)?.role).toBe('admin');
+  });
+
+  it('adds the Home/Away league when asked, counting from round 10 like Brothers', async () => {
+    const result = await makeTestData(connection.db, {
+      competitionSlug: 'premier-league',
+      admin: me,
+      seed: 1,
+      homeAway: true,
+      now,
+    });
+
+    expect(result.leagues.map((league) => [league.name, league.created])).toEqual([
+      [TEST_LEAGUE_NAMES.score, false],
+      [TEST_LEAGUE_NAMES.homeAway, true],
+      ...TEST_PUBLIC_LEAGUES.map((league) => [league.name, false]),
+    ]);
 
     const homeAwayId = await leagueId(TEST_LEAGUE_NAMES.homeAway);
     const [rules] = await connection.db
@@ -226,6 +247,7 @@ describe('local test data', () => {
       competitionSlug: 'premier-league',
       admin: me,
       seed: 1,
+      homeAway: true,
       now,
     });
 
