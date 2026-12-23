@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SubmitBar } from './SubmitBar.tsx';
 
-const base = { title: 'Matchweek 15', detail: 'Saved · Locks in 1d 16h', total: 10 };
+const base = { title: 'Matchweek 15', detail: 'Saved', total: 10 };
 
 /** The bar's parts, by state: saved, pending or todo. */
 const parts = (container: HTMLElement) =>
@@ -19,7 +19,7 @@ describe('SubmitBar', () => {
   it('counts saved picks in a live region, with no button', () => {
     render(<SubmitBar {...base} picked={6} saved={6} />);
     expect(screen.getByRole('status').textContent).toBe('6 of 10 saved');
-    expect(screen.getByText('Saved · Locks in 1d 16h')).toBeDefined();
+    expect(screen.getByText('Saved')).toBeDefined();
     expect(screen.queryByRole('button')).toBeNull();
   });
 

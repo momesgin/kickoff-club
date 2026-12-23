@@ -67,7 +67,7 @@ function MyPicks({ locked = false }: { locked?: boolean }) {
       <SubmitBar
         title="Matchweek 15"
         titleAs="h2"
-        detail={locked ? 'Locked at 12:30 Sat' : 'Saved · Locks in 1d 16h'}
+        detail={locked ? 'Locked at the deadline' : 'Saved'}
         picked={Object.keys(picks).length}
         saved={Object.keys(picks).length}
         total={playable.length}

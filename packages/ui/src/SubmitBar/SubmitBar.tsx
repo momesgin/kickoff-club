@@ -9,8 +9,8 @@ export interface SubmitBarProps {
   /** The title's element: `h2` when the bar names the list under it, as on My picks. */
   titleAs?: 'p' | 'h2';
   /**
-   * The line under the title: when picks lock, and how saving is going, e.g.
-   * "Saved · Locks in 1d 16h", "Saving…" or "Locked at 15:00".
+   * The line under the title: how saving is going, e.g. "Saved", "Saving…" or
+   * "Locked at the deadline". My picks shows when picks lock in its own card above (#575).
    */
   detail: ReactNode;
   /** `warning` or `danger` when some picks aren't saved: colours the line, the count and the bar. */
@@ -37,8 +37,8 @@ const defaultAllSavedLabel = (total: number) => `All ${String(total)} saved`;
 
 /**
  * The saved picks tracker at the top of My picks (Penpot `match / submit-bar`). Picks save as
- * they are made, so there is no button: the bar shows the matchweek, when it locks and how saving
- * is going, counts saved picks, and fills one part per match as they save.
+ * they are made, so there is no button: the bar shows the matchweek and how saving is going,
+ * counts saved picks, and fills one part per match as they save.
  */
 export function SubmitBar({
   title,

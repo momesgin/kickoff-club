@@ -44,7 +44,8 @@ const props = (overrides: Partial<PicksFormProps> = {}): PicksFormProps => ({
   membershipId,
   roundId,
   title: 'Matchweek 15',
-  deadlineLabel: 'Locks in 1d 16h',
+  locksAt: 'Sat 13 Dec, 12:30',
+  renderedAt: '2026-12-12T10:00:00.000Z',
   deadline,
   locked: false,
   tapLeagueNames: ['Local League'],
@@ -196,7 +197,7 @@ describe('PicksForm', () => {
     ]);
     // The server checks which part each sealed pick is.
     expect(sentPicks(0)).toEqual([expect.objectContaining({ part: 'tap' })]);
-    expect(screen.getByText('Saved · Locks in 1d 16h')).toBeDefined();
+    expect(screen.getByText('Saved')).toBeDefined();
     expect(stored(sentKey)).toEqual({ [chelseaEverton]: { tap: 'away' } });
   });
 
@@ -281,7 +282,7 @@ describe('PicksForm', () => {
     await wait(0);
     expect(actions.submitSealedPicks).toHaveBeenCalledTimes(4);
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByText('Saved · Locks in 1d 16h')).toBeDefined();
+    expect(screen.getByText('Saved')).toBeDefined();
   });
 
   it('waits a minute when there were too many saves in a row', async () => {
@@ -297,7 +298,7 @@ describe('PicksForm', () => {
     await wait(1000);
 
     expect(actions.submitSealedPicks).toHaveBeenCalledTimes(2);
-    expect(screen.getByText('Saved · Locks in 1d 16h')).toBeDefined();
+    expect(screen.getByText('Saved')).toBeDefined();
   });
 
   it('says when the deadline passed before a pick was saved', async () => {
@@ -346,13 +347,29 @@ describe('PicksForm', () => {
 
   it('locks every match after the deadline, and sends nothing', async () => {
     window.localStorage.setItem(picksKey, JSON.stringify({ [chelseaEverton]: 'home' }));
-    render(<PicksForm {...props({ locked: true, deadlineLabel: 'Locked at 12:30 Sat' })} />);
+    render(<PicksForm {...props({ locked: true })} />);
     await wait(SAVE_DELAY_MS);
 
     expect(actions.submitSealedPicks).not.toHaveBeenCalled();
     expect(screen.getByText('Locked. Not saved in time.')).toBeDefined();
     expect(screen.getByText('Locked. No pick.')).toBeDefined();
   });
+  it('shows how long until picks lock above the tracker (#575)', () => {
+    render(<PicksForm {...props()} />);
+
+    const card = screen.getByRole('region', { name: 'Matchweek 15 deadline' });
+    expect(card.textContent).toBe('Picks lock Sat 13 Dec, 12:301d 2h 30m 00s left');
+    // The tracker's line only says how saving is going.
+    expect(screen.getByText('No picks saved yet')).toBeDefined();
+  });
+
+  it('drops the deadline card once picks lock (#575)', () => {
+    render(<PicksForm {...props({ locked: true })} />);
+
+    expect(screen.queryByRole('region', { name: 'Matchweek 15 deadline' })).toBeNull();
+    expect(screen.getByText('Locked at the deadline')).toBeDefined();
+  });
+
   it('leaves the leagues the picks count in to the scoring rules (#489)', () => {
     render(<PicksForm {...props()} />);
     expect(screen.queryByText(/Your picks count in/)).toBeNull();

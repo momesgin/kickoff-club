@@ -1,0 +1,28 @@
+/* How long until picks lock (#575): a small line on top and the time left, big. */
+.card {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-16);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.card > p {
+  margin: 0;
+}
+
+.meta {
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+}
+
+.value {
+  font: var(--text-title);
+  letter-spacing: var(--text-title-letter-spacing);
+  font-variant-numeric: tabular-nums;
+}
+
+.line {
+  font: var(--text-body);
+}

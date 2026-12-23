@@ -6,6 +6,7 @@ import { Fragment } from 'react';
 
 import { fullScore } from '../../lib/picks/local-copy.ts';
 import { InstallBanner } from '../_install/InstallBanner.tsx';
+import { DeadlineCard } from '../_pool/DeadlineCard.tsx';
 import styles from './picks.module.css';
 import { useAutoSave } from './use-auto-save.ts';
 import { useLocalPicks } from './use-local-picks.ts';
@@ -22,8 +23,10 @@ export interface PicksFormProps {
   readonly roundId: string;
   /** "Matchweek 15": the tracker's title, which names the list under it. */
   readonly title: string;
-  /** "Locks in 1d 16h" or "Locked at 12:30 Sat". */
-  readonly deadlineLabel: string;
+  /** When picks lock, in the player's time zone: "Sat 26 Dec, 12:30". */
+  readonly locksAt: string;
+  /** ISO time the page was made on the server, for the deadline counter's first count. */
+  readonly renderedAt: string;
   /** ISO time of the deadline: picks are sealed to the drand round at this moment. */
   readonly deadline: string;
   readonly locked: boolean;
@@ -57,18 +60,18 @@ type Tone = 'default' | 'warning' | 'danger';
 const barDetail = (
   phase: SavePhase,
   {
+    locked,
     notSaved,
     changesOnly,
     held,
-    deadlineLabel,
   }: {
+    locked: boolean;
     notSaved: number;
     changesOnly: boolean;
     held: number;
-    deadlineLabel: string;
   },
 ): { text: string; tone: Tone } => {
-  if (phase.name === 'locked') return { text: 'Locked at the deadline', tone: 'default' };
+  if (locked) return { text: 'Locked at the deadline', tone: 'default' };
   if (notSaved > 0) {
     if (phase.name === 'retry' && !phase.quiet)
       return { text: `${plural(notSaved, 'pick', 'picks')} not saved yet`, tone: 'warning' };
@@ -76,7 +79,7 @@ const barDetail = (
       return { text: `${plural(notSaved, 'pick', 'picks')} not saved`, tone: 'danger' };
     return { text: changesOnly ? 'Saving your change…' : 'Saving…', tone: 'default' };
   }
-  return { text: held > 0 ? `Saved · ${deadlineLabel}` : deadlineLabel, tone: 'default' };
+  return { text: held > 0 ? 'Saved' : 'No picks saved yet', tone: 'default' };
 };
 
 /**
@@ -130,10 +133,10 @@ export function PicksForm(props: PicksFormProps) {
   const notSaved = [...pendingIds];
   const heldCount = pickable.filter((m) => held(m.id)).length;
   const detail = barDetail(phase, {
+    locked,
     notSaved: notSaved.length,
     changesOnly: notSaved.every((id) => held(id)),
     held: heldCount,
-    deadlineLabel: props.deadlineLabel,
   });
 
   /** Takes the pick back (#484): auto-save then removes it from the server too. */
@@ -233,6 +236,17 @@ export function PicksForm(props: PicksFormProps) {
 
   return (
     <div className={styles.form}>
+      {/* How long until picks lock, big (#575). It scrolls away with the page; once picks lock
+          the tracker says so instead. */}
+      {!locked && (
+        <DeadlineCard
+          className={styles.deadline}
+          label={`${props.title} deadline`}
+          meta={`Picks lock ${props.locksAt}`}
+          deadline={props.deadline}
+          renderedAt={props.renderedAt}
+        />
+      )}
       {/* The saved picks tracker stays in view at the top while the list scrolls under it. On wide
           screens it heads a side panel beside the list instead (#555). */}
       <div className={styles.side}>
