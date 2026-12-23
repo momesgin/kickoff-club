@@ -69,25 +69,15 @@
   block-size: var(--size-tap);
   color: inherit;
   border-radius: var(--radius-full);
-  isolation: isolate;
 }
 
-/* A raised 40px circle inside the 44px tap area, like the raised match cards (#482): a soft
-   gradient, a shadow and a thin light edge along the top. */
+/* A flat 40px ring inside the 44px tap area, in the colour around it: no fill or shadow. */
 .arrow::before {
   position: absolute;
   inset: var(--space-2);
-  z-index: -1;
   content: '';
-  background: linear-gradient(
-    to bottom,
-    var(--color-bg-card-raised-start),
-    var(--color-bg-card-raised-end)
-  );
+  border: var(--border-width-ring) solid color-mix(in srgb, currentcolor 30%, transparent);
   border-radius: var(--radius-full);
-  box-shadow:
-    var(--shadow-card-raised),
-    inset 0 var(--border-width-thin) 0 var(--color-border-card-raised-edge);
 }
 
 .arrow:active::before {
