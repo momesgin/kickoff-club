@@ -1,8 +1,14 @@
+import { existsSync } from 'node:fs';
+
 import { defineConfig, devices } from '@playwright/test';
 
 import { storageStatePath } from './e2e/player.ts';
 
 import type { DemoOptions } from './e2e/fixtures.ts';
+
+// The same .env as the app, for the tests that read the local database. Set variables win.
+const rootEnv = new URL('../../.env', import.meta.url);
+if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const phone = { ...devices['iPhone 15'], browserName: 'chromium' as const };
 

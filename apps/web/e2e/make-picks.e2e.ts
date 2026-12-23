@@ -1,4 +1,6 @@
 import { expect, test } from './fixtures.ts';
+import { player } from './player.ts';
+import { clearOpenWeek } from './reset.ts';
 
 import type { Page } from '@playwright/test';
 
@@ -18,19 +20,9 @@ const savedCount = (page: Page, saved: number, total: number) =>
     saved === total ? `All ${String(total)} saved` : `${String(saved)} of ${String(total)} saved`,
   );
 
-// Clears this week's picks first, in a context of its own that isn't recorded, so every run
-// starts from an empty week.
-test.beforeEach(async ({ browser, baseURL, storageState }) => {
-  const context = await browser.newContext({ baseURL, storageState, reducedMotion: 'reduce' });
-  const page = await context.newPage();
-  await page.goto('/picks');
-  await startButtons(page).or(clearButtons(page)).first().waitFor();
-  for (let left = await clearButtons(page).count(); left > 0; left -= 1) {
-    await clearButtons(page).first().click();
-    await expect(clearButtons(page)).toHaveCount(left - 1);
-  }
-  await expect(savedCount(page, 0, await startButtons(page).count())).toBeVisible();
-  await context.close();
+// Every run starts from an empty week.
+test.beforeEach(async () => {
+  await clearOpenWeek(player.email);
 });
 
 test('make your picks: set scores with plus and minus, watch them save, clear one', async ({

@@ -3,7 +3,7 @@ import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
-import { results } from '../schema/matches.ts';
+import { matches, results } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
@@ -11,7 +11,12 @@ import { users } from '../schema/users.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import { makeCompetitionLeagues } from './competition-leagues.ts';
 import { searchPublicPools } from './public-pools.ts';
-import { makeTestData, TEST_LEAGUE_NAMES, TEST_PUBLIC_LEAGUES } from './test-data.ts';
+import {
+  clearOpenPicks,
+  makeTestData,
+  TEST_LEAGUE_NAMES,
+  TEST_PUBLIC_LEAGUES,
+} from './test-data.ts';
 
 import type { DatabaseConnection } from '../database.ts';
 
@@ -251,5 +256,48 @@ describe('local test data', () => {
         .from(users)
         .where(inArray(users.email, ['test-sam@example.com'])),
     ).toEqual([]);
+  });
+
+  it('clears one player’s picks for the open week only', async () => {
+    const [mine] = await connection.db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, me.email));
+    const userId = mine?.id ?? '';
+    const [open] = await connection.db
+      .select({ id: matches.id })
+      .from(matches)
+      .innerJoin(rounds, eq(rounds.id, matches.roundId))
+      .where(isNull(rounds.lockedAt));
+    await connection.db
+      .insert(picks)
+      .values({ userId, matchId: open?.id ?? '', scoreCiphertext: 'sealed', scoreDrandRound: 1 });
+    const someone = await connection.db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, 'test-ali@example.com'));
+    await connection.db.insert(picks).values({
+      userId: someone[0]?.id ?? '',
+      matchId: open?.id ?? '',
+      scoreCiphertext: 'sealed',
+      scoreDrandRound: 1,
+    });
+    const lockedBefore = await connection.db
+      .select({ id: picks.id })
+      .from(picks)
+      .where(eq(picks.userId, userId));
+
+    expect(await clearOpenPicks(connection.db, me.email)).toBe(1);
+
+    const left = await connection.db
+      .select({ id: picks.id })
+      .from(picks)
+      .where(eq(picks.userId, userId));
+    expect(left).toHaveLength(lockedBefore.length - 1);
+    const others = await connection.db
+      .select({ id: picks.id })
+      .from(picks)
+      .where(and(eq(picks.matchId, open?.id ?? ''), eq(picks.userId, someone[0]?.id ?? '')));
+    expect(others).toHaveLength(1);
   });
 });
