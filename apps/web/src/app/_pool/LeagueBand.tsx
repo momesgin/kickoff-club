@@ -1,7 +1,8 @@
-import { headerBandClassName, Icon, PoolLogo, SubTabs } from '@kickoff/ui';
+import { headerBandClassName, Icon, PoolLogo } from '@kickoff/ui';
 
-import { AppLink, leagueTabs } from '../../lib/nav.tsx';
+import { AppLink } from '../../lib/nav.tsx';
 import styles from './league-band.module.css';
+import { LeagueTabs } from './LeagueTabs.tsx';
 
 import type { LeagueTabId } from '../../lib/nav.tsx';
 import type { LeagueView } from '../../lib/pools/current.ts';
@@ -24,8 +25,8 @@ export interface LeagueBandProps {
 
 /**
  * The top of a league's pages (#446): a back link to Leagues, the league's logo and name, and its
- * tabs (Table, Picks, and Manage for admins). On phones the name sits in the dark band
- * under the header; the tabs follow on the page.
+ * tabs (Table, Picks, and Manage for admins), which slide to the new tab after a tap. On phones the
+ * name sits in the dark band under the header; the tabs follow on the page.
  */
 export function LeagueBand({ league, active, badge, aside, width = 'wide' }: LeagueBandProps) {
   const sized =
@@ -53,11 +54,11 @@ export function LeagueBand({ league, active, badge, aside, width = 'wide' }: Lea
         </div>
       </div>
       <div className={[styles.tabs, sized].join(' ')}>
-        <SubTabs
+        <LeagueTabs
+          poolId={league.poolId}
           label={league.poolName}
-          items={leagueTabs(league.poolId, league.admin)}
+          admin={league.admin}
           active={active}
-          linkAs={AppLink}
         />
       </div>
     </>

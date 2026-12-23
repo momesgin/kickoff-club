@@ -31,10 +31,10 @@ describe('LeagueBand', () => {
     expect(links[1]?.getAttribute('aria-current')).toBe('page');
   });
 
-  it('adds Manage for admins', () => {
+  it('adds Manage for admins, linking straight to Matchweek so the app doesn’t reload', () => {
     render(<LeagueBand league={{ ...league, admin: true }} active="manage" />);
     expect(screen.getByRole('link', { name: 'Manage' }).getAttribute('href')).toBe(
-      '/leagues/sunday/manage',
+      '/leagues/sunday/manage/matchweek',
     );
   });
 

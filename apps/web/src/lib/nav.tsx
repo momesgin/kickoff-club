@@ -31,9 +31,15 @@ export const mainTabs: readonly BottomNavItem<MainTab>[] = [
 
 export type LeagueTabId = 'table' | 'everyone' | 'manage';
 
-/** The tabs inside a league. Admins and co-admins get a third, Manage. */
+/**
+ * The tabs inside a league. Admins and co-admins get a third, Manage. It links to Matchweek, the
+ * page Manage opens on, not to `/manage`: that address is a redirect, which the app can't follow
+ * in place, so it would load the whole page again.
+ */
 export const leagueTabs = (poolId: string, admin = false): readonly NavItem<LeagueTabId>[] => [
   { id: 'table', label: 'Table', href: poolHref(poolId, 'table') },
   { id: 'everyone', label: 'Picks', href: poolHref(poolId, 'everyone') },
-  ...(admin ? [{ id: 'manage', label: 'Manage', href: `/leagues/${poolId}/manage` } as const] : []),
+  ...(admin
+    ? [{ id: 'manage', label: 'Manage', href: `/leagues/${poolId}/manage/matchweek` } as const]
+    : []),
 ];
