@@ -9,7 +9,7 @@ const meta = {
   component: SubmitBar,
   args: {
     title: 'Matchweek 15',
-    detail: 'Saved · Locks in 1d 16h',
+    detail: 'Saved',
     picked: 6,
     saved: 6,
     total: 10,
@@ -26,7 +26,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Empty: Story = { args: { picked: 0, saved: 0, detail: 'Locks in 1d 16h' } };
+export const Empty: Story = { args: { picked: 0, saved: 0, detail: 'No picks saved yet' } };
 
 /** Some picks made and saved: the count, the bar, and no button. */
 export const Partial: Story = {
@@ -41,7 +41,7 @@ export const Saving: Story = { args: { picked: 7, detail: 'Saving…' } };
 
 /** The server holds a pick for every match. */
 export const AllSaved: Story = {
-  args: { picked: 10, saved: 10, allSaved: true, detail: 'Locks in 1d 16h' },
+  args: { picked: 10, saved: 10, allSaved: true, detail: 'Saved' },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('status')).toHaveTextContent('All 10 saved');
   },
@@ -59,14 +59,14 @@ export const SaveFailed: Story = {
 
 /** After the deadline: only picks saved in time count. */
 export const DeadlinePassed: Story = {
-  args: { picked: 9, saved: 9, locked: true, detail: 'Locked at 15:00 Sat' },
+  args: { picked: 9, saved: 9, locked: true, detail: 'Locked at the deadline' },
 };
 
 /** A long title and line truncate; the count never does. */
 export const Stress: Story = {
   args: {
     title: 'Matchweek 15 · The Sunday League of Extraordinary Gentlemen',
-    detail: 'Saved · Locks in 1d 16h, at the first kickoff on Saturday',
+    detail: 'Saved on this device and on the server, ready for the first kickoff on Saturday',
     picked: 10,
     saved: 10,
     allSaved: true,

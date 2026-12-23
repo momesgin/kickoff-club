@@ -1,4 +1,4 @@
-import { formatKickoff, formatTimeLeft } from '@kickoff/core';
+import { formatKickoff } from '@kickoff/core';
 import { findCurrentRound, listRoundProgress } from '@kickoff/db';
 import { buttonClassName, EmptyState, Icon, Notice } from '@kickoff/ui';
 import Link from 'next/link';
@@ -12,6 +12,7 @@ import { isPoolFinished } from '../../../../../../lib/pools/finished.ts';
 import { groupNudgeUrl, matchweekView } from '../../../../../../lib/pools/matchweek.ts';
 import { nextSeasonOffer } from '../../../../../../lib/pools/next-season.ts';
 import { loadPool } from '../../../../../../lib/pools/server.ts';
+import { DeadlineCard } from '../../../../../_pool/DeadlineCard.tsx';
 import styles from '../../manage.module.css';
 import { startNextSeasonAction } from './actions.ts';
 import { NextSeasonCard } from './NextSeasonCard.tsx';
@@ -103,13 +104,13 @@ export default async function MatchweekPage({
 
   return (
     <>
-      <section className={styles.summary} aria-label={title}>
-        <p className={styles.summaryMeta}>{`${title} · picks lock ${deadline}`}</p>
-        <p
-          className={styles.summaryValue}
-        >{`${formatTimeLeft(round.window.deadline, now)} left`}</p>
-        <p className={styles.summaryLine}>{view.inLine}</p>
-      </section>
+      <DeadlineCard
+        label={title}
+        meta={`${title} · picks lock ${deadline}`}
+        deadline={round.window.deadline.toISOString()}
+        renderedAt={now.toISOString()}
+        line={view.inLine}
+      />
 
       {view.stillToPick.length > 0 ? (
         <>

@@ -59,24 +59,30 @@ export function roundWindow(
     : { state: 'locked', deadline };
 }
 
-const MINUTE = 60_000;
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
+const two = (n: number) => String(n).padStart(2, '0');
+
 /**
- * Time left until `deadline`, short enough for the submit bar: "1d 16h", "2h 5m", "12m",
- * "under a minute". Rounds down, so it never promises more time than there is. Days are 24 hours
- * of real time, so a daylight saving change in between doesn't shift it.
+ * Time left until `deadline`, down to the second (#575): "1d 16h 05m 09s", "2h 05m 00s",
+ * "12m 30s", "45s", and "0s" once it has passed. Minutes and seconds take two digits after a
+ * bigger unit, so a ticking counter doesn't jump about. Rounds down, so it never promises more
+ * time than there is. Days are 24 hours of real time, so a daylight saving change in between
+ * doesn't shift it.
  */
-export function formatTimeLeft(deadline: Date, now: Date): string {
-  const left = instant(deadline) - instant(now);
-  if (left < MINUTE) return 'under a minute';
+export function formatCountdown(deadline: Date, now: Date): string {
+  const left = Math.max(0, instant(deadline) - instant(now));
   const days = Math.floor(left / DAY);
   const hours = Math.floor((left % DAY) / HOUR);
   const minutes = Math.floor((left % HOUR) / MINUTE);
-  if (days > 0) return `${String(days)}d ${String(hours)}h`;
-  if (hours > 0) return `${String(hours)}h ${String(minutes)}m`;
-  return `${String(minutes)}m`;
+  const seconds = Math.floor((left % MINUTE) / SECOND);
+  if (days > 0) return `${String(days)}d ${String(hours)}h ${two(minutes)}m ${two(seconds)}s`;
+  if (hours > 0) return `${String(hours)}h ${two(minutes)}m ${two(seconds)}s`;
+  if (minutes > 0) return `${String(minutes)}m ${two(seconds)}s`;
+  return `${String(seconds)}s`;
 }
 
 // The app is English only for now; British English gives the 24-hour "Sat 13 Dec, 12:30" the
@@ -116,17 +122,6 @@ function partsIn(at: Date, timeZone: string): Record<'weekday' | 'day' | 'month'
 export function formatKickoff(at: Date, timeZone: string): string {
   const { weekday, day, month, time } = partsIn(at, timeZone);
   return `${weekday} ${day} ${month}, ${time}`;
-}
-
-/**
- * The submit bar's deadline line, in the player's time zone: "Locks in 1d 16h" while open,
- * "Locked at 12:30 Sat" after. Null for an empty round, which has no deadline to show.
- */
-export function deadlineLabel(window: RoundWindow, now: Date, timeZone: string): string | null {
-  if (window.state === 'empty') return null;
-  if (window.state === 'open') return `Locks in ${formatTimeLeft(window.deadline, now)}`;
-  const { weekday, time } = partsIn(window.deadline, timeZone);
-  return `Locked at ${time} ${weekday}`;
 }
 
 /** The time in milliseconds, refusing an invalid Date rather than letting NaN compare false. */

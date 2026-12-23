@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  deadlineLabel,
+  formatCountdown,
   formatKickoff,
-  formatTimeLeft,
   roundDeadline,
   roundWindow,
   type ScheduledMatch,
@@ -103,28 +102,31 @@ describe('roundWindow', () => {
   });
 });
 
-describe('formatTimeLeft', () => {
+describe('formatCountdown', () => {
   const deadline = at('2026-12-12T12:30:00Z');
   it.each([
-    ['2026-12-10T20:30:00Z', '1d 16h'],
-    ['2026-12-05T12:30:00Z', '7d 0h'],
-    ['2026-12-12T10:25:00Z', '2h 5m'],
-    ['2026-12-12T11:30:00Z', '1h 0m'],
-    ['2026-12-12T12:18:00Z', '12m'],
-    ['2026-12-12T12:28:59Z', '1m'],
-    ['2026-12-12T12:29:30Z', 'under a minute'],
-    ['2026-12-12T12:31:00Z', 'under a minute'],
+    ['2026-12-10T20:30:00Z', '1d 16h 00m 00s'],
+    ['2026-12-10T20:24:51Z', '1d 16h 05m 09s'],
+    ['2026-12-05T12:30:00Z', '7d 0h 00m 00s'],
+    ['2026-12-12T10:25:00Z', '2h 05m 00s'],
+    ['2026-12-12T12:17:30Z', '12m 30s'],
+    ['2026-12-12T12:28:59Z', '1m 01s'],
+    ['2026-12-12T12:29:15Z', '45s'],
+    ['2026-12-12T12:30:00Z', '0s'],
+    ['2026-12-12T12:31:00Z', '0s'],
   ])('from %s reads %s', (now, label) => {
-    expect(formatTimeLeft(deadline, at(now))).toBe(label);
+    expect(formatCountdown(deadline, at(now))).toBe(label);
   });
 
   it('rounds down, never promising more time than is left', () => {
-    expect(formatTimeLeft(deadline, at('2026-12-12T10:30:00.001Z'))).toBe('1h 59m');
+    expect(formatCountdown(deadline, at('2026-12-12T10:30:00.001Z'))).toBe('1h 59m 59s');
   });
 
   it('counts real hours across a daylight saving change', () => {
     // Los Angeles falls back at 02:00 on 1 Nov 2026: wall clocks show 25 hours between these.
-    expect(formatTimeLeft(at('2026-11-01T15:00:00Z'), at('2026-10-31T15:00:00Z'))).toBe('1d 0h');
+    expect(formatCountdown(at('2026-11-01T15:00:00Z'), at('2026-10-31T15:00:00Z'))).toBe(
+      '1d 0h 00m 00s',
+    );
   });
 });
 
@@ -171,26 +173,5 @@ describe('formatKickoff', () => {
     expect(() => formatKickoff(at('2026-12-12T12:30:00Z'), 'Mars/Olympus_Mons')).toThrow(
       RangeError,
     );
-  });
-});
-
-describe('deadlineLabel', () => {
-  const deadline = at('2026-12-12T12:30:00Z');
-
-  it('counts down while open', () => {
-    expect(
-      deadlineLabel({ state: 'open', deadline }, at('2026-12-10T20:30:00Z'), 'America/Los_Angeles'),
-    ).toBe('Locks in 1d 16h');
-  });
-
-  it('shows the lock time in the player’s zone once locked', () => {
-    const locked = { state: 'locked', deadline } as const;
-    const now = at('2026-12-12T13:00:00Z');
-    expect(deadlineLabel(locked, now, 'Europe/London')).toBe('Locked at 12:30 Sat');
-    expect(deadlineLabel(locked, now, 'America/Los_Angeles')).toBe('Locked at 04:30 Sat');
-  });
-
-  it('has nothing to say for an empty round', () => {
-    expect(deadlineLabel({ state: 'empty' }, at('2026-12-12T13:00:00Z'), 'UTC')).toBeNull();
   });
 });
