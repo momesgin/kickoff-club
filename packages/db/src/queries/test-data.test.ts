@@ -10,9 +10,10 @@ import { roundStandings } from '../schema/standings.ts';
 import { users } from '../schema/users.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import { makeCompetitionLeagues } from './competition-leagues.ts';
-import { searchPublicPools } from './public-pools.ts';
+import { joinPublicPool, searchPublicPools } from './public-pools.ts';
 import {
   clearOpenPicks,
+  leavePublicLeagues,
   makeTestData,
   TEST_LEAGUE_NAMES,
   TEST_PUBLIC_LEAGUES,
@@ -299,5 +300,25 @@ describe('local test data', () => {
       .from(picks)
       .where(and(eq(picks.matchId, open?.id ?? ''), eq(picks.userId, someone[0]?.id ?? '')));
     expect(others).toHaveLength(1);
+  });
+
+  it('takes the player out of the public leagues they joined, so search finds them again', async () => {
+    const [mine] = await connection.db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, me.email));
+    const userId = mine?.id ?? '';
+    const search = () =>
+      searchPublicPools(connection.db, { userId, query: '', today: '2026-12-21' });
+    const [first] = await search();
+    await joinPublicPool(connection.db, { poolId: first?.poolId ?? '', userId, now });
+    expect(await search()).toHaveLength(TEST_PUBLIC_LEAGUES.length - 1);
+
+    expect(await leavePublicLeagues(connection.db, me.email)).toBe(1);
+
+    expect(await search()).toHaveLength(TEST_PUBLIC_LEAGUES.length);
+    // Your own leagues stay as they were.
+    const score = await membersOf(await leagueId(TEST_LEAGUE_NAMES.score));
+    expect(score.find((member) => member.email === me.email)?.role).toBe('admin');
   });
 });

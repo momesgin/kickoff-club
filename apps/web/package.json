@@ -15,8 +15,8 @@
     "eval": "ASSISTANT_EVALS=live vitest run src/lib/assistant/evals",
     "eval:record": "ASSISTANT_EVALS=record vitest run src/lib/assistant/evals",
     "test:coverage": "vitest run --coverage",
-    "e2e": "playwright test --project=e2e",
-    "e2e:demo": "playwright test --project=demo",
+    "e2e": "playwright test --project=e2e --project=e2e-desktop",
+    "e2e:demo": "playwright test --project=demo --project=demo-desktop",
     "e2e:ui": "playwright test --ui"
   },
   "devDependencies": {

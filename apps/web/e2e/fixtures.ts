@@ -19,6 +19,8 @@ interface DemoFixtures {
   readonly type: (target: Locator, text: string) => Promise<void>;
   /** Waits in demo mode only, so a viewer can see what happened. */
   readonly pause: (ms: number) => Promise<void>;
+  /** Scrolls the page by this many pixels (up when negative), gently in demo mode. */
+  readonly scroll: (pixels: number) => Promise<void>;
 }
 
 /** Hides the Next.js dev tools button, which would sit over the bottom bar in the videos. */
@@ -127,6 +129,19 @@ export const test = base.extend<DemoOptions & DemoFixtures>({
   pause: async ({ page, demo }, provide) => {
     await provide(async (ms) => {
       if (demo) await page.waitForTimeout(ms);
+    });
+  },
+  scroll: async ({ page, demo }, provide) => {
+    await provide(async (pixels) => {
+      // Wheel steps from the middle of the screen, so it scrolls whatever scrolls there.
+      const viewport = page.viewportSize();
+      if (viewport) await page.mouse.move(viewport.width / 2, viewport.height / 2);
+      const steps = demo ? 12 : 1;
+      for (let step = 0; step < steps; step += 1) {
+        await page.mouse.wheel(0, pixels / steps);
+        if (demo) await page.waitForTimeout(40);
+      }
+      if (demo) await page.waitForTimeout(500);
     });
   },
 });

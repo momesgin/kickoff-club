@@ -1,8 +1,7 @@
 import { expect, test } from './fixtures.ts';
 import { player } from './player.ts';
-import { clearOpenWeek } from './reset.ts';
-
-import type { Page } from '@playwright/test';
+import { resetPlayer } from './reset.ts';
+import { clearButtons, plusButtons, savedCount, startButtons } from './screens.ts';
 
 /** The scores this scene picks, top match first. */
 const scores = [
@@ -12,17 +11,9 @@ const scores = [
   { home: 3, away: 1 },
 ];
 
-const startButtons = (page: Page) => page.getByRole('button', { name: /^Pick a score:/u });
-const plusButtons = (page: Page) => page.getByRole('button', { name: /goals, increase$/u });
-const clearButtons = (page: Page) => page.getByRole('button', { name: /^Clear pick:/u });
-const savedCount = (page: Page, saved: number, total: number) =>
-  page.getByText(
-    saved === total ? `All ${String(total)} saved` : `${String(saved)} of ${String(total)} saved`,
-  );
-
 // Every run starts from an empty week.
 test.beforeEach(async () => {
-  await clearOpenWeek(player.email);
+  await resetPlayer(player.email);
 });
 
 test('make your picks: set scores with plus and minus, watch them save, clear one', async ({

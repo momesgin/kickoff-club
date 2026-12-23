@@ -173,24 +173,28 @@ Every command in that terminal then uses the demo database, `pnpm dev` too.
 #### End-to-end tests and demo videos
 
 The tests in `apps/web/e2e` use the app in a real browser, like a player would, with
-[Playwright](https://playwright.dev). Each test runs in two projects: `e2e` at full speed, and
-`demo`, which slows down to a person's pace, shows a circle on every tap and records a video.
+[Playwright](https://playwright.dev). Each phone scene runs in two projects: `e2e` at full speed,
+and `demo`, which slows down to a person's pace, shows a circle on every tap and records a video.
+The wide-screen scene does the same in `e2e-desktop` and `demo-desktop`. The commands below run
+both.
 
 ```sh
 pnpm --filter @kickoff/web exec playwright install chromium  # once
 pnpm --filter @kickoff/web e2e:ui     # Playwright's UI mode: pick e2e or demo, then a test
 pnpm --filter @kickoff/web e2e        # every test at full speed, in the terminal
-pnpm --filter @kickoff/web e2e:demo   # every test slowed down and recorded
+pnpm --filter @kickoff/web e2e:demo   # every scene slowed down and recorded
 ```
 
-There are two scenes so far: signing in with an emailed code, and making picks. Videos land in
+The scenes: signing in with an emailed code, making picks, sealed picks and everyone's picks
+after the deadline, finding and joining a public league, results and the table, a Home/Away league
+that moved in partway, and the wide layout on a computer. Videos land in
 `apps/web/e2e/test-results/`, one folder per test, as `video.webm`. A failed test also leaves a
 `trace.zip` there: a step-by-step record of the test (each action, the page, network and console)
 that UI mode shows, or `pnpm --filter @kickoff/web exec playwright show-trace <path>` opens.
 
 The tests need the demo data above, with `mo@example.com` as the admin. They start the app
 themselves to read the sign-in codes it prints, so stop your own `pnpm dev` first. Each test
-clears the open week's picks before it starts.
+puts the player back first: no picks for the open week, and in none of the public leagues.
 
 #### One test league
 
