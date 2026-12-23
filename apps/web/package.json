@@ -20,9 +20,9 @@
     "@kickoff/config": "workspace:*",
     "@testing-library/react": "16.3.3",
     "@types/qrcode": "1.5.6",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "jsdom": "31.2.0"
+    "jsdom": "31.3.0"
   },
   "dependencies": {
     "@better-auth/oauth-provider": "1.7.30",
