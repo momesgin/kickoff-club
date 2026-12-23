@@ -2,9 +2,12 @@ import type { Page } from '@playwright/test';
 
 /** Elements the scenes look for, by the names people and screen readers see. */
 
-/** The bottom tabs on phones, the top ones on wide screens. */
+/**
+ * The bottom tabs on phones, the top ones on wide screens. Inside the Main navigation, since a
+ * league's pages also have a "Leagues" back link.
+ */
 export const mainTab = (page: Page, name: 'My picks' | 'Results' | 'Leagues') =>
-  page.getByRole('link', { name, exact: true });
+  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true });
 
 /** A league's own tabs: Table, Picks, and Manage for its admin. */
 export const leagueTab = (page: Page, name: 'Table' | 'Picks' | 'Manage') =>
