@@ -18,6 +18,11 @@ minimumReleaseAge: 1440
 # to the patched line so the audit stays clean. Remove once drizzle-kit drops @esbuild-kit.
 overrides:
   '@esbuild-kit/core-utils>esbuild': 0.25.12
+  # html-to-text (through @react-email/render and resend) pulls htmlparser2 10, which asks for
+  # domutils 3. domutils below 4.1.0 has CPU and call stack advisories on deeply nested documents
+  # (GHSA-42h4-gpjh-8xhf and others). Our emails never use html-to-text, but we lift it so the audit
+  # stays clean. Remove once html-to-text moves to htmlparser2 12.
+  'htmlparser2>domutils': 4.1.2
 
 # Install scripts are off unless listed here. esbuild's only checks its binary, which already
 # arrives as a platform package, so we deny it rather than run third-party code on install.
