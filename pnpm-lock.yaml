@@ -335,6 +335,9 @@ importers:
       jsdom:
         specifier: 31.2.0
         version: 31.2.0(@noble/hashes@2.5.0)
+      playwright:
+        specifier: 1.66.0
+        version: 1.66.0
 
   packages/agent:
     dependencies:

@@ -148,6 +148,44 @@ picks. It only runs against a database on this computer. Running it again only a
 missing. If you ran it before the leagues had these names, the old test leagues stay: delete them
 in the app, under Manage.
 
+#### Demo data, with no API key
+
+`pnpm --filter @kickoff/fixtures demo` loads a made-up Premier League season in place of the
+fixtures sync: every club plays every other club twice, Matchweeks 1 to 17 are played with
+made-up scores, and Matchweek 18 opens for picks on the first Saturday at least two days from
+today. It needs no `FOOTBALL_DATA_API_KEY` and only runs against a database on this computer.
+Run `db:competition-leagues` and `db:test-data` after it, as above.
+
+The season is made around the day you load it, so once Matchweek 18's deadline passes, start
+again with a new database. To keep your own local data, give the demo a database of its own:
+
+```sh
+docker compose exec postgres createdb -U kickoff kickoff_demo
+export DATABASE_URL=postgres://kickoff:kickoff@localhost:5432/kickoff_demo
+pnpm --filter @kickoff/db db:migrate
+pnpm --filter @kickoff/fixtures demo
+pnpm --filter @kickoff/db db:competition-leagues
+pnpm --filter @kickoff/db db:test-data --admin mo@example.com --admin-name Mo
+```
+
+Every command in that terminal then uses the demo database, `pnpm dev` too.
+
+#### End-to-end tests and demo videos
+
+The tests in `apps/web/e2e` use the app in a real browser, like a player would. Each one is
+also a demo scene: in demo mode it slows down to a person's pace, shows a circle on every tap and
+saves a video in `apps/web/e2e/videos`.
+
+```sh
+pnpm --filter @kickoff/web exec playwright install chromium  # once
+pnpm --filter @kickoff/web e2e        # check the scenes, at full speed
+pnpm --filter @kickoff/web e2e:demo   # the same, slowed down and recorded
+```
+
+They need the demo data above, with `mo@example.com` as the admin, and they start the app
+themselves to read the sign-in codes it prints, so stop your own `pnpm dev` first. Each run
+clears the open week's picks before it starts.
+
 #### One test league
 
 To try one league on its own, or to get CSV files for the import:
