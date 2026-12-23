@@ -35,15 +35,15 @@ table moved.
 
 <!-- video: results and the table -->
 
-**A league that moved in partway.** A Home/Away league with starting points, like a group that
-played somewhere else before.
+**A player's week.** Sign in, make picks, see everyone's picks, check results and the table, and
+join a public league, in one video.
 
-<!-- video: a league that moved in partway -->
+<!-- video: a player's week -->
 
-**On a computer.** Wider pages with a side panel on My picks, a grid of leagues and a side menu
-in Manage.
+**Running a league.** Add team images from one picture of every club's logo, then start a new
+league.
 
-<!-- video: on a computer -->
+<!-- video: running a league -->
 
 ## What you can do
 
