@@ -10,9 +10,9 @@ import { assertLocalDatabase } from './local-only.ts';
  *
  *   pnpm --filter @kickoff/db db:test-data --admin you@example.com
  *
- * Fake players (`test-…@example.com`) in EPL, a score league and a Home/Away league with you as
- * admin, four public leagues of other fake players, picks in every locked round and every
- * league's table. Run the fixtures sync first. It
+ * Fake players (`test-…@example.com`) in EPL, a score league with you as admin, four public
+ * leagues of other fake players, picks in every locked round and every league's table.
+ * `--home-away` also makes a Home/Away league with you as admin. Run the fixtures sync first. It
  * only runs against a database on this computer. Safe to run again: only what is missing is added.
  */
 
@@ -20,6 +20,7 @@ const { values } = parseArgs({
   options: {
     admin: { type: 'string' },
     'admin-name': { type: 'string', default: 'Me' },
+    'home-away': { type: 'boolean', default: false },
     seed: { type: 'string', default: '1' },
   },
 });
@@ -39,6 +40,7 @@ try {
     competitionSlug: 'premier-league',
     admin: values.admin ? { name: values['admin-name'], email: values.admin } : undefined,
     seed,
+    homeAway: values['home-away'],
     now: new Date(),
   });
   say(`Database: ${host}`);
@@ -51,9 +53,8 @@ try {
     say(`Locked ${String(result.roundsLocked)} rounds whose deadline passed.`);
   }
   say(`Added ${String(result.playersAddedToCompetitionLeagues)} fake players to EPL.`);
-  say(
-    `Added ${String(result.picksAdded)} picks, and Home or Away for ${String(result.tapsAdded)} of them.`,
-  );
+  say(`Added ${String(result.picksAdded)} picks.`);
+  if (values['home-away']) say(`Added Home or Away for ${String(result.tapsAdded)} of them.`);
   say(`Updated ${String(result.standingsChanged)} table rows.`);
 } finally {
   await connection.close();

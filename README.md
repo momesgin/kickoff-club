@@ -137,16 +137,20 @@ pnpm --filter @kickoff/db db:competition-leagues
 pnpm --filter @kickoff/db db:test-data --admin you@example.com
 ```
 
-`db:test-data` makes 8 fake players who are in EPL, a score league (Office Picks) and a Home/Away
-league (Sunday Group) with you as admin, a pick for each player in every matchweek played so far,
-and every league's table. Sunday Group counts from Matchweek 10, with starting points and two people
-waiting to join, like a league that moved to the app partway through. Players in it also get the
-Home or Away their score gives, as the app saves it. It also makes 30 more fake players in EPL, so
-EPL is big enough to show the most picked scores, and four public leagues of them that you can
-find in search and join. `--admin-name` sets your name in the leagues, and `--seed` changes the
-picks. It only runs against a database on this computer. Running it again only adds what is
-missing. If you ran it before the leagues had these names, the old test leagues stay: delete them
-in the app, under Manage.
+`db:test-data` makes 8 fake players who are in EPL, a score league (Office Picks) with you as
+admin, a pick for each player in every matchweek played so far, and every league's table. It also
+makes 30 more fake players in EPL, so EPL is big enough to show the most picked scores, and four
+public leagues of them that you can find in search and join. `--admin-name` sets your name in the
+leagues, and `--seed` changes the picks.
+
+`--home-away` also makes a Home/Away league (Sunday Group) with you as admin. It counts from
+Matchweek 10, with starting points and two people waiting to join, like a league that moved to the
+app partway through. Players in it also get the Home or Away their score gives, as the app saves
+it. It's left out by default, so demos show score leagues only.
+
+`db:test-data` only runs against a database on this computer. Running it again only adds what is
+missing. It never deletes a league: if you ran it before, with other league names or with
+`--home-away`, the old test leagues stay. Delete them in the app, under Manage.
 
 #### Demo data, with no API key
 
