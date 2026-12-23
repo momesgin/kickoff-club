@@ -47,6 +47,11 @@ const warmUp = async (context: BrowserContext, url: string) => {
  * runs once, when the window opens, and the app keeps running until you close it.
  */
 export default async function globalSetup() {
+  // Which data the tests see: the database from this terminal (or .env), and the player.
+  const database = process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL) : undefined;
+  process.stdout.write(
+    `e2e: database ${database ? `${database.pathname.slice(1)} on ${database.hostname}` : 'not set'}, signed in as ${player.email}\n`,
+  );
   const app = await startApp({ logFile: appLogPath });
   try {
     const browser = await chromium.launch();
