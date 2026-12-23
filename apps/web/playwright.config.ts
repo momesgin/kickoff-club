@@ -45,6 +45,8 @@ export default defineConfig<DemoOptions>({
     { name: 'e2e', testIgnore: demoOnly, use: { ...phone } },
     {
       name: 'demo',
+      // League search stays out of the demos; the e2e project still tests it.
+      testIgnore: 'find-a-league.e2e.ts',
       // Slow on purpose: the pauses add up to about a minute a scene. Demo-only videos set their own.
       timeout: 180_000,
       use: {

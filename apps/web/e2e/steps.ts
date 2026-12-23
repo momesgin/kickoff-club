@@ -61,13 +61,15 @@ const scores = [
  * On My picks with an empty week: four scores with the plus buttons, each saved, then one taken
  * back with Clear.
  */
-export const makePicks = async ({ page, tap, pause }: Scene) => {
+export const makePicks = async (scene: Scene) => {
+  const { page, tap, pause } = scene;
   if (new URL(page.url()).pathname !== '/picks') await page.goto('/picks');
   await startButtons(page).first().waitFor();
   const total = await startButtons(page).count();
   expect(total).toBeGreaterThanOrEqual(scores.length);
   await expect(savedCount(page, 0, total)).toBeVisible();
   await pause(1500);
+  await readTheRules(scene);
 
   for (const [index, score] of scores.entries()) {
     // The first empty card is the next match down: the ones above already have a score.
@@ -83,6 +85,18 @@ export const makePicks = async ({ page, tap, pause }: Scene) => {
   await tap(clearButtons(page).last());
   await expect(savedCount(page, scores.length - 1, total)).toBeVisible({ timeout: 10_000 });
   await pause(2000);
+};
+
+/** The info button by the My picks title: how picks stay private and how they score. */
+export const readTheRules = async ({ page, tap, pause }: Scene) => {
+  await tap(page.getByRole('button', { name: 'Scoring rules' }));
+  const rules = page.getByRole('dialog', { name: 'Scoring rules' });
+  await expect(rules).toBeVisible();
+  await expect(rules.getByText('Exact score')).toBeVisible();
+  await pause(4500);
+  await page.keyboard.press('Escape');
+  await expect(rules).toBeHidden();
+  await pause(800);
 };
 
 /** One pick, saved and sealed until the deadline. */

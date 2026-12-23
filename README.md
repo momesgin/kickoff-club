@@ -15,8 +15,8 @@ money goes in or out.
 <!-- Demo videos: drag each file into a comment on issue #401, copy the link GitHub gives you,
      and paste it on its own line in place of the "video" comment under the right caption. -->
 
-**Make your picks.** Tap a match, set the score with plus and minus, and watch the saved picks
-tracker fill up.
+**Make your picks.** Read the scoring rules, tap a match, set the score with plus and minus, and
+watch the saved picks tracker fill up.
 
 <!-- video: make your picks -->
 
@@ -25,18 +25,13 @@ everyone picked and how many points it got.
 
 <!-- video: sealed, then revealed -->
 
-**Find a league.** Search public leagues, filter by Private or Public, and join one in one tap.
-Or make your own.
-
-<!-- video: find a league -->
-
 **Results and the table.** Switch between matchweeks, see the points for each match and how the
 table moved.
 
 <!-- video: results and the table -->
 
-**A player's week.** Sign in, make picks, see everyone's picks, check results and the table, and
-join a public league, in one video.
+**A player's week.** Sign in, read the scoring rules, make picks, see everyone's picks, and check
+results and the table, in one video.
 
 <!-- video: a player's week -->
 
@@ -188,10 +183,14 @@ pnpm --filter @kickoff/web e2e        # every scene at full speed, in the termin
 pnpm --filter @kickoff/web e2e:demo   # every scene and demo video, slowed down and recorded
 ```
 
-The scenes: signing in with an emailed code, making picks, sealed picks and everyone's picks
-after the deadline, results and the table, and finding and joining a public league. The demo
-videos: "A player's week" (those scenes in one go) and "Running a league" (EPL's team images from
-one picture of every logo, then starting a new league).
+The scenes: signing in with an emailed code, reading the scoring rules and making picks, sealed
+picks and everyone's picks after the deadline, results and the table, and finding and joining a
+public league. The demo videos: "A player's week" (the scenes in one go, without league search)
+and "Running a league" (EPL's team images from one picture of every logo, then starting a new
+league). League search isn't in the demos, so the `demo` project skips that scene.
+
+In the demo every wait is 1.3 times as long as it first was. `DEMO_PACE=1.5` before the command
+makes it slower still, and `DEMO_PACE=1` gives the first pace.
 
 "Running a league" needs a picture of every club's logo at
 `apps/web/e2e/demo-assets/team-logos.png`. It isn't in the repo, since the logos are the clubs'

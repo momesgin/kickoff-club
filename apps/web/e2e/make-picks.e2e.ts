@@ -7,7 +7,7 @@ test.beforeEach(async () => {
   await resetPlayer(player.email);
 });
 
-test('make your picks: set scores with plus and minus, watch them save, clear one', async ({
+test('make your picks: read the scoring rules, set scores with plus and minus, watch them save, clear one', async ({
   page,
   tap,
   type,

@@ -68,6 +68,15 @@ const tapCircles = () => {
  * Scrolls an element to the middle of the screen at a person's pace, unless it's already well in
  * view: clear of the sticky tracker at the top and the tab bar at the bottom.
  */
+/**
+ * How slow the demo runs: every wait in it is this many times its length. `DEMO_PACE=1.5` makes it
+ * slower still, and `DEMO_PACE=1` gives the old pace.
+ */
+const pace = Number(process.env.DEMO_PACE ?? '1.3');
+
+/** A wait at the demo's pace. */
+const wait = (page: Page, ms: number) => page.waitForTimeout(ms * pace);
+
 const scrollGently = async (page: Page, target: Locator) => {
   const inView = await target.evaluate((element) => {
     const { top, bottom } = element.getBoundingClientRect();
@@ -77,7 +86,7 @@ const scrollGently = async (page: Page, target: Locator) => {
   await target.evaluate((element) => {
     element.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
-  await page.waitForTimeout(900);
+  await wait(page, 900);
 };
 
 const showTap = async (page: Page, target: Locator) => {
@@ -114,21 +123,21 @@ export const test = base.extend<DemoOptions & DemoFixtures>({
     await provide(async (target) => {
       if (demo) {
         await showTap(page, target);
-        await page.waitForTimeout(180);
+        await wait(page, 180);
       }
       await target.click();
-      if (demo) await page.waitForTimeout(420);
+      if (demo) await wait(page, 420);
     });
   },
   type: async ({ demo }, provide) => {
     await provide(async (target, text) => {
-      if (demo) await target.pressSequentially(text, { delay: 90 });
+      if (demo) await target.pressSequentially(text, { delay: 90 * pace });
       else await target.fill(text);
     });
   },
   pause: async ({ page, demo }, provide) => {
     await provide(async (ms) => {
-      if (demo) await page.waitForTimeout(ms);
+      if (demo) await wait(page, ms);
     });
   },
   scroll: async ({ page, demo }, provide) => {
@@ -136,12 +145,12 @@ export const test = base.extend<DemoOptions & DemoFixtures>({
       // Wheel steps from the middle of the screen, so it scrolls whatever scrolls there.
       const viewport = page.viewportSize();
       if (viewport) await page.mouse.move(viewport.width / 2, viewport.height / 2);
-      const steps = demo ? 12 : 1;
+      const steps = demo ? Math.round(12 * pace) : 1;
       for (let step = 0; step < steps; step += 1) {
         await page.mouse.wheel(0, pixels / steps);
-        if (demo) await page.waitForTimeout(40);
+        if (demo) await wait(page, 40);
       }
-      if (demo) await page.waitForTimeout(500);
+      if (demo) await wait(page, 500);
     });
   },
 });
