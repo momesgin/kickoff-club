@@ -42,5 +42,7 @@ packages/db/seed/*.json
 !packages/db/seed/pool.example.json
 !packages/db/seed/league.example.json
 
-# Videos from the end-to-end tests in demo mode (pnpm e2e:demo).
-apps/web/e2e/videos/
+# End-to-end test output: videos, traces, the report and the signed-in session.
+apps/web/e2e/test-results/
+apps/web/e2e/report/
+apps/web/e2e/.auth/

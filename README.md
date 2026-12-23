@@ -172,19 +172,21 @@ Every command in that terminal then uses the demo database, `pnpm dev` too.
 
 #### End-to-end tests and demo videos
 
-The tests in `apps/web/e2e` use the app in a real browser, like a player would. Each one is
-also a demo scene: in demo mode it slows down to a person's pace, shows a circle on every tap and
-saves a video in `apps/web/e2e/videos`.
+The tests in `apps/web/e2e` use the app in a real browser, like a player would, with
+[Playwright](https://playwright.dev). Each test runs in two projects: `e2e` at full speed, and
+`demo`, which slows down to a person's pace, shows a circle on every tap and records a video.
 
 ```sh
 pnpm --filter @kickoff/web exec playwright install chromium  # once
-pnpm --filter @kickoff/web e2e        # check the scenes, at full speed
-pnpm --filter @kickoff/web e2e:demo   # the same, slowed down and recorded
+pnpm --filter @kickoff/web e2e:ui     # Playwright's UI mode: pick e2e or demo, then a test
+pnpm --filter @kickoff/web e2e        # every test at full speed, in the terminal
+pnpm --filter @kickoff/web e2e:demo   # every test slowed down and recorded
 ```
 
-They need the demo data above, with `mo@example.com` as the admin, and they start the app
-themselves to read the sign-in codes it prints, so stop your own `pnpm dev` first. Each run
-clears the open week's picks before it starts.
+Videos land in `apps/web/e2e/test-results/`, one folder per test, as `video.webm`. The tests need
+the demo data above, with `mo@example.com` as the admin. They start the app themselves to read
+the sign-in codes it prints, so stop your own `pnpm dev` first. Each test clears the open week's
+picks before it starts.
 
 #### One test league
 

@@ -1,5 +1,5 @@
 import type { App } from './app.ts';
-import type { BrowserContext } from 'playwright';
+import type { BrowserContext } from '@playwright/test';
 
 export interface Player {
   readonly email: string;
