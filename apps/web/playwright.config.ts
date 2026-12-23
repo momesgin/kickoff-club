@@ -34,7 +34,8 @@ export default defineConfig<DemoOptions>({
       use: {
         ...phone,
         demo: true,
-        video: { mode: 'on', size: { width: 393 * 2, height: 852 * 2 } },
+        // The page's own size: a bigger video doesn't scale the page up, it adds grey around it.
+        video: { mode: 'on', size: phone.viewport },
       },
     },
   ],

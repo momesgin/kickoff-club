@@ -1,5 +1,7 @@
 import { test as base } from '@playwright/test';
 
+import { installDismissedKey } from '../src/lib/pwa/dismissal.ts';
+
 import type { Locator, Page } from '@playwright/test';
 
 export interface DemoOptions {
@@ -13,6 +15,15 @@ interface DemoFixtures {
   /** Waits in demo mode only, so a viewer can see what happened. */
   readonly pause: (ms: number) => Promise<void>;
 }
+
+/** Hides the Next.js dev tools button, which would sit over the bottom bar in the videos. */
+const hideDevTools = () => {
+  document.addEventListener('DOMContentLoaded', () => {
+    const style = document.createElement('style');
+    style.textContent = 'nextjs-portal { display: none !important; }';
+    document.head.append(style);
+  });
+};
 
 /** Draws the tap circles. Test code only: the app has no such thing. */
 const tapCircles = () => {
@@ -65,7 +76,15 @@ export const test = base.extend<DemoOptions & DemoFixtures>({
   demo: [false, { option: true }],
   // Playwright hands each fixture a function to give its value: `provide`, not React's `use`.
   page: async ({ page, demo }, provide) => {
-    if (demo) await page.addInitScript(tapCircles);
+    // The install banner is closed, as if the player had closed it, so it doesn't cover the
+    // matches. A scene about installing can open a page without this.
+    await page.addInitScript((key) => {
+      window.localStorage.setItem(key, String(Date.now()));
+    }, installDismissedKey);
+    if (demo) {
+      await page.addInitScript(hideDevTools);
+      await page.addInitScript(tapCircles);
+    }
     await provide(page);
   },
   tap: async ({ page, demo }, provide) => {
