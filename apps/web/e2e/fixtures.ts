@@ -9,12 +9,17 @@ export interface DemoOptions {
   readonly demo: boolean;
 }
 
+interface TapOptions {
+  readonly position?: { readonly x: number; readonly y: number };
+}
+
 interface DemoFixtures {
   /**
-   * Taps an element. In demo mode it first scrolls there smoothly if needed, shows a circle where
-   * the finger goes, and waits a little after.
+   * Taps an element, in its middle or at `position` (from its top left). In demo mode it first
+   * scrolls there smoothly if needed, shows a circle where the finger goes, and waits a little
+   * after.
    */
-  readonly tap: (target: Locator) => Promise<void>;
+  readonly tap: (target: Locator, options?: TapOptions) => Promise<void>;
   /** Types into a field: at once, or in demo mode a key at a time, like a person. */
   readonly type: (target: Locator, text: string) => Promise<void>;
   /** Waits in demo mode only, so a viewer can see what happened. */
@@ -89,8 +94,9 @@ const scrollGently = async (page: Page, target: Locator) => {
   await wait(page, 900);
 };
 
-const showTap = async (page: Page, target: Locator) => {
-  await scrollGently(page, target);
+const showTap = async (page: Page, target: Locator, { position }: TapOptions) => {
+  // A tap at a set place, like the backdrop of a sheet, needs no scrolling.
+  if (!position) await scrollGently(page, target);
   const box = await target.boundingBox();
   if (!box) return;
   await page.evaluate(
@@ -100,7 +106,7 @@ const showTap = async (page: Page, target: Locator) => {
         y,
       );
     },
-    [box.x + box.width / 2, box.y + box.height / 2] as const,
+    [box.x + (position?.x ?? box.width / 2), box.y + (position?.y ?? box.height / 2)] as const,
   );
 };
 
@@ -120,12 +126,12 @@ export const test = base.extend<DemoOptions & DemoFixtures>({
     await provide(page);
   },
   tap: async ({ page, demo }, provide) => {
-    await provide(async (target) => {
+    await provide(async (target, options = {}) => {
       if (demo) {
-        await showTap(page, target);
+        await showTap(page, target, options);
         await wait(page, 180);
       }
-      await target.click();
+      await target.click(options.position ? { position: options.position } : {});
       if (demo) await wait(page, 420);
     });
   },

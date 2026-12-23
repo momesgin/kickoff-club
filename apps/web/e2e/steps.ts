@@ -20,7 +20,10 @@ import type { Locator, Page } from '@playwright/test';
  */
 export interface Scene {
   readonly page: Page;
-  readonly tap: (target: Locator) => Promise<void>;
+  readonly tap: (
+    target: Locator,
+    options?: { position?: { x: number; y: number } },
+  ) => Promise<void>;
   readonly type: (target: Locator, text: string) => Promise<void>;
   readonly pause: (ms: number) => Promise<void>;
   readonly scroll: (pixels: number) => Promise<void>;
@@ -87,15 +90,27 @@ export const makePicks = async (scene: Scene) => {
   await pause(2000);
 };
 
+/**
+ * Closes a sheet with a tap above it, on the dimmed page, as a person would. Escape would also
+ * close it, but then the browser shows the keyboard focus ring on the button that opened it.
+ */
+const closeSheet = async ({ page, tap }: Scene, sheet: Locator) => {
+  // Near the top of the screen, above the sheet: its dimmed backdrop, which is part of the dialog.
+  const box = await sheet.boundingBox();
+  const width = page.viewportSize()?.width ?? 400;
+  await tap(sheet, { position: { x: width / 2 - (box?.x ?? 0), y: 24 - (box?.y ?? 0) } });
+  await expect(sheet).toBeHidden();
+};
+
 /** The info button by the My picks title: how picks stay private and how they score. */
-export const readTheRules = async ({ page, tap, pause }: Scene) => {
+export const readTheRules = async (scene: Scene) => {
+  const { page, tap, pause } = scene;
   await tap(page.getByRole('button', { name: 'Scoring rules' }));
   const rules = page.getByRole('dialog', { name: 'Scoring rules' });
   await expect(rules).toBeVisible();
   await expect(rules.getByText('Exact score')).toBeVisible();
   await pause(4500);
-  await page.keyboard.press('Escape');
-  await expect(rules).toBeHidden();
+  await closeSheet(scene, rules);
   await pause(800);
 };
 
@@ -116,7 +131,8 @@ export const saveOnePick = async ({ page, tap, pause }: Scene) => {
  * Last week, past its deadline: everyone's picks in a small league under each match, then in EPL
  * the most picked scores and all of them in a sheet.
  */
-export const seeEveryonesPicks = async ({ page, tap, pause, scroll }: Scene) => {
+export const seeEveryonesPicks = async (scene: Scene) => {
+  const { page, tap, pause, scroll } = scene;
   await tap(mainTab(page, 'Leagues'));
   await tap(leagueRow(page, 'Office Picks'));
   await page.waitForURL(/\/table$/u);
@@ -137,8 +153,10 @@ export const seeEveryonesPicks = async ({ page, tap, pause, scroll }: Scene) => 
   await seeAll.waitFor();
   await pause(1500);
   await tap(seeAll);
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toBeVisible();
   await pause(2500);
-  await page.keyboard.press('Escape');
+  await closeSheet(scene, sheet);
   await pause(1000);
 };
 
