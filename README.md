@@ -172,29 +172,38 @@ Every command in that terminal then uses the demo database, `pnpm dev` too.
 
 #### End-to-end tests and demo videos
 
-The tests in `apps/web/e2e` use the app in a real browser, like a player would, with
-[Playwright](https://playwright.dev). Each phone scene runs in two projects: `e2e` at full speed,
-and `demo`, which slows down to a person's pace, shows a circle on every tap and records a video.
-The wide-screen scene does the same in `e2e-desktop` and `demo-desktop`. The commands below run
-both.
+The tests in `apps/web/e2e` use the app on a phone-sized screen in a real browser, like a player
+would, with [Playwright](https://playwright.dev). The `e2e` project runs each scene at full speed.
+The `demo` project runs the same scenes slowed down to a person's pace, with a circle on every tap
+and a video, plus two longer demo-only videos (`*.demo.e2e.ts`) that chain several scenes.
 
 ```sh
 pnpm --filter @kickoff/web exec playwright install chromium  # once
 pnpm --filter @kickoff/web e2e:ui     # Playwright's UI mode: pick e2e or demo, then a test
-pnpm --filter @kickoff/web e2e        # every test at full speed, in the terminal
-pnpm --filter @kickoff/web e2e:demo   # every scene slowed down and recorded
+pnpm --filter @kickoff/web e2e        # every scene at full speed, in the terminal
+pnpm --filter @kickoff/web e2e:demo   # every scene and demo video, slowed down and recorded
 ```
 
 The scenes: signing in with an emailed code, making picks, sealed picks and everyone's picks
-after the deadline, finding and joining a public league, results and the table, a Home/Away league
-that moved in partway, and the wide layout on a computer. Videos land in
-`apps/web/e2e/test-results/`, one folder per test, as `video.webm`. A failed test also leaves a
-`trace.zip` there: a step-by-step record of the test (each action, the page, network and console)
-that UI mode shows, or `pnpm --filter @kickoff/web exec playwright show-trace <path>` opens.
+after the deadline, results and the table, and finding and joining a public league. The demo
+videos: "A player's week" (those scenes in one go) and "Running a league" (EPL's team images from
+one picture of every logo, then starting a new league).
+
+"Running a league" needs a picture of every club's logo at
+`apps/web/e2e/demo-assets/team-logos.png`. It isn't in the repo, since the logos are the clubs'
+trademarks, and the folder is git-ignored. Finding the logos in it calls the Claude API, so it also
+needs `ANTHROPIC_API_KEY` in `.env` and costs a few cents a run. Without either, the video is
+skipped.
+
+Videos land in `apps/web/e2e/test-results/`, one folder per test, as `video.webm`. A failed test
+also leaves a `trace.zip` there: a step-by-step record of the test (each action, the page, network
+and console) that UI mode shows, or `pnpm --filter @kickoff/web exec playwright show-trace <path>`
+opens.
 
 The tests need the demo data above, with `mo@example.com` as the admin. They start the app
-themselves to read the sign-in codes it prints, so stop your own `pnpm dev` first. Each test
-puts the player back first: no picks for the open week, and in none of the public leagues.
+themselves to read the sign-in codes it prints, so stop your own `pnpm dev` first, and open every
+page once before the first test, so the dev server has built them. Each test puts the player back
+first: no picks for the open week, and in none of the public leagues.
 
 #### One test league
 

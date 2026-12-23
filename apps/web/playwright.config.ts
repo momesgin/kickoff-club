@@ -18,18 +18,14 @@ const phone = {
   browserName: 'chromium' as const,
 };
 
-/** A laptop screen, for the scenes about the wide layout (`*.desktop.e2e.ts`). */
-const computer = {
-  ...devices['Desktop Chrome'],
-  viewport: { width: 1440, height: 900 },
-};
-const desktopScenes = '*.desktop.e2e.ts';
+/** Demo-only videos that chain several scenes; the e2e project runs the scenes on their own. */
+const demoOnly = '*.demo.e2e.ts';
 
 /**
- * End-to-end tests (#579). The phone scenes run in two projects: `e2e` at full speed, and `demo`
- * slowed down, with a circle on each tap and a video of each test. The wide-screen scenes do the
- * same in `e2e-desktop` and `demo-desktop`. `pnpm e2e:ui` opens Playwright's UI mode, where you
- * pick the projects and the test, and run it.
+ * End-to-end tests (#579), on a phone. The `e2e` project runs each scene at full speed. The `demo`
+ * project runs them slowed down, with a circle on each tap and a video, plus the demo-only videos
+ * that chain several scenes (`*.demo.e2e.ts`). `pnpm e2e:ui` opens Playwright's UI mode, where you pick the
+ * project and the test, and run it.
  */
 export default defineConfig<DemoOptions>({
   testDir: './e2e',
@@ -46,11 +42,10 @@ export default defineConfig<DemoOptions>({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'e2e', testIgnore: desktopScenes, use: { ...phone } },
+    { name: 'e2e', testIgnore: demoOnly, use: { ...phone } },
     {
       name: 'demo',
-      testIgnore: desktopScenes,
-      // Slow on purpose: the pauses add up to about a minute a scene.
+      // Slow on purpose: the pauses add up to about a minute a scene. Demo-only videos set their own.
       timeout: 180_000,
       use: {
         ...phone,
@@ -58,13 +53,6 @@ export default defineConfig<DemoOptions>({
         // The page's own size: a bigger video doesn't scale the page up, it adds grey around it.
         video: { mode: 'on', size: phone.viewport },
       },
-    },
-    { name: 'e2e-desktop', testMatch: desktopScenes, use: { ...computer } },
-    {
-      name: 'demo-desktop',
-      testMatch: desktopScenes,
-      timeout: 180_000,
-      use: { ...computer, demo: true, video: { mode: 'on', size: computer.viewport } },
     },
   ],
 });

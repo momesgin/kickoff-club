@@ -46,3 +46,4 @@ packages/db/seed/*.json
 apps/web/e2e/test-results/
 apps/web/e2e/report/
 apps/web/e2e/.auth/
+apps/web/e2e/demo-assets/
