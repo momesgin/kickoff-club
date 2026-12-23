@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.12.0](https://github.com/momesgin/kickoff-club/compare/v0.11.0...v0.12.0) (2026-12-23)
+
+
+### Features
+
+* **db:** public leagues and more players in the local test data, for demo videos ([#568](https://github.com/momesgin/kickoff-club/issues/568)) ([41fe2a6](https://github.com/momesgin/kickoff-club/commit/41fe2a67bfb3e7edd4fd859d1ab3425bccd4f4e2))
+* **web:** fit the landing page on one phone screen and turn Continue with email into the field ([#574](https://github.com/momesgin/kickoff-club/issues/574)) ([b51f630](https://github.com/momesgin/kickoff-club/commit/b51f63002b8922bfdf8d88ee15673092c39b751b))
+* **web:** show a bigger deadline counter above the My picks tracker ([#576](https://github.com/momesgin/kickoff-club/issues/576)) ([0be4689](https://github.com/momesgin/kickoff-club/commit/0be4689345667a2e48c9ee33336d43df1541141b))
+
+
+### Bug fixes
+
+* **ui:** flat matchweek arrows with a 2px ring ([#586](https://github.com/momesgin/kickoff-club/issues/586)) ([2d34405](https://github.com/momesgin/kickoff-club/commit/2d3440590d73b866a1bc18aefb368c6dfffa7b3a))
+* **web:** slide the league tabs to the new tab after a tap ([#582](https://github.com/momesgin/kickoff-club/issues/582)) ([217b300](https://github.com/momesgin/kickoff-club/commit/217b3005155b433c9f06e8139661af7ee6db3f0f))
+* **web:** talk about matchweeks, not weeks, in the app's words ([#570](https://github.com/momesgin/kickoff-club/issues/570)) ([aa53027](https://github.com/momesgin/kickoff-club/commit/aa530278d2a0e3df654e70ccc83311042c1fe17a))
+
+
+### Documentation
+
+* bring the README up to date with public leagues and score picks ([#565](https://github.com/momesgin/kickoff-club/issues/565)) ([5c0f80d](https://github.com/momesgin/kickoff-club/commit/5c0f80d1c3dfd75dbd5672b292c2af9f8a62719f))
+
 ## [0.11.0](https://github.com/momesgin/kickoff-club/compare/v0.10.0...v0.11.0) (2026-12-22)
 
 
