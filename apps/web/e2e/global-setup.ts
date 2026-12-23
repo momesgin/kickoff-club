@@ -4,7 +4,7 @@ import { dirname } from 'node:path';
 import { chromium } from '@playwright/test';
 
 import { startApp } from './app.ts';
-import { player, storageStatePath } from './player.ts';
+import { appLogPath, player, storageStatePath } from './player.ts';
 import { signIn } from './session.ts';
 
 /**
@@ -13,7 +13,7 @@ import { signIn } from './session.ts';
  * runs once, when the window opens, and the app keeps running until you close it.
  */
 export default async function globalSetup() {
-  const app = await startApp();
+  const app = await startApp({ logFile: appLogPath });
   try {
     const browser = await chromium.launch();
     const context = await browser.newContext();

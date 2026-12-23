@@ -10,8 +10,13 @@ export interface DemoOptions {
 }
 
 interface DemoFixtures {
-  /** Taps an element; in demo mode with a circle where the finger goes, and a short wait. */
+  /**
+   * Taps an element. In demo mode it first scrolls there smoothly if needed, shows a circle where
+   * the finger goes, and waits a little after.
+   */
   readonly tap: (target: Locator) => Promise<void>;
+  /** Types into a field: at once, or in demo mode a key at a time, like a person. */
+  readonly type: (target: Locator, text: string) => Promise<void>;
   /** Waits in demo mode only, so a viewer can see what happened. */
   readonly pause: (ms: number) => Promise<void>;
 }
@@ -57,8 +62,24 @@ const tapCircles = () => {
   });
 };
 
+/**
+ * Scrolls an element to the middle of the screen at a person's pace, unless it's already well in
+ * view: clear of the sticky tracker at the top and the tab bar at the bottom.
+ */
+const scrollGently = async (page: Page, target: Locator) => {
+  const inView = await target.evaluate((element) => {
+    const { top, bottom } = element.getBoundingClientRect();
+    return top >= 140 && bottom <= window.innerHeight - 120;
+  });
+  if (inView) return;
+  await target.evaluate((element) => {
+    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  await page.waitForTimeout(900);
+};
+
 const showTap = async (page: Page, target: Locator) => {
-  await target.scrollIntoViewIfNeeded();
+  await scrollGently(page, target);
   const box = await target.boundingBox();
   if (!box) return;
   await page.evaluate(
@@ -95,6 +116,12 @@ export const test = base.extend<DemoOptions & DemoFixtures>({
       }
       await target.click();
       if (demo) await page.waitForTimeout(420);
+    });
+  },
+  type: async ({ demo }, provide) => {
+    await provide(async (target, text) => {
+      if (demo) await target.pressSequentially(text, { delay: 90 });
+      else await target.fill(text);
     });
   },
   pause: async ({ page, demo }, provide) => {

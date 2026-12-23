@@ -183,10 +183,14 @@ pnpm --filter @kickoff/web e2e        # every test at full speed, in the termina
 pnpm --filter @kickoff/web e2e:demo   # every test slowed down and recorded
 ```
 
-Videos land in `apps/web/e2e/test-results/`, one folder per test, as `video.webm`. The tests need
-the demo data above, with `mo@example.com` as the admin. They start the app themselves to read
-the sign-in codes it prints, so stop your own `pnpm dev` first. Each test clears the open week's
-picks before it starts.
+There are two scenes so far: signing in with an emailed code, and making picks. Videos land in
+`apps/web/e2e/test-results/`, one folder per test, as `video.webm`. A failed test also leaves a
+`trace.zip` there: a step-by-step record of the test (each action, the page, network and console)
+that UI mode shows, or `pnpm --filter @kickoff/web exec playwright show-trace <path>` opens.
+
+The tests need the demo data above, with `mo@example.com` as the admin. They start the app
+themselves to read the sign-in codes it prints, so stop your own `pnpm dev` first. Each test
+clears the open week's picks before it starts.
 
 #### One test league
 

@@ -10,7 +10,13 @@ import type { DemoOptions } from './e2e/fixtures.ts';
 const rootEnv = new URL('../../.env', import.meta.url);
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
-const phone = { ...devices['iPhone 15'], browserName: 'chromium' as const };
+// A big phone, as tall as the whole screen (a device's own viewport leaves room for the browser's
+// bars). Still under the 48rem width where the wide layout starts.
+const phone = {
+  ...devices['iPhone 15 Pro Max'],
+  viewport: { width: 430, height: 932 },
+  browserName: 'chromium' as const,
+};
 
 /**
  * End-to-end tests (#579). Two projects run the same tests: `e2e` at full speed, and `demo`

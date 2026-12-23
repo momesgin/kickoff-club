@@ -1,4 +1,6 @@
 import { spawn } from 'node:child_process';
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** The web app, started by the tests, and what it printed. */
@@ -22,7 +24,18 @@ const isUp = async (url: string) => {
   }
 };
 
-const waitFor = async <T>(what: string, check: () => T | undefined, ms: number): Promise<T> => {
+/** The code in the sign-in email to this address that the app printed, if it has. */
+export const findSignInCode = (printed: string, email: string): string | undefined => {
+  const at = printed.indexOf(`To: ${email}`);
+  if (at === -1) return undefined;
+  return /Subject: (\d{6}) is your/u.exec(printed.slice(at))?.[1];
+};
+
+export const waitFor = async <T>(
+  what: string,
+  check: () => T | undefined,
+  ms: number,
+): Promise<T> => {
   const until = Date.now() + ms;
   for (;;) {
     const found = check();
@@ -37,7 +50,10 @@ const waitFor = async <T>(what: string, check: () => T | undefined, ms: number):
  * RESEND_API_KEY empty, emails go to the terminal). It uses the database in the root .env, which
  * must be a local one with the demo data loaded (see the README).
  */
-export const startApp = async ({ port = 3000 } = {}): Promise<App> => {
+export const startApp = async ({
+  port = 3000,
+  logFile,
+}: { port?: number; logFile?: string } = {}): Promise<App> => {
   const url = `http://localhost:${String(port)}`;
   if (await isUp(url)) {
     throw new Error(
@@ -51,8 +67,14 @@ export const startApp = async ({ port = 3000 } = {}): Promise<App> => {
     detached: true,
   });
   let output = '';
+  // The log file lets the tests, which run in other processes, read the sign-in codes too.
+  if (logFile) {
+    mkdirSync(dirname(logFile), { recursive: true });
+    writeFileSync(logFile, '');
+  }
   const keep = (chunk: Buffer) => {
     output += chunk.toString();
+    if (logFile) appendFileSync(logFile, chunk);
   };
   child.stdout.on('data', keep);
   child.stderr.on('data', keep);
@@ -83,12 +105,7 @@ export const startApp = async ({ port = 3000 } = {}): Promise<App> => {
     signInCode: (email, from) =>
       waitFor(
         `the sign-in code for ${email}`,
-        () => {
-          const printed = output.slice(from);
-          const at = printed.indexOf(`To: ${email}`);
-          if (at === -1) return undefined;
-          return /Subject: (\d{6}) is your/u.exec(printed.slice(at))?.[1];
-        },
+        () => findSignInCode(output.slice(from), email),
         15_000,
       ),
     stop,
