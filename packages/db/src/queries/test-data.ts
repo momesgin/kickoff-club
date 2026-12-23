@@ -84,8 +84,13 @@ export const TEST_PUBLIC_LEAGUES = [
 export interface TestDataInput {
   /** e.g. `premier-league`. The fixtures sync must have loaded its season first. */
   readonly competitionSlug: string;
-  /** You, as admin of both test leagues. Without it, a fake admin. */
+  /** You, as admin of your test leagues. Without it, a fake admin. */
   readonly admin?: SeedPerson;
+  /**
+   * Also make the Home/Away league (Sunday Group). Off by default, so demos show score leagues
+   * only, with no Home/Away notes.
+   */
+  readonly homeAway?: boolean;
   /** The same seed gives the same picks. */
   readonly seed: number;
   readonly now: Date;
@@ -106,12 +111,12 @@ export interface TestDataResult {
 
 /**
  * Fills a local database with data to try the app with (#517): fake players who are in the
- * competition league (EPL) like everyone, a score league and a Home/Away league with you as
- * admin, four public leagues of other fake players to find in search (#567), a pick for each
- * player in every locked round, and every league's table. Picks are saved as the app saves them:
- * a score, plus the Home or Away it gives for players in a Home/Away league (#483). The Home/Away league counts from round 10 with starting points and two people waiting
- * to join, like Brothers. Safe to run again: only what is missing is added. For local test data
- * only.
+ * competition league (EPL) like everyone, a score league with you as admin, four public leagues of
+ * other fake players to find in search (#567), a pick for each player in every locked round, and
+ * every league's table. With `homeAway`, also a Home/Away league with you as admin: it counts from
+ * round 10 with starting points and two people waiting to join, like Brothers, and its players'
+ * picks also get the Home or Away their score gives, as the app saves them (#483). Safe to run
+ * again: only what is missing is added. For local test data only.
  */
 export const makeTestData = async (db: Database, input: TestDataInput): Promise<TestDataResult> => {
   const { now } = input;
@@ -132,16 +137,18 @@ export const makeTestData = async (db: Database, input: TestDataInput): Promise<
     players,
     now,
   });
-  const homeAway = await seedPool(db, {
-    competitionSlug: input.competitionSlug,
-    poolName: TEST_LEAGUE_NAMES.homeAway,
-    description,
-    rules: { pickStyle: 'home_away', ...rules },
-    admin,
-    players: players.slice(0, HOME_AWAY_PLAYERS),
-    now,
-  });
-  if (homeAway.poolCreated) {
+  const homeAway = input.homeAway
+    ? await seedPool(db, {
+        competitionSlug: input.competitionSlug,
+        poolName: TEST_LEAGUE_NAMES.homeAway,
+        description,
+        rules: { pickStyle: 'home_away', ...rules },
+        admin,
+        players: players.slice(0, HOME_AWAY_PLAYERS),
+        now,
+      })
+    : undefined;
+  if (homeAway?.poolCreated) {
     const order = [admin, ...players].map((member) => member.email.toLowerCase());
     await startPartway(db, homeAway.poolId, order, now);
   }
@@ -190,7 +197,7 @@ export const makeTestData = async (db: Database, input: TestDataInput): Promise<
       seed: input.seed * 100 + index + 1,
     });
   }
-  const tapsAdded = await addTapsFromScores(db, homeAway.poolId);
+  const tapsAdded = homeAway ? await addTapsFromScores(db, homeAway.poolId) : 0;
 
   const [season] = await db
     .select({ seasonId: pools.seasonId })
@@ -205,7 +212,7 @@ export const makeTestData = async (db: Database, input: TestDataInput): Promise<
   let standingsChanged = 0;
   for (const poolId of [
     score.poolId,
-    homeAway.poolId,
+    ...(homeAway ? [homeAway.poolId] : []),
     ...publicLeagues.map((league) => league.poolId),
     ...competitionLeagues.map((p) => p.id),
   ]) {
@@ -216,11 +223,15 @@ export const makeTestData = async (db: Database, input: TestDataInput): Promise<
   return {
     leagues: [
       { name: TEST_LEAGUE_NAMES.score, inviteCode: score.inviteCode, created: score.poolCreated },
-      {
-        name: TEST_LEAGUE_NAMES.homeAway,
-        inviteCode: homeAway.inviteCode,
-        created: homeAway.poolCreated,
-      },
+      ...(homeAway
+        ? [
+            {
+              name: TEST_LEAGUE_NAMES.homeAway,
+              inviteCode: homeAway.inviteCode,
+              created: homeAway.poolCreated,
+            },
+          ]
+        : []),
       ...publicLeagues.map((league) => ({
         name: league.name,
         inviteCode: league.inviteCode,
