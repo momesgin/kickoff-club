@@ -113,6 +113,22 @@
   background: var(--color-bg-surface);
   border: var(--border-width-thin) solid var(--color-border-strong);
   border-radius: var(--radius-md);
+
+  /* 1. Hide the native browser arrow */
+  appearance: none;
+  -webkit-appearance: none;
+
+  /* 2. Custom Gray Arrow */
+  /* We use %23888888 for the gray color */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='%23888888' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  
+  /* 3. Position and Size */
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 20px;
+
+  /* 4. Padding to prevent text overlap */
+  padding-right: 32px;
 }
 
 .checkNote {
