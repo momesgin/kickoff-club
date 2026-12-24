@@ -37,10 +37,74 @@ const hideDevTools = () => {
   });
 };
 
-/** Draws the tap circles. Test code only: the app has no such thing. */
-const tapCircles = () => {
-  Object.assign(window, {
-    kickoffDemoTap: (x: number, y: number) => {
+/** The demo pointer's helpers on the page, set up by `demoPointer`. */
+interface DemoPointer {
+  /** Glides the pointer to a spot on the screen, at a speed that suits the distance. */
+  kickoffDemoMove?: (x: number, y: number, pace: number) => Promise<void>;
+  /** A circle that grows and fades where the finger taps. */
+  kickoffDemoTap?: (x: number, y: number) => void;
+}
+
+/**
+ * A pointer that stays on screen in the demos and glides to each tap, so a viewer can follow where
+ * the next tap goes. It keeps its place across page loads, and is added only once the page is
+ * running, so React never finds it while it starts the page.
+ */
+const demoPointer = () => {
+  const key = 'kickoffDemoPointer';
+  let pointer: HTMLDivElement | undefined;
+  let at = { x: window.innerWidth / 2, y: window.innerHeight * 0.7 };
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null') as typeof at | null;
+    if (saved) at = saved;
+  } catch {
+    // A broken saved place: start from the default.
+  }
+  const place = ({ x, y }: typeof at) => `translate(${String(x)}px, ${String(y)}px)`;
+  const ensure = () => {
+    if (pointer?.isConnected) return pointer;
+    pointer = document.createElement('div');
+    Object.assign(pointer.style, {
+      position: 'fixed',
+      left: '-14px',
+      top: '-14px',
+      width: '28px',
+      height: '28px',
+      borderRadius: '50%',
+      background: 'rgba(255, 255, 255, 0.45)',
+      border: '2px solid rgba(255, 255, 255, 0.95)',
+      boxShadow: '0 0 10px rgba(0, 0, 0, 0.45)',
+      pointerEvents: 'none',
+      zIndex: '2147483647',
+      transform: place(at),
+    });
+    document.body.append(pointer);
+    return pointer;
+  };
+  const helpers: DemoPointer = {
+    kickoffDemoMove: async (x, y, pace) => {
+      const element = ensure();
+      const from = at;
+      at = { x, y };
+      sessionStorage.setItem(key, JSON.stringify(at));
+      element.style.transform = place(at);
+      const distance = Math.hypot(x - from.x, y - from.y);
+      if (distance < 2) return;
+      const duration = Math.min(900, Math.max(300, 250 + distance * 0.9)) * pace;
+      await element.animate([{ transform: place(from) }, { transform: place(at) }], {
+        duration,
+        easing: 'ease-in-out',
+      }).finished;
+    },
+    kickoffDemoTap: (x, y) => {
+      ensure().animate(
+        [
+          { transform: `${place({ x, y })} scale(1)` },
+          { transform: `${place({ x, y })} scale(0.75)` },
+          { transform: `${place({ x, y })} scale(1)` },
+        ],
+        { duration: 300, easing: 'ease-out' },
+      );
       const dot = document.createElement('div');
       Object.assign(dot.style, {
         position: 'fixed',
@@ -66,7 +130,8 @@ const tapCircles = () => {
         dot.remove();
       };
     },
-  });
+  };
+  Object.assign(window, helpers);
 };
 
 /**
@@ -99,15 +164,19 @@ const showTap = async (page: Page, target: Locator, { position }: TapOptions) =>
   if (!position) await scrollGently(page, target);
   const box = await target.boundingBox();
   if (!box) return;
-  await page.evaluate(
-    ([x, y]) => {
-      (window as unknown as { kickoffDemoTap?: (x: number, y: number) => void }).kickoffDemoTap?.(
-        x,
-        y,
-      );
-    },
-    [box.x + (position?.x ?? box.width / 2), box.y + (position?.y ?? box.height / 2)] as const,
-  );
+  const point = [
+    box.x + (position?.x ?? box.width / 2),
+    box.y + (position?.y ?? box.height / 2),
+    pace,
+  ] as const;
+  // The pointer glides there first, so the viewer sees where the tap goes.
+  await page.evaluate(async ([x, y, speed]) => {
+    await (window as unknown as DemoPointer).kickoffDemoMove?.(x, y, speed);
+  }, point);
+  await wait(page, 180);
+  await page.evaluate(([x, y]) => {
+    (window as unknown as DemoPointer).kickoffDemoTap?.(x, y);
+  }, point);
 };
 
 export const test = base.extend<DemoOptions & DemoFixtures>({
@@ -121,7 +190,7 @@ export const test = base.extend<DemoOptions & DemoFixtures>({
     }, installDismissedKey);
     if (demo) {
       await page.addInitScript(hideDevTools);
-      await page.addInitScript(tapCircles);
+      await page.addInitScript(demoPointer);
     }
     await provide(page);
   },
@@ -129,7 +198,6 @@ export const test = base.extend<DemoOptions & DemoFixtures>({
     await provide(async (target, options = {}) => {
       if (demo) {
         await showTap(page, target, options);
-        await wait(page, 180);
       }
       await target.click(options.position ? { position: options.position } : {});
       if (demo) await wait(page, 420);
