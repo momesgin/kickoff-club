@@ -138,8 +138,8 @@ export default defineConfig(
   },
 
   {
-    // Tool config files are expected to use default exports.
-    files: ['**/*.config.{js,ts,mjs}', 'packages/config/vitest.ts'],
+    // Tool config files are expected to use default exports, and so is Playwright's global setup.
+    files: ['**/*.config.{js,ts,mjs}', 'packages/config/vitest.ts', 'apps/web/e2e/global-setup.ts'],
     rules: { 'import-x/no-default-export': 'off' },
   },
 

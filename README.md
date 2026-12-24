@@ -15,8 +15,8 @@ money goes in or out.
 <!-- Demo videos: drag each file into a comment on issue #401, copy the link GitHub gives you,
      and paste it on its own line in place of the "video" comment under the right caption. -->
 
-**Make your picks.** Tap a match, set the score with plus and minus, and watch the saved picks
-tracker fill up.
+**Make your picks.** Read the scoring rules, tap a match, set the score with plus and minus, and
+watch the saved picks tracker fill up.
 
 <!-- video: make your picks -->
 
@@ -25,25 +25,20 @@ everyone picked and how many points it got.
 
 <!-- video: sealed, then revealed -->
 
-**Find a league.** Search public leagues, filter by Private or Public, and join one in one tap.
-Or make your own.
-
-<!-- video: find a league -->
-
 **Results and the table.** Switch between matchweeks, see the points for each match and how the
 table moved.
 
 <!-- video: results and the table -->
 
-**A league that moved in partway.** A Home/Away league with starting points, like a group that
-played somewhere else before.
+**A player's week.** Sign in, read the scoring rules, make picks, see everyone's picks, and check
+results and the table, in one video.
 
-<!-- video: a league that moved in partway -->
+<!-- video: a player's week -->
 
-**On a computer.** Wider pages with a side panel on My picks, a grid of leagues and a side menu
-in Manage.
+**Running a league.** Add team images from one picture of every club's logo, then start a new
+league.
 
-<!-- video: on a computer -->
+<!-- video: running a league -->
 
 ## What you can do
 
@@ -151,6 +146,67 @@ it. It's left out by default, so demos show score leagues only.
 `db:test-data` only runs against a database on this computer. Running it again only adds what is
 missing. It never deletes a league: if you ran it before, with other league names or with
 `--home-away`, the old test leagues stay. Delete them in the app, under Manage.
+
+#### Demo data, with no API key
+
+`pnpm --filter @kickoff/fixtures demo` loads a made-up Premier League season in place of the
+fixtures sync: every club plays every other club twice, Matchweeks 1 to 17 are played with
+made-up scores, and Matchweek 18 opens for picks on the first Saturday at least two days from
+today. It needs no `FOOTBALL_DATA_API_KEY` and only runs against a database on this computer.
+Run `db:competition-leagues` and `db:test-data` after it, as above.
+
+The season is made around the day you load it, so once Matchweek 18's deadline passes, start
+again with a new database. To keep your own local data, give the demo a database of its own:
+
+```sh
+docker compose exec postgres createdb -U kickoff kickoff_demo
+export DATABASE_URL=postgres://kickoff:kickoff@localhost:5432/kickoff_demo
+pnpm --filter @kickoff/db db:migrate
+pnpm --filter @kickoff/fixtures demo
+pnpm --filter @kickoff/db db:competition-leagues
+pnpm --filter @kickoff/db db:test-data --admin mo@example.com --admin-name Mo
+```
+
+Every command in that terminal then uses the demo database, `pnpm dev` too.
+
+#### End-to-end tests and demo videos
+
+The tests in `apps/web/e2e` use the app on a phone-sized screen in a real browser, like a player
+would, with [Playwright](https://playwright.dev). The `e2e` project runs each scene at full speed.
+The `demo` project runs the same scenes slowed down to a person's pace, with a circle on every tap
+and a video, plus two longer demo-only videos (`*.demo.e2e.ts`) that chain several scenes.
+
+```sh
+pnpm --filter @kickoff/web exec playwright install chromium  # once
+pnpm --filter @kickoff/web e2e:ui     # Playwright's UI mode: pick e2e or demo, then a test
+pnpm --filter @kickoff/web e2e        # every scene at full speed, in the terminal
+pnpm --filter @kickoff/web e2e:demo   # every scene and demo video, slowed down and recorded
+```
+
+The scenes: signing in with an emailed code, reading the scoring rules and making picks, sealed
+picks and everyone's picks after the deadline, results and the table, and finding and joining a
+public league. The demo videos: "A player's week" (the scenes in one go, without league search)
+and "Running a league" (EPL's team images from one picture of every logo, then starting a new
+league). League search isn't in the demos, so the `demo` project skips that scene.
+
+In the demo every wait is 1.3 times as long as it first was. `DEMO_PACE=1.5` before the command
+makes it slower still, and `DEMO_PACE=1` gives the first pace.
+
+"Running a league" needs a picture of every club's logo at
+`apps/web/e2e/demo-assets/team-logos.png`. It isn't in the repo, since the logos are the clubs'
+trademarks, and the folder is git-ignored. Finding the logos in it calls the Claude API, so it also
+needs `ANTHROPIC_API_KEY` in `.env` and costs a few cents a run. Without either, the video is
+skipped.
+
+Videos land in `apps/web/e2e/test-results/`, one folder per test, as `video.webm`. A failed test
+also leaves a `trace.zip` there: a step-by-step record of the test (each action, the page, network
+and console) that UI mode shows, or `pnpm --filter @kickoff/web exec playwright show-trace <path>`
+opens.
+
+The tests need the demo data above, with `mo@example.com` as the admin. They start the app
+themselves to read the sign-in codes it prints, so stop your own `pnpm dev` first, and open every
+page once before the first test, so the dev server has built them. Each test puts the player back
+first: no picks for the open week, and in none of the public leagues.
 
 #### One test league
 

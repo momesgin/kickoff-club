@@ -1,7 +1,8 @@
 import { computeStandings, tapForScore } from '@kickoff/core';
-import { and, asc, eq, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 
 import { rounds } from '../schema/competitions.ts';
+import { matches } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { users } from '../schema/users.ts';
@@ -335,4 +336,56 @@ const addTapsFromScores = async (db: Database, poolId: string): Promise<number> 
     }
   }
   return byTap.home.length + byTap.away.length;
+};
+
+/**
+ * Deletes one player's picks for every round that hasn't locked yet, so an end-to-end test can
+ * start from an empty week (#579). Picks are sealed, so the app itself can't show or clear a pick
+ * saved from another browser. Returns how many it deleted. For local test data only.
+ */
+export const clearOpenPicks = async (db: Database, email: string): Promise<number> => {
+  const open = db
+    .select({ id: matches.id })
+    .from(matches)
+    .innerJoin(rounds, eq(rounds.id, matches.roundId))
+    .where(isNull(rounds.lockedAt));
+  const player = db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, email.trim().toLowerCase()));
+  const deleted = await db
+    .delete(picks)
+    .where(and(inArray(picks.userId, player), inArray(picks.matchId, open)))
+    .returning({ id: picks.id });
+  return deleted.length;
+};
+
+/**
+ * Takes one player out of every public league they joined (not one they run), marked left as if
+ * they had left themselves, so an end-to-end test can find and join one again (#579). Returns how
+ * many. For local test data only.
+ */
+export const leavePublicLeagues = async (db: Database, email: string): Promise<number> => {
+  const player = db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, email.trim().toLowerCase()));
+  const publicLeagues = db
+    .select({ id: pools.id })
+    .from(pools)
+    .where(and(eq(pools.kind, 'private'), eq(pools.visibility, 'public')));
+  const now = new Date();
+  const left = await db
+    .update(memberships)
+    .set({ status: 'left', role: 'player', leftAt: now, updatedAt: now })
+    .where(
+      and(
+        inArray(memberships.userId, player),
+        inArray(memberships.poolId, publicLeagues),
+        eq(memberships.status, 'active'),
+        ne(memberships.role, 'admin'),
+      ),
+    )
+    .returning({ id: memberships.id });
+  return left.length;
 };

@@ -236,17 +236,6 @@ export function PicksForm(props: PicksFormProps) {
 
   return (
     <div className={styles.form}>
-      {/* How long until picks lock, big (#575). It scrolls away with the page; once picks lock
-          the tracker says so instead. */}
-      {!locked && (
-        <DeadlineCard
-          className={styles.deadline}
-          label={`${props.title} deadline`}
-          meta={`Picks lock ${props.locksAt}`}
-          deadline={props.deadline}
-          renderedAt={props.renderedAt}
-        />
-      )}
       {/* The saved picks tracker stays in view at the top while the list scrolls under it. On wide
           screens it heads a side panel beside the list instead (#555). */}
       <div className={styles.side}>
@@ -264,6 +253,17 @@ export function PicksForm(props: PicksFormProps) {
         />
         {props.aside !== undefined && <div className={styles.sideMore}>{props.aside}</div>}
       </div>
+      {/* How long until picks lock, big (#575). It scrolls away with the page; once picks lock
+          the tracker says so instead. */}
+      {!locked && (
+        <DeadlineCard
+          className={styles.deadline}
+          label={`${props.title} deadline`}
+          meta={`Picks lock ${props.locksAt}`}
+          deadline={props.deadline}
+          renderedAt={props.renderedAt}
+        />
+      )}
       <div className={styles.column}>
         {notice}
         {taps && (
