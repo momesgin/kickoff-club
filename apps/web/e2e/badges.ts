@@ -60,7 +60,7 @@ export const drawBadges = async (browser: Browser, teams: readonly BadgeTeam[]) 
     const page = await context.newPage();
     const cells = teams.map(
       (team, index) =>
-        `<figure>${badge(team, index)}<figcaption>${team.name.replace('&', '&amp;')}</figcaption></figure>`,
+        `<figure>${badge(team, index)}<figcaption>${team.name.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</figcaption></figure>`,
     );
     await page.setContent(`<style>
       body { margin: 0; padding: 30px; background: transparent; }
