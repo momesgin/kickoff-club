@@ -41,3 +41,9 @@ Thumbs.db
 packages/db/seed/*.json
 !packages/db/seed/pool.example.json
 !packages/db/seed/league.example.json
+
+# End-to-end test output: videos, traces, the report and the signed-in session.
+apps/web/e2e/test-results/
+apps/web/e2e/report/
+apps/web/e2e/.auth/
+apps/web/e2e/demo-assets/

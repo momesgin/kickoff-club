@@ -2,7 +2,6 @@
   display: grid;
   gap: var(--space-12);
   padding: var(--space-16);
-  border-block-end: var(--border-width-thin) solid var(--color-border-default);
   background: var(--color-bg-surface);
 }
 
