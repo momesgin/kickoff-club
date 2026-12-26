@@ -22,7 +22,7 @@
 
 /* How long until picks lock (#575): above the tracker, and it scrolls away with the page. */
 .deadline {
-  margin: var(--space-12) var(--space-16) 0;
+  margin: var(--space-8) var(--space-16) 0;
 }
 
 /* The tracker sits under the deadline, and stays in view while the list scrolls under it.
