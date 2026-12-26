@@ -10,10 +10,12 @@ import { addPlayersToCompetitionLeagues } from './competition-leagues.ts';
 import { lockDueRounds } from './reveal.ts';
 import { seedPool } from './seed-pool.ts';
 import { loadPoolScoring, saveStandings } from './standings.ts';
+import { upsertTeamLogos } from './team-logos.ts';
 import { fillTestPicks } from './test-pool.ts';
 
 import type { Database } from '../database.ts';
 import type { SeedPerson } from './seed-pool.ts';
+import type { TeamLogoUpload } from './team-logos.ts';
 
 /** The fake players. Their addresses are `test-<name>@example.com`. */
 const NAMES = ['Ali', 'Kam', 'Sara', 'Jo', 'Priya', 'Tom', 'Lena', 'Ravi'];
@@ -388,4 +390,49 @@ export const leavePublicLeagues = async (db: Database, email: string): Promise<n
     )
     .returning({ id: memberships.id });
   return left.length;
+};
+
+/**
+ * Leaves the test score league with exactly one imported player, by this name, so a demo can ask
+ * the assistant to rename them every time it runs. For local test data only.
+ */
+export const setImportedPlayer = async (
+  db: Database,
+  { name, now }: { readonly name: string; readonly now: Date },
+): Promise<void> => {
+  const [league] = await db
+    .select({ id: pools.id })
+    .from(pools)
+    .where(eq(pools.name, TEST_LEAGUE_NAMES.score));
+  if (!league) throw new Error(`No ${TEST_LEAGUE_NAMES.score} league: run db:test-data first.`);
+  await db
+    .delete(memberships)
+    .where(and(eq(memberships.poolId, league.id), isNull(memberships.userId)));
+  await db.insert(memberships).values({
+    poolId: league.id,
+    placeholderName: name,
+    role: 'player',
+    status: 'active',
+    joinedAt: now,
+  });
+};
+
+/**
+ * Saves an image for teams in the competition league (EPL), as its admin's upload would, so a demo
+ * can start with them in place. Returns how many were saved. For local test data only.
+ */
+export const saveTestTeamLogos = async (
+  db: Database,
+  { email, logos, now }: { readonly email: string; readonly logos: TeamLogoUpload[]; now: Date },
+): Promise<number> => {
+  const [user] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, email.trim().toLowerCase()));
+  const [league] = await db
+    .select({ id: pools.id })
+    .from(pools)
+    .where(eq(pools.kind, 'competition'));
+  if (!user || !league) throw new Error('No player or no EPL league: load the demo data first.');
+  return upsertTeamLogos(db, { poolId: league.id, uploadedBy: user.id, logos, now });
 };

@@ -11,10 +11,13 @@ import { users } from '../schema/users.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import { makeCompetitionLeagues } from './competition-leagues.ts';
 import { joinPublicPool, searchPublicPools } from './public-pools.ts';
+import { listTeamLogoVersions } from './team-logos.ts';
 import {
   clearOpenPicks,
   leavePublicLeagues,
   makeTestData,
+  saveTestTeamLogos,
+  setImportedPlayer,
   TEST_LEAGUE_NAMES,
   TEST_PUBLIC_LEAGUES,
 } from './test-data.ts';
@@ -342,5 +345,29 @@ describe('local test data', () => {
     // Your own leagues stay as they were.
     const score = await membersOf(await leagueId(TEST_LEAGUE_NAMES.score));
     expect(score.find((member) => member.email === me.email)?.role).toBe('admin');
+  });
+
+  it('leaves one imported player in the score league, by the name given', async () => {
+    const imported = async () =>
+      (await membersOf(await leagueId(TEST_LEAGUE_NAMES.score)))
+        .filter((member) => member.email === null)
+        .map((member) => member.placeholder);
+
+    await setImportedPlayer(connection.db, { name: 'Dan (old sheet)', now });
+    expect(await imported()).toEqual(['Dan (old sheet)']);
+
+    // Again, as after a demo renamed them.
+    await setImportedPlayer(connection.db, { name: 'Dan', now });
+    expect(await imported()).toEqual(['Dan']);
+  });
+
+  it('saves team images for EPL', async () => {
+    const [match] = await connection.db.select({ teamId: matches.homeTeamId }).from(matches);
+    const teamId = match?.teamId ?? '';
+    const logos = [{ teamId, image: new Uint8Array([1]), contentType: 'image/png' as const }];
+
+    expect(await saveTestTeamLogos(connection.db, { email: me.email, logos, now })).toBe(1);
+
+    expect([...(await listTeamLogoVersions(connection.db)).keys()]).toEqual([teamId]);
   });
 });

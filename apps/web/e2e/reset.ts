@@ -6,7 +6,9 @@ import {
   leavePublicLeagues,
   loadDbEnv,
   makeCompetitionAdmin,
+  saveTestTeamLogos,
   schema,
+  setImportedPlayer,
 } from '@kickoff/db';
 
 /**
@@ -23,6 +25,10 @@ export const resetPlayer = async (
      * the scene can upload them again.
      */
     readonly teamImages?: boolean;
+    /** Save these as the team images, for a scene that starts with them. */
+    readonly badges?: readonly { readonly teamId: string; readonly png: Buffer }[];
+    /** Leave Office Picks with one imported player by this name, for the assistant to rename. */
+    readonly importedPlayer?: string;
   } = {},
 ) => {
   const { DATABASE_URL } = loadDbEnv();
@@ -39,6 +45,32 @@ export const resetPlayer = async (
         teams.map((team) => team.id),
       );
     }
+    if (options.badges) {
+      await saveTestTeamLogos(connection.db, {
+        email,
+        logos: options.badges.map(({ teamId, png }) => ({
+          teamId,
+          image: new Uint8Array(png),
+          contentType: 'image/png',
+        })),
+        now: new Date(),
+      });
+    }
+    if (options.importedPlayer !== undefined) {
+      await setImportedPlayer(connection.db, { name: options.importedPlayer, now: new Date() });
+    }
+  } finally {
+    await connection.close();
+  }
+};
+
+/** The season's clubs, to draw a badge for each. */
+export const listTeams = async () => {
+  const { DATABASE_URL } = loadDbEnv();
+  assertLocalDatabase(DATABASE_URL);
+  const connection = connectNodePostgres(DATABASE_URL, { maxConnections: 1 });
+  try {
+    return await connection.db.select().from(schema.teams).orderBy(schema.teams.name);
   } finally {
     await connection.close();
   }

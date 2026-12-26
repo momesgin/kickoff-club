@@ -12,33 +12,17 @@ money goes in or out.
 
 ## See it in action
 
-<!-- Demo videos: drag each file into a comment on issue #401, copy the link GitHub gives you,
-     and paste it on its own line in place of the "video" comment under the right caption. -->
+<!-- Demo video: run `pnpm --filter @kickoff/web e2e:videos`, drag apps/web/e2e/videos/readme.mp4
+     into a comment on issue #401, copy the link GitHub gives you, and paste it on its own line in
+     place of the "video" comment below. -->
 
-**Make your picks.** Read the scoring rules, tap a match, set the score with plus and minus, and
-watch the saved picks tracker fill up.
+**A matchweek in a minute and a half.** Sign in, add every club's badge from one picture, make
+your picks, see them all open at the deadline, check the table, and ask the league assistant for a
+change.
 
-<!-- video: make your picks -->
+<!-- video: a matchweek -->
 
-**Sealed, then revealed.** Before the deadline nobody can see your picks. After it, see what
-everyone picked and how many points it got.
-
-<!-- video: sealed, then revealed -->
-
-**Results and the table.** Switch between matchweeks, see the points for each match and how the
-table moved.
-
-<!-- video: results and the table -->
-
-**A player's week.** Sign in, read the scoring rules, make picks, see everyone's picks, and check
-results and the table, in one video.
-
-<!-- video: a player's week -->
-
-**Running a league.** Add team images from one picture of every club's logo, then start a new
-league.
-
-<!-- video: running a league -->
+The players, scores and badges are made up.
 
 ## What you can do
 
@@ -58,8 +42,9 @@ league.
 - **Results and tables:** results for each matchweek, live scores while matches are on, and a
   table that reloads itself during matches.
 - **League admin:** invite players, approve requests, change settings, upload team images, see a
-  log of admin actions, start the next season or delete the league. An AI assistant can make admin
-  changes too, and the admin approves or undoes each one.
+  log of admin actions, start the next season or delete the league. An AI assistant answers
+  questions about the league and can propose a new name for an imported player, which the admin
+  approves and can undo.
 - **Reminders:** an email before the deadline, at a time each player chooses.
 - **Claude can read your leagues:** connect Claude, or another AI app, to the Kickoff Club MCP
   server and ask "How am I doing in my league?". See [docs/ai.md](docs/ai.md).
@@ -174,31 +159,37 @@ Every command in that terminal then uses the demo database, `pnpm dev` too.
 The tests in `apps/web/e2e` use the app on a phone-sized screen in a real browser, like a player
 would, with [Playwright](https://playwright.dev). The `e2e` project runs each scene at full speed.
 The `demo` project runs the same scenes slowed down to a person's pace, with a circle on every tap
-and a video, plus two longer demo-only videos (`*.demo.e2e.ts`) that chain several scenes.
+and a video. The `videos` project makes the two finished videos.
 
 ```sh
 pnpm --filter @kickoff/web exec playwright install chromium  # once
 pnpm --filter @kickoff/web e2e:ui     # Playwright's UI mode: pick e2e or demo, then a test
 pnpm --filter @kickoff/web e2e        # every scene at full speed, in the terminal
-pnpm --filter @kickoff/web e2e:demo   # every scene and demo video, slowed down and recorded
+pnpm --filter @kickoff/web e2e:demo   # every scene, slowed down and recorded
+pnpm --filter @kickoff/web e2e:videos # the LinkedIn and README videos, as MP4
 ```
 
 The scenes: signing in with an emailed code, reading the scoring rules and making picks, sealed
 picks and everyone's picks after the deadline, results and the table, and finding and joining a
-public league. The demo videos: "A player's week" (the scenes in one go, without league search)
-and "Running a league" (EPL's team images from one picture of every logo, then starting a new
-league). League search isn't in the demos, so the `demo` project skips that scene.
+public league. League search isn't in the demos, so the `demo` project skips that scene.
 
 In the demo every wait is 1.3 times as long as it first was. `DEMO_PACE=1.5` before the command
 makes it slower still, and `DEMO_PACE=1` gives the first pace.
 
-"Running a league" needs a picture of every club's logo at
-`apps/web/e2e/demo-assets/team-logos.png`. It isn't in the repo, since the logos are the clubs'
-trademarks, and the folder is git-ignored. Finding the logos in it calls the Claude API, so it also
-needs `ANTHROPIC_API_KEY` in `.env` and costs a few cents a run. Without either, the video is
-skipped.
+The finished videos land in `apps/web/e2e/videos/`, which is git-ignored:
 
-Videos land in `apps/web/e2e/test-results/`, one folder per test, as `video.webm`. A failed test
+- `linkedin.mp4`: about 50 seconds, 1080 by 1350, about sealed picks and the league assistant.
+- `readme.mp4`: about 85 seconds, 1920 by 1080, a tour of the whole app.
+
+Both show the app in a phone frame with a caption for each step, and leave out page loads. They
+need [ffmpeg](https://ffmpeg.org) (`brew install ffmpeg` on a Mac) and `ANTHROPIC_API_KEY` in
+`.env`: Claude really reads the badges and answers as the assistant, which costs a few cents a
+run. Without a key they are skipped. To make one, add its name: `e2e:videos linkedin`.
+
+The clubs' logos are their trademarks, so the videos draw made-up badges in the clubs' colours
+(`apps/web/e2e/badges.ts`). Making a video replaces the team images in the demo database.
+
+The demo scenes land in `apps/web/e2e/test-results/`, one folder per test, as `video.webm`. A failed test
 also leaves a `trace.zip` there: a step-by-step record of the test (each action, the page, network
 and console) that UI mode shows, or `pnpm --filter @kickoff/web exec playwright show-trace <path>`
 opens.

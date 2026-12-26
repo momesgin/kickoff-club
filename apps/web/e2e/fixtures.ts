@@ -7,6 +7,11 @@ import type { Locator, Page } from '@playwright/test';
 export interface DemoOptions {
   /** Set by the `demo` project: slower, with a circle on every tap and a video. */
   readonly demo: boolean;
+  /**
+   * How slow the demo runs: every wait in it is this many times its length. `DEMO_PACE=1.5` makes
+   * the scenes slower still, and `DEMO_PACE=1` gives the first pace.
+   */
+  readonly pace: number;
 }
 
 interface TapOptions {
@@ -24,8 +29,11 @@ interface DemoFixtures {
   readonly type: (target: Locator, text: string) => Promise<void>;
   /** Waits in demo mode only, so a viewer can see what happened. */
   readonly pause: (ms: number) => Promise<void>;
-  /** Scrolls the page by this many pixels (up when negative), gently in demo mode. */
-  readonly scroll: (pixels: number) => Promise<void>;
+  /**
+   * Scrolls the page by this many pixels (up when negative), gently in demo mode. The pointer is over
+   * `over` when given (the phone in a video), or the middle of the page.
+   */
+  readonly scroll: (pixels: number, over?: Locator) => Promise<void>;
 }
 
 /** Hides the Next.js dev tools button, which would sit over the bottom bar in the videos. */
@@ -61,11 +69,24 @@ const demoPointer = () => {
     // A broken saved place: start from the default.
   }
   const place = ({ x, y }: typeof at) => `translate(${String(x)}px, ${String(y)}px)`;
+  // A sheet is a modal dialog, which the browser draws above the whole page. Popovers go in that
+  // same top layer, newest on top, so showing one again puts it over a sheet that opened since.
+  const onTop = (element: HTMLElement) => {
+    element.popover = 'manual';
+    if (element.matches(':popover-open')) element.hidePopover();
+    element.showPopover();
+  };
   const ensure = () => {
-    if (pointer?.isConnected) return pointer;
+    if (pointer?.isConnected) {
+      onTop(pointer);
+      return pointer;
+    }
     pointer = document.createElement('div');
     Object.assign(pointer.style, {
       position: 'fixed',
+      inset: 'auto',
+      margin: '0',
+      padding: '0',
       left: '-14px',
       top: '-14px',
       width: '28px',
@@ -75,10 +96,10 @@ const demoPointer = () => {
       border: '2px solid rgba(255, 255, 255, 0.95)',
       boxShadow: '0 0 10px rgba(0, 0, 0, 0.45)',
       pointerEvents: 'none',
-      zIndex: '2147483647',
       transform: place(at),
     });
     document.body.append(pointer);
+    onTop(pointer);
     return pointer;
   };
   const helpers: DemoPointer = {
@@ -108,6 +129,9 @@ const demoPointer = () => {
       const dot = document.createElement('div');
       Object.assign(dot.style, {
         position: 'fixed',
+        inset: 'auto',
+        margin: '0',
+        padding: '0',
         left: `${String(x - 22)}px`,
         top: `${String(y - 22)}px`,
         width: '44px',
@@ -117,9 +141,9 @@ const demoPointer = () => {
         border: '2px solid rgba(255, 255, 255, 0.9)',
         boxShadow: '0 0 12px rgba(0, 0, 0, 0.4)',
         pointerEvents: 'none',
-        zIndex: '2147483647',
       });
       document.body.append(dot);
+      onTop(dot);
       dot.animate(
         [
           { transform: 'scale(0.6)', opacity: 1 },
@@ -138,16 +162,7 @@ const demoPointer = () => {
  * Scrolls an element to the middle of the screen at a person's pace, unless it's already well in
  * view: clear of the sticky tracker at the top and the tab bar at the bottom.
  */
-/**
- * How slow the demo runs: every wait in it is this many times its length. `DEMO_PACE=1.5` makes it
- * slower still, and `DEMO_PACE=1` gives the old pace.
- */
-const pace = Number(process.env.DEMO_PACE ?? '1.3');
-
-/** A wait at the demo's pace. */
-const wait = (page: Page, ms: number) => page.waitForTimeout(ms * pace);
-
-const scrollGently = async (page: Page, target: Locator) => {
+const scrollGently = async (page: Page, target: Locator, pace: number) => {
   const inView = await target.evaluate((element) => {
     const { top, bottom } = element.getBoundingClientRect();
     return top >= 140 && bottom <= window.innerHeight - 120;
@@ -156,31 +171,34 @@ const scrollGently = async (page: Page, target: Locator) => {
   await target.evaluate((element) => {
     element.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
-  await wait(page, 900);
+  await page.waitForTimeout(900 * pace);
 };
 
-const showTap = async (page: Page, target: Locator, { position }: TapOptions) => {
+const showTap = async (page: Page, target: Locator, { position }: TapOptions, pace: number) => {
   // A tap at a set place, like the backdrop of a sheet, needs no scrolling.
-  if (!position) await scrollGently(page, target);
-  const box = await target.boundingBox();
-  if (!box) return;
-  const point = [
-    box.x + (position?.x ?? box.width / 2),
-    box.y + (position?.y ?? box.height / 2),
-    pace,
-  ] as const;
+  if (!position) await scrollGently(page, target, pace);
+  // The place inside the target's own frame, where the pointer is drawn: in the videos the app
+  // runs in a frame that is scaled up, so the place on the whole page is a different one.
+  const place = [position?.x, position?.y, pace] as const;
   // The pointer glides there first, so the viewer sees where the tap goes.
-  await page.evaluate(async ([x, y, speed]) => {
-    await (window as unknown as DemoPointer).kickoffDemoMove?.(x, y, speed);
-  }, point);
-  await wait(page, 180);
-  await page.evaluate(([x, y]) => {
-    (window as unknown as DemoPointer).kickoffDemoTap?.(x, y);
-  }, point);
+  await target.evaluate(async (element, [x, y, speed]) => {
+    const box = element.getBoundingClientRect();
+    const left = box.left + (x ?? box.width / 2);
+    const top = box.top + (y ?? box.height / 2);
+    await (window as unknown as DemoPointer).kickoffDemoMove?.(left, top, speed);
+  }, place);
+  await page.waitForTimeout(180 * pace);
+  await target.evaluate((element, [x, y]) => {
+    const box = element.getBoundingClientRect();
+    const left = box.left + (x ?? box.width / 2);
+    const top = box.top + (y ?? box.height / 2);
+    (window as unknown as DemoPointer).kickoffDemoTap?.(left, top);
+  }, place);
 };
 
 export const test = base.extend<DemoOptions & DemoFixtures>({
   demo: [false, { option: true }],
+  pace: [1, { option: true }],
   // Playwright hands each fixture a function to give its value: `provide`, not React's `use`.
   page: async ({ page, demo }, provide) => {
     // The install banner is closed, as if the player had closed it, so it doesn't cover the
@@ -194,37 +212,39 @@ export const test = base.extend<DemoOptions & DemoFixtures>({
     }
     await provide(page);
   },
-  tap: async ({ page, demo }, provide) => {
+  tap: async ({ page, demo, pace }, provide) => {
     await provide(async (target, options = {}) => {
       if (demo) {
-        await showTap(page, target, options);
+        await showTap(page, target, options, pace);
       }
       await target.click(options.position ? { position: options.position } : {});
-      if (demo) await wait(page, 420);
+      if (demo) await page.waitForTimeout(420 * pace);
     });
   },
-  type: async ({ demo }, provide) => {
+  type: async ({ demo, pace }, provide) => {
     await provide(async (target, text) => {
       if (demo) await target.pressSequentially(text, { delay: 90 * pace });
       else await target.fill(text);
     });
   },
-  pause: async ({ page, demo }, provide) => {
+  pause: async ({ page, demo, pace }, provide) => {
     await provide(async (ms) => {
-      if (demo) await wait(page, ms);
+      if (demo) await page.waitForTimeout(ms * pace);
     });
   },
-  scroll: async ({ page, demo }, provide) => {
-    await provide(async (pixels) => {
+  scroll: async ({ page, demo, pace }, provide) => {
+    await provide(async (pixels, over) => {
       // Wheel steps from the middle of the screen, so it scrolls whatever scrolls there.
-      const viewport = page.viewportSize();
-      if (viewport) await page.mouse.move(viewport.width / 2, viewport.height / 2);
+      const box = over ? await over.boundingBox() : { x: 0, y: 0, ...page.viewportSize() };
+      if (box?.width && box.height) {
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      }
       const steps = demo ? Math.round(12 * pace) : 1;
       for (let step = 0; step < steps; step += 1) {
         await page.mouse.wheel(0, pixels / steps);
-        if (demo) await wait(page, 40);
+        if (demo) await page.waitForTimeout(40 * pace);
       }
-      if (demo) await wait(page, 500);
+      if (demo) await page.waitForTimeout(500 * pace);
     });
   },
 });
