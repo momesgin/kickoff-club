@@ -10,12 +10,14 @@ import { roundStandings } from '../schema/standings.ts';
 import { users } from '../schema/users.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import { makeCompetitionLeagues } from './competition-leagues.ts';
+import { findPoolLogo } from './pool-logos.ts';
 import { joinPublicPool, searchPublicPools } from './public-pools.ts';
 import { listTeamLogoVersions } from './team-logos.ts';
 import {
   clearOpenPicks,
   leavePublicLeagues,
   makeTestData,
+  saveTestLeagueLogo,
   saveTestTeamLogos,
   setImportedPlayer,
   TEST_LEAGUE_NAMES,
@@ -359,6 +361,17 @@ describe('local test data', () => {
     // Again, as after a demo renamed them.
     await setImportedPlayer(connection.db, { name: 'Dan', now });
     expect(await imported()).toEqual(['Dan']);
+  });
+
+  it('gives only the score league its own logo', async () => {
+    const png = new Uint8Array([1, 2, 3]);
+
+    await saveTestLeagueLogo(connection.db, { email: me.email, png, now });
+
+    const score = await findPoolLogo(connection.db, await leagueId(TEST_LEAGUE_NAMES.score));
+    expect(score?.image).toEqual(png);
+    const homeAway = await leagueId(TEST_LEAGUE_NAMES.homeAway);
+    expect(await findPoolLogo(connection.db, homeAway)).toBeNull();
   });
 
   it('saves team images for EPL', async () => {

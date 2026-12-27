@@ -137,6 +137,7 @@ export type { SeedPerson, SeedPoolInput, SeedPoolResult } from './seed-pool.ts';
 export {
   clearOpenPicks,
   leavePublicLeagues,
+  saveTestLeagueLogo,
   saveTestTeamLogos,
   setImportedPlayer,
 } from './test-data.ts';

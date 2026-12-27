@@ -7,6 +7,7 @@ import { picks } from '../schema/picks.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { users } from '../schema/users.ts';
 import { addPlayersToCompetitionLeagues } from './competition-leagues.ts';
+import { savePoolLogo } from './pool-logos.ts';
 import { lockDueRounds } from './reveal.ts';
 import { seedPool } from './seed-pool.ts';
 import { loadPoolScoring, saveStandings } from './standings.ts';
@@ -435,4 +436,32 @@ export const saveTestTeamLogos = async (
     .where(eq(pools.kind, 'competition'));
   if (!user || !league) throw new Error('No player or no EPL league: load the demo data first.');
   return upsertTeamLogos(db, { poolId: league.id, uploadedBy: user.id, logos, now });
+};
+
+/**
+ * Gives the test score league its own logo, as its admin's upload would, so it doesn't look the
+ * same as the other test league. For local test data only.
+ */
+export const saveTestLeagueLogo = async (
+  db: Database,
+  { email, png, now }: { readonly email: string; readonly png: Uint8Array; readonly now: Date },
+): Promise<void> => {
+  const [user] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, email.trim().toLowerCase()));
+  const [league] = await db
+    .select({ id: pools.id })
+    .from(pools)
+    .where(eq(pools.name, TEST_LEAGUE_NAMES.score));
+  if (!user || !league) {
+    throw new Error(`No player or no ${TEST_LEAGUE_NAMES.score} league: run db:test-data first.`);
+  }
+  await savePoolLogo(db, {
+    poolId: league.id,
+    uploadedBy: user.id,
+    image: png,
+    contentType: 'image/png',
+    now,
+  });
 };

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { drawBadges } from './badges.ts';
+import { drawBadges, drawLeagueLogo } from './badges.ts';
 import { test } from './fixtures.ts';
 import { player, storageStatePath } from './player.ts';
 import { checkFfmpeg } from './recorder.ts';
@@ -23,12 +23,13 @@ export const needsForVideos = async () => {
   await checkFfmpeg();
 };
 
-/** Resets the player and the league's imported player. Returns the picture of every badge. */
+/** Resets the player and Office Picks (its imported player and logo). Returns the picture of every badge. */
 export const prepare = async (browser: Browser, { badgesSaved }: { badgesSaved: boolean }) => {
   const { badges, sheet } = await drawBadges(browser, await listTeams());
   await resetPlayer(player.email, {
     teamImages: true,
     importedPlayer: importedPlayer.before,
+    leagueLogo: await drawLeagueLogo(browser),
     ...(badgesSaved && { badges }),
   });
   return sheet;

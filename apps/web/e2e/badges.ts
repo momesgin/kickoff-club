@@ -86,3 +86,33 @@ export const drawBadges = async (browser: Browser, teams: readonly BadgeTeam[]) 
     await context.close();
   }
 };
+
+/** A made-up logo for Office Picks: an office mug with a football on it. */
+const LEAGUE_LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <path d="M0 0H100V100H0Z" fill="#1F6F78"/>
+  <g transform="translate(-5 -2)">
+    <path d="M70 40H76A11 11 0 0 1 76 64H70" fill="none" stroke="#FFF" stroke-width="7"/>
+    <path d="M20 27H72V66Q72 78 60 78H32Q20 78 20 66Z" fill="#FFF"/>
+    <g fill="none" stroke="#17171C" stroke-width="3">
+      <circle cx="46" cy="52" r="17"/>
+      <path d="M46 44V35M53.6 49.5L62 46.7M50.7 58.5L56 65.8M41.3 58.5L36 65.8M38.4 49.5L30 46.7"/>
+    </g>
+    <path d="M46 44L53.6 49.5L50.7 58.5H41.3L38.4 49.5Z" fill="#17171C"/>
+  </g>
+</svg>`;
+
+/** Draws the logo of Office Picks, as a small square PNG like the app's own uploads. */
+export const drawLeagueLogo = async (browser: Browser): Promise<Buffer> => {
+  const context = await browser.newContext({
+    viewport: { width: 256, height: 256 },
+    deviceScaleFactor: 1,
+    storageState: { cookies: [], origins: [] },
+  });
+  try {
+    const page = await context.newPage();
+    await page.setContent(`<style>body { margin: 0 } svg { display: block }</style>${LEAGUE_LOGO}`);
+    return await page.screenshot();
+  } finally {
+    await context.close();
+  }
+};

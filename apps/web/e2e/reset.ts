@@ -6,6 +6,7 @@ import {
   leavePublicLeagues,
   loadDbEnv,
   makeCompetitionAdmin,
+  saveTestLeagueLogo,
   saveTestTeamLogos,
   schema,
   setImportedPlayer,
@@ -27,6 +28,8 @@ export const resetPlayer = async (
     readonly teamImages?: boolean;
     /** Save these as the team images, for a scene that starts with them. */
     readonly badges?: readonly { readonly teamId: string; readonly png: Buffer }[];
+    /** Save this as the logo of Office Picks, so it doesn't look like the other league. */
+    readonly leagueLogo?: Buffer;
     /** Leave Office Picks with one imported player by this name, for the assistant to rename. */
     readonly importedPlayer?: string;
   } = {},
@@ -53,6 +56,13 @@ export const resetPlayer = async (
           image: new Uint8Array(png),
           contentType: 'image/png',
         })),
+        now: new Date(),
+      });
+    }
+    if (options.leagueLogo) {
+      await saveTestLeagueLogo(connection.db, {
+        email,
+        png: new Uint8Array(options.leagueLogo),
         now: new Date(),
       });
     }

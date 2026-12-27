@@ -187,7 +187,8 @@ need [ffmpeg](https://ffmpeg.org) (`brew install ffmpeg` on a Mac) and `ANTHROPI
 run. Without a key they are skipped. To make one, add its name: `e2e:videos linkedin`.
 
 The clubs' logos are their trademarks, so the videos draw made-up badges in the clubs' colours
-(`apps/web/e2e/badges.ts`). Making a video replaces the team images in the demo database.
+(`apps/web/e2e/badges.ts`). Making a video replaces the team images and the Office Picks logo in the
+demo database.
 
 The demo scenes land in `apps/web/e2e/test-results/`, one folder per test, as `video.webm`. A failed test
 also leaves a `trace.zip` there: a step-by-step record of the test (each action, the page, network
