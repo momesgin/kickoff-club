@@ -3,25 +3,26 @@ import { startRecording } from './recorder.ts';
 import type { Frame, Locator, Page } from '@playwright/test';
 
 /**
- * People watch these small: LinkedIn on a phone, the README in a column of a page. So `phone`, the
- * app's own size, is a short phone's, and `scale` makes it fill the height the words leave.
+ * People watch these small: LinkedIn on a phone, the README in a column of a page. So each video is
+ * as tall as its place allows, and `phone`, the app's own size, is a whole phone screen scaled up
+ * to fill the height.
  */
 const LAYOUTS = {
   /** Tall, for a phone feed: the words above the phone, one line each. */
   tall: {
-    size: { width: 1080, height: 1350 },
-    phone: { width: 375, height: 580 },
-    scale: 1.92,
-    title: 62,
-    line: 36,
+    size: { width: 1080, height: 1920 },
+    phone: { width: 390, height: 760 },
+    scale: 2.18,
+    title: 64,
+    line: 38,
   },
-  /** Wide, for a README: the words beside the phone. */
+  /** For a README: the words beside the phone. */
   wide: {
-    size: { width: 1920, height: 1080 },
-    phone: { width: 390, height: 640 },
-    scale: 1.6,
-    title: 88,
-    line: 44,
+    size: { width: 1600, height: 1200 },
+    phone: { width: 390, height: 760 },
+    scale: 1.5,
+    title: 84,
+    line: 42,
   },
 } as const;
 
@@ -79,9 +80,9 @@ ${head}
   body { overflow: hidden; width: ${String(size.width)}px; height: ${String(size.height)}px; padding: 0; }
   .show { position: absolute; inset: 0; display: flex; align-items: center; transition: opacity ${String(FADE)}ms; }
   .tall { flex-direction: column; justify-content: space-between; padding: 20px 30px 24px; text-align: center; }
-  .wide { justify-content: center; gap: 110px; }
+  .wide { justify-content: center; gap: 90px; }
   .words { transition: opacity ${String(FADE)}ms; }
-  .wide .words { width: 860px; }
+  .wide .words { width: 740px; }
   .tall .words { flex: 1; display: flex; flex-direction: column; justify-content: center; }
   .words h1 { margin: 0; font: 700 ${String(title)}px/1.1 var(--font-family-display); text-wrap: balance; white-space: pre-line; }
   .words p { margin: ${String(line / 2)}px 0 0; font: 400 ${String(line)}px/1.35 var(--font-family-body); color: var(--color-text-secondary); text-wrap: balance; }
@@ -109,14 +110,11 @@ ${head}
 
 /**
  * A page with the app in a phone frame and words around it, recorded as one video. The app runs in
- * an iframe at a phone's size, scaled up by the browser, so its text is as sharp as the video. The
- * first words are there from the first frame, which players show before anyone presses play.
+ * an iframe at a phone's size, scaled up by the browser, so its text is as sharp as the video. It
+ * starts on the landing page, loaded and with the first words in place, because players show the
+ * first frame before anyone presses play.
  */
-export const openStage = async (
-  page: Page,
-  layout: Layout,
-  { path, caption: first }: { readonly path: string; readonly caption: Caption },
-): Promise<Stage> => {
+export const openStage = async (page: Page, layout: Layout, first: Caption): Promise<Stage> => {
   // The app refuses to be framed, which is right for the real site. Only here, in this browser,
   // its pages lose the headers that say so.
   await page.route('**/*', async (route) => {
@@ -144,7 +142,8 @@ export const openStage = async (
   await page.goto('/demo-stage');
   const app = page.frame({ name: 'app' });
   if (!app) throw new Error('The stage has no app frame.');
-  await app.goto(path);
+  await app.goto('/');
+  await app.getByRole('link', { name: 'Continue with email' }).waitFor();
   await page.evaluate(() => document.fonts.ready);
 
   const hide = (id: string, hidden: boolean) =>
@@ -162,6 +161,8 @@ export const openStage = async (
     );
 
   await setWords(first);
+  // Its pictures settle too.
+  await page.waitForTimeout(700);
   const recorder = await startRecording(page);
 
   return {

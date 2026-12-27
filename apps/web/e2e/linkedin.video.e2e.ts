@@ -24,11 +24,8 @@ test('LinkedIn video: nobody can see your picks', async ({
   await needsForVideos();
   await prepare(browser, { badgesSaved: true });
   const stage = await openStage(page, 'tall', {
-    path: '/',
-    caption: {
-      title: 'Nobody can see my picks early',
-      line: 'A football picks app I built for friends and everyone',
-    },
+    title: 'Nobody can see my picks early',
+    line: 'A football picks app I built for friends and everyone',
   });
   const { app } = stage;
   const scene = {

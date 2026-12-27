@@ -28,11 +28,8 @@ test('README video: a matchweek from sign-in to the table', async ({
   await needsForVideos();
   const sheet = await prepare(browser, { badgesSaved: false });
   const stage = await openStage(page, 'wide', {
-    path: '/',
-    caption: {
-      title: 'Score picks with friends',
-      line: 'Sign in with a code by email. No password.',
-    },
+    title: 'Score picks with friends',
+    line: 'Sign in with a code by email. No password.',
   });
   const { app } = stage;
   const scene = {
