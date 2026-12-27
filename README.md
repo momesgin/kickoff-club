@@ -12,15 +12,15 @@ money goes in or out.
 
 ## See it in action
 
-<!-- Demo video: run `pnpm --filter @kickoff/web e2e:videos`, drag apps/web/e2e/videos/readme.mp4
-     into a comment on issue #401, copy the link GitHub gives you, and paste it on its own line in
-     place of the "video" comment below. -->
+<!-- To replace the video: run `pnpm --filter @kickoff/web e2e:videos`, drag
+     apps/web/e2e/videos/readme.mp4 into a comment on issue #401, and paste the link GitHub gives
+     you below. It has to be alone on its line to show as a player. -->
 
 **A matchweek in a minute and a half.** Sign in, add every club's badge from one picture, make
 your picks, see them all open at the deadline, check the table, and ask the league assistant for a
 change.
 
-<!-- video: a matchweek -->
+https://github.com/user-attachments/assets/9ab0c311-6e66-46f2-b22e-ce48266ed5a7
 
 The players, scores and badges are made up.
 
