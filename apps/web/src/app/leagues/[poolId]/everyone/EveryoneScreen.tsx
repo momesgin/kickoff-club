@@ -115,6 +115,7 @@ export async function EveryoneScreen({
   const statsFor = (summary: RoundSummary) =>
     roundStats({
       state: summary.state,
+      pickStyle: pool.pickStyle,
       rows: leaders.filter((row) => row.roundId === summary.id),
       you: pool.membershipId,
       counted:
@@ -202,9 +203,7 @@ export async function EveryoneScreen({
             <div className={styles.stats}>
               <section className={styles.statCards} aria-label="This round">
                 <StatCard value={stats.winner.value} label={stats.winner.label} />
-                {stats.yourCorrect && (
-                  <StatCard value={stats.yourCorrect.value} label={stats.yourCorrect.label} />
-                )}
+                {stats.yours && <StatCard value={stats.yours.value} label={stats.yours.label} />}
                 {stats.yourRank && (
                   <StatCard
                     className={styles.wideOnly}
