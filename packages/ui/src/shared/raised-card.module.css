@@ -2,7 +2,10 @@
    top. Used by MatchRow on My picks and by ResultsCard. */
 .raisedCard {
   position: relative;
-  overflow: hidden;
+
+  /* Not `hidden`: that still lets the card scroll when something in it is scrolled into view, and
+     the glow and logos run past its edges. */
+  overflow: clip;
   border: 0;
   border-radius: var(--radius-xl);
   background: linear-gradient(
