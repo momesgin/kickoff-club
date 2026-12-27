@@ -38,6 +38,8 @@ describe('createFootballDataProvider', () => {
       awayTeamExternalId: '61',
       homeTeamCode: 'ARS',
       awayTeamCode: 'CHE',
+      homeTeamName: 'Arsenal FC',
+      awayTeamName: 'Chelsea FC',
       score: { home: 2, away: 1 },
       clock: null,
     });

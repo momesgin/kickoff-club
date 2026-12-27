@@ -6,10 +6,12 @@ import { appendFile } from 'node:fs/promises';
 
 import { connectNodePostgres, loadDbEnv } from '@kickoff/db';
 
+import { createBigBallsSource } from '../adapters/bigballs/source.ts';
 import { createFootballDataClient } from '../adapters/football-data/client.ts';
 import { createFootballDataProvider } from '../adapters/football-data/provider.ts';
 import { COMPETITIONS } from '../competitions.ts';
 import { loadSyncEnv } from '../env.ts';
+import { withLiveScores } from '../live-overlay.ts';
 import { formatLiveSummary, syncLiveScores } from '../sync.ts';
 
 const code = process.argv[2] ?? '';
@@ -18,11 +20,19 @@ if (competition === undefined) {
   throw new Error(`Unknown competition "${code}". Known: ${Object.keys(COMPETITIONS).join(', ')}`);
 }
 
-const { FOOTBALL_DATA_API_KEY } = loadSyncEnv();
+const { FOOTBALL_DATA_API_KEY, BIGBALLS_API_KEY } = loadSyncEnv();
 const { DATABASE_URL } = loadDbEnv();
-const provider = createFootballDataProvider(
+const footballData = createFootballDataProvider(
   createFootballDataClient({ apiKey: FOOTBALL_DATA_API_KEY }),
 );
+// With a Big Balls key, live scores come from Big Balls, and football-data.org is the backup.
+const provider = BIGBALLS_API_KEY
+  ? withLiveScores(footballData, createBigBallsSource({ apiKey: BIGBALLS_API_KEY }), {
+      onError: (error) => {
+        console.warn('Big Balls failed, using football-data.org:', describe(error));
+      },
+    })
+  : footballData;
 const connection = connectNodePostgres(DATABASE_URL, { maxConnections: 1 });
 
 try {
@@ -38,4 +48,8 @@ try {
   if (output) await appendFile(output, `on=${String(result.matchesOn > 0)}\n`);
 } finally {
   await connection.close();
+}
+
+function describe(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
 }
