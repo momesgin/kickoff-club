@@ -198,8 +198,8 @@ export const borderWidth = {
 export const opacity = {
   pressed: 0.85,
   disabled: 0.4,
-  'kit-glow': 0.13,
-  'kit-logo': 0.15,
+  'kit-glow': 0.16,
+  'kit-logo': 0.06,
   pattern: 0.0315,
 } as const;
 
