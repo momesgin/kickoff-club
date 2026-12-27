@@ -1,7 +1,13 @@
 import { expect, test } from './fixtures.ts';
-import { leagueRow, leagueTab, plusButtons, savedCount, startButtons } from './screens.ts';
+import { leagueTab, plusButtons, savedCount, startButtons } from './screens.ts';
 import { openStage, stageSize } from './stage.ts';
-import { askAssistant, chooseReminder, openAssistant, openReminders } from './steps.ts';
+import {
+  askAssistant,
+  chooseReminder,
+  openAssistant,
+  openEveryonesPicks,
+  openReminders,
+} from './steps.ts';
 import { needsForVideos, prepare, endLines, signInOffCamera, videoPath } from './video.ts';
 
 test.use({ storageState: { cookies: [], origins: [] }, viewport: stageSize('tall') });
@@ -17,7 +23,13 @@ test('LinkedIn video: nobody can see your picks', async ({
 }) => {
   await needsForVideos();
   await prepare(browser, { badgesSaved: true });
-  const stage = await openStage(page, 'tall', '/');
+  const stage = await openStage(page, 'tall', {
+    path: '/',
+    caption: {
+      title: 'Nobody can see my picks early',
+      line: 'A football picks app I built for friends and everyone',
+    },
+  });
   const { app } = stage;
   const scene = {
     page: app,
@@ -28,11 +40,7 @@ test('LinkedIn video: nobody can see your picks', async ({
     fastForward: (work: () => Promise<void>) => stage.fast(6, work),
   };
 
-  await stage.caption({
-    title: 'Nobody can see my picks early',
-    line: 'I built a football picks app for friends, and for anyone who wants to join',
-  });
-  await pause(2200);
+  await pause(2800);
   await tap(app.getByRole('link', { name: 'Continue with email' }));
 
   await stage.cut(
@@ -61,7 +69,7 @@ test('LinkedIn video: nobody can see your picks', async ({
   });
 
   await stage.caption({
-    title: 'Not the admin.\nNot even Kickoff Club.',
+    title: 'Sealed, even from Kickoff Club',
     line: 'Your browser encrypts each pick until the deadline',
   });
   await scene.scroll(-600);
@@ -75,14 +83,7 @@ test('LinkedIn video: nobody can see your picks', async ({
 
   await stage.cut(
     { title: 'At the deadline, they all open', line: 'Everyone’s picks, and the points they got' },
-    async () => {
-      await app.goto('/leagues');
-      await leagueRow(app, 'Office Picks').click();
-      await app.waitForURL(/\/table$/u);
-      await leagueTab(app, 'Picks').click();
-      await app.waitForURL(/\/everyone/u);
-      await expect(app.getByRole('list', { name: /^Picks in /u }).first()).toBeVisible();
-    },
+    () => openEveryonesPicks(scene),
   );
   await pause(1500);
   await scene.scroll(600);

@@ -2,14 +2,27 @@ import { startRecording } from './recorder.ts';
 
 import type { Frame, Locator, Page } from '@playwright/test';
 
-/** The app's own size on the phone, as in the e2e tests. The stage scales it up. */
-const PHONE = { width: 430, height: 800 } as const;
-
+/**
+ * People watch these small: LinkedIn on a phone, the README in a column of a page. So `phone`, the
+ * app's own size, is a short phone's, and `scale` makes it fill the height the words leave.
+ */
 const LAYOUTS = {
-  /** Tall, for a phone feed: the words above the phone. */
-  tall: { size: { width: 1080, height: 1350 }, scale: 1.28, title: 60, line: 32 },
+  /** Tall, for a phone feed: the words above the phone, one line each. */
+  tall: {
+    size: { width: 1080, height: 1350 },
+    phone: { width: 375, height: 580 },
+    scale: 1.92,
+    title: 62,
+    line: 36,
+  },
   /** Wide, for a README: the words beside the phone. */
-  wide: { size: { width: 1920, height: 1080 }, scale: 1.25, title: 84, line: 40 },
+  wide: {
+    size: { width: 1920, height: 1080 },
+    phone: { width: 390, height: 640 },
+    scale: 1.6,
+    title: 88,
+    line: 44,
+  },
 } as const;
 
 export type Layout = keyof typeof LAYOUTS;
@@ -52,9 +65,9 @@ const FADE = 300;
 
 /** The stage's page. `head` is the app's own style sheets, for its colours, fonts and pattern. */
 const stageHtml = (layout: Layout, htmlClass: string, head: string) => {
-  const { size, scale, title, line } = LAYOUTS[layout];
-  const width = PHONE.width * scale;
-  const height = PHONE.height * scale;
+  const { size, phone, scale, title, line } = LAYOUTS[layout];
+  const width = phone.width * scale;
+  const height = phone.height * scale;
   const edge = 10;
   return `<!doctype html>
 <html lang="en" data-theme="dark" class="${htmlClass}">
@@ -65,8 +78,8 @@ ${head}
 <style>
   body { overflow: hidden; width: ${String(size.width)}px; height: ${String(size.height)}px; padding: 0; }
   .show { position: absolute; inset: 0; display: flex; align-items: center; transition: opacity ${String(FADE)}ms; }
-  .tall { flex-direction: column; justify-content: space-between; padding: 44px 50px 40px; text-align: center; }
-  .wide { justify-content: center; gap: 130px; }
+  .tall { flex-direction: column; justify-content: space-between; padding: 20px 30px 24px; text-align: center; }
+  .wide { justify-content: center; gap: 110px; }
   .words { transition: opacity ${String(FADE)}ms; }
   .wide .words { width: 860px; }
   .tall .words { flex: 1; display: flex; flex-direction: column; justify-content: center; }
@@ -75,7 +88,7 @@ ${head}
   .phone { flex: none; width: ${String(width + 2 * edge)}px; height: ${String(height + 2 * edge)}px; padding: ${String(edge)}px;
     border-radius: 58px; background: var(--color-gray-700); }
   .screen { width: 100%; height: 100%; clip-path: inset(0 round 48px); background: var(--color-bg-page); }
-  iframe { display: block; width: ${String(PHONE.width)}px; height: ${String(PHONE.height)}px; border: 0;
+  iframe { display: block; width: ${String(phone.width)}px; height: ${String(phone.height)}px; border: 0;
     transform: scale(${String(scale)}); transform-origin: 0 0; transition: opacity ${String(FADE)}ms; }
   .end { flex-direction: column; justify-content: center; opacity: 0; text-align: center; pointer-events: none; }
   .end svg { width: 220px; height: 220px; }
@@ -86,7 +99,7 @@ ${head}
 </head>
 <body>
   <div class="show ${layout}" id="show">
-    <div class="words hidden" id="words"><h1></h1><p></p></div>
+    <div class="words" id="words"><h1></h1><p></p></div>
     <div class="phone" id="phone"><div class="screen"><iframe name="app" title="Kickoff Club"></iframe></div></div>
   </div>
   <div class="show end" id="end">${logo}<h1>Kickoff Club</h1><div id="lines"></div></div>
@@ -96,9 +109,14 @@ ${head}
 
 /**
  * A page with the app in a phone frame and words around it, recorded as one video. The app runs in
- * an iframe at a phone's size, scaled up by the browser, so its text is as sharp as the video.
+ * an iframe at a phone's size, scaled up by the browser, so its text is as sharp as the video. The
+ * first words are there from the first frame, which players show before anyone presses play.
  */
-export const openStage = async (page: Page, layout: Layout, path: string): Promise<Stage> => {
+export const openStage = async (
+  page: Page,
+  layout: Layout,
+  { path, caption: first }: { readonly path: string; readonly caption: Caption },
+): Promise<Stage> => {
   // The app refuses to be framed, which is right for the real site. Only here, in this browser,
   // its pages lose the headers that say so.
   await page.route('**/*', async (route) => {
@@ -143,6 +161,7 @@ export const openStage = async (page: Page, layout: Layout, path: string): Promi
       { title, line },
     );
 
+  await setWords(first);
   const recorder = await startRecording(page);
 
   return {

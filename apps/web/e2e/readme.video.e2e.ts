@@ -1,15 +1,16 @@
 import { test } from './fixtures.ts';
+import { leagueTab, mainTab } from './screens.ts';
 import { openStage, stageSize } from './stage.ts';
 import {
   askAssistant,
-  checkResultsAndTable,
   chooseReminder,
   makePicks,
   openAssistant,
+  openEveryonesPicks,
   openReminders,
   openTeamImages,
-  seeEveryonesPicks,
   signIn,
+  teamImagesSaved,
   uploadTeamImages,
 } from './steps.ts';
 import { endLines, needsForVideos, prepare, videoPath } from './video.ts';
@@ -26,7 +27,13 @@ test('README video: a matchweek from sign-in to the table', async ({
 }) => {
   await needsForVideos();
   const sheet = await prepare(browser, { badgesSaved: false });
-  const stage = await openStage(page, 'wide', '/');
+  const stage = await openStage(page, 'wide', {
+    path: '/',
+    caption: {
+      title: 'Score picks with friends',
+      line: 'Sign in with a code by email. No password.',
+    },
+  });
   const { app } = stage;
   const scene = {
     page: app,
@@ -39,10 +46,7 @@ test('README video: a matchweek from sign-in to the table', async ({
   /** The same scene off camera: straight to it, with no pointer or pauses. */
   const offCamera = { ...scene, tap: (target: Parameters<typeof tap>[0]) => target.click() };
 
-  await stage.caption({
-    title: 'Score picks with friends',
-    line: 'Sign in with a code by email. No password.',
-  });
+  await pause(1200);
   await stage.fast(2, () => signIn(scene));
 
   await stage.cut(
@@ -59,7 +63,10 @@ test('README video: a matchweek from sign-in to the table', async ({
       title: 'Guess every score',
       line: '3 points for the exact score, 1 for the right result. Each pick saves as you make it.',
     },
-    () => app.goto('/picks'),
+    async () => {
+      await teamImagesSaved(scene);
+      await app.goto('/picks');
+    },
   );
   await stage.fast(2, () => makePicks(scene));
 
@@ -82,17 +89,28 @@ test('README video: a matchweek from sign-in to the table', async ({
   await stage.cut(
     {
       title: 'At the deadline, every pick opens',
-      line: 'See what everyone picked and the points they got. Big leagues show the most picked scores.',
+      line: 'See what everyone in the league picked, and the points they got.',
     },
-    () => app.goto('/leagues'),
+    () => openEveryonesPicks(scene),
   );
-  await stage.fast(1.6, () => seeEveryonesPicks(scene));
+  await pause(1500);
+  await scene.scroll(600);
+  await pause(2000);
+
+  await stage.caption({ title: 'The table updates itself', line: 'No more spreadsheets.' });
+  await tap(leagueTab(app, 'Table'));
+  await app.waitForURL(/\/table$/u);
+  await pause(3000);
 
   await stage.caption({
-    title: 'Results and tables',
-    line: 'They update themselves, matchweek by matchweek.',
+    title: 'Every matchweek, scored',
+    line: 'Your own picks next to the real results.',
   });
-  await stage.fast(1.6, () => checkResultsAndTable(scene));
+  await tap(mainTab(app, 'Results'));
+  await app.waitForURL(/\/results/u);
+  await pause(1500);
+  await scene.scroll(400);
+  await pause(1500);
 
   await stage.cut(
     {

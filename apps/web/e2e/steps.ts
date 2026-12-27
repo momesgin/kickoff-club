@@ -179,6 +179,16 @@ export const seeEveryonesPicks = async (scene: Scene) => {
   await pause(1000);
 };
 
+/** Opens everyone's picks for last week, past its deadline, in Office Picks. */
+export const openEveryonesPicks = async ({ page }: Scene) => {
+  await page.goto('/leagues');
+  await leagueRow(page, 'Office Picks').click();
+  await page.waitForURL(/\/table$/u);
+  await leagueTab(page, 'Picks').click();
+  await page.waitForURL(/\/everyone/u);
+  await expect(page.getByRole('list', { name: /^Picks in /u }).first()).toBeVisible();
+};
+
 /** Results matchweek by matchweek, then a league's table. */
 export const checkResultsAndTable = async ({ page, tap, pause, scroll }: Scene) => {
   await tap(mainTab(page, 'Results'));
@@ -274,7 +284,9 @@ export const openTeamImages = async (scene: Scene) => {
 
 /**
  * EPL's team images, from one picture of every club's badge: Claude finds and cuts out each one,
- * you check the matches and save. Starts from `openTeamImages`, and needs ANTHROPIC_API_KEY.
+ * you check the matches and save. It ends while they save, before the page changes under the
+ * viewer: `teamImagesSaved` waits for the rest off camera. Starts from `openTeamImages`, and needs
+ * ANTHROPIC_API_KEY.
  */
 export const uploadTeamImages = async (scene: Scene, sheet: Buffer) => {
   const { page, tap, pause, scroll } = scene;
@@ -289,9 +301,23 @@ export const uploadTeamImages = async (scene: Scene, sheet: Buffer) => {
   await scroll(900);
   await pause(600);
   const save = page.getByRole('button', { name: /^Save \d+ images?$/u });
-  await fastForward(async () => {
-    await tap(save);
-    await expect(check).toBeHidden({ timeout: 30_000 });
+  await save.evaluate((element) => {
+    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  await pause(1800);
+  // On this computer they save at once. A real one takes a moment, enough to see it happen.
+  await save.page().route('**/manage/settings', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.fallback();
+  });
+  await tap(save);
+  await pause(1200);
+};
+
+/** Waits until the images from `uploadTeamImages` are saved. */
+export const teamImagesSaved = async ({ page }: Scene) => {
+  await expect(page.getByRole('heading', { name: 'Check the images' })).toBeHidden({
+    timeout: 30_000,
   });
 };
 
