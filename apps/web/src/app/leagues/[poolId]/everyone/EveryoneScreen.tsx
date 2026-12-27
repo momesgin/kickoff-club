@@ -10,6 +10,7 @@ import {
   listScoredRounds,
   listSeasonRounds,
   listTeamLogoVersions,
+  loadRoundTurnout,
 } from '@kickoff/db';
 import { BottomNav, EmptyState, Notice, Pager, StatCard } from '@kickoff/ui';
 import { notFound } from 'next/navigation';
@@ -20,9 +21,11 @@ import { scheduleLiveRefresh } from '../../../../lib/live/index.ts';
 import { AppLink, mainTabs } from '../../../../lib/nav.tsx';
 import { pageLabel, pagerLinks } from '../../../../lib/paging.ts';
 import { leagueOf, poolHref } from '../../../../lib/pools/current.ts';
+import { turnoutView } from '../../../../lib/pools/matchweek.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { withTeamLogos } from '../../../../lib/pools/team-logos.ts';
 import {
+  currentOpenRound,
   defaultRound,
   everyonesPicks,
   matchPickLists,
@@ -39,15 +42,19 @@ import { LiveRefresh } from '../../../results/LiveRefresh.tsx';
 import styles from '../../../results/results.module.css';
 import { ResultsMatches } from '../../../results/ResultsMatches.tsx';
 import { RoundSwitcher } from '../../../results/RoundSwitcher.tsx';
+import { WhoIsIn } from './WhoIsIn.tsx';
 
 import type { RoundSummary } from '../../../../lib/results/view.ts';
 
-/** Above this many players, a match lists only your pick and opens the rest in a sheet. */
+/**
+ * Above this many players, a match lists only your pick and opens the rest in a sheet, and before
+ * the deadline the page counts who is in without naming anyone.
+ */
 const LIST_EVERYONE_UP_TO = 12;
 
 /**
  * A league's Picks tab (#446, #496): one round's matches, each with how everyone in the league
- * picked it, and who won the round. `roundNumber` comes from .../everyone/<number>; without it,
+ * picked it, and who won the round. Before the deadline, it says who is in instead (#594). `roundNumber` comes from .../everyone/<number>; without it,
  * the latest round past its deadline. A big league shows your pick under each match and opens the
  * rest in a sheet, 50 players a page (#449), starting on the page you are on; `page` comes from
  * `?page=`.
@@ -103,13 +110,23 @@ export async function EveryoneScreen({
   }
 
   const sealed = round.state === 'sealed';
-  const [roundMatches, logos, ownLogos, scored, leaders, myBoardRow] = await Promise.all([
+  // The round My picks shows: later ones are sealed too, but nobody can pick them yet.
+  const open = currentOpenRound(rounds);
+  const [roundMatches, logos, ownLogos, scored, leaders, myBoardRow, turnout] = await Promise.all([
     listRoundMatches(db, round.id),
     listPoolLogoVersions(db, pool.poolId),
     listTeamLogoVersions(db),
     listScoredRounds(db, pool.poolId),
     listRoundLeaders(db, pool.poolId, pool.membershipId),
     sealed ? undefined : findRoundBoardRow(db, pool.poolId, round.id, pool.membershipId),
+    round.id === open?.id
+      ? loadRoundTurnout(db, {
+          poolId: pool.poolId,
+          roundId: round.id,
+          // The players in Everyone's EPL are strangers, so it never lists names.
+          listUpTo: pool.poolKind === 'competition' ? 0 : LIST_EVERYONE_UP_TO,
+        })
+      : undefined,
   ]);
   const matches = withTeamLogos(roundMatches, pool.poolId, logos, ownLogos);
   const statsFor = (summary: RoundSummary) =>
@@ -215,7 +232,13 @@ export async function EveryoneScreen({
               </section>
             </div>
           )}
+          {turnout && turnout.total > 0 && (
+            <div className={styles.stats}>
+              <WhoIsIn view={turnoutView(turnout, pool.membershipId)} />
+            </div>
+          )}
           <div className={styles.results}>
+            {sealed && <Notice kind="info">Picks are sealed until kickoff.</Notice>}
             {pool.pickStyle === 'home_away' && (
               <Notice kind="info" icon="info">
                 Scores count as Home or Away. A draw counts as Away.
@@ -223,6 +246,7 @@ export async function EveryoneScreen({
             )}
             <ResultsMatches
               groups={groups}
+              sealedNote={false}
               {...(everyone && {
                 sheets: matchPicksSheets(groups, everyone.players, pool.pickStyle),
                 lists: matchPickLists(groups, everyone.players, pool.pickStyle),

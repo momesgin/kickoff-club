@@ -61,6 +61,8 @@ export interface ResultsCardProps {
   yourScore?: { home: number; away: number } | null;
   /** What `yourScore` earned, at full time. */
   scorePoints?: ScorePoints;
+  /** Says under a `sealed` match that picks are sealed. Turn off where the page says it once. */
+  sealedNote?: boolean;
   /** Who changed the result and why, for `corrected`. */
   correction?: ReactNode;
   /**
@@ -110,6 +112,7 @@ export function ResultsCard({
   outcome,
   yourScore,
   scorePoints,
+  sealedNote = true,
   correction,
   onSelect,
   selectLabel,
@@ -189,10 +192,12 @@ export function ResultsCard({
       </div>
 
       {sealed ? (
-        <p className={styles.sealed}>
-          <Icon name="lock" size="sm" />
-          Picks sealed until kickoff
-        </p>
+        sealedNote && (
+          <p className={styles.sealed}>
+            <Icon name="lock" size="sm" />
+            Picks sealed until kickoff
+          </p>
+        )
       ) : (
         <>
           {split !== undefined && (
