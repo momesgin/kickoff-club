@@ -34,7 +34,6 @@ const recap = ({ poolName, place }: Args): SeasonOverInput => ({
   standing: standing(place),
   leaders: place === 'third' ? { names: ['Sara'], points: 84 } : null,
   tableUrl: 'https://kickoff.example/leagues/p1/table',
-  settingsUrl: 'https://kickoff.example/profile',
 });
 
 /** Emails are whole HTML documents, so the preview shows the rendered email in a frame. */

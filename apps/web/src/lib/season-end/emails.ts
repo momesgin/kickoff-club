@@ -13,8 +13,8 @@ export interface SeasonEndEmailRun {
 }
 
 /**
- * Sends the season-over recap (#411) once to each player with Matchweek recap on, after the last
- * round of their pool's season is revealed. Safe to run as often as wanted: each send is claimed
+ * Sends the season-over recap (#411) once to each player, after the last round of their pool's
+ * season is revealed. Players who had turned off the old weekly recap switch don't get it (#600). Safe to run as often as wanted: each send is claimed
  * first, and given back if it fails.
  */
 export const sendSeasonEndEmails = async ({
@@ -44,7 +44,6 @@ export const sendSeasonEndEmails = async ({
             roundWord: pool.roundLabel.toLocaleLowerCase('en-GB'),
             ...emailRecap(pool.recap.standings.get(player.membershipId) ?? null, pool.recap),
             tableUrl,
-            settingsUrl: new URL('/profile', appUrl).toString(),
           }),
         );
         sent += 1;

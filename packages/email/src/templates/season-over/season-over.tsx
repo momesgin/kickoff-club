@@ -23,7 +23,7 @@ export const seasonOverEmail = async (input: SeasonOverInput): Promise<EmailMess
       '',
       `Final table: ${props.tableUrl}`,
       '',
-      `${seasonOverFooter} Change it in Settings: ${props.settingsUrl}`,
+      seasonOverFooter(props),
     ].join('\n'),
     html: await render(<SeasonOver {...props} />),
   };
