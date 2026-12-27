@@ -1,5 +1,5 @@
 import { roundWindow, type MatchStatus, type RoundWindow } from '@kickoff/core';
-import { and, asc, count, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, min, or, sql } from 'drizzle-orm';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
@@ -48,6 +48,23 @@ export const listPlayerPools = async (db: Database, userId: string) => {
 };
 
 export type PlayerPool = Awaited<ReturnType<typeof listPlayerPools>>[number];
+
+/**
+ * When a player first joined a league of a season, counting leagues they have left since. Null for
+ * a player with no such date.
+ */
+export const findFirstJoined = async (
+  db: Database,
+  userId: string,
+  seasonId: string,
+): Promise<Date | null> => {
+  const [row] = await db
+    .select({ joinedAt: min(memberships.joinedAt) })
+    .from(memberships)
+    .innerJoin(pools, eq(pools.id, memberships.poolId))
+    .where(and(eq(memberships.userId, userId), eq(pools.seasonId, seasonId)));
+  return row?.joinedAt ?? null;
+};
 
 const heldTap = or(isNotNull(picks.sideCiphertext), isNotNull(picks.side));
 const heldScore = or(isNotNull(picks.scoreCiphertext), isNotNull(picks.homeGoals));

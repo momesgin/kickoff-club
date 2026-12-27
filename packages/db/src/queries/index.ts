@@ -105,6 +105,7 @@ export {
   clearSealedPicks,
   countMyRoundPicks,
   findCurrentRound,
+  findFirstJoined,
   listMyRoundPicks,
   listPlayerPools,
   saveSealedPicks,
