@@ -182,9 +182,10 @@ The finished videos land in `apps/web/e2e/videos/`, which is git-ignored:
 - `readme.mp4`: about 85 seconds, 1920 by 1080, a tour of the whole app.
 
 Both show the app in a phone frame with a caption for each step, and leave out page loads. Their
-first frame has its caption, since players show it before anyone presses play. They need [ffmpeg](https://ffmpeg.org) (`brew install ffmpeg` on a Mac) and `ANTHROPIC_API_KEY` in
-`.env`: Claude really reads the badges and answers as the assistant, which costs a few cents a
-run. Without a key they are skipped. To make one, add its name: `e2e:videos linkedin`.
+first frame has its caption, since players show it before anyone presses play. They need
+[ffmpeg](https://ffmpeg.org) (`brew install ffmpeg` on a Mac) and `ANTHROPIC_API_KEY` in `.env`:
+Claude really reads the badges and answers as the assistant, which costs a few cents a run. Without
+a key they are skipped. To make one, add its name: `e2e:videos linkedin`.
 
 The clubs' logos are their trademarks, so the videos draw made-up badges in the clubs' colours
 (`apps/web/e2e/badges.ts`). Making a video replaces the team images and the Office Picks logo in the
