@@ -60,7 +60,8 @@
   --size-avatar-sm: 1.5rem;
   --size-avatar-lg: 2.5rem;
   --size-shirt: 1.75rem;
-  --size-kit-logo: 10.625rem;
+  --size-kit-logo: 14rem;
+  --size-kit-logo-centre: 5.5rem;
   --size-pattern-tile: 30rem;
   --size-check-badge: 1rem;
   --size-dot: 0.5rem;
@@ -102,8 +103,8 @@
   --text-overline-text-transform: uppercase;
   --opacity-pressed: 0.85;
   --opacity-disabled: 0.4;
-  --opacity-kit-glow: 0.22;
-  --opacity-kit-logo: 0.05;
+  --opacity-kit-glow: 0.13;
+  --opacity-kit-logo: 0.15;
   --opacity-pattern: 0.0315;
   --border-width-thin: 1px;
   --border-width-ring: 2px;
