@@ -323,10 +323,14 @@ export const teamImagesSaved = async ({ page }: Scene) => {
 /** The name of the imported player before and after the assistant's rename. */
 export const importedPlayer = { before: 'Dan (old sheet)', after: 'Dan' } as const;
 
-/** Opens the assistant on Office Picks' Manage page. */
-export const openAssistant = async (scene: Scene) => {
-  const { page, tap } = scene;
+/** Opens Office Picks' Manage page, with the assistant's floating button. */
+export const openOfficeManage = async (scene: Scene) => {
   await openManage(scene, 'Office Picks');
+  await scene.page.getByRole('button', { name: 'League assistant' }).waitFor();
+};
+
+/** Opens the assistant with its floating button. Starts from `openOfficeManage`. */
+export const openAssistant = async ({ page, tap }: Scene) => {
   await tap(page.getByRole('button', { name: 'League assistant' }));
   await expect(page.getByRole('dialog', { name: 'League assistant' })).toBeVisible();
 };

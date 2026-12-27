@@ -7,6 +7,7 @@ import {
   makePicks,
   openAssistant,
   openEveryonesPicks,
+  openOfficeManage,
   openReminders,
   openTeamImages,
   signIn,
@@ -94,7 +95,11 @@ export const recordTour = (
     await scene.scroll(400);
     await pause(1500);
 
-    await stage.cut(captions.assistant, () => openAssistant(offCamera));
+    // Manage first, so the viewer sees that page and where the assistant lives.
+    await stage.cut(captions.assistant, () => openOfficeManage(offCamera));
+    await pause(2200);
+    await openAssistant(scene);
+    await pause(600);
     const { proposal } = captions;
     await askAssistant(scene, proposal && (() => stage.caption(proposal)));
 
