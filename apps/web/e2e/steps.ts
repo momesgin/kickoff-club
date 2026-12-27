@@ -139,13 +139,20 @@ export const saveOnePick = async ({ page, tap, pause }: Scene) => {
   await pause(2000);
 };
 
+/** Goes to the list of leagues, with no tap if it's already on screen. */
+const openLeagues = async ({ page, tap }: Pick<Scene, 'page' | 'tap'>) => {
+  if (new URL(page.url()).pathname === '/leagues') return;
+  await tap(mainTab(page, 'Leagues'));
+  await page.waitForURL(/\/leagues$/u);
+};
+
 /**
  * Last week, past its deadline: everyone's picks in a small league under each match, then in EPL
  * the most picked scores and all of them in a sheet.
  */
 export const seeEveryonesPicks = async (scene: Scene) => {
   const { page, tap, pause, scroll } = scene;
-  await tap(mainTab(page, 'Leagues'));
+  await openLeagues({ page, tap });
   await tap(leagueRow(page, 'Office Picks'));
   await page.waitForURL(/\/table$/u);
   await pause(1200);
@@ -156,7 +163,7 @@ export const seeEveryonesPicks = async (scene: Scene) => {
   await scroll(600);
   await pause(1500);
 
-  await tap(mainTab(page, 'Leagues'));
+  await openLeagues({ page, tap });
   await tap(leagueRow(page, 'Everyone’s EPL'));
   await page.waitForURL(/\/table$/u);
   await tap(leagueTab(page, 'Picks'));
@@ -189,7 +196,7 @@ export const checkResultsAndTable = async ({ page, tap, pause, scroll }: Scene) 
   await page.waitForURL(/\/results\/\d+$/u);
   await pause(1500);
 
-  await tap(mainTab(page, 'Leagues'));
+  await openLeagues({ page, tap });
   await tap(leagueRow(page, 'Office Picks'));
   await page.waitForURL(/\/table$/u);
   await expect(leagueTab(page, 'Table')).toBeVisible();
@@ -200,8 +207,7 @@ export const checkResultsAndTable = async ({ page, tap, pause, scroll }: Scene) 
 
 /** Search the public leagues, filter to Public, find one by name and join it in one tap. */
 export const findAndJoinLeague = async ({ page, tap, type, pause }: Scene) => {
-  await tap(mainTab(page, 'Leagues'));
-  await page.waitForURL(/\/leagues$/u);
+  await openLeagues({ page, tap });
   await pause(1500);
 
   await tap(page.getByRole('link', { name: 'Search leagues' }));
@@ -224,7 +230,7 @@ export const findAndJoinLeague = async ({ page, tap, type, pause }: Scene) => {
 
 /** The first step of making a league. It stops there, so no league is made. */
 export const startCreatingLeague = async ({ page, tap, pause }: Scene) => {
-  await tap(mainTab(page, 'Leagues'));
+  await openLeagues({ page, tap });
   await tap(page.getByRole('link', { name: 'Create a league' }).first());
   await expect(page.getByRole('heading', { name: 'What will you predict?' })).toBeVisible();
   await pause(2500);
@@ -250,7 +256,7 @@ export const chooseReminder = async ({ page, tap, pause }: Scene) => {
 
 /** Opens Manage in one of the player's leagues. */
 const openManage = async ({ page, tap }: Scene, league: string) => {
-  await tap(mainTab(page, 'Leagues'));
+  await openLeagues({ page, tap });
   await tap(leagueRow(page, league));
   await page.waitForURL(/\/table$/u);
   await tap(leagueTab(page, 'Manage'));
