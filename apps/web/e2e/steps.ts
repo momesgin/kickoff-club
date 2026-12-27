@@ -230,6 +230,24 @@ export const startCreatingLeague = async ({ page, tap, pause }: Scene) => {
   await pause(2500);
 };
 
+/** Opens the player's reminder settings, with the reminder at 2 hours. */
+export const openReminders = async ({ page }: Scene) => {
+  await page.goto('/profile');
+  const choices = page.getByRole('group', { name: /^Deadline reminder/u });
+  await choices.getByText('2 hours').click();
+  await choices.scrollIntoViewIfNeeded();
+};
+
+/** Picks a time of one's own for the deadline reminder. Starts from `openReminders`. */
+export const chooseReminder = async ({ page, tap, pause }: Scene) => {
+  await pause(800);
+  await tap(
+    page.getByRole('group', { name: /^Deadline reminder/u }).getByText('Custom', { exact: true }),
+  );
+  await expect(page.getByLabel('Reminder time')).toBeVisible();
+  await pause(1800);
+};
+
 /** Opens Manage in one of the player's leagues. */
 const openManage = async ({ page, tap }: Scene, league: string) => {
   await tap(mainTab(page, 'Leagues'));

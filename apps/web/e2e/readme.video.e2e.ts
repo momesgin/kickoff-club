@@ -3,8 +3,10 @@ import { openStage, stageSize } from './stage.ts';
 import {
   askAssistant,
   checkResultsAndTable,
+  chooseReminder,
   makePicks,
   openAssistant,
+  openReminders,
   openTeamImages,
   seeEveryonesPicks,
   signIn,
@@ -68,10 +70,22 @@ test('README video: a matchweek from sign-in to the table', async ({
   await scene.scroll(-800);
   await pause(3000);
 
-  await stage.caption({
-    title: 'Then every pick opens',
-    line: 'See what everyone picked and the points they got. Big leagues show the most picked scores.',
-  });
+  await stage.cut(
+    {
+      title: 'Forgot to pick?',
+      line: 'An email reminds you before the deadline, at the time you choose.',
+    },
+    () => openReminders(scene),
+  );
+  await chooseReminder(scene);
+
+  await stage.cut(
+    {
+      title: 'At the deadline, every pick opens',
+      line: 'See what everyone picked and the points they got. Big leagues show the most picked scores.',
+    },
+    () => app.goto('/leagues'),
+  );
   await stage.fast(1.6, () => seeEveryonesPicks(scene));
 
   await stage.caption({

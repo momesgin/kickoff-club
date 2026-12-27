@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures.ts';
 import { leagueRow, leagueTab, plusButtons, savedCount, startButtons } from './screens.ts';
 import { openStage, stageSize } from './stage.ts';
-import { askAssistant, openAssistant } from './steps.ts';
+import { askAssistant, chooseReminder, openAssistant, openReminders } from './steps.ts';
 import { needsForVideos, prepare, endLines, signInOffCamera, videoPath } from './video.ts';
 
 test.use({ storageState: { cookies: [], origins: [] }, viewport: stageSize('tall') });
@@ -30,7 +30,7 @@ test('LinkedIn video: nobody can see your picks', async ({
 
   await stage.caption({
     title: 'Nobody can see my picks early',
-    line: 'I built a football picks app for my friends',
+    line: 'I built a football picks app for friends, and for anyone who wants to join',
   });
   await pause(2200);
   await tap(app.getByRole('link', { name: 'Continue with email' }));
@@ -65,7 +65,13 @@ test('LinkedIn video: nobody can see your picks', async ({
     line: 'Your browser encrypts each pick until the deadline',
   });
   await scene.scroll(-600);
-  await pause(3000);
+  await pause(2600);
+
+  await stage.cut(
+    { title: 'Forgot to pick?', line: 'You get an email before the deadline, when you choose' },
+    () => openReminders(scene),
+  );
+  await chooseReminder(scene);
 
   await stage.cut(
     { title: 'At the deadline, they all open', line: 'Everyone’s picks, and the points they got' },

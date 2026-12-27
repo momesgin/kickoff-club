@@ -43,6 +43,6 @@ export const signInOffCamera = async (context: BrowserContext) => {
 };
 
 export const endLines = [
-  'Next.js · Postgres · timelock encryption · MCP · Claude',
+  'Next.js · Postgres · Timelock encryption · MCP · Claude',
   'github.com/momesgin/kickoff-club',
 ] as const;
