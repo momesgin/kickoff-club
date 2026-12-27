@@ -87,6 +87,8 @@ const toProviderMatch = (match: FootballDataMatch): ProviderMatch => {
     awayTeamExternalId: String(match.awayTeam.id),
     homeTeamCode: match.homeTeam.tla,
     awayTeamCode: match.awayTeam.tla,
+    ...(match.homeTeam.name !== undefined && { homeTeamName: match.homeTeam.name }),
+    ...(match.awayTeam.name !== undefined && { awayTeamName: match.awayTeam.name }),
     score: home === null || away === null ? null : { home, away },
     clock: STATUS[match.status] === 'live' ? toClock(match) : null,
   };

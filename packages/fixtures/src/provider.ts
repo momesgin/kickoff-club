@@ -20,6 +20,12 @@ export interface ProviderMatch {
   /** Three-letter codes of the teams, for labels such as `ARS v CHE`. */
   readonly homeTeamCode: string;
   readonly awayTeamCode: string;
+  /**
+   * The teams' full names, when the provider sends them. A live scores source uses its own ids
+   * and codes, so its matches are found by kickoff time and these names (#603).
+   */
+  readonly homeTeamName?: string;
+  readonly awayTeamName?: string;
   /** The latest score: the live score while it is played, the final one once it has finished. */
   readonly score: Score | null;
   /** Where the clock is while the match is live; null otherwise or when the provider can't say. */

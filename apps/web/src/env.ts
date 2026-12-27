@@ -40,6 +40,11 @@ const schema = z
      */
     FOOTBALL_DATA_API_KEY: optional,
     /**
+     * Big Balls Sports Data key. With it and `FOOTBALL_DATA_API_KEY`, live scores come from Big
+     * Balls, which is a few minutes faster, and football-data.org stays the backup (#603).
+     */
+    BIGBALLS_API_KEY: optional,
+    /**
      * Claude API key for reading league screenshots (#46). Without it, history import is hidden.
      * Use a key from a Claude Console workspace with its own spend limit.
      */

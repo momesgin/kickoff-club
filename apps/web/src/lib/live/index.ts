@@ -1,7 +1,12 @@
 import 'server-only';
 
 import { QUICKNET } from '@kickoff/core';
-import { createFootballDataClient, createFootballDataProvider } from '@kickoff/fixtures';
+import {
+  createBigBallsSource,
+  createFootballDataClient,
+  createFootballDataProvider,
+  withLiveScores,
+} from '@kickoff/fixtures';
 import { after } from 'next/server';
 
 import { env } from '../../env.ts';
@@ -17,10 +22,23 @@ import { refreshLiveScores } from './refresh.ts';
 export const scheduleLiveRefresh = (): void => {
   after(async () => {
     try {
-      const { FOOTBALL_DATA_API_KEY } = env();
-      const provider = FOOTBALL_DATA_API_KEY
+      const { FOOTBALL_DATA_API_KEY, BIGBALLS_API_KEY } = env();
+      const footballData = FOOTBALL_DATA_API_KEY
         ? createFootballDataProvider(createFootballDataClient({ apiKey: FOOTBALL_DATA_API_KEY }))
         : undefined;
+      // With a Big Balls key too, live scores come from Big Balls and football-data.org is the
+      // backup (#603).
+      const provider =
+        footballData && BIGBALLS_API_KEY
+          ? withLiveScores(footballData, createBigBallsSource({ apiKey: BIGBALLS_API_KEY }), {
+              onError: (error) => {
+                console.warn(
+                  'Big Balls failed, using football-data.org',
+                  error instanceof Error ? error.message : error,
+                );
+              },
+            })
+          : footballData;
       const { db } = database();
       const now = new Date();
       await refreshLiveScores({

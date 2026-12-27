@@ -43,6 +43,8 @@ jobs:
         env:
           COMPETITION: ${{ matrix.competition }}
           FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+          # Optional: with it, live scores come from Big Balls and football-data.org is the backup.
+          BIGBALLS_API_KEY: ${{ secrets.BIGBALLS_API_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
       # Locks rounds at their deadline, opens their picks and updates the tables. The app does
       # the work; this only knocks on its door.

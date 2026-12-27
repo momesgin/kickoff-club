@@ -52,14 +52,17 @@ const clockNumber = z
     return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : null;
   });
 
+/** Only used to match a live scores source's matches to ours, so a missing name isn't an error. */
+const teamName = z.string().min(1).optional().catch(undefined);
+
 const matchSchema = z.object({
   id: z.number().int(),
   utcDate: z.iso.datetime(),
   status: matchStatusSchema,
   matchday: z.number().int().positive(),
   season: z.object({ id: z.number().int() }),
-  homeTeam: z.object({ id: z.number().int(), tla: z.string().min(1) }),
-  awayTeam: z.object({ id: z.number().int(), tla: z.string().min(1) }),
+  homeTeam: z.object({ id: z.number().int(), tla: z.string().min(1), name: teamName }),
+  awayTeam: z.object({ id: z.number().int(), tla: z.string().min(1), name: teamName }),
   /** The match minute while it's played, e.g. 45 during first-half added time. */
   minute: clockNumber,
   /** Added minutes played past `minute`, e.g. 2 for 45+2. */

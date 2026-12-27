@@ -139,6 +139,26 @@ emails: those stay with the workflow. Without the key, only the workflow updates
 GitHub pauses scheduled workflows in a repository with no activity for 60 days; re-enable it
 from the Actions tab if that happens.
 
+#### Faster live scores (optional)
+
+football-data.org's free plan sends delayed scores. In a test on Dec 27, 2026, Big Balls Sports
+Data's free plan showed both goals of a match about 5 to 6 minutes earlier (#603). With a Big
+Balls key, live scores come from Big Balls, and football-data.org still gives fixtures,
+matchweeks, kickoff times, full time and the final score. Scoring always uses football-data.org's
+final score.
+
+1. Get a free key at [bigballsdata.com](https://bigballsdata.com/signup).
+2. Add it as `BIGBALLS_API_KEY` in the GitHub `production` environment's secrets, and in
+   **Vercel › Settings › Environment Variables** (Production). Redeploy.
+
+While Big Balls gives a match's score, no match minute is shown: football-data.org's minute is
+behind that score, and Big Balls sends none. When Big Balls fails or doesn't have a match, the app
+uses football-data.org's score and minute, as without the key. The free plan allows 1,000
+requests a day (2,000 if you sign up with GitHub). The app asks once a minute at most while a
+match is on, plus the workflow every 5 minutes: about 70 an hour, so a full Saturday stays under
+the limit. Big Balls' terms allow showing its data in the app, but not passing its raw data on
+through an API, file or feed.
+
 ### 8. Your league's pool
 
 Until the admin screens exist (#41), a script creates the real pool with its players. It runs
