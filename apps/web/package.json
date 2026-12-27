@@ -17,6 +17,7 @@
     "test:coverage": "vitest run --coverage",
     "e2e": "playwright test --project=e2e",
     "e2e:demo": "playwright test --project=demo",
+    "e2e:videos": "playwright test --project=videos",
     "e2e:ui": "playwright test --ui"
   },
   "devDependencies": {

@@ -14,12 +14,18 @@ import { appLogMark, signInCodeFromLog } from './sign-in-codes.ts';
 
 import type { Locator, Page } from '@playwright/test';
 
+/** What the steps need from Playwright's page. A frame has it all too. */
+export type AppPage = Pick<
+  Page,
+  'getByLabel' | 'getByRole' | 'getByText' | 'goto' | 'locator' | 'url' | 'waitForURL'
+>;
+
 /**
- * The steps of the scenes, so the e2e tests can run each on its own and the demo tours can chain
- * them into one longer video.
+ * The steps of the scenes, so the e2e tests can run each on its own and the videos can chain them.
  */
 export interface Scene {
-  readonly page: Page;
+  /** The app: a page, or the frame it runs in inside a video. */
+  readonly page: AppPage;
   readonly tap: (
     target: Locator,
     options?: { position?: { x: number; y: number } },
@@ -27,11 +33,14 @@ export interface Scene {
   readonly type: (target: Locator, text: string) => Promise<void>;
   readonly pause: (ms: number) => Promise<void>;
   readonly scroll: (pixels: number) => Promise<void>;
+  /** Plays a wait faster than it was, in the videos. The e2e tests just wait. */
+  readonly fastForward?: (work: () => Promise<void>) => Promise<void>;
 }
 
 /** From the landing page to My picks, with the code the app emails. Starts signed out. */
 export const signIn = async ({ page, tap, type, pause }: Scene) => {
-  await page.goto('/');
+  // Loading it again would play its opening animation twice in the videos.
+  if (new URL(page.url()).pathname !== '/') await page.goto('/');
   const continueWithEmail = page.getByRole('link', { name: 'Continue with email' });
   await continueWithEmail.waitFor();
   await pause(2000);
@@ -94,11 +103,15 @@ export const makePicks = async (scene: Scene) => {
  * Closes a sheet with a tap above it, on the dimmed page, as a person would. Escape would also
  * close it, but then the browser shows the keyboard focus ring on the button that opened it.
  */
-const closeSheet = async ({ page, tap }: Scene, sheet: Locator) => {
+const closeSheet = async ({ tap }: Scene, sheet: Locator) => {
   // Near the top of the screen, above the sheet: its dimmed backdrop, which is part of the dialog.
-  const box = await sheet.boundingBox();
-  const width = page.viewportSize()?.width ?? 400;
-  await tap(sheet, { position: { x: width / 2 - (box?.x ?? 0), y: 24 - (box?.y ?? 0) } });
+  const position = await sheet.evaluate(async (element) => {
+    // Once it has slid in: the place to tap is measured from the sheet.
+    await Promise.allSettled(element.getAnimations().map((animation) => animation.finished));
+    const box = element.getBoundingClientRect();
+    return { x: window.innerWidth / 2 - box.x, y: 24 - box.y };
+  });
+  await tap(sheet, { position });
   await expect(sheet).toBeHidden();
 };
 
@@ -123,8 +136,15 @@ export const saveOnePick = async ({ page, tap, pause }: Scene) => {
   await tap(plusButtons(page).nth(0));
   await tap(plusButtons(page).nth(0));
   await tap(plusButtons(page).nth(1));
-  await expect(page.getByText(/Locks in/u)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText(/^1 of \d+ saved$/u)).toBeVisible({ timeout: 10_000 });
   await pause(2000);
+};
+
+/** Goes to the list of leagues, with no tap if it's already on screen. */
+const openLeagues = async ({ page, tap }: Pick<Scene, 'page' | 'tap'>) => {
+  if (new URL(page.url()).pathname === '/leagues') return;
+  await tap(mainTab(page, 'Leagues'));
+  await page.waitForURL(/\/leagues$/u);
 };
 
 /**
@@ -133,7 +153,7 @@ export const saveOnePick = async ({ page, tap, pause }: Scene) => {
  */
 export const seeEveryonesPicks = async (scene: Scene) => {
   const { page, tap, pause, scroll } = scene;
-  await tap(mainTab(page, 'Leagues'));
+  await openLeagues({ page, tap });
   await tap(leagueRow(page, 'Office Picks'));
   await page.waitForURL(/\/table$/u);
   await pause(1200);
@@ -144,7 +164,7 @@ export const seeEveryonesPicks = async (scene: Scene) => {
   await scroll(600);
   await pause(1500);
 
-  await tap(mainTab(page, 'Leagues'));
+  await openLeagues({ page, tap });
   await tap(leagueRow(page, 'Everyone’s EPL'));
   await page.waitForURL(/\/table$/u);
   await tap(leagueTab(page, 'Picks'));
@@ -158,6 +178,16 @@ export const seeEveryonesPicks = async (scene: Scene) => {
   await pause(2500);
   await closeSheet(scene, sheet);
   await pause(1000);
+};
+
+/** Opens everyone's picks for last week, past its deadline, in Office Picks. */
+export const openEveryonesPicks = async ({ page }: Scene) => {
+  await page.goto('/leagues');
+  await leagueRow(page, 'Office Picks').click();
+  await page.waitForURL(/\/table$/u);
+  await leagueTab(page, 'Picks').click();
+  await page.waitForURL(/\/everyone/u);
+  await expect(page.getByRole('list', { name: /^Picks in /u }).first()).toBeVisible();
 };
 
 /** Results matchweek by matchweek, then a league's table. */
@@ -177,7 +207,7 @@ export const checkResultsAndTable = async ({ page, tap, pause, scroll }: Scene) 
   await page.waitForURL(/\/results\/\d+$/u);
   await pause(1500);
 
-  await tap(mainTab(page, 'Leagues'));
+  await openLeagues({ page, tap });
   await tap(leagueRow(page, 'Office Picks'));
   await page.waitForURL(/\/table$/u);
   await expect(leagueTab(page, 'Table')).toBeVisible();
@@ -188,8 +218,7 @@ export const checkResultsAndTable = async ({ page, tap, pause, scroll }: Scene) 
 
 /** Search the public leagues, filter to Public, find one by name and join it in one tap. */
 export const findAndJoinLeague = async ({ page, tap, type, pause }: Scene) => {
-  await tap(mainTab(page, 'Leagues'));
-  await page.waitForURL(/\/leagues$/u);
+  await openLeagues({ page, tap });
   await pause(1500);
 
   await tap(page.getByRole('link', { name: 'Search leagues' }));
@@ -212,42 +241,125 @@ export const findAndJoinLeague = async ({ page, tap, type, pause }: Scene) => {
 
 /** The first step of making a league. It stops there, so no league is made. */
 export const startCreatingLeague = async ({ page, tap, pause }: Scene) => {
-  await tap(mainTab(page, 'Leagues'));
+  await openLeagues({ page, tap });
   await tap(page.getByRole('link', { name: 'Create a league' }).first());
   await expect(page.getByRole('heading', { name: 'What will you predict?' })).toBeVisible();
   await pause(2500);
 };
 
-/**
- * EPL's team images, from one image of every club's logo: Claude finds and cuts out each logo,
- * you check the matches and save, and My picks shows them on the cards. The player must be EPL's
- * admin (see `resetPlayer`), and the app needs ANTHROPIC_API_KEY.
- */
-export const uploadTeamImages = async ({ page, tap, pause, scroll }: Scene, sheetPath: string) => {
-  await tap(mainTab(page, 'Leagues'));
-  await tap(leagueRow(page, 'Everyone’s EPL'));
+/** Opens the player's reminder settings, with the reminder at 2 hours. */
+export const openReminders = async ({ page }: Scene) => {
+  await page.goto('/profile');
+  const choices = page.getByRole('group', { name: /^Deadline reminder/u });
+  await choices.getByText('2 hours').click();
+  await choices.scrollIntoViewIfNeeded();
+};
+
+/** Picks a time of one's own for the deadline reminder. Starts from `openReminders`. */
+export const chooseReminder = async ({ page, tap, pause }: Scene) => {
+  await pause(800);
+  await tap(
+    page.getByRole('group', { name: /^Deadline reminder/u }).getByText('Custom', { exact: true }),
+  );
+  await expect(page.getByLabel('Reminder time')).toBeVisible();
+  await pause(1800);
+};
+
+/** Opens Manage in one of the player's leagues. */
+const openManage = async ({ page, tap }: Scene, league: string) => {
+  await openLeagues({ page, tap });
+  await tap(leagueRow(page, league));
   await page.waitForURL(/\/table$/u);
-  await pause(1000);
   await tap(leagueTab(page, 'Manage'));
+  await page.waitForURL(/\/manage/u);
+};
+
+/** Opens EPL's team images, up to the upload buttons. The player must be EPL's admin. */
+export const openTeamImages = async (scene: Scene) => {
+  const { page, tap } = scene;
+  await openManage(scene, 'Everyone’s EPL');
   await tap(page.getByRole('link', { name: 'Settings', exact: true }));
   await tap(page.locator('summary').filter({ hasText: 'Team images' }));
+  await page.getByRole('button', { name: 'Upload one image of all logos' }).waitFor();
+};
+
+/**
+ * EPL's team images, from one picture of every club's badge: Claude finds and cuts out each one,
+ * you check the matches and save. It ends while they save, before the page changes under the
+ * viewer: `teamImagesSaved` waits for the rest off camera. Starts from `openTeamImages`, and needs
+ * ANTHROPIC_API_KEY.
+ */
+export const uploadTeamImages = async (scene: Scene, sheet: Buffer) => {
+  const { page, tap, pause } = scene;
+  const fastForward = scene.fastForward ?? ((work: () => Promise<void>) => work());
   const upload = page.getByRole('button', { name: 'Upload one image of all logos' });
-  await upload.waitFor();
-  await pause(1500);
-
-  const chooser = page.waitForEvent('filechooser');
+  const chooser = upload.page().waitForEvent('filechooser');
   await tap(upload);
-  await (await chooser).setFiles(sheetPath);
+  await (await chooser).setFiles({ name: 'badges.png', mimeType: 'image/png', buffer: sheet });
   const check = page.getByRole('heading', { name: 'Check the images' });
-  await expect(check).toBeVisible({ timeout: 120_000 });
-  await pause(2500);
-  await scroll(700);
-  await pause(1500);
-  await tap(page.getByRole('button', { name: /^Save \d+ images?$/u }));
-  await expect(check).toBeHidden({ timeout: 30_000 });
+  await fastForward(() => check.waitFor({ timeout: 120_000 }));
+  await pause(1000);
+  const save = page.getByRole('button', { name: /^Save \d+ images?$/u });
+  await save.evaluate((element) => {
+    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  await pause(1300);
+  // On this computer they save at once. A real one takes a moment, enough to see it happen.
+  await save.page().route('**/manage/settings', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.fallback();
+  });
+  await tap(save);
+  await pause(1200);
+};
+
+/** Waits until the images from `uploadTeamImages` are saved. */
+export const teamImagesSaved = async ({ page }: Scene) => {
+  await expect(page.getByRole('heading', { name: 'Check the images' })).toBeHidden({
+    timeout: 30_000,
+  });
+};
+
+/** The name of the imported player before and after the assistant's rename. */
+export const importedPlayer = { before: 'Dan (old sheet)', after: 'Dan' } as const;
+
+/** Opens the assistant on Office Picks' Manage page. */
+export const openAssistant = async (scene: Scene) => {
+  const { page, tap } = scene;
+  await openManage(scene, 'Office Picks');
+  await tap(page.getByRole('button', { name: 'League assistant' }));
+  await expect(page.getByRole('dialog', { name: 'League assistant' })).toBeVisible();
+};
+
+/**
+ * Asks the assistant who leads, then for a change: it proposes one, and nothing is saved until
+ * Approve. Starts from `openAssistant`, and needs ANTHROPIC_API_KEY and `importedPlayer` in the
+ * league. Real answers differ a little each time, so it waits for the parts that don't.
+ */
+export const askAssistant = async (scene: Scene, onProposal?: () => Promise<void>) => {
+  const { page, tap, type, pause } = scene;
+  const fastForward = scene.fastForward ?? ((work: () => Promise<void>) => work());
+  const sheet = page.getByRole('dialog', { name: 'League assistant' });
+  const ask = sheet.getByRole('textbox', { name: 'Ask the assistant' });
+  const send = sheet.getByRole('button', { name: 'Send' });
+
+  await tap(sheet.getByRole('button', { name: 'Who’s top of the table?' }));
+  await fastForward(async () => {
+    await expect(sheet.getByText('Read the table')).toBeVisible({ timeout: 60_000 });
+    // Send works again once the answer is complete, so a typed ask shows when that is.
+    await ask.fill('.');
+    await expect(send).toBeEnabled({ timeout: 60_000 });
+    await ask.fill('');
+  });
   await pause(2500);
 
-  await tap(mainTab(page, 'My picks'));
-  await startButtons(page).first().waitFor();
-  await pause(3000);
+  await type(ask, `Rename ${importedPlayer.before} to ${importedPlayer.after}`);
+  await tap(send);
+  const approve = sheet.getByRole('button', { name: 'Approve' });
+  await fastForward(() => approve.waitFor({ timeout: 60_000 }));
+  await onProposal?.();
+  await pause(1500);
+  await tap(approve);
+  await expect(sheet.getByRole('button', { name: 'Undo' })).toBeVisible({ timeout: 15_000 });
+  await pause(1800);
 };

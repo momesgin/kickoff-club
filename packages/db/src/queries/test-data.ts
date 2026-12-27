@@ -1,4 +1,4 @@
-import { computeStandings, tapForScore } from '@kickoff/core';
+import { computeStandings, movement, tapForScore } from '@kickoff/core';
 import { and, asc, eq, gte, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 
 import { rounds } from '../schema/competitions.ts';
@@ -7,6 +7,7 @@ import { picks } from '../schema/picks.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { users } from '../schema/users.ts';
 import { addPlayersToCompetitionLeagues } from './competition-leagues.ts';
+import { savePoolLogo } from './pool-logos.ts';
 import { lockDueRounds } from './reveal.ts';
 import { seedPool } from './seed-pool.ts';
 import { loadPoolScoring, saveStandings } from './standings.ts';
@@ -14,6 +15,7 @@ import { fillTestPicks } from './test-pool.ts';
 
 import type { Database } from '../database.ts';
 import type { SeedPerson } from './seed-pool.ts';
+import type { StandingsInput } from '@kickoff/core';
 
 /** The fake players. Their addresses are `test-<name>@example.com`. */
 const NAMES = ['Ali', 'Kam', 'Sara', 'Jo', 'Priya', 'Tom', 'Lena', 'Ravi'];
@@ -388,4 +390,149 @@ export const leavePublicLeagues = async (db: Database, email: string): Promise<n
     )
     .returning({ id: memberships.id });
   return left.length;
+};
+
+/**
+ * Leaves the test score league with exactly one imported player, by this name, so a demo can ask
+ * the assistant to rename them every time it runs. For local test data only.
+ */
+export const setImportedPlayer = async (
+  db: Database,
+  { name, now }: { readonly name: string; readonly now: Date },
+): Promise<void> => {
+  const [league] = await db
+    .select({ id: pools.id })
+    .from(pools)
+    .where(eq(pools.name, TEST_LEAGUE_NAMES.score));
+  if (!league) throw new Error(`No ${TEST_LEAGUE_NAMES.score} league: run db:test-data first.`);
+  await db
+    .delete(memberships)
+    .where(and(eq(memberships.poolId, league.id), isNull(memberships.userId)));
+  await db.insert(memberships).values({
+    poolId: league.id,
+    placeholderName: name,
+    role: 'player',
+    status: 'active',
+    joinedAt: now,
+  });
+};
+
+/**
+ * Gives the test score league its own logo, as its admin's upload would, so it doesn't look the
+ * same as the other test league. For local test data only.
+ */
+export const saveTestLeagueLogo = async (
+  db: Database,
+  { email, png, now }: { readonly email: string; readonly png: Uint8Array; readonly now: Date },
+): Promise<void> => {
+  const [user] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, email.trim().toLowerCase()));
+  const [league] = await db
+    .select({ id: pools.id })
+    .from(pools)
+    .where(eq(pools.name, TEST_LEAGUE_NAMES.score));
+  if (!user || !league) {
+    throw new Error(`No player or no ${TEST_LEAGUE_NAMES.score} league: run db:test-data first.`);
+  }
+  await savePoolLogo(db, {
+    poolId: league.id,
+    uploadedBy: user.id,
+    image: png,
+    contentType: 'image/png',
+    now,
+  });
+};
+
+/** How far each player moved in the table in the latest round. */
+const latestMoves = (scoring: StandingsInput): number[] => {
+  const [before, latest] = scoring.rounds.slice(-2);
+  if (!before || !latest) return [];
+  const rows = computeStandings(scoring);
+  const previous = new Map(
+    rows.filter((row) => row.roundId === before.id).map((row) => [row.membershipId, row.rank]),
+  );
+  return rows
+    .filter((row) => row.roundId === latest.id)
+    .map((row) => movement(row.rank, previous.get(row.membershipId)));
+};
+
+/**
+ * Makes the test score league's table show a player going up and one going down in the latest
+ * round, as random picks often leave everyone in place. One fake player gets just enough of that
+ * round's scores exactly right to pass someone. Returns whether the table shows both. Safe to run
+ * again: a table that already does stays as it is. For local test data only.
+ */
+export const showTableMoves = async (db: Database): Promise<boolean> => {
+  const [league] = await db
+    .select({ id: pools.id })
+    .from(pools)
+    .where(eq(pools.name, TEST_LEAGUE_NAMES.score));
+  const scoring = league && (await loadPoolScoring(db, league.id));
+  const latest = scoring?.rounds.at(-1);
+  if (!scoring || !latest) return false;
+  const showsBoth = (moves: readonly number[]) =>
+    moves.some((move) => move > 0) && moves.some((move) => move < 0);
+  if (showsBoth(latestMoves(scoring))) return true;
+
+  const fake = await db
+    .select({ membershipId: memberships.id, userId: users.id })
+    .from(memberships)
+    .innerJoin(users, eq(users.id, memberships.userId))
+    .where(
+      and(
+        inArray(memberships.id, [...scoring.players]),
+        inArray(
+          users.email,
+          NAMES.map((name) => `test-${name.toLowerCase()}@example.com`),
+        ),
+      ),
+    )
+    .orderBy(asc(memberships.createdAt), asc(memberships.id));
+
+  // The fewest changed picks that do it, whoever they belong to.
+  for (let changes = 1; changes <= latest.matches.length; changes += 1) {
+    for (const { membershipId, userId } of fake) {
+      const own = scoring.picks.get(membershipId);
+      const exact = latest.matches
+        .flatMap(({ id, score }) => {
+          const pick = own?.get(id);
+          if (!score || !pick?.score) return [];
+          const same = pick.score.home === score.home && pick.score.away === score.away;
+          return same ? [] : [{ matchId: id, score, pick: { ...pick, score } }];
+        })
+        .slice(0, changes);
+      if (exact.length < changes) continue;
+      const changed = new Map([
+        ...(own ?? []),
+        ...exact.map(({ matchId, pick }) => [matchId, pick] as const),
+      ]);
+      const moved = { ...scoring, picks: new Map([...scoring.picks, [membershipId, changed]]) };
+      if (!showsBoth(latestMoves(moved))) continue;
+
+      for (const { matchId, score, pick } of exact) {
+        await db
+          .update(picks)
+          .set({
+            homeGoals: score.home,
+            awayGoals: score.away,
+            // A Home/Away league's tap follows the score.
+            ...(pick.tap !== null && { side: tapForScore(score) }),
+          })
+          .where(and(eq(picks.userId, userId), eq(picks.matchId, matchId)));
+      }
+      // A pick counts in every league its player is in.
+      const leagues = await db
+        .select({ poolId: memberships.poolId })
+        .from(memberships)
+        .where(and(eq(memberships.userId, userId), eq(memberships.status, 'active')));
+      for (const { poolId } of leagues) {
+        const again = await loadPoolScoring(db, poolId);
+        if (again) await saveStandings(db, poolId, computeStandings(again));
+      }
+      return true;
+    }
+  }
+  return false;
 };

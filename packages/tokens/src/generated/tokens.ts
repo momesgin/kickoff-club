@@ -178,7 +178,9 @@ export const size = {
   'avatar-sm': 24,
   'avatar-lg': 40,
   shirt: 28,
-  'kit-logo': 170,
+  'kit-logo': 224,
+  'kit-logo-lg': 304,
+  'kit-logo-centre': 88,
   'pattern-tile': 480,
   'check-badge': 16,
   dot: 8,
@@ -197,8 +199,8 @@ export const borderWidth = {
 export const opacity = {
   pressed: 0.85,
   disabled: 0.4,
-  'kit-glow': 0.22,
-  'kit-logo': 0.05,
+  'kit-glow': 0.16,
+  'kit-logo': 0.06,
   pattern: 0.0315,
 } as const;
 

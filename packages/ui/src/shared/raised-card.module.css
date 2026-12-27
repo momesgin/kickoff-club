@@ -2,7 +2,10 @@
    top. Used by MatchRow on My picks and by ResultsCard. */
 .raisedCard {
   position: relative;
-  overflow: hidden;
+
+  /* Not `hidden`: that still lets the card scroll when something in it is scrolled into view, and
+     the glow and logos run past its edges. */
+  overflow: clip;
   border: 0;
   border-radius: var(--radius-xl);
   background: linear-gradient(
@@ -58,7 +61,9 @@
 
 /* A team's uploaded logo, big and faded behind its side of the card, under the kit glow
    (#552). It leans away from the middle, runs off the outer edge and fades out before the
-   score. Teams that show a shirt get none. Home stays on the left on right-to-left pages. */
+   score. On a tall card, like everyone's picks, it stays behind the score at the top instead of
+   sliding down behind the names. A card can set `--kit-logo-size` for a bigger one. Teams that
+   show a shirt get none. Home stays on the left on right-to-left pages. */
 .kitLogo {
   position: absolute;
   z-index: -2;
@@ -77,19 +82,19 @@
 
 .kitLogoImage {
   position: absolute;
-  top: 50%;
-  width: var(--size-kit-logo);
+  top: min(50%, var(--size-kit-logo-centre));
+  width: var(--kit-logo-size, var(--size-kit-logo));
   max-width: none;
-  height: var(--size-kit-logo);
+  height: var(--kit-logo-size, var(--size-kit-logo));
   object-fit: contain;
 }
 
 .kitLogoHome .kitLogoImage {
-  left: calc(var(--size-kit-logo) * -0.28);
+  left: calc(var(--kit-logo-size, var(--size-kit-logo)) * -0.28);
   transform: translateY(-50%) rotate(-16deg);
 }
 
 .kitLogoAway .kitLogoImage {
-  right: calc(var(--size-kit-logo) * -0.28);
+  right: calc(var(--kit-logo-size, var(--size-kit-logo)) * -0.28);
   transform: translateY(-50%) rotate(16deg);
 }

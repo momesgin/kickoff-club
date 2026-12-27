@@ -134,7 +134,13 @@ export { seedLeague } from './seed-league.ts';
 export type { SeedLeagueInput, SeedLeaguePlayer, SeedLeagueResult } from './seed-league.ts';
 export { seedPool } from './seed-pool.ts';
 export type { SeedPerson, SeedPoolInput, SeedPoolResult } from './seed-pool.ts';
-export { clearOpenPicks, leavePublicLeagues } from './test-data.ts';
+export {
+  clearOpenPicks,
+  leavePublicLeagues,
+  saveTestLeagueLogo,
+  setImportedPlayer,
+  showTableMoves,
+} from './test-data.ts';
 export { fillTestPicks, loadTestPoolPicks } from './test-pool.ts';
 export type { TestPoolPicks, TestPoolRound } from './test-pool.ts';
 export {
