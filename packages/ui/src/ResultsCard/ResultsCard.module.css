@@ -1,5 +1,8 @@
 /* A raised card with the kit glow, like My picks (shared/raised-card, #501). */
 .card {
+  /* The faded logos (shared/raised-card): this card is taller, so they are bigger. */
+  --kit-logo-size: var(--size-kit-logo-lg);
+
   display: flex;
   flex-direction: column;
   gap: var(--space-12);

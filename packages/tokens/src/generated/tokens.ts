@@ -179,6 +179,7 @@ export const size = {
   'avatar-lg': 40,
   shirt: 28,
   'kit-logo': 224,
+  'kit-logo-lg': 304,
   'kit-logo-centre': 88,
   'pattern-tile': 480,
   'check-badge': 16,
