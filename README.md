@@ -178,8 +178,8 @@ makes it slower still, and `DEMO_PACE=1` gives the first pace.
 
 The finished videos land in `apps/web/e2e/videos/`, which is git-ignored:
 
-- `linkedin.mp4`: about 80 seconds, 1080 by 1920, the same tour in a phone's shape.
-- `readme.mp4`: about 80 seconds, 1600 by 1200, a tour of the whole app.
+- `linkedin.mp4`: about 85 seconds, 1080 by 1920, the same tour in a phone's shape.
+- `readme.mp4`: about 85 seconds, 1600 by 1200, a tour of the whole app.
 
 Both show the app in a phone frame with a caption for each step, and leave out page loads. Their
 first frame has its caption, since players show it before anyone presses play. They need
