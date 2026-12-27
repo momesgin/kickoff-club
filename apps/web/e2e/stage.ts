@@ -161,7 +161,13 @@ export const openStage = async (page: Page, layout: Layout, first: Caption): Pro
     );
 
   await setWords(first);
-  // Its pictures settle too.
+  // The landing page's opening animation finishes too, so the first frame shows all of it.
+  await app.evaluate(async () => {
+    const opening = document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
+    await Promise.allSettled(opening.map((animation) => animation.finished));
+  });
   await page.waitForTimeout(700);
   const recorder = await startRecording(page);
 

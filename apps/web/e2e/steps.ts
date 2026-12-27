@@ -39,7 +39,8 @@ export interface Scene {
 
 /** From the landing page to My picks, with the code the app emails. Starts signed out. */
 export const signIn = async ({ page, tap, type, pause }: Scene) => {
-  await page.goto('/');
+  // Loading it again would play its opening animation twice in the videos.
+  if (new URL(page.url()).pathname !== '/') await page.goto('/');
   const continueWithEmail = page.getByRole('link', { name: 'Continue with email' });
   await continueWithEmail.waitFor();
   await pause(2000);
