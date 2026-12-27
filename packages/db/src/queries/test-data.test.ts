@@ -1,4 +1,4 @@
-import { tapForScore } from '@kickoff/core';
+import { computeStandings, tapForScore } from '@kickoff/core';
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -12,14 +12,14 @@ import { createTestDatabase, fixtures } from '../testing/index.ts';
 import { makeCompetitionLeagues } from './competition-leagues.ts';
 import { findPoolLogo } from './pool-logos.ts';
 import { joinPublicPool, searchPublicPools } from './public-pools.ts';
-import { listTeamLogoVersions } from './team-logos.ts';
+import { loadPoolScoring } from './standings.ts';
 import {
   clearOpenPicks,
   leavePublicLeagues,
   makeTestData,
   saveTestLeagueLogo,
-  saveTestTeamLogos,
   setImportedPlayer,
+  showTableMoves,
   TEST_LEAGUE_NAMES,
   TEST_PUBLIC_LEAGUES,
 } from './test-data.ts';
@@ -363,6 +363,56 @@ describe('local test data', () => {
     expect(await imported()).toEqual(['Dan']);
   });
 
+  it('has the score league show a player going up and one going down, without changing yours', async () => {
+    const poolId = await leagueId(TEST_LEAGUE_NAMES.score);
+    const latest = connection.db
+      .select({ id: rounds.id })
+      .from(rounds)
+      .where(eq(rounds.number, 12));
+    const latestMatches = connection.db
+      .select({ id: matches.id })
+      .from(matches)
+      .where(inArray(matches.roundId, latest));
+    // Nobody scores in the latest round, so everyone stays in place.
+    await connection.db
+      .update(picks)
+      .set({ homeGoals: 0, awayGoals: 9 })
+      .where(inArray(picks.matchId, latestMatches));
+    const moves = async () => {
+      const scoring = await loadPoolScoring(connection.db, poolId);
+      if (!scoring) throw new Error('no table');
+      const rows = computeStandings(scoring);
+      const [before, after] = scoring.rounds.slice(-2);
+      return rows
+        .filter((row) => row.roundId === after?.id)
+        .map((row) => {
+          const previous = rows.find(
+            (r) => r.roundId === before?.id && r.membershipId === row.membershipId,
+          );
+          return (previous?.rank ?? row.rank) - row.rank;
+        });
+    };
+    expect((await moves()).every((move) => move === 0)).toBe(true);
+    const myPicks = async () =>
+      connection.db
+        .select({ matchId: picks.matchId, home: picks.homeGoals, away: picks.awayGoals })
+        .from(picks)
+        .innerJoin(users, eq(users.id, picks.userId))
+        .where(eq(users.email, me.email))
+        .orderBy(picks.matchId);
+    const mine = await myPicks();
+
+    expect(await showTableMoves(connection.db)).toBe(true);
+
+    const moved = await moves();
+    expect(Math.max(...moved)).toBeGreaterThan(0);
+    expect(Math.min(...moved)).toBeLessThan(0);
+    expect(await myPicks()).toEqual(mine);
+    // Again: the table already shows both, so nothing changes.
+    expect(await showTableMoves(connection.db)).toBe(true);
+    expect(await moves()).toEqual(moved);
+  });
+
   it('gives only the score league its own logo', async () => {
     const png = new Uint8Array([1, 2, 3]);
 
@@ -372,15 +422,5 @@ describe('local test data', () => {
     expect(score?.image).toEqual(png);
     const homeAway = await leagueId(TEST_LEAGUE_NAMES.homeAway);
     expect(await findPoolLogo(connection.db, homeAway)).toBeNull();
-  });
-
-  it('saves team images for EPL', async () => {
-    const [match] = await connection.db.select({ teamId: matches.homeTeamId }).from(matches);
-    const teamId = match?.teamId ?? '';
-    const logos = [{ teamId, image: new Uint8Array([1]), contentType: 'image/png' as const }];
-
-    expect(await saveTestTeamLogos(connection.db, { email: me.email, logos, now })).toBe(1);
-
-    expect([...(await listTeamLogoVersions(connection.db)).keys()]).toEqual([teamId]);
   });
 });

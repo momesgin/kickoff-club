@@ -7,9 +7,9 @@ import {
   loadDbEnv,
   makeCompetitionAdmin,
   saveTestLeagueLogo,
-  saveTestTeamLogos,
   schema,
   setImportedPlayer,
+  showTableMoves,
 } from '@kickoff/db';
 
 /**
@@ -26,10 +26,10 @@ export const resetPlayer = async (
      * the scene can upload them again.
      */
     readonly teamImages?: boolean;
-    /** Save these as the team images, for a scene that starts with them. */
-    readonly badges?: readonly { readonly teamId: string; readonly png: Buffer }[];
     /** Save this as the logo of Office Picks, so it doesn't look like the other league. */
     readonly leagueLogo?: Buffer;
+    /** Have the table of Office Picks show a player going up and one going down. */
+    readonly tableMoves?: boolean;
     /** Leave Office Picks with one imported player by this name, for the assistant to rename. */
     readonly importedPlayer?: string;
   } = {},
@@ -48,17 +48,7 @@ export const resetPlayer = async (
         teams.map((team) => team.id),
       );
     }
-    if (options.badges) {
-      await saveTestTeamLogos(connection.db, {
-        email,
-        logos: options.badges.map(({ teamId, png }) => ({
-          teamId,
-          image: new Uint8Array(png),
-          contentType: 'image/png',
-        })),
-        now: new Date(),
-      });
-    }
+    if (options.tableMoves) await showTableMoves(connection.db);
     if (options.leagueLogo) {
       await saveTestLeagueLogo(connection.db, {
         email,

@@ -178,7 +178,7 @@ makes it slower still, and `DEMO_PACE=1` gives the first pace.
 
 The finished videos land in `apps/web/e2e/videos/`, which is git-ignored:
 
-- `linkedin.mp4`: about 55 seconds, 1080 by 1920, about sealed picks and the league assistant.
+- `linkedin.mp4`: about 80 seconds, 1080 by 1920, the same tour in a phone's shape.
 - `readme.mp4`: about 80 seconds, 1600 by 1200, a tour of the whole app.
 
 Both show the app in a phone frame with a caption for each step, and leave out page loads. Their
@@ -188,8 +188,9 @@ Claude really reads the badges and answers as the assistant, which costs a few c
 a key they are skipped. To make one, add its name: `e2e:videos linkedin`.
 
 The clubs' logos are their trademarks, so the videos draw made-up badges in the clubs' colours
-(`apps/web/e2e/badges.ts`). Making a video replaces the team images and the Office Picks logo in the
-demo database.
+(`apps/web/e2e/badges.ts`). Making a video changes the demo database: it replaces the team images
+and the Office Picks logo, and may change a few of a fake player's picks so the table shows someone
+going up and someone going down.
 
 The demo scenes land in `apps/web/e2e/test-results/`, one folder per test, as `video.webm`. A failed test
 also leaves a `trace.zip` there: a step-by-step record of the test (each action, the page, network

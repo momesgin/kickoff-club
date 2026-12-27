@@ -2,7 +2,6 @@ import type { Browser } from '@playwright/test';
 
 /** What a badge needs to know about a club. */
 export interface BadgeTeam {
-  readonly id: string;
   readonly name: string;
   readonly code: string;
   readonly mainColour: string;
@@ -49,7 +48,7 @@ const badge = (team: BadgeTeam, index: number): string => {
 
 const COLUMNS = 5;
 
-/** Draws the badges in a browser: one PNG for each team, and one picture of them all, named. */
+/** Draws the badges in a browser: one picture of them all, named, to upload in the video. */
 export const drawBadges = async (browser: Browser, teams: readonly BadgeTeam[]) => {
   const context = await browser.newContext({
     viewport: { width: 1200, height: 1120 },
@@ -63,25 +62,13 @@ export const drawBadges = async (browser: Browser, teams: readonly BadgeTeam[]) 
         `<figure>${badge(team, index)}<figcaption>${team.name.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</figcaption></figure>`,
     );
     await page.setContent(`<style>
-      body { margin: 0; padding: 30px; background: transparent; }
-      body.sheet { background: #26262e; }
+      body { margin: 0; padding: 30px; background: #26262e; }
       main { display: grid; grid-template-columns: repeat(${String(COLUMNS)}, 1fr); gap: 30px 0; }
       figure { margin: 0; text-align: center; }
       svg { display: block; width: 180px; height: 180px; margin: 0 auto 14px; }
       figcaption { color: #fff; font: 600 18px Arial, Helvetica, sans-serif; }
     </style><main>${cells.join('')}</main>`);
-    const single = page.locator('svg');
-    const badges = [];
-    for (const [index, team] of teams.entries()) {
-      badges.push({
-        teamId: team.id,
-        png: await single.nth(index).screenshot({ omitBackground: true }),
-      });
-    }
-    await page.evaluate(() => {
-      document.body.className = 'sheet';
-    });
-    return { badges, sheet: await page.screenshot({ fullPage: true }) };
+    return await page.screenshot({ fullPage: true });
   } finally {
     await context.close();
   }

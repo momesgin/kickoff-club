@@ -164,6 +164,11 @@ const demoPointer = () => {
  */
 const scrollGently = async (page: Page, target: Locator, pace: number) => {
   const inView = await target.evaluate((element) => {
+    // The tab bar stays on screen, so a tap there mustn't move the page. A sheet does too, but what
+    // is in it can scroll.
+    for (let at: Element | null = element; at && at.tagName !== 'DIALOG'; at = at.parentElement) {
+      if (['fixed', 'sticky'].includes(getComputedStyle(at).position)) return true;
+    }
     const { top, bottom } = element.getBoundingClientRect();
     return top >= 140 && bottom <= window.innerHeight - 120;
   });

@@ -289,7 +289,7 @@ export const openTeamImages = async (scene: Scene) => {
  * ANTHROPIC_API_KEY.
  */
 export const uploadTeamImages = async (scene: Scene, sheet: Buffer) => {
-  const { page, tap, pause, scroll } = scene;
+  const { page, tap, pause } = scene;
   const fastForward = scene.fastForward ?? ((work: () => Promise<void>) => work());
   const upload = page.getByRole('button', { name: 'Upload one image of all logos' });
   const chooser = upload.page().waitForEvent('filechooser');
@@ -297,14 +297,12 @@ export const uploadTeamImages = async (scene: Scene, sheet: Buffer) => {
   await (await chooser).setFiles({ name: 'badges.png', mimeType: 'image/png', buffer: sheet });
   const check = page.getByRole('heading', { name: 'Check the images' });
   await fastForward(() => check.waitFor({ timeout: 120_000 }));
-  await pause(1200);
-  await scroll(900);
-  await pause(600);
+  await pause(1000);
   const save = page.getByRole('button', { name: /^Save \d+ images?$/u });
   await save.evaluate((element) => {
     element.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
-  await pause(1800);
+  await pause(1300);
   // On this computer they save at once. A real one takes a moment, enough to see it happen.
   await save.page().route('**/manage/settings', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 3000));

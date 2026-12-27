@@ -138,8 +138,8 @@ export {
   clearOpenPicks,
   leavePublicLeagues,
   saveTestLeagueLogo,
-  saveTestTeamLogos,
   setImportedPlayer,
+  showTableMoves,
 } from './test-data.ts';
 export { fillTestPicks, loadTestPoolPicks } from './test-pool.ts';
 export type { TestPoolPicks, TestPoolRound } from './test-pool.ts';

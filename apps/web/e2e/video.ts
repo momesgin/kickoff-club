@@ -1,14 +1,13 @@
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { drawBadges, drawLeagueLogo } from './badges.ts';
 import { test } from './fixtures.ts';
-import { player, storageStatePath } from './player.ts';
+import { player } from './player.ts';
 import { checkFfmpeg } from './recorder.ts';
 import { listTeams, resetPlayer } from './reset.ts';
 import { importedPlayer } from './steps.ts';
 
-import type { Browser, BrowserContext } from '@playwright/test';
+import type { Browser } from '@playwright/test';
 
 /** Where a finished video goes. Git-ignored. */
 export const videoPath = (name: string) =>
@@ -23,24 +22,19 @@ export const needsForVideos = async () => {
   await checkFfmpeg();
 };
 
-/** Resets the player and Office Picks (its imported player and logo). Returns the picture of every badge. */
-export const prepare = async (browser: Browser, { badgesSaved }: { badgesSaved: boolean }) => {
-  const { badges, sheet } = await drawBadges(browser, await listTeams());
+/**
+ * Resets the player and Office Picks (its imported player, logo and table). Returns the picture of
+ * every badge.
+ */
+export const prepare = async (browser: Browser) => {
+  const sheet = await drawBadges(browser, await listTeams());
   await resetPlayer(player.email, {
     teamImages: true,
     importedPlayer: importedPlayer.before,
+    tableMoves: true,
     leagueLogo: await drawLeagueLogo(browser),
-    ...(badgesSaved && { badges }),
   });
   return sheet;
-};
-
-/** Signs the player in at once, with the session global setup kept. */
-export const signInOffCamera = async (context: BrowserContext) => {
-  const saved = JSON.parse(readFileSync(storageStatePath, 'utf8')) as Awaited<
-    ReturnType<BrowserContext['storageState']>
-  >;
-  await context.addCookies(saved.cookies);
 };
 
 export const endLines = [
