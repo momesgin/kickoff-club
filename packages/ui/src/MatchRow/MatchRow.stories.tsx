@@ -17,7 +17,7 @@ const meta = {
   },
   decorators: [
     (Story, { parameters }) => (
-      <div style={{ maxWidth: parameters['wide'] === true ? '47.5rem' : 'var(--size-input)' }}>
+      <div style={{ maxWidth: parameters.wide === true ? '47.5rem' : 'var(--size-input)' }}>
         <Story />
       </div>
     ),
