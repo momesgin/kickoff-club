@@ -24,13 +24,13 @@ export interface WavingLogoProps {
  * Nothing is drawn while the card is off the screen.
  */
 export function WavingLogo({ src, side, start }: WavingLogoProps) {
-  const still = useRef<HTMLImageElement>(null);
-  const cloth = useRef<HTMLCanvasElement>(null);
+  const stillRef = useRef<HTMLImageElement>(null);
+  const clothRef = useRef<HTMLCanvasElement>(null);
   const [waving, setWaving] = useState(false);
 
   useEffect(() => {
-    const image = still.current;
-    const canvas = cloth.current;
+    const image = stillRef.current;
+    const canvas = clothRef.current;
     if (!image || !canvas) return;
     // A browser too old for these, and the test DOM, keep the still logo.
     if (typeof window.matchMedia !== 'function') return;
@@ -82,7 +82,7 @@ export function WavingLogo({ src, side, start }: WavingLogoProps) {
   return (
     <>
       <img
-        ref={still}
+        ref={stillRef}
         className={[raised.kitLogoImage, waving && raised.hiddenLogo].filter(Boolean).join(' ')}
         src={src}
         alt=""
@@ -90,7 +90,7 @@ export function WavingLogo({ src, side, start }: WavingLogoProps) {
         draggable={false}
       />
       <canvas
-        ref={cloth}
+        ref={clothRef}
         className={[raised.kitLogoImage, raised.kitLogoWave, !waving && raised.hiddenLogo]
           .filter(Boolean)
           .join(' ')}

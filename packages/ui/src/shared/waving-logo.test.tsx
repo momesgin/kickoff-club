@@ -45,7 +45,7 @@ beforeEach(() => {
       fillRect: vi.fn(),
       createLinearGradient: () => ({ addColorStop: vi.fn() }),
     } as unknown as CanvasRenderingContext2D;
-  } as unknown as HTMLCanvasElement['getContext']);
+  });
 });
 
 afterEach(() => {
@@ -62,8 +62,8 @@ const nextFrame = (now: number) => {
 const setup = () => {
   const { container } = render(<WavingLogo src="/logo.png" side="home" start={0} />);
   return {
-    still: () => !/hiddenLogo/.test(container.querySelector('img')?.className ?? ''),
-    cloth: () => !/hiddenLogo/.test(container.querySelector('canvas')?.className ?? ''),
+    still: () => !container.querySelector('img')?.className.includes('hiddenLogo'),
+    cloth: () => !container.querySelector('canvas')?.className.includes('hiddenLogo'),
   };
 };
 
