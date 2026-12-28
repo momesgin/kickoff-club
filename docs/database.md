@@ -55,6 +55,7 @@ erDiagram
         uuid id PK
         uuid season_id FK
         int number
+        timestamptz closes_by "earliest deadline of a saved pick"
         timestamptz locked_at "deadline, once passed"
     }
     teams {
@@ -170,9 +171,14 @@ uses them.
 - **Sealed picks.** A pick arrives as timelock ciphertext. `side` stays null until the reveal at the
   deadline fills it in (ADR 0004). Check constraints make sure a pick is either sealed or revealed,
   and that `side` and `revealed_at` are set together.
+- **Deadlines.** A round closes at its first kickoff among the matches that will be played, or at
+  `rounds.closes_by`, whichever is earlier. Saving a pick sets `closes_by` to the deadline it is
+  sealed to, and only ever moves it earlier, so a postponed first match can't let players pick
+  after saved picks open (ADR 0011). It is null, and the deadline follows the fixtures, until
+  someone saves a pick. `roundWindow` in `@kickoff/core` is the one place that works this out.
 - **Locking and revealing.** At a round's deadline the reveal job records it in
   `rounds.locked_at`, so the round stays locked even if its first match is postponed later, then
-  opens the picks.
+  opens the picks. It never opens a pick of a round that isn't locked.
 - **Tables are a cache.** `round_standings` holds every pool's table after each round, rebuilt
   from the picks and results whenever a result changes. Movement and form come from earlier rounds'
   rows. Rounds count only once all their picks are open.

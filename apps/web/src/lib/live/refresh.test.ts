@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { schema } from '@kickoff/db';
 import { createTestDatabase, fixtures } from '@kickoff/db/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -66,6 +67,22 @@ describe('refreshLiveScores', () => {
     expect(outcome).toBe('no-match');
     expect(matchesBetween).not.toHaveBeenCalled();
     expect(afterScores).not.toHaveBeenCalled();
+  });
+
+  it('runs once picks have closed though the first match was moved later (#641)', async () => {
+    const round = await make.round();
+    await make.match({ roundId: round.id, kickoffAt: later(7200) });
+    await connection.db
+      .insert(schema.rounds)
+      .values(round)
+      .onConflictDoUpdate({ target: schema.rounds.id, set: { closesBy: now } });
+    const { provider } = fakeProvider();
+    const afterScores = vi.fn(() => Promise.resolve());
+
+    const outcome = await refreshLiveScores({ db: connection.db, provider, now, afterScores });
+
+    expect(outcome).toBe('updated');
+    expect(afterScores).toHaveBeenCalledTimes(1);
   });
 
   it('updates once a minute at most while a match is on', async () => {

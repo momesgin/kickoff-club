@@ -1,5 +1,5 @@
-import { roundDeadline } from '@kickoff/core';
-import { and, asc, eq, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { roundWindow } from '@kickoff/core';
+import { and, asc, eq, exists, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 
 import { rounds } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
@@ -8,15 +8,43 @@ import { picks } from '../schema/picks.ts';
 import type { Database } from '../database.ts';
 
 /**
+ * Whether a round has closed by the deadline its saved picks are sealed to but isn't locked yet.
+ * After a postponement that can be hours before the next match, when nothing else runs the reveal
+ * job (#641).
+ */
+export const hasRoundToLock = async (db: Database, now: Date): Promise<boolean> => {
+  const [round] = await db
+    .select({ id: rounds.id })
+    .from(rounds)
+    .where(and(isNull(rounds.lockedAt), lte(rounds.closesBy, now)))
+    .limit(1);
+  return round !== undefined;
+};
+
+/**
  * Records the deadline of every round whose deadline has passed and that isn't locked yet, and
  * returns their ids. From then on the round stays locked even if its first match is postponed.
+ * A round with saved picks is due at the deadline they are sealed to, even when none of its
+ * matches kicks off then any more (#641).
  */
 export const lockDueRounds = async (db: Database, now: Date): Promise<string[]> => {
   const started = await db
-    .selectDistinct({ roundId: matches.roundId })
-    .from(matches)
-    .innerJoin(rounds, eq(rounds.id, matches.roundId))
-    .where(and(isNull(rounds.lockedAt), lte(matches.kickoffAt, now)));
+    .select({ roundId: rounds.id, lockedAt: rounds.lockedAt, closesBy: rounds.closesBy })
+    .from(rounds)
+    .where(
+      and(
+        isNull(rounds.lockedAt),
+        or(
+          lte(rounds.closesBy, now),
+          exists(
+            db
+              .select({ id: matches.id })
+              .from(matches)
+              .where(and(eq(matches.roundId, rounds.id), lte(matches.kickoffAt, now))),
+          ),
+        ),
+      ),
+    );
   if (started.length === 0) return [];
 
   const rows = await db
@@ -30,12 +58,16 @@ export const lockDueRounds = async (db: Database, now: Date): Promise<string[]> 
     );
 
   const locked: string[] = [];
-  for (const { roundId } of started) {
-    const deadline = roundDeadline(rows.filter((row) => row.roundId === roundId));
-    if (deadline === null || deadline > now) continue;
+  for (const { roundId, ...record } of started) {
+    const window = roundWindow(
+      rows.filter((row) => row.roundId === roundId),
+      now,
+      record,
+    );
+    if (window.state !== 'locked') continue;
     const [saved] = await db
       .update(rounds)
-      .set({ lockedAt: deadline })
+      .set({ lockedAt: window.deadline })
       // Only the first run to get here records it.
       .where(and(eq(rounds.id, roundId), isNull(rounds.lockedAt)))
       .returning({ id: rounds.id });
@@ -56,8 +88,9 @@ export interface SealedPickRow {
 
 /**
  * Up to `limit` sealed parts of picks that can be opened, taps and scores together: their drand
- * round is at or below `publishedRound`, the latest round out at the time of the call. The oldest
- * drand rounds come first, so a round's picks finish opening before the next round's start.
+ * round is at or below `publishedRound`, the latest round out at the time of the call. Only picks of
+ * locked rounds, so nothing opens while a round can still be picked (#641). The oldest drand
+ * rounds come first, so a round's picks finish opening before the next round's start.
  * Reads ciphertexts only; nothing here can read a pick.
  */
 export const listOpenablePicks = async (
@@ -75,8 +108,11 @@ export const listOpenablePicks = async (
       drandRound: sql<number>`${picks.sideDrandRound}`.mapWith(Number).as('drand_round'),
     })
     .from(picks)
+    .innerJoin(matches, eq(matches.id, picks.matchId))
+    .innerJoin(rounds, eq(rounds.id, matches.roundId))
     .where(
       and(
+        isNotNull(rounds.lockedAt),
         isNull(picks.side),
         isNotNull(picks.sideCiphertext),
         lte(picks.sideDrandRound, publishedRound),
@@ -94,8 +130,11 @@ export const listOpenablePicks = async (
       drandRound: sql<number>`${picks.scoreDrandRound}`.mapWith(Number).as('drand_round'),
     })
     .from(picks)
+    .innerJoin(matches, eq(matches.id, picks.matchId))
+    .innerJoin(rounds, eq(rounds.id, matches.roundId))
     .where(
       and(
+        isNotNull(rounds.lockedAt),
         isNull(picks.homeGoals),
         isNotNull(picks.scoreCiphertext),
         lte(picks.scoreDrandRound, publishedRound),

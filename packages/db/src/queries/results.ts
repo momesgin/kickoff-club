@@ -20,6 +20,7 @@ export const listSeasonRounds = async (
     id: string;
     number: number;
     lockedAt: Date | null;
+    closesBy: Date | null;
     matches: { kickoffAt: Date; status: MatchStatus }[];
   }[]
 > => {
@@ -28,6 +29,7 @@ export const listSeasonRounds = async (
       id: rounds.id,
       number: rounds.number,
       lockedAt: rounds.lockedAt,
+      closesBy: rounds.closesBy,
       kickoffAt: matches.kickoffAt,
       status: matches.status,
     })
@@ -42,6 +44,7 @@ export const listSeasonRounds = async (
       id: string;
       number: number;
       lockedAt: Date | null;
+      closesBy: Date | null;
       matches: { kickoffAt: Date; status: MatchStatus }[];
     }
   >();
@@ -50,6 +53,7 @@ export const listSeasonRounds = async (
       id: row.id,
       number: row.number,
       lockedAt: row.lockedAt,
+      closesBy: row.closesBy,
       matches: [],
     };
     round.matches.push({ kickoffAt: row.kickoffAt, status: row.status });

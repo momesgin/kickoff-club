@@ -174,6 +174,7 @@ describe('my picks queries', () => {
         userId: user.id,
         roundId: round.id,
         picks: [sealed(early.id), sealed(late.id)],
+        deadline: saturday,
         now: friday,
       });
 
@@ -200,6 +201,7 @@ describe('my picks queries', () => {
           userId: user.id,
           roundId: round.id,
           picks: [sealed(matchId)],
+          deadline: saturday,
           now: friday,
         });
 
@@ -222,6 +224,7 @@ describe('my picks queries', () => {
           userId: user.id,
           roundId: round.id,
           picks: [sealed(early.id, ciphertext)],
+          deadline: saturday,
           now: friday,
         });
 
@@ -239,6 +242,7 @@ describe('my picks queries', () => {
         userId: user.id,
         roundId: round.id,
         picks: [sealed(late.id)],
+        deadline: saturday,
         now: saturday,
       });
 
@@ -258,12 +262,111 @@ describe('my picks queries', () => {
         userId: user.id,
         roundId: round.id,
         picks: [sealed(late.id)],
+        deadline: saturday,
         now: new Date(saturday.getTime() + 60_000),
       });
 
       expect(result).toEqual({ status: 'locked' });
       const current = await findCurrentRound(connection.db, round.seasonId, friday);
       expect(current?.window).toEqual({ state: 'locked', deadline: saturday });
+    });
+
+    describe('the latest a round can close (#641)', () => {
+      const closesBy = async (roundId: string) =>
+        (await connection.db.select().from(rounds).where(eq(rounds.id, roundId)))[0]?.closesBy;
+
+      const save = (
+        { round, user }: Awaited<ReturnType<typeof setUp>>,
+        matchId: string,
+        deadline = saturday,
+        now = friday,
+      ) =>
+        saveSealedPicks(connection.db, {
+          userId: user.id,
+          roundId: round.id,
+          picks: [sealed(matchId)],
+          deadline,
+          now,
+        });
+
+      const kickOff = (matchId: string, kickoffAt: Date) =>
+        connection.db.update(matches).set({ kickoffAt }).where(eq(matches.id, matchId));
+
+      it('is fixed by the first saved pick, so a postponed first match changes nothing', async () => {
+        const league = await setUp();
+        expect(await save(league, league.late.id)).toMatchObject({ status: 'saved' });
+        expect(await closesBy(league.round.id)).toEqual(saturday);
+
+        await connection.db
+          .update(matches)
+          .set({ status: 'postponed' })
+          .where(eq(matches.id, league.early.id));
+
+        const current = await findCurrentRound(connection.db, league.round.seasonId, friday);
+        expect(current?.window).toEqual({ state: 'open', deadline: saturday });
+        expect(await save(league, league.late.id, saturday, saturday)).toEqual({
+          status: 'locked',
+        });
+        expect(
+          await clearSealedPicks(connection.db, {
+            userId: league.user.id,
+            roundId: league.round.id,
+            matchIds: [league.late.id],
+            now: saturday,
+          }),
+        ).toEqual({ status: 'locked' });
+      });
+
+      it('changes nothing when the first match is moved later', async () => {
+        const league = await setUp();
+        await save(league, league.late.id);
+        await kickOff(league.early.id, new Date('2026-12-14T20:00:00Z'));
+
+        const current = await findCurrentRound(connection.db, league.round.seasonId, friday);
+        expect(current?.window).toEqual({ state: 'open', deadline: saturday });
+      });
+
+      it('moves earlier with a pick sealed to an earlier deadline, never later', async () => {
+        const league = await setUp();
+        await save(league, league.late.id);
+        const evening = new Date('2026-12-11T20:00:00Z');
+        await kickOff(league.early.id, evening);
+
+        expect(await save(league, league.late.id, evening)).toMatchObject({ status: 'saved' });
+        expect(await closesBy(league.round.id)).toEqual(evening);
+        await kickOff(league.early.id, saturday);
+        await save(league, league.late.id, evening);
+        expect(await closesBy(league.round.id)).toEqual(evening);
+      });
+
+      it('follows the fixtures while nothing is saved', async () => {
+        const league = await setUp();
+        // Refused and empty saves don't count.
+        await save(league, (await setUp()).early.id);
+        await saveSealedPicks(connection.db, {
+          userId: league.user.id,
+          roundId: league.round.id,
+          picks: [],
+          deadline: saturday,
+          now: friday,
+        });
+        expect(await closesBy(league.round.id)).toBeNull();
+
+        await connection.db
+          .update(matches)
+          .set({ status: 'postponed' })
+          .where(eq(matches.id, league.early.id));
+        const current = await findCurrentRound(connection.db, league.round.seasonId, friday);
+        expect(current?.window).toEqual({ state: 'open', deadline: sunday });
+      });
+
+      it('refuses picks sealed to a deadline that has since moved earlier', async () => {
+        const league = await setUp();
+        await kickOff(league.early.id, new Date('2026-12-11T20:00:00Z'));
+
+        expect(await save(league, league.late.id)).toMatchObject({ status: 'invalid' });
+        expect(await closesBy(league.round.id)).toBeNull();
+      });
     });
 
     it('refuses a match from another round, all or nothing', async () => {
@@ -274,6 +377,7 @@ describe('my picks queries', () => {
         userId: user.id,
         roundId: round.id,
         picks: [sealed(early.id), sealed(elsewhere.early.id)],
+        deadline: saturday,
         now: friday,
       });
 
@@ -292,6 +396,7 @@ describe('my picks queries', () => {
           userId: user.id,
           roundId: round.id,
           picks: list,
+          deadline: saturday,
           now: friday,
         });
 
@@ -310,6 +415,7 @@ describe('my picks queries', () => {
         userId: user.id,
         roundId: round.id,
         picks: [sealed(early.id)],
+        deadline: saturday,
         now: friday,
       });
 
@@ -329,6 +435,7 @@ describe('my picks queries', () => {
         userId: user.id,
         roundId: round.id,
         picks: [sealed(early.id)],
+        deadline: saturday,
         now: friday,
       });
 
@@ -342,6 +449,7 @@ describe('my picks queries', () => {
           userId: user.id,
           roundId: round.id,
           picks: [],
+          deadline: saturday,
           now: friday,
         }),
       ).toEqual({ status: 'saved', saved: 0, heldTapMatchIds: [], heldScoreMatchIds: [] });
@@ -356,6 +464,7 @@ describe('my picks queries', () => {
         userId: user.id,
         roundId: round.id,
         picks: [sealed(early.id)],
+        deadline: saturday,
         now: friday,
       });
 
@@ -381,6 +490,7 @@ describe('my picks queries', () => {
         userId: stranger.id,
         roundId: round.id,
         picks: [sealed(early.id)],
+        deadline: saturday,
         now: friday,
       });
 
@@ -396,6 +506,7 @@ describe('my picks queries', () => {
           userId: user.id,
           roundId: round.id,
           picks: list,
+          deadline: saturday,
           now: friday,
         });
 
@@ -416,6 +527,7 @@ describe('my picks queries', () => {
         userId: user.id,
         roundId: round.id,
         picks: [sealed(early.id, 'score', 'score')],
+        deadline: saturday,
         now: friday,
       });
 
@@ -448,6 +560,7 @@ describe('my picks queries', () => {
           userId: user.id,
           roundId: round.id,
           picks: list,
+          deadline: saturday,
           now: friday,
         });
 
@@ -486,6 +599,7 @@ describe('my picks queries', () => {
         userId: user.id,
         roundId: round.id,
         picks: [sealed(early.id), sealed(early.id, 's', 'score'), sealed(late.id)],
+        deadline: saturday,
         now: friday,
       });
 
@@ -515,6 +629,7 @@ describe('my picks queries', () => {
           userId,
           roundId: round.id,
           picks: [sealed(early.id)],
+          deadline: saturday,
           now: friday,
         });
       }
@@ -536,6 +651,7 @@ describe('my picks queries', () => {
         userId: user.id,
         roundId: round.id,
         picks: [sealed(early.id)],
+        deadline: saturday,
         now: friday,
       });
 
@@ -582,12 +698,14 @@ describe('my picks queries', () => {
         userId: first.user.id,
         roundId: first.round.id,
         picks: [sealed(first.early.id), sealed(first.late.id)],
+        deadline: saturday,
         now: friday,
       });
       await saveSealedPicks(connection.db, {
         userId: second.user.id,
         roundId: second.round.id,
         picks: [sealed(extra.id)],
+        deadline: saturday,
         now: friday,
       });
 
@@ -611,6 +729,7 @@ describe('my picks queries', () => {
         userId: user.id,
         roundId: round.id,
         picks: [sealed(early.id), sealed(late.id), sealed(late.id, 'score', 'score')],
+        deadline: saturday,
         now: friday,
       });
 

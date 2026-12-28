@@ -163,6 +163,7 @@ export { fillTestPicks, loadTestPoolPicks } from './test-pool.ts';
 export type { TestPoolPicks, TestPoolRound } from './test-pool.ts';
 export {
   discardInvalidPicks,
+  hasRoundToLock,
   listOpenablePicks,
   lockDueRounds,
   saveRevealedPicks,

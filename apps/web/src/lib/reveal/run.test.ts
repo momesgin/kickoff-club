@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { encodePick, roundAt, roundTime, TooEarlyError } from '@kickoff/core';
-import { schema } from '@kickoff/db';
+import { saveSealedPicks, schema } from '@kickoff/db';
 import { createTestDatabase, fixtures } from '@kickoff/db/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -105,6 +105,44 @@ describe('revealAndScore', () => {
       revealed: 0,
     });
   });
+
+  it.each([
+    ['postponed', { status: 'postponed' }],
+    ['moved to Monday', { kickoffAt: new Date('2026-12-14T20:00:00Z') }],
+  ] as const)(
+    'keeps picks closed until everyone is locked out when the first match is %s (#641)',
+    async (_, change) => {
+      const { round, first, second, ana, seal } = await setUp();
+      const pick = await seal(ana.id, second.id, 'away');
+      const saved = await saveSealedPicks(connection.db, {
+        userId: ana.id,
+        roundId: round.id,
+        picks: [
+          {
+            matchId: second.id,
+            part: 'tap',
+            ciphertext: pick.sideCiphertext,
+            drandRound: pick.sideDrandRound,
+          },
+        ],
+        deadline: kickoff,
+        now: new Date(kickoff.getTime() - 86_400_000),
+      });
+      expect(saved).toMatchObject({ status: 'saved' });
+      await connection.db
+        .insert(schema.matches)
+        .values(first)
+        .onConflictDoUpdate({ target: schema.matches.id, set: change });
+
+      expect(await run(new Date(kickoff.getTime() - 1))).toMatchObject({ locked: 0, revealed: 0 });
+      // The second match hasn't kicked off yet, and the pick can be read: nobody can still pick.
+      expect(await run(afterKickoff)).toMatchObject({ locked: 1, revealed: 1 });
+      const locked = await connection.db.query.rounds.findFirst({
+        where: (r, { eq }) => eq(r.id, round.id),
+      });
+      expect(locked?.lockedAt).toEqual(kickoff);
+    },
+  );
 
   it('locks the round, opens its picks and scores them as results come in', async () => {
     const { round, first, second, pool, ana, ben, anaIn, benIn, seal } = await setUp();
