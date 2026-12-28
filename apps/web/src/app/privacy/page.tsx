@@ -28,8 +28,8 @@ export default function PrivacyPage() {
             don’t see your email address, except in the cases listed below.
           </li>
           <li>
-            Every player is added to the league for everyone (“Everyone’s EPL”). Players you don’t
-            know can see you there.
+            Kickoff Club runs some leagues that every player is in, such as one for the Premier
+            League. Players you don’t know can see you there.
           </li>
           <li>There are no ads and no tracking tools, and I don’t sell your information.</li>
           <li>
@@ -147,9 +147,9 @@ export default function PrivacyPage() {
             picks after the deadline. They also see whether you have saved picks.
           </li>
           <li>
-            <strong>Everyone’s EPL:</strong> every player joins this league when they finish signing
-            up. All players can see the information above. You can’t leave it during the season. To
-            stop being in it, delete your account or write to me.
+            <strong>Leagues that everyone is in:</strong> Kickoff Club runs these, and adds every
+            player to them. All players can see the information above. You can’t leave these leagues
+            during their season. To stop being in them, delete your account or write to me.
           </li>
           <li>
             <strong>League admins:</strong> how many matches you have picked, and whether you turned
