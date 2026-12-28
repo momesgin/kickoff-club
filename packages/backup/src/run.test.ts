@@ -25,18 +25,21 @@ describe('safeErrors', () => {
   });
 });
 
+// Node.js itself is the one program every computer that runs these tests has.
+const node = process.execPath;
+
 describe('run', () => {
   it('gives the output, with the extra variables set', async () => {
-    await expect(run('sh', ['-c', 'printf "$WORD"'], { WORD: 'hello' })).resolves.toBe('hello');
+    await expect(
+      run(node, ['-e', 'process.stdout.write(process.env.WORD)'], { WORD: 'hello' }),
+    ).resolves.toBe('hello');
   });
 
   it('fails without repeating the command or its output', async () => {
-    const error: unknown = await run('sh', [
-      '-c',
-      'echo row-data; echo row-data >&2; exit 1',
-    ]).catch((reason: unknown) => reason);
+    const script = "console.log('row-data'); console.error('row-data'); process.exit(1)";
+    const error: unknown = await run(node, ['-e', script]).catch((reason: unknown) => reason);
     expect(error).toBeInstanceOf(Error);
-    expect(String(error)).toContain('sh -c failed');
+    expect(String(error)).toContain('-e failed');
     expect(String(error)).not.toContain('row-data');
   });
 });

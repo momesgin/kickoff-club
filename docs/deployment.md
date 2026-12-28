@@ -388,6 +388,8 @@ in this region. Above that, storage costs about [$0.02 per GB a month](https://c
   deployment counts, failed ones and preview builds included.
 - **Deploy with the workflow, not from Vercel's dashboard.** A production build that finds new
   migrations stops when no backup was made for them.
+- **If the Deploy workflow itself is broken,** the live version stays up. Revert the PR that added it
+  (#624) on GitHub: that turns Vercel's own deploys of `main` back on, without the backup first.
 - **Rolling back** code: **Deployments › … › Promote** on an older deployment. This doesn't undo
   migrations, which is why they must stay compatible.
 
