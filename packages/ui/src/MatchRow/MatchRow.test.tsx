@@ -67,6 +67,55 @@ describe('MatchRow', () => {
     expect(screen.getAllByRole('button')).toHaveLength(4);
   });
 
+  it('covers a pick it can’t show, and starts a score only on the second tap (#619)', () => {
+    const onScoreChange = vi.fn();
+    render(
+      <MatchRow
+        {...teams}
+        taps={false}
+        score={{ home: null, away: null }}
+        onScoreChange={onScoreChange}
+        cover="Picked on another device"
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Arsenal v Everton Picked on another device Tap to change',
+      }),
+    );
+    expect(onScoreChange).not.toHaveBeenCalled();
+    expect(screen.queryByText('Picked on another device')).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', { name: /Tap to pick. Your saved pick counts until then./ }),
+    );
+    expect(onScoreChange).toHaveBeenCalledWith({ home: 0, away: 0 });
+  });
+
+  it('has no glass over a locked row or a row with a score', () => {
+    const cover = 'Picked on another device';
+    const { rerender } = render(
+      <MatchRow
+        {...teams}
+        taps={false}
+        score={{ home: 1, away: 0 }}
+        onScoreChange={vi.fn()}
+        cover={cover}
+      />,
+    );
+    expect(screen.queryByText(cover)).toBeNull();
+    rerender(
+      <MatchRow
+        {...teams}
+        taps={false}
+        status="locked"
+        score={{ home: null, away: null }}
+        onScoreChange={vi.fn()}
+        cover={cover}
+      />,
+    );
+    expect(screen.queryByText(cover)).toBeNull();
+  });
+
   it('starts an empty score-only row at 0 : 0 with one tap anywhere on it (#481)', () => {
     const onScoreChange = vi.fn();
     render(

@@ -162,7 +162,7 @@ export function PicksForm(props: PicksFormProps) {
   const noteFor = (
     matchId: string,
     status: string,
-  ): { text: ReactNode; tone?: 'warning' | 'danger' } | undefined => {
+  ): { text: ReactNode; tone?: 'warning' | 'danger' } | { cover: string } | undefined => {
     if (status === 'postponed')
       return { text: 'New date to be confirmed. Your pick stays if it has one.' };
     if (status === 'cancelled') return { text: 'Cancelled. It doesn’t count for anyone.' };
@@ -189,7 +189,12 @@ export function PicksForm(props: PicksFormProps) {
     const elsewhere =
       (taps && heldTaps.has(matchId) && pick?.tap === undefined) ||
       (scores && heldScores.has(matchId) && fullScore(pick?.score) === null);
-    if (elsewhere) return { text: 'Picked on another device. Sealed until kickoff.' };
+    if (elsewhere) {
+      // With nothing to show, glass covers the card (#619). A score that does show stays in view.
+      return pick?.score === undefined
+        ? { cover: 'Picked on another device' }
+        : { text: 'Picked on another device. Sealed until kickoff.' };
+    }
     return undefined;
   };
 
@@ -281,7 +286,9 @@ export function PicksForm(props: PicksFormProps) {
             <Fragment key={group.label}>
               <Divider label={group.label} as="h3" />
               {group.matches.map((match) => {
-                const note = noteFor(match.id, match.status);
+                const info = noteFor(match.id, match.status);
+                const cover = info && 'cover' in info ? info.cover : undefined;
+                const note = info && 'text' in info ? info : undefined;
                 const pick = picks[match.id];
                 const open = revealed[match.id];
                 return (
@@ -301,6 +308,7 @@ export function PicksForm(props: PicksFormProps) {
                     statusLabel={match.status === 'cancelled' ? 'Cancelled' : undefined}
                     note={note?.text}
                     noteTone={note?.tone}
+                    cover={cover}
                     score={pick?.score ?? open?.score ?? { home: null, away: null }}
                     onScoreChange={(score) => {
                       typeScore(match.id, score);

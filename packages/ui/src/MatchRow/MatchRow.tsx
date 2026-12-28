@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 
 import { Badge } from '../Badge/Badge.tsx';
+import { Icon } from '../Icon/Icon.tsx';
 import { PickToggle } from '../PickToggle/PickToggle.tsx';
 import { ScoreInput } from '../ScoreInput/ScoreInput.tsx';
 import { ScoreStepper } from '../ScoreStepper/ScoreStepper.tsx';
@@ -47,6 +48,15 @@ export interface MatchRowProps extends Omit<
   /** Read before the team names on an empty row, for translations. Defaults to "Pick a score:". */
   startPrefix?: string;
   /**
+   * Covers an empty score-only row with frosted glass and shows this text on it, e.g. "Picked on
+   * another device" (#619). The first tap only takes the glass off; the next one starts a score.
+   */
+  cover?: string | undefined;
+  /** The hint on the glass, for translations. Defaults to "Tap to change". */
+  coverHint?: string;
+  /** The hint once the glass is off, for translations. */
+  uncoveredHint?: string;
+  /**
    * Takes the pick back (#484). A score-only row with a score then shows a "Clear" button in its
    * bottom corner; pressing it calls this, and the row goes back to its empty state.
    */
@@ -80,7 +90,8 @@ const badges = {
  * Both lock the row; the status line describes it to screen readers.
  *
  * A row with only the score uses the plus and minus capsules (#481). While it has no score, the
- * whole row is one button: the first tap anywhere on it gives 0 : 0 and shows the buttons.
+ * whole row is one button: the first tap anywhere on it gives 0 : 0 and shows the buttons. With
+ * `cover`, it first has glass over it, so one tap can't replace a pick this device can't show.
  */
 export function MatchRow({
   status = 'open',
@@ -89,6 +100,9 @@ export function MatchRow({
   statusLabel,
   startHint = 'Tap to pick',
   startPrefix = 'Pick a score:',
+  cover,
+  coverHint = 'Tap to change',
+  uncoveredHint = 'Tap to pick. Your saved pick counts until then.',
   onClear,
   clearText = 'Clear',
   clearLabel,
@@ -105,6 +119,8 @@ export function MatchRow({
   const describedBy = hasMeta ? metaId : undefined;
   // Set by the first tap on an empty row, so the focus moves on to the plus button.
   const [started, setStarted] = useState(false);
+  // Set by a tap on the glass.
+  const [uncovered, setUncovered] = useState(false);
   // Set by the Clear button, so the focus lands on the empty row that replaces the buttons.
   const [cleared, setCleared] = useState(false);
   // Set by the Clear button while the card closes; the pick goes when the animation ends.
@@ -212,8 +228,54 @@ export function MatchRow({
       />
     );
     if (!locked && onScoreChange && value.home === null && value.away === null) {
+      if (cover !== undefined && !uncovered) {
+        const glassTeam = ({ name, colour, logo }: PickToggleProps['home'], side: string) => (
+          <span
+            className={[styles.glassTeam, side === 'away' && styles.awayTeam]
+              .filter(Boolean)
+              .join(' ')}
+          >
+            <Shirt colour={colour} logo={logo} />
+            <span className={styles.teamName} dir="auto">
+              {name}
+            </span>
+          </span>
+        );
+        return (
+          <button
+            key="start"
+            type="button"
+            className={[card.className, styles.start, styles.covered].join(' ')}
+            style={card.style}
+            aria-describedby={describedBy}
+            onClick={() => {
+              setUncovered(true);
+            }}
+          >
+            {/* The empty card, blurred. It also keeps the covered card as tall as an empty one. */}
+            <span className={[styles.scoreOnly, styles.behindGlass].join(' ')} aria-hidden="true">
+              {logos}
+              {team('home')}
+              {capsules(true)}
+              {team('away')}
+              <span className={styles.hint}>{startHint}</span>
+            </span>
+            <span className={styles.glass}>
+              <span className={styles.glassTeams}>
+                {glassTeam(toggle.home, 'home')} <span>v</span> {glassTeam(toggle.away, 'away')}
+              </span>{' '}
+              <span className={styles.coverText}>
+                <Icon name="lock" size="sm" />
+                {cover}
+              </span>{' '}
+              <span>{coverHint}</span>
+            </span>
+          </button>
+        );
+      }
       return (
         <button
+          key="start"
           ref={startRef}
           type="button"
           className={[card.className, styles.start].join(' ')}
@@ -233,7 +295,13 @@ export function MatchRow({
           {team('home')}
           {capsules(true)}
           {team('away')}
-          <span className={styles.hint}>{startHint}</span>
+          <span
+            className={[styles.hint, cover !== undefined && styles.hintStrong]
+              .filter(Boolean)
+              .join(' ')}
+          >
+            {cover === undefined ? startHint : uncoveredHint}
+          </span>
         </button>
       );
     }
