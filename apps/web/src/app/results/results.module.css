@@ -19,7 +19,8 @@
   padding: var(--space-16) var(--space-16) var(--space-24);
 }
 
-/* Two cards side by side on phones; the round rank joins them on wide screens. */
+/* Cards side by side on phones and stacked on wide screens: a league's round stats, where the
+   round rank only shows on wide screens, and the points on Results. */
 .statCards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
@@ -49,25 +50,6 @@
   z-index: 1;
 }
 
-/* The round's points from your score picks, on top of Results (#495). A raised card like My
-   picks' match cards. */
-.roundPoints {
-  display: flex;
-  gap: var(--space-16);
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-16);
-  background: linear-gradient(
-    to bottom,
-    var(--color-bg-card-raised-start),
-    var(--color-bg-card-raised-end)
-  );
-  border-radius: var(--radius-lg);
-  box-shadow:
-    var(--shadow-card-raised),
-    inset 0 var(--border-width-thin) 0 var(--color-border-card-raised-edge);
-}
-
 /* In place of the points, for a round without your picks (#593). */
 .noPicks {
   display: grid;
@@ -91,57 +73,7 @@
   letter-spacing: var(--text-small-letter-spacing);
 }
 
-.pointsTotal {
-  display: flex;
-  gap: var(--space-8);
-  align-items: center;
-  margin: 0;
-}
-
-.pointsValue {
-  font: var(--text-display);
-  letter-spacing: var(--text-display-letter-spacing);
-}
-
-.pointsLabel {
-  display: flex;
-  flex-direction: column;
-  color: var(--color-text-secondary);
-  font: var(--text-caption);
-  letter-spacing: var(--text-caption-letter-spacing);
-}
-
-.pointsWord {
-  color: var(--color-text-primary);
-  font: var(--text-body-strong);
-  letter-spacing: var(--text-body-strong-letter-spacing);
-}
-
-/* "2 exact scores", "1 right result": the number first, though dt comes first in the HTML. */
-.pointsSplit {
-  display: grid;
-  gap: var(--space-4);
-  margin: 0;
-  color: var(--color-text-secondary);
-  font: var(--text-caption);
-  letter-spacing: var(--text-caption-letter-spacing);
-}
-
-.pointsSplit div {
-  display: flex;
-  flex-direction: row-reverse;
-  gap: var(--space-8);
-  justify-content: flex-end;
-}
-
-.pointsSplit dd {
-  margin: 0;
-  color: var(--color-text-primary);
-  font: var(--text-body-strong);
-  letter-spacing: var(--text-body-strong-letter-spacing);
-}
-
-/* The points box and the home or away notes, above your picks; beside them on wide screens. */
+/* The points cards and the home or away notes, above your picks; beside them on wide screens. */
 .leagues {
   display: grid;
   gap: var(--space-8);
