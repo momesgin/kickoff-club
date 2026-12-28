@@ -18,7 +18,11 @@ export default function TermsPage() {
       </p>
 
       <Section title="Who can use it">
-        <p>You must be at least {MINIMUM_AGE} years old.</p>
+        <p>
+          You must be at least {MINIMUM_AGE} years old. If you are under the age of majority where
+          you live (19 in British Columbia), ask a parent or guardian to read these terms with you
+          and agree to them.
+        </p>
         <p>
           Use your own email address, and keep your email account safe, because anyone who can open
           your email can sign in as you.
