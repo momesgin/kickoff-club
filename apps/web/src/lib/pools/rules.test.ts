@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import { homeAwayNotes, listNames, scoreRules } from './rules.ts';
+import { countsInLine, homeAwayNotes, listNames, scoreRules } from './rules.ts';
 
 describe('scoreRules', () => {
   it('lists the fixed points of a score league', () => {
@@ -31,6 +31,30 @@ describe('homeAwayNotes', () => {
       'Local and Office read Home or Away from your score. The right one is 1 point, and a draw counts as Away.',
       'Family reads Home or Away from your score. The right one is 2 points, and a draw counts as Away.',
     ]);
+  });
+});
+
+describe('countsInLine', () => {
+  const league = (poolName: string, startsFromRound: number | null = null) => ({
+    poolName,
+    startsFromRound,
+  });
+
+  it('names every league once they have all started', () => {
+    const leagues = [league('Brothers'), league('EPL', 20)];
+    expect(countsInLine(leagues, 'Matchweek', 20)).toBe('Your picks count in Brothers and EPL.');
+    expect(countsInLine(leagues, 'Matchweek', undefined)).toBe(
+      'Your picks count in Brothers and EPL.',
+    );
+  });
+
+  it('says when a league that hasn’t started begins (#653)', () => {
+    expect(countsInLine([league('Brothers'), league('EPL', 20)], 'Matchweek', 18)).toBe(
+      'Your picks count in Brothers. EPL starts with Matchweek 20.',
+    );
+    expect(countsInLine([league('EPL', 20)], 'Matchweek', 18)).toBe(
+      'Matchweek 18 doesn’t count in your leagues yet. EPL starts with Matchweek 20.',
+    );
   });
 });
 

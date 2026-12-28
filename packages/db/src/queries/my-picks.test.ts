@@ -71,6 +71,7 @@ describe('my picks queries', () => {
           pickStyle: 'home_away',
           pointsPerCorrectPick: 1,
           missedPickPoints: 0,
+          startsFromRound: null,
           logoVersion: null,
         },
       ]);
@@ -142,6 +143,18 @@ describe('my picks queries', () => {
       );
 
       expect(current?.number).toBe(16);
+    });
+
+    it('leaves out rounds before the one a league starts with (#653)', async () => {
+      const { round } = await setUp();
+      const sixteen = new Date('2026-12-19T12:30:00Z');
+      await addRound(round.seasonId, 16, sixteen);
+
+      expect(await findCurrentRound(connection.db, round.seasonId, friday, 16)).toMatchObject({
+        number: 16,
+        window: { state: 'open', deadline: sixteen },
+      });
+      expect(await findCurrentRound(connection.db, round.seasonId, friday, 17)).toBeNull();
     });
 
     it('shows the most recently locked round when none is open', async () => {

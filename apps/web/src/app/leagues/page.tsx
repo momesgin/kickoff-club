@@ -26,6 +26,7 @@ import { requireUser } from '../../lib/auth/server.ts';
 import { database } from '../../lib/db.ts';
 import { AppLink, mainTabs } from '../../lib/nav.tsx';
 import { poolLogo } from '../../lib/pools/pool-logo.ts';
+import { countsRound } from '../../lib/pools/start.ts';
 import { yourPools } from '../../lib/pools/view.ts';
 import { MainHeader } from '../_pool/MainHeader.tsx';
 import { HowItWorks } from './HowItWorks.tsx';
@@ -124,13 +125,15 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
       }),
       ...(place && { place }),
       ...(finishedOf.get(pool.seasonId) && { finished: true }),
-      ...(round && {
-        round: {
-          window: round.window,
-          picked,
-          total: matchCount.get(round.id) ?? 0,
-        },
-      }),
+      // A league that starts later owes no picks yet (#653).
+      ...(round &&
+        countsRound(pool, round.number) && {
+          round: {
+            window: round.window,
+            picked,
+            total: matchCount.get(round.id) ?? 0,
+          },
+        }),
     };
   });
   const everything = yourPools(overviews.filter((overview) => overview !== undefined));

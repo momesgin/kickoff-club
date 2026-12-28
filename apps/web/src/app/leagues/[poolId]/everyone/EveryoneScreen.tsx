@@ -24,6 +24,7 @@ import { pageLabel, pagerLinks } from '../../../../lib/paging.ts';
 import { leagueOf, poolHref } from '../../../../lib/pools/current.ts';
 import { turnoutView } from '../../../../lib/pools/matchweek.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
+import { countsRound } from '../../../../lib/pools/start.ts';
 import { withTeamLogos } from '../../../../lib/pools/team-logos.ts';
 import {
   currentOpenRound,
@@ -123,6 +124,7 @@ export async function EveryoneScreen({
   }
 
   const sealed = round.state === 'sealed';
+  const counts = countsRound(pool, round.number);
   const [roundMatches, logos, ownLogos, scored, leaders, myBoardRow, turnout] = await Promise.all([
     listRoundMatches(db, round.id),
     listPoolLogoVersions(db, pool.poolId),
@@ -130,7 +132,7 @@ export async function EveryoneScreen({
     listScoredRounds(db, pool.poolId),
     listRoundLeaders(db, pool.poolId, pool.membershipId),
     sealed ? undefined : findRoundBoardRow(db, pool.poolId, round.id, pool.membershipId),
-    round.id === open?.id
+    counts && round.id === open?.id
       ? loadRoundTurnout(db, {
           poolId: pool.poolId,
           roundId: round.id,
@@ -248,6 +250,11 @@ export async function EveryoneScreen({
             </div>
           )}
           <div className={styles.results}>
+            {!counts && (
+              <Notice kind="info" icon="info">
+                {`This league starts with ${pool.roundLabel} ${String(pool.startsFromRound)}, so ${name(round)} doesn’t count here.`}
+              </Notice>
+            )}
             {sealed && <Notice kind="info">Picks are sealed until kickoff.</Notice>}
             {pool.pickStyle === 'home_away' && (
               <Notice kind="info" icon="info">
