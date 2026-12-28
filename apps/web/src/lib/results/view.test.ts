@@ -210,6 +210,49 @@ describe('picksTabRound', () => {
     ).toBe(17);
   });
 
+  describe('with the next deadline close', () => {
+    // Matchweek 17 and 18 of 2026/27: two days and half an hour between one's last kickoff and
+    // the other's first.
+    const busy = (time: string, seventeen: Status = 'finished', next = '2026-12-29T19:30:00Z') => {
+      const rounds = summariseRounds(
+        [
+          {
+            id: 'r17',
+            number: 17,
+            lockedAt: null,
+            matches: [
+              { status: 'finished' as const, kickoffAt: at('2026-12-26T12:30:00Z') },
+              { status: seventeen, kickoffAt: at('2026-12-27T19:00:00Z') },
+            ],
+          },
+          {
+            id: 'r18',
+            number: 18,
+            lockedAt: null,
+            matches: [{ status: 'scheduled' as const, kickoffAt: at(next) }],
+          },
+        ],
+        at(time),
+      );
+      return picksTabRound(rounds, { now: at(time), allPicked: false })?.number;
+    };
+
+    it('moves before the day after the last match is up', () => {
+      expect(busy('2026-12-28T18:59:00Z')).toBe(18);
+    });
+
+    it('moves at two days before the deadline, not earlier', () => {
+      const next = '2026-12-30T12:00:00Z';
+      expect(busy('2026-12-28T11:59:00Z', 'finished', next)).toBe(17);
+      expect(busy('2026-12-28T12:00:00Z', 'finished', next)).toBe(18);
+    });
+
+    it('stays while the last round has a match on or still to come', () => {
+      expect(busy('2026-12-27T20:00:00Z', 'live')).toBe(17);
+      expect(busy('2026-12-28T18:59:00Z', 'scheduled')).toBe(17);
+    });
+  });
+
   it('does not wait for a postponed match or one moved more than a week', () => {
     const time = '2026-12-16T12:00:00Z';
     expect(pick(time, false, { status: 'postponed', kickoff: '2026-12-16T20:00:00Z' })).toBe(18);

@@ -34,6 +34,8 @@ const DAY = 24 * 60 * 60 * 1000;
 const REARRANGED_AFTER = 7 * DAY;
 /** Only kickoffs are stored, so a match counts as over two hours after its kickoff. */
 const MATCH_LENGTH = 2 * 60 * 60 * 1000;
+/** How long before its deadline the next round takes over a league's Picks tab. */
+const DEADLINE_CLOSE = 2 * DAY;
 
 /** A round on the Results page: where it stands, for the title badge and the round list. */
 export interface RoundSummary {
@@ -111,8 +113,9 @@ export const currentOpenRound = (rounds: readonly RoundSummary[]): RoundSummary 
 
 /**
  * The round a league's Picks tab opens on (#613): the latest one past its deadline while it has
- * matches to play and for a day after the last one, then the open round, to see who is in. A
- * player with every pick saved for the open round gets it as soon as the last match is done.
+ * matches to play and for a day after the last one, then the open round, to see who is in. The
+ * open round comes as soon as the last match is done when its deadline is close, or for a player
+ * with every pick saved for it.
  */
 export const picksTabRound = (
   rounds: readonly RoundSummary[],
@@ -122,7 +125,9 @@ export const picksTabRound = (
   const open = currentOpenRound(rounds);
   if (latest?.state !== 'final' || open === undefined) return latest;
   const ended = latest.endedAt ?? latest.deadline;
-  return allPicked || now.getTime() >= ended.getTime() + DAY ? open : latest;
+  const dayPassed = now.getTime() >= ended.getTime() + DAY;
+  const deadlineClose = now.getTime() >= open.deadline.getTime() - DEADLINE_CLOSE;
+  return allPicked || dayPassed || deadlineClose ? open : latest;
 };
 
 interface TeamRow {
