@@ -122,6 +122,12 @@
   opacity: var(--opacity-pressed);
 }
 
+/* A row with short capsules and no line under them (#659): a little more space, the same above and
+   below the teams. */
+.short {
+  padding-block: var(--space-16);
+}
+
 .hint {
   color: var(--color-text-secondary);
   font: var(--text-caption);
@@ -227,7 +233,17 @@
   opacity: var(--opacity-pressed);
 }
 
-/* While a card opens, the hint's row folds away as the capsules grow, and Clear folds it back out as
+/* An empty card has a little more space above and below than an open one. It goes with the same time
+   and curve as the capsules in ScoreStepper, so the card's height only goes one way (#659). */
+.openingPlain {
+  animation: space-in 380ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.closingPlain {
+  animation: space-out 320ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* After the glass comes off, an empty card has a hint. While it opens, the hint's row folds away as the capsules grow, and Clear folds it back out as
    they shrink, so the card's height only goes one way and ends with no jump (#546, #630). The gap
    above the hint folds with it. The time and curve match the capsules in ScoreStepper. */
 .openingCard {
@@ -256,12 +272,26 @@
   animation: fade-in 160ms 160ms ease-out backwards;
 }
 
-.openingCard .clear {
+.openingCard .clear,
+.openingPlain .clear {
   animation: fade-in 200ms 180ms ease-out backwards;
 }
 
-.closingCard .clear {
+.closingCard .clear,
+.closingPlain .clear {
   animation: fade-out 120ms ease-in forwards;
+}
+
+@keyframes space-in {
+  from {
+    padding-block: var(--space-16);
+  }
+}
+
+@keyframes space-out {
+  to {
+    padding-block: var(--space-16);
+  }
 }
 
 @keyframes gap-out {
