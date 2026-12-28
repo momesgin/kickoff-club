@@ -14,4 +14,3 @@ export const createTestDatabase = async (): Promise<DatabaseConnection> => {
 };
 
 export { fixtures } from './fixtures.ts';
-// Temporary, to measure CI with no saved results.
