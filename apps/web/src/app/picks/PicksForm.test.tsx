@@ -342,7 +342,21 @@ describe('PicksForm', () => {
     render(<PicksForm {...props({ heldTapMatchIds: [chelseaEverton] })} />);
 
     expect(screen.getByText('1 of 2 saved')).toBeDefined();
-    expect(screen.getByText(/Picked on another device/)).toBeDefined();
+    expect(screen.getByText('Picked on another device')).toBeDefined();
+  });
+
+  it('keeps a pick from another device until a new score is started (#619)', async () => {
+    actions.submitSealedPicks.mockResolvedValue(savedResult([chelseaEverton]));
+    render(<PicksForm {...props({ heldTapMatchIds: [chelseaEverton] })} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /^Chelsea v Everton Picked on another/ }));
+    await wait(SAVE_DELAY_MS);
+    expect(actions.submitSealedPicks).not.toHaveBeenCalled();
+    expect(screen.getByText('Tap to pick. Your saved pick counts until then.')).toBeDefined();
+
+    start('Chelsea', 'Everton');
+    await wait(SAVE_DELAY_MS);
+    expect(sentPicks(0).map((pick) => pick.matchId)).toEqual([chelseaEverton]);
   });
 
   it('locks every match after the deadline, and sends nothing', async () => {

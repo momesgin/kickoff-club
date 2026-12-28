@@ -98,6 +98,79 @@
   text-align: center;
 }
 
+.hintStrong {
+  color: var(--color-text-primary);
+}
+
+/* A pick this device can't show (#619): frosted glass over the whole empty card, with the text on
+   it. The card itself is blurred, not the glass, which works in every browser and costs less. */
+.covered {
+  display: block;
+  padding: 0;
+}
+
+.behindGlass {
+  filter: blur(var(--space-6));
+}
+
+/* The glass has its own teams and hint, so a blurred copy behind them would look doubled. */
+.behindGlass .team,
+.behindGlass .hint {
+  visibility: hidden;
+}
+
+.glass {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--space-12);
+  border-radius: inherit;
+  background:
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--color-text-primary) 10%, transparent),
+      color-mix(in srgb, var(--color-text-primary) 3%, transparent) 45%,
+      color-mix(in srgb, var(--color-text-primary) 6%, transparent)
+    ),
+    color-mix(in srgb, var(--color-bg-card-raised-start) 40%, transparent);
+  box-shadow: inset 0 0 0 var(--border-width-thin)
+    color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+  color: var(--color-text-primary);
+  direction: ltr;
+  font: var(--text-caption);
+  text-align: center;
+}
+
+.glassTeams {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+  max-width: 100%;
+}
+
+.glassTeam {
+  display: flex;
+  gap: var(--space-6);
+  align-items: center;
+  min-width: 0;
+}
+
+.glassTeam .glassLogo {
+  width: var(--size-icon);
+  height: var(--size-icon);
+}
+
+.coverText {
+  display: flex;
+  gap: var(--space-6);
+  align-items: center;
+  font: var(--text-body-strong);
+}
+
 /* The "Clear" button that takes a pick back (#484), in the card's bottom corner. Its tap area
    is full height; the text stays small and quiet. */
 .clear {

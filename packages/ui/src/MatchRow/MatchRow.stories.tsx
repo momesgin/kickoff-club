@@ -171,6 +171,66 @@ export const ScoreOnlyLogos: Story = {
   },
 };
 
+/**
+ * A pick made on another device (#619): frosted glass covers the card. The first tap only takes
+ * the glass off, so the saved pick still counts; the next one starts a new score.
+ */
+export const ScoreOnlyCovered: Story = {
+  args: {
+    taps: false,
+    home: { name: 'Reds', colour: '#db0007', logo: sampleLogo('#db0007', 'R') },
+    away: { name: 'Blues', colour: '#034694', logo: sampleLogo('#034694', 'B') },
+    score: { home: null, away: null },
+    cover: 'Picked on another device',
+    onScoreChange: fn(),
+  },
+  play: async ({ args, canvas }) => {
+    const covered = canvas.getByRole('button', {
+      name: 'Reds v Blues Picked on another device Tap to change',
+    });
+    const { height } = covered.getBoundingClientRect();
+    await userEvent.click(covered);
+    await expect(args.onScoreChange).not.toHaveBeenCalled();
+    const empty = canvas.getByRole('button', { name: /Your saved pick counts until then/ });
+    await expect(empty).toHaveFocus();
+    // The list doesn't move when the glass comes off.
+    await expect(empty.getBoundingClientRect().height).toBe(height);
+    await userEvent.click(empty);
+    await expect(args.onScoreChange).toHaveBeenLastCalledWith({ home: 0, away: 0 });
+  },
+};
+
+/** Covered cards in a list: two in a row, white and dark kits, next to a picked and an empty card. */
+export const ScoreOnlyCoveredList: Story = {
+  args: { taps: false, score: { home: null, away: null }, onScoreChange: fn(), onClear: fn() },
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 'var(--space-12)' }}>
+      <MatchRow {...args} cover="Picked on another device" />
+      <MatchRow
+        {...args}
+        home={{ name: 'Fulham', colour: '#ffffff' }}
+        away={{ name: 'Newcastle', colour: '#241f20' }}
+        cover="Picked on another device"
+      />
+      <MatchRow {...args} score={{ home: 2, away: 1 }} />
+      <MatchRow {...args} />
+    </div>
+  ),
+};
+
+/** Long names on the glass at 320px: the names truncate, the logos keep their size. */
+export const ScoreOnlyCoveredStress: Story = {
+  args: {
+    taps: false,
+    home: { name: 'Wolverhampton Wanderers', colour: '#fdb913' },
+    away: { name: 'Brighton & Hove Albion', colour: '#0057b8' },
+    score: { home: null, away: null },
+    cover: 'Picked on another device',
+    onScoreChange: fn(),
+  },
+  globals: { viewport: { value: 'narrow' } },
+};
+
 export const ScoreLocked: Story = {
   args: {
     taps: false,
