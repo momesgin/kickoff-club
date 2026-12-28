@@ -26,22 +26,36 @@ const myPool = async ({ db, userId }: ActionContext, poolId: string): Promise<Pl
   return pool;
 };
 
+/** Says that a round doesn't count, in a league that starts with a later one (#661). */
+const startNote = (pool: PlayerPool, number: number): string | undefined =>
+  pool.startsFromRound === null || number >= pool.startsFromRound
+    ? undefined
+    : `${pool.roundLabel} ${String(number)} doesn’t count in this league, which starts with ${pool.roundLabel} ${String(pool.startsFromRound)}.`;
+
 /** The round asked for, or the one to pick now when no number is given. */
 const pickRound = async (
   context: ActionContext,
   pool: PlayerPool,
   number: number | undefined,
-): Promise<{ id: string; label: string }> => {
+): Promise<{ id: string; label: string; startNote: string | undefined }> => {
   if (number === undefined) {
     const current = await findCurrentRound(context.db, pool.seasonId, context.now());
     if (!current) throw new ActionError('This season has no fixtures yet.');
-    return { id: current.id, label: `${pool.roundLabel} ${String(current.number)}` };
+    return {
+      id: current.id,
+      label: `${pool.roundLabel} ${String(current.number)}`,
+      startNote: startNote(pool, current.number),
+    };
   }
   const round = (await listSeasonRounds(context.db, pool.seasonId)).find(
     (entry) => entry.number === number,
   );
   if (!round) throw new ActionError(`There is no ${pool.roundLabel} ${String(number)}.`);
-  return { id: round.id, label: `${pool.roundLabel} ${String(number)}` };
+  return {
+    id: round.id,
+    label: `${pool.roundLabel} ${String(number)}`,
+    startNote: startNote(pool, number),
+  };
 };
 
 export const myPools = async ({ db, userId }: ActionContext) =>
@@ -50,6 +64,9 @@ export const myPools = async ({ db, userId }: ActionContext) =>
     name: pool.poolName,
     role: pool.role,
     roundLabel: pool.roundLabel,
+    ...(pool.startsFromRound !== null && {
+      startsWith: `${pool.roundLabel} ${String(pool.startsFromRound)}`,
+    }),
   }));
 
 export const fixtures = async (context: ActionContext, poolId: string, round?: number) => {
@@ -59,6 +76,7 @@ export const fixtures = async (context: ActionContext, poolId: string, round?: n
   return {
     pool: pool.poolName,
     round: chosen.label,
+    ...(chosen.startNote !== undefined && { note: chosen.startNote }),
     matches: matches.map((match) => ({
       home: match.home.name,
       away: match.away.name,
@@ -94,7 +112,7 @@ export const myPicks = async (context: ActionContext, poolId: string, round?: nu
   return {
     pool: pool.poolName,
     round: chosen.label,
-    note: `${
+    note: `${chosen.startNote === undefined ? '' : `${chosen.startNote} `}${
       pool.pickStyle === 'home_away'
         ? 'This league reads only the Home or Away tap.'
         : 'This league reads only the score: 3 points for the exact score, 1 for the right result.'
@@ -142,6 +160,15 @@ export const everyonesPicks = async (
 ) => {
   const pool = await myPool(context, poolId);
   const chosen = await pickRound(context, pool, round);
+  if (chosen.startNote !== undefined) {
+    return {
+      pool: pool.poolName,
+      round: chosen.label,
+      revealed: false,
+      note: `${chosen.startNote} Its picks never show here.`,
+      matches: [],
+    };
+  }
   // The reveal job writes the round's table once every pick in it is open.
   const scored = (await listScoredRounds(context.db, poolId)).find(
     (entry) => entry.roundId === chosen.id,
@@ -221,10 +248,22 @@ export const standings = async (
   paging: Paging = {},
 ) => {
   const pool = await myPool(context, poolId);
+  const early = round === undefined ? undefined : startNote(pool, round);
+  if (early !== undefined) throw new ActionError(early);
   const scored = await listScoredRounds(context.db, poolId);
   const latest = scored.at(-1);
   if (latest === undefined) {
-    return { pool: pool.poolName, afterRound: null, totalPlayers: 0, page: 1, pages: 1, table: [] };
+    return {
+      pool: pool.poolName,
+      afterRound: null,
+      ...(pool.startsFromRound !== null && {
+        note: `This league starts with ${pool.roundLabel} ${String(pool.startsFromRound)}. Its table fills in after that.`,
+      }),
+      totalPlayers: 0,
+      page: 1,
+      pages: 1,
+      table: [],
+    };
   }
   const after = round ?? latest.roundNumber;
   const chosen = scored.find((entry) => entry.roundNumber === after);
