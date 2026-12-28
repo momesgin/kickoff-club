@@ -160,6 +160,7 @@ export {
 export type { RevealedPick, SealedPickRow } from './reveal.ts';
 export {
   clearRescore,
+  isRescoreDue,
   listPoolsToRescore,
   loadPoolScoring,
   readRescoreVersion,

@@ -32,6 +32,15 @@ export const listPoolsToRescore = async (db: Database): Promise<PoolToRescore[]>
   );
 };
 
+/** Whether something changed for a pool that its table doesn't hold yet. */
+export const isRescoreDue = async (db: Database, poolId: string): Promise<boolean> => {
+  const [row] = await db
+    .select({ fromRound: pools.rescoreFromRound })
+    .from(pools)
+    .where(eq(pools.id, poolId));
+  return row !== undefined && row.fromRound !== null;
+};
+
 /** The pool's change counter now, to clear its mark after scoring it. */
 export const readRescoreVersion = async (db: Database, poolId: string): Promise<number | null> => {
   const [row] = await db

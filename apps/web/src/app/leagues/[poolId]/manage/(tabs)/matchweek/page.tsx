@@ -12,12 +12,16 @@ import { isPoolFinished } from '../../../../../../lib/pools/finished.ts';
 import { groupNudgeUrl, matchweekView } from '../../../../../../lib/pools/matchweek.ts';
 import { nextSeasonOffer } from '../../../../../../lib/pools/next-season.ts';
 import { loadPool } from '../../../../../../lib/pools/server.ts';
+import { loadRecap } from '../../../../../../lib/recap/load.ts';
 import { DeadlineCard } from '../../../../../_pool/DeadlineCard.tsx';
 import styles from '../../manage.module.css';
 import { startNextSeasonAction } from './actions.ts';
 import { NextSeasonCard } from './NextSeasonCard.tsx';
+import { ShareRecap } from './ShareRecap.tsx';
 import { StillToPick } from './StillToPick.tsx';
 
+import type { CurrentUser } from '../../../../../../lib/auth/session.ts';
+import type { PlayerPool } from '@kickoff/db';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Matchweek' };
@@ -27,6 +31,8 @@ export const metadata: Metadata = { title: 'Matchweek' };
  * and who still has picks to make, with Remind. Counts only: never what anyone picked.
  *
  * Once the season is over, it's where the admin starts the next one (#413).
+ *
+ * On top, from the end of a matchweek until the next one locks, is its recap to share (#599).
  */
 export default async function MatchweekPage({
   params,
@@ -37,6 +43,27 @@ export default async function MatchweekPage({
 
   const { db } = database();
   const now = new Date();
+  const recap = await loadRecap(db, pool, now);
+  return (
+    <>
+      {recap && <ShareRecap picture={recap} />}
+      <CurrentMatchweek pool={pool} user={user} now={now} />
+    </>
+  );
+}
+
+/** The open matchweek and who is in, or what comes next when there is none. */
+async function CurrentMatchweek({
+  pool,
+  user,
+  now,
+}: {
+  readonly pool: PlayerPool;
+  readonly user: CurrentUser;
+  readonly now: Date;
+}) {
+  const { db } = database();
+  const { poolId } = pool;
   if (await isPoolFinished(poolId)) {
     const offer = await nextSeasonOffer(poolId, pool.role === 'admin', now);
     if (offer.kind === 'ready') {
