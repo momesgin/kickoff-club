@@ -12,6 +12,7 @@ const meta = {
     hint: 'We emailed a 6-digit code to you@example.com.',
     onValueChange: fn(),
     onComplete: fn(),
+    onFill: fn(),
   },
 } satisfies Meta<typeof CodeInput>;
 
@@ -27,6 +28,7 @@ export const Empty: Story = {
     await userEvent.type(input, '207');
     await expect(args.onComplete).toHaveBeenCalledOnce();
     await expect(args.onComplete).toHaveBeenCalledWith('481207');
+    await expect(args.onFill).not.toHaveBeenCalled();
   },
 };
 
@@ -38,6 +40,8 @@ export const Paste: Story = {
     await userEvent.paste('123 456');
     await expect(input).toHaveValue('123456');
     await expect(args.onComplete).toHaveBeenCalledWith('123456');
+    await expect(args.onFill).toHaveBeenCalledOnce();
+    await expect(args.onFill).toHaveBeenCalledWith('123456');
   },
 };
 

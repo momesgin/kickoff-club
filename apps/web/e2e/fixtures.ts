@@ -229,7 +229,7 @@ export const test = base.extend<DemoOptions & DemoFixtures>({
   type: async ({ demo, pace }, provide) => {
     await provide(async (target, text) => {
       if (demo) await target.pressSequentially(text, { delay: 90 * pace });
-      else await target.fill(text);
+      else await target.pressSequentially(text);
     });
   },
   pause: async ({ page, demo, pace }, provide) => {
