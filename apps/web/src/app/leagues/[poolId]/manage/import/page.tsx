@@ -91,7 +91,7 @@ export default async function ImportPage({
         </h2>
         {locked ? (
           <Notice kind="info">
-            {`Picks for this league’s first ${loaded.pool.roundLabel.toLocaleLowerCase('en-GB')} have closed, so the app counts the points from here. You can still change starting points in Manage › Members.`}
+            {`Picks for this league’s first ${loaded.pool.roundLabel.toLocaleLowerCase('en-GB')} have closed, so the app counts the points from here. Old results and starting points are now locked.`}
           </Notice>
         ) : (
           <>
