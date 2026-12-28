@@ -42,7 +42,10 @@ export const users = pgTable(
     reminderTime: text('reminder_time'),
     /** Email when everyone's picks open at the deadline (#39). */
     revealAlerts: boolean('reveal_alerts').notNull().default(true),
-    /** The matchweek recap Claude writes after the round's last game (#49). */
+    /**
+     * Whether the season-end email goes to them. No setting changes it any more (#600): it keeps
+     * the choice of players who had turned off the old Matchweek recap switch.
+     */
     weeklyRecap: boolean('weekly_recap').notNull().default(true),
     ...timestamps,
   },

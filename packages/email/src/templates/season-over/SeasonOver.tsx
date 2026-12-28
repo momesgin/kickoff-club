@@ -19,8 +19,6 @@ export interface SeasonOverProps {
   readonly leaders: SeasonLeaders | null;
   /** The pool's final table. */
   readonly tableUrl: string;
-  /** Where the Matchweek recap switch is. */
-  readonly settingsUrl: string;
 }
 
 export const seasonOverTitle = ({ poolName, seasonName }: SeasonOverProps) =>
@@ -32,7 +30,8 @@ export const seasonOverLead = ({ standing, roundWord }: SeasonOverProps) =>
     ? `The last ${roundWord} is played and the final table is in.`
     : `The last ${roundWord} is played and the final table is in. Here’s how your season went.`;
 
-export const seasonOverFooter = 'You got this email because Matchweek recap is on.';
+export const seasonOverFooter = ({ poolName, seasonName }: SeasonOverProps) =>
+  `You got this email because you played in ${poolName}. It’s sent once, at the end of the ${seasonName} season.`;
 
 const s = {
   ...base,
@@ -41,8 +40,8 @@ const s = {
 } satisfies Record<string, CSSProperties>;
 
 /**
- * Sent once to each player with Matchweek recap on when the pool's season ends (#411): where they
- * finished, who won, and a link to the final table.
+ * Sent once to each player when the pool's season ends (#411): where they finished, who won, and a
+ * link to the final table. It comes once a season, so it has no settings link (#600).
  */
 export function SeasonOver(props: SeasonOverProps) {
   const lead = seasonOverLead(props);
@@ -77,11 +76,7 @@ export function SeasonOver(props: SeasonOverProps) {
         </p>
       </Block>
       <p className="kc-muted" style={s.footer}>
-        {seasonOverFooter}{' '}
-        <a href={props.settingsUrl} style={{ color: 'inherit', textDecoration: 'underline' }}>
-          Change it in Settings
-        </a>
-        .
+        {seasonOverFooter(props)}
       </p>
     </EmailDocument>
   );
