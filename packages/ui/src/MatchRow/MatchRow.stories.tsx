@@ -16,8 +16,8 @@ const meta = {
     onChange: fn(),
   },
   decorators: [
-    (Story) => (
-      <div style={{ maxWidth: 'var(--size-input)' }}>
+    (Story, { parameters }) => (
+      <div style={{ maxWidth: parameters.wide === true ? '47.5rem' : 'var(--size-input)' }}>
         <Story />
       </div>
     ),
@@ -69,7 +69,7 @@ export const ScoreOnly: Story = {
   args: { taps: false, score: { home: null, away: null }, onScoreChange: fn() },
   play: async ({ args, canvas }) => {
     await expect(canvas.queryAllByRole('radio')).toEqual([]);
-    await userEvent.click(canvas.getByText('Tap to pick'));
+    await userEvent.click(canvas.getByRole('button', { name: /^Pick a score/ }));
     await expect(args.onScoreChange).toHaveBeenLastCalledWith({ home: 0, away: 0 });
   },
 };
@@ -109,7 +109,7 @@ export const ScoreOnlyStart: Story = {
         canvasElement.getAnimations({ subtree: true }).map((each) => each.finished),
       );
 
-    await userEvent.click(canvas.getByText('Tap to pick'));
+    await userEvent.click(canvas.getByRole('button', { name: /^Pick a score/ }));
     await expect(canvas.getByRole('button', { name: 'Arsenal goals, increase' })).toHaveFocus();
     await settled();
     await expect(heights).toEqual(heights.toSorted((a, b) => a - b));
@@ -194,6 +194,51 @@ export const ScoreOnlyLogos: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('group', { name: 'Reds vs Blues' })).toBeVisible();
+  },
+};
+
+/**
+ * On a wide card the logos and names are bigger and side by side (#657). The card is as tall as
+ * on a phone, and a name too long for its side still truncates.
+ */
+export const ScoreOnlyWide: Story = {
+  parameters: { wide: true },
+  args: {
+    taps: false,
+    home: { name: 'Reds', colour: '#db0007', logo: sampleLogo('#db0007', 'R') },
+    away: { name: 'Blues', colour: '#034694', logo: sampleLogo('#034694', 'B') },
+    score: { home: null, away: null },
+    onScoreChange: fn(),
+    onClear: fn(),
+  },
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 'var(--space-12)' }}>
+      <MatchRow {...args} />
+      <div style={{ maxWidth: 'var(--size-input)' }}>
+        <MatchRow
+          {...args}
+          home={{ name: 'Arsenal', colour: '#db0007' }}
+          away={{ name: 'Everton', colour: '#003399' }}
+        />
+      </div>
+      <MatchRow
+        {...args}
+        home={{ name: 'Wolverhampton Wanderers', colour: '#fdb913' }}
+        away={{ name: 'Brighton & Hove Albion', colour: '#0057b8' }}
+        score={{ home: 20, away: 12 }}
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const wide = canvas.getByRole('button', { name: /Reds/ });
+    const narrow = canvas.getByRole('button', { name: /Arsenal/ });
+    await expect(wide.offsetWidth).toBeGreaterThan(narrow.offsetWidth);
+    await expect(wide.offsetHeight).toBe(narrow.offsetHeight);
+    const wideName = canvas.getByText('Reds');
+    const narrowName = canvas.getByText('Arsenal');
+    await expect(parseFloat(getComputedStyle(wideName).fontSize)).toBeGreaterThan(
+      parseFloat(getComputedStyle(narrowName).fontSize),
+    );
   },
 };
 
