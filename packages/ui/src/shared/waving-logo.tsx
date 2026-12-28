@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import raised from './raised-card.module.css';
-import { drawWave } from './wave.ts';
+import { WAVE_ROOM, drawWave, flattenLogo } from './wave.ts';
 
 import type { WaveSide } from './wave.ts';
 
@@ -40,12 +40,13 @@ export function WavingLogo({ src, side, start }: WavingLogoProps) {
     let last = 0;
     let onScreen = false;
     let ctx: CanvasRenderingContext2D | null = null;
+    let logo: HTMLCanvasElement | null = null;
 
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
-      if (!ctx || now - last < FRAME_MS) return;
+      if (!ctx || !logo || now - last < FRAME_MS) return;
       last = now;
-      drawWave(ctx, image, side, start + now / 1000);
+      drawWave(ctx, logo, side, start + now / 1000);
       setWaving(true);
     };
     const update = () => {
@@ -60,6 +61,7 @@ export function WavingLogo({ src, side, start }: WavingLogoProps) {
         const pixels = Math.round(canvas.clientWidth * Math.min(2, window.devicePixelRatio));
         canvas.width = pixels;
         canvas.height = pixels;
+        logo = flattenLogo(image, Math.round(pixels / WAVE_ROOM));
       }
       frame = requestAnimationFrame(draw);
     };

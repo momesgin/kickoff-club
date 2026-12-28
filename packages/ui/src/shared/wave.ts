@@ -37,42 +37,45 @@ export function waveAt(
   };
 }
 
-/** Draws one frame of a logo waving like a flag, filling the (square) canvas. */
+/**
+ * The logo as a square picture of `size` pixels, for `drawWave` to cut into strips. It has to be
+ * drawn whole first: an SVG with no width and height has no fixed size, so browsers don't agree on
+ * which part of it a strip is, and can show nothing.
+ */
+export function flattenLogo(image: HTMLImageElement, size: number): HTMLCanvasElement {
+  const flat = document.createElement('canvas');
+  flat.width = size;
+  flat.height = size;
+  // Fit the whole logo in the square, like `object-fit: contain`.
+  const fit = size / Math.max(image.naturalWidth, image.naturalHeight);
+  const width = image.naturalWidth * fit;
+  const height = image.naturalHeight * fit;
+  flat.getContext('2d')?.drawImage(image, (size - width) / 2, (size - height) / 2, width, height);
+  return flat;
+}
+
+/** Draws one frame of a flattened logo waving like a flag, filling the (square) canvas. */
 export function drawWave(
   ctx: CanvasRenderingContext2D,
-  image: HTMLImageElement,
+  logo: HTMLCanvasElement,
   side: WaveSide,
   seconds: number,
 ): void {
   const { width: canvas } = ctx.canvas;
   const size = canvas / WAVE_ROOM;
-  // Fit the whole logo in the square, like `object-fit: contain`.
-  const natural = { width: image.naturalWidth || 1, height: image.naturalHeight || 1 };
-  const fit = size / Math.max(natural.width, natural.height);
-  const width = natural.width * fit;
-  const height = natural.height * fit;
-  const strip = width / STRIPS;
+  const strip = size / STRIPS;
+  const cut = logo.width / STRIPS;
   const direction = side === 'home' ? 1 : -1;
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'source-over';
   ctx.clearRect(0, 0, canvas, canvas);
   for (let i = 0; i < STRIPS; i += 1) {
-    const x = (i + 0.5) * strip - width / 2;
+    const x = (i + 0.5) * strip - size / 2;
     const { offset, slope } = waveAt(0.5 + (direction * x) / size, seconds);
     ctx.setTransform(1, slope * direction, 0, 1, canvas / 2 + x, canvas / 2 + offset * size);
     // Half a pixel wider than the strip, so no gap shows between two strips.
-    ctx.drawImage(
-      image,
-      (i * natural.width) / STRIPS,
-      0,
-      natural.width / STRIPS,
-      natural.height,
-      -strip / 2,
-      -height / 2,
-      strip + 0.5,
-      height,
-    );
+    ctx.drawImage(logo, i * cut, 0, cut, logo.height, -strip / 2, -size / 2, strip + 0.5, size);
   }
 
   // Light and shade on the folds, in one pass over the logo only.
