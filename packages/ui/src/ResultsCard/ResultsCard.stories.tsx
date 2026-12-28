@@ -65,7 +65,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** On a wide card the logos and names are bigger and side by side, as on My picks (#657). */
+/** On a wide card the logos and names are bigger, with the logos next to the score (#657). */
 export const Wide: Story = {
   parameters: { wide: true },
   args: {
@@ -75,7 +75,7 @@ export const Wide: Story = {
   play: async ({ canvas, canvasElement }) => {
     const logo = canvasElement.querySelector('img[width]')?.getBoundingClientRect();
     const name = canvas.getByText('Reds').getBoundingClientRect();
-    await expect(logo?.right).toBeLessThan(name.left);
+    await expect(logo?.left).toBeGreaterThan(name.right);
     await expect(logo?.width).toBeGreaterThan(28);
   },
 };
