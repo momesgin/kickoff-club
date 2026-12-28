@@ -52,6 +52,15 @@ describe('SeasonTable', () => {
     expect(bodyRows().map((row) => row.className.includes('you'))).toEqual([false, true, false]);
   });
 
+  it('links the names that have somewhere to go', () => {
+    const [kaveh, ...others] = rows;
+    if (!kaveh) throw new Error('a row');
+    render(<SeasonTable rows={[{ ...kaveh, href: '/kaveh' }, ...others]} caption="Season table" />);
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Kaveh']);
+    expect(screen.getByRole('link').getAttribute('href')).toBe('/kaveh');
+    expect(screen.getByRole('rowheader', { name: 'Kaveh' })).toBeTruthy();
+  });
+
   it('leaves out movement when there is none yet', () => {
     render(<SeasonTable rows={rows} caption="Season table" />);
     const [, , ali] = bodyRows();
