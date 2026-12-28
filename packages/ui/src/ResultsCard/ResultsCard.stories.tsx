@@ -1,9 +1,18 @@
-import { expect, fn, userEvent } from 'storybook/test';
+import { expect, fn, userEvent, waitFor } from 'storybook/test';
 
 import { sampleLogo } from '../shared/sample-logos.ts';
 import { ResultsCard } from './ResultsCard.tsx';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
+
+/** How much of a canvas has something drawn on it, 0 to 1. */
+const drawnPart = (canvas: HTMLCanvasElement): number => {
+  const { width, height } = canvas;
+  const pixels = canvas.getContext('2d')?.getImageData(0, 0, width, height).data ?? [];
+  let drawn = 0;
+  for (let i = 3; i < pixels.length; i += 4) if ((pixels[i] ?? 0) > 20) drawn += 1;
+  return drawn / (width * height);
+};
 
 const meta = {
   title: 'Results/ResultsCard',
@@ -85,6 +94,15 @@ export const LiveTogether: Story = {
       />
     </div>
   ),
+  play: async ({ canvasElement }) => {
+    // The round logo fills over half of its canvas, so less means that it is cut off or missing.
+    const cloths = [...canvasElement.querySelectorAll('canvas')];
+    await expect(cloths).toHaveLength(4);
+    for (const cloth of cloths) {
+      await waitFor(() => expect(cloth).toBeVisible());
+      await waitFor(() => expect(drawnPart(cloth)).toBeGreaterThan(0.5));
+    }
+  },
 };
 
 /** Before kickoff nothing about anyone's picks shows, not even the split. */
