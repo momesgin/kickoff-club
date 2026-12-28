@@ -113,8 +113,9 @@
   filter: blur(var(--space-6));
 }
 
-/* The glass shows the teams itself, so a blurred copy beside them would look doubled. */
-.behindGlass .team {
+/* The glass has its own teams and hint, so a blurred copy behind them would look doubled. */
+.behindGlass .team,
+.behindGlass .hint {
   visibility: hidden;
 }
 
