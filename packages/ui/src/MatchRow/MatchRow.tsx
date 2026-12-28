@@ -235,7 +235,7 @@ export function MatchRow({
               .filter(Boolean)
               .join(' ')}
           >
-            <Shirt colour={colour} logo={logo} />
+            <Shirt className={styles.glassLogo} colour={colour} logo={logo} />
             <span className={styles.teamName} dir="auto">
               {name}
             </span>

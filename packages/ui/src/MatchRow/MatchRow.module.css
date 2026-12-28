@@ -159,6 +159,11 @@
   min-width: 0;
 }
 
+.glassTeam .glassLogo {
+  width: var(--size-icon);
+  height: var(--size-icon);
+}
+
 .coverText {
   display: flex;
   gap: var(--space-6);
