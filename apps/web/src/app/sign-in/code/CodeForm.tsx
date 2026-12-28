@@ -3,7 +3,7 @@
 import { Button, buttonClassName, CodeInput } from '@kickoff/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { failureMessages, verifyEmailCode } from '../../../lib/auth/client.ts';
 import { isInstalled } from '../../../lib/pwa/installed.ts';
@@ -29,9 +29,13 @@ export function CodeForm() {
   const [code, setCode] = useState(start.code ?? '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // A code works once. Some phones send the form themselves after filling in the code, so this
+  // stops a second request before the button shows as busy.
+  const sendingRef = useRef(false);
 
   const onResult = (result: AuthResult) => {
     if (!result.ok) {
+      sendingRef.current = false;
       setBusy(false);
       setError(failureMessages[result.reason]);
       return;
@@ -70,11 +74,17 @@ export function CodeForm() {
     );
   }
 
-  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const signIn = (withCode: string) => {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
     setBusy(true);
     setError(null);
-    void verifyEmailCode(email, code).then(onResult);
+    void verifyEmailCode(email, withCode).then(onResult);
+  };
+
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    signIn(code);
   };
 
   return (
@@ -92,6 +102,7 @@ export function CodeForm() {
           name="code"
           value={code}
           onValueChange={setCode}
+          onFill={signIn}
           error={error ?? undefined}
           required
           focusOnMount
