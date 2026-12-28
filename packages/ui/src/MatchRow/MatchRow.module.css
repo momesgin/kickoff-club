@@ -196,26 +196,78 @@
   opacity: var(--opacity-pressed);
 }
 
-/* While a pick is cleared, the capsules shrink and the hint's row grows in, so the card ends at
-   the empty row's height with no jump when the empty row replaces it (#546). Clear fades out. */
+/* While a card opens, the hint's row folds away as the capsules grow, and Clear folds it back out as
+   they shrink, so the card's height only goes one way and ends with no jump (#546, #630). The gap
+   above the hint folds with it. The time and curve match the capsules in ScoreStepper. */
+.openingCard {
+  animation: gap-out 380ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.closingCard {
+  animation: gap-in 320ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hintOut {
+  overflow: hidden;
+  animation: hint-out 380ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.hintOut > span {
+  animation: fade-out 120ms ease-out forwards;
+}
+
 .hintIn {
   overflow: hidden;
-  animation: hint-in 120ms ease-in forwards;
+  animation: hint-in 320ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.hintIn > span {
+  animation: fade-in 160ms 160ms ease-out backwards;
+}
+
+.openingCard .clear {
+  animation: fade-in 200ms 180ms ease-out backwards;
 }
 
 .closingCard .clear {
-  animation: fade-out 90ms ease-in forwards;
+  animation: fade-out 120ms ease-in forwards;
+}
+
+@keyframes gap-out {
+  to {
+    row-gap: 0;
+  }
+}
+
+@keyframes gap-in {
+  from {
+    row-gap: 0;
+  }
+}
+
+@keyframes hint-out {
+  from {
+    max-block-size: var(--space-16);
+  }
+
+  to {
+    max-block-size: 0;
+  }
 }
 
 @keyframes hint-in {
   from {
     max-block-size: 0;
-    margin-block-start: calc(var(--space-8) * -1);
-    opacity: 0;
   }
 
   to {
     max-block-size: var(--space-16);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 

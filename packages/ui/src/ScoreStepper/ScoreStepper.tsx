@@ -23,7 +23,10 @@ export interface ScoreStepperProps {
   static?: boolean;
   /** Puts the focus on the home plus button when the buttons appear, e.g. right after 0 : 0. */
   focusOnStart?: boolean;
-  /** Grows the capsules open from the empty size and fades the buttons in, e.g. right after 0 : 0. */
+  /**
+   * Grows the capsules open from the empty size, rolls the numbers in and fades the buttons in,
+   * e.g. right after 0 : 0.
+   */
   opening?: boolean;
   /**
    * Draws a picked score's capsules with the pick colour border. Off, they get the plain thin
@@ -31,8 +34,8 @@ export interface ScoreStepperProps {
    */
   highlighted?: boolean;
   /**
-   * Plays the opening in reverse, e.g. after Clear: the buttons fade out and the capsules shrink
-   * to the empty size. `onClosed` runs when it ends.
+   * Plays the opening in reverse, e.g. after Clear: the buttons fade out, the dashes roll back in
+   * and the capsules shrink to the empty size. `onClosed` runs when it ends.
    */
   closing?: boolean;
   onClosed?: () => void;
@@ -122,12 +125,13 @@ export function ScoreStepper({
         onAnimationEnd={
           side === 'home' && closing
             ? (event) => {
-                // The buttons' fade ends here too, so only the capsule's own shrink counts.
+                // The parts' animations end here too, so only the capsule's own shrink counts.
                 if (event.target === event.currentTarget) onClosed?.();
               }
             : undefined
         }
       >
+        {(opening || closing) && <span className={styles.dash} aria-hidden="true" />}
         <button
           ref={side === 'home' ? homePlusRef : undefined}
           type="button"

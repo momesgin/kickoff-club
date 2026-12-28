@@ -74,7 +74,10 @@ export const ScoreOnly: Story = {
   },
 };
 
-/** The first tap grows the card open to 0 : 0 and the buttons fade in. Clear closes it the same way in reverse. */
+/**
+ * The first tap grows the card open: the dash rolls up, the 0 rolls in and the buttons fade in.
+ * Clear plays it the other way. The card's height only goes one way each time (#630).
+ */
 export const ScoreOnlyStart: Story = {
   args: { taps: false },
   render: function Render(args) {
@@ -90,11 +93,29 @@ export const ScoreOnlyStart: Story = {
       />
     );
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
+    // The row's height each time it changes, from now until nothing in it moves any more.
+    const heights: number[] = [];
+    const row = canvasElement.firstElementChild ?? canvasElement;
+    const observer = new ResizeObserver(() => {
+      heights.push(Math.round(row.getBoundingClientRect().height));
+    });
+    observer.observe(row);
+    const settled = () =>
+      Promise.allSettled(
+        canvasElement.getAnimations({ subtree: true }).map((each) => each.finished),
+      );
+
     await userEvent.click(canvas.getByText('Tap to pick'));
     await expect(canvas.getByRole('button', { name: 'Arsenal goals, increase' })).toHaveFocus();
+    await settled();
+    await expect(heights).toEqual(heights.toSorted((a, b) => a - b));
+
+    heights.splice(0, heights.length, Math.round(row.getBoundingClientRect().height));
     await userEvent.click(canvas.getByRole('button', { name: 'Clear pick: Arsenal v Everton' }));
-    await expect(await canvas.findByText('Tap to pick')).toBeInTheDocument();
+    await expect(await canvas.findByRole('button', { name: /^Pick a score/ })).toBeInTheDocument();
+    await expect(heights).toEqual(heights.toSorted((a, b) => b - a));
+    observer.disconnect();
   },
 };
 
