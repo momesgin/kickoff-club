@@ -153,7 +153,7 @@ export function ResultsCard({
     );
   const teamName = (team: SplitTeam, side: 'home' | 'away') => (
     <span className={[styles.nameRow, mark(side)].filter(Boolean).join(' ')}>
-      <span className={styles.name} dir="auto">
+      <span className={[styles.name, raised.teamName].join(' ')} dir="auto">
         {team.name}
       </span>
       {markText(side)}
@@ -166,6 +166,7 @@ export function ResultsCard({
         styles.card,
         raised.raisedCard,
         raised.kitGlow,
+        raised.scaledTeams,
         live && raised.kitGlowLive,
         onSelect && styles.selectable,
         className,
@@ -181,8 +182,8 @@ export function ResultsCard({
         wave={live ? liveStart(home.colour, away.colour) : undefined}
       />
       <div className={styles.scoreRow}>
-        <div className={styles.team}>
-          <Shirt colour={home.colour} logo={home.logo} />
+        <div className={[styles.team, raised.scaledTeam].join(' ')}>
+          <Shirt className={raised.teamLogo} colour={home.colour} logo={home.logo} />
           {teamName(home, 'home')}
         </div>
         <div className={styles.centre}>
@@ -192,8 +193,8 @@ export function ResultsCard({
           </span>
           {badge}
         </div>
-        <div className={styles.team}>
-          <Shirt colour={away.colour} logo={away.logo} />
+        <div className={[styles.team, styles.awayTeam, raised.scaledTeam].join(' ')}>
+          <Shirt className={raised.teamLogo} colour={away.colour} logo={away.logo} />
           {teamName(away, 'away')}
         </div>
       </div>

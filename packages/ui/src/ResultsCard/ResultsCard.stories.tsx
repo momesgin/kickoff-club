@@ -49,8 +49,13 @@ const meta = {
     outcome: 'right',
   },
   decorators: [
-    (Story) => (
-      <div style={{ maxWidth: 'calc(var(--size-input) + var(--space-40))' }}>
+    (Story, { parameters }) => (
+      <div
+        style={{
+          maxWidth:
+            parameters.wide === true ? '38rem' : 'calc(var(--size-input) + var(--space-40))',
+        }}
+      >
         <Story />
       </div>
     ),
@@ -59,6 +64,21 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/** On a wide card the logos and names are bigger and side by side, as on My picks (#657). */
+export const Wide: Story = {
+  parameters: { wide: true },
+  args: {
+    home: { name: 'Reds', colour: '#db0007', logo: sampleLogo('#db0007', 'R') },
+    away: { name: 'Nottingham Forest', colour: '#dd0000' },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const logo = canvasElement.querySelector('img[width]')?.getBoundingClientRect();
+    const name = canvas.getByText('Reds').getBoundingClientRect();
+    await expect(logo?.right).toBeLessThan(name.left);
+    await expect(logo?.width).toBeGreaterThan(28);
+  },
+};
 
 export const FullTimeRight: Story = {
   play: async ({ canvas }) => {
