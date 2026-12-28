@@ -60,8 +60,16 @@ describe('ChoiceCards', () => {
 
   it('shows more to set only in the chosen card, outside the radio’s name', () => {
     const options = [
-      { value: 'round', label: 'From a matchweek', children: <button>Matchweek 18</button> },
-      { value: 'season', label: 'Whole season', children: <button>Every matchweek</button> },
+      {
+        value: 'round',
+        label: 'From a matchweek',
+        children: <button type="button">Matchweek 18</button>,
+      },
+      {
+        value: 'season',
+        label: 'Whole season',
+        children: <button type="button">Every matchweek</button>,
+      },
     ];
     render(<ChoiceCards legend="Start" options={options} value="round" onChange={vi.fn()} />);
 
