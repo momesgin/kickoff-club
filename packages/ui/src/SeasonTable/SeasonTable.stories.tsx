@@ -172,6 +172,15 @@ export const ScoreLeague: Story = {
   },
 };
 
+/** Names that open the page comparing you with the player (#597). Your own has no link. */
+export const LinkedNames: Story = {
+  args: { rows: pool.map((row) => (row.you === true ? row : { ...row, href: `#${row.id}` })) },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('link', { name: 'Mo' })).toBeNull();
+    await expect(canvas.getAllByRole('link').length).toBe(pool.length - 1);
+  },
+};
+
 /** The phone layout (#521): rank, player and points, with the counts on a grey line. */
 export const CompactScoreLeague: Story = {
   args: {

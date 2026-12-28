@@ -1,0 +1,89 @@
+.card {
+  display: grid;
+  gap: var(--space-12);
+  min-width: 0;
+  padding: var(--space-12) var(--space-16);
+  color: var(--color-text-primary);
+}
+
+/* Home left, away right, and you left, them right, also on right-to-left pages. */
+.match {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: center;
+  direction: ltr;
+}
+
+.team {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+  min-width: 0;
+}
+
+.away {
+  justify-content: flex-end;
+}
+
+.name {
+  min-width: 0;
+  overflow-x: clip;
+  font: var(--text-body-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.centre {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+}
+
+.score {
+  font: var(--text-title);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.picks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-16);
+  padding-block-start: var(--space-12);
+  border-block-start: var(--border-width-thin) solid var(--color-border-default);
+  direction: ltr;
+}
+
+.pick {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  font: var(--text-small);
+}
+
+/* Mirrored, so the two picks' points face each other. */
+.theirs {
+  flex-direction: row-reverse;
+}
+
+.who {
+  min-width: 0;
+  overflow-x: clip;
+  color: var(--color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.value {
+  flex: none;
+  font: var(--text-body-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.points {
+  flex: none;
+}

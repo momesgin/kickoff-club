@@ -2,7 +2,10 @@ import { Avatar } from '../Avatar/Avatar.tsx';
 import { FormBars } from '../FormBars/FormBars.tsx';
 import { Movement } from '../Movement/Movement.tsx';
 import a11y from '../shared/a11y.module.css';
+import { PlainLink } from '../shared/link.tsx';
 import styles from './SeasonTable.module.css';
+
+import type { LinkComponent } from '../shared/link.tsx';
 
 export interface StandingRow {
   /** Stable id for the row (the player id). */
@@ -26,6 +29,8 @@ export interface StandingRow {
   results?: number;
   /** The signed-in player's row. */
   you?: boolean;
+  /** Makes the name a link, e.g. to the page that compares you with the player (#597). */
+  href?: string;
 }
 
 export interface SeasonTableProps {
@@ -49,6 +54,7 @@ export interface SeasonTableProps {
    * when the player is not among `rows` (a page of a big table, #449).
    */
   aroundYou?: readonly StandingRow[];
+  linkAs?: LinkComponent;
   className?: string;
 }
 
@@ -75,6 +81,7 @@ export function SeasonTable({
   compact = false,
   maxPerWeek,
   aroundYou = noRows,
+  linkAs: Link = PlainLink,
   className,
 }: SeasonTableProps) {
   const wide = !compact;
@@ -105,7 +112,13 @@ export function SeasonTable({
           <span className={styles.nameBlock}>
             <span className={styles.nameLine}>
               <span className={styles.name} dir="auto">
-                {row.name}
+                {row.href === undefined ? (
+                  row.name
+                ) : (
+                  <Link href={row.href} className={styles.link}>
+                    {row.name}
+                  </Link>
+                )}
               </span>
               {row.you === true && (
                 <>

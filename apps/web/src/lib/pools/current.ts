@@ -13,6 +13,10 @@ export type LeagueTab = 'table' | 'everyone';
 export const poolHref = (poolId: string, tab: LeagueTab = 'table', rest = ''): Route =>
   `/leagues/${poolId}/${tab}${rest}` as Route;
 
+/** You against another player of the league (#597). */
+export const compareHref = (poolId: string, membershipId: string): Route =>
+  `/leagues/${poolId}/compare/${membershipId}` as Route;
+
 /** My picks: one page for every league (#446). */
 export const picksHref: Route = '/picks';
 
