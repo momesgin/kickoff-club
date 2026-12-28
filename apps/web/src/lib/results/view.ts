@@ -302,7 +302,8 @@ export interface RoundStat {
 
 export interface RoundStats {
   readonly winner?: RoundStat;
-  readonly yourCorrect?: RoundStat;
+  /** The viewer's points in a score league, or right picks in a home/away league. */
+  readonly yours?: RoundStat;
   readonly yourRank?: RoundStat;
 }
 
@@ -312,6 +313,8 @@ const nameOf = (row: StandingRowInput) => row.name ?? row.placeholderName ?? 'A 
 /** "Ana", "Ana and Ben", "3 players": who tops the round, short enough for a stat card. */
 const namesOf = (names: readonly string[], count: number): string =>
   count <= 2 ? names.join(' and ') : `${String(count)} players`;
+
+const pointsText = (points: number) => `${String(points)} ${points === 1 ? 'point' : 'points'}`;
 
 /** A row from the round leaders read (#449): a leader of the round, or the viewer. */
 export interface RoundLeaderInput extends StandingRowInput {
@@ -324,18 +327,22 @@ export interface RoundLeaderInput extends StandingRowInput {
 }
 
 /**
- * The stat cards above the results: who won the round (or leads it until it's finished), how many
- * the viewer got right, and where that puts them in the round. Empty until the round's picks are
- * open and a match has finished. `rows` holds up to two of the round's leaders and the viewer's
- * own row, not the whole round (#449).
+ * The stat cards above the results: who won the round (or leads it until it's finished), how the
+ * viewer did, and where that puts them in the round. Points decide the round, so a score league
+ * shows points: its winner can have fewer right picks than someone else (#591). In a home/away
+ * league a point is a right pick, shown as "7 of 10". Empty until the round's picks are open and a
+ * match has finished. `rows` holds up to two of the round's leaders and the viewer's own row, not
+ * the whole round (#449).
  */
 export const roundStats = ({
   state,
+  pickStyle,
   rows,
   you,
   counted,
 }: {
   state: RoundState;
+  pickStyle: PickStyle;
   rows: readonly RoundLeaderInput[];
   /** The viewer's membership in this pool. */
   you: string;
@@ -346,7 +353,9 @@ export const roundStats = ({
   const [first] = leaders;
   if (state === 'sealed' || first === undefined || counted === 0) return {};
 
-  const of = (correct: number) => `${String(correct)} of ${String(counted)}`;
+  const score = pickStyle === 'score';
+  const result = (points: number, correct: number) =>
+    score ? pointsText(points) : `${String(correct)} of ${String(counted)}`;
   const stats: { -readonly [K in keyof RoundStats]: RoundStats[K] } = {
     winner: {
       // The viewer reads as "You", first: "You and Ana".
@@ -356,13 +365,16 @@ export const roundStats = ({
           .map((row) => (row.membershipId === you ? 'You' : nameOf(row))),
         first.tiedWith,
       ),
-      label: `${state === 'final' ? 'Round winner' : 'Leading'} · ${of(first.topCorrect)}`,
+      label: `${state === 'final' ? 'Round winner' : 'Leading'} · ${result(first.roundPoints, first.topCorrect)}`,
     },
   };
 
   const mine = rows.find((row) => row.membershipId === you);
   if (mine !== undefined) {
-    stats.yourCorrect = { value: of(mine.correct), label: 'Your correct picks' };
+    stats.yours = {
+      value: result(mine.roundPoints, mine.correct),
+      label: score ? 'Your points' : 'Your correct picks',
+    };
     stats.yourRank = {
       value: placeLabel(mine.roundRank, mine.tiedWith > 1),
       label: 'Your round rank',
@@ -380,7 +392,7 @@ const stateWords = {
 
 /**
  * The second line of a round in the round list: who won it and how the viewer did once it has
- * results ("Won by Ana · you 8 of 10"), else its date and state ("Sat 13 Dec · Sealed").
+ * results ("Won by Ana · you 7 points"), else its date and state ("Sat 13 Dec · Sealed").
  */
 export const roundDetail = (round: RoundSummary, stats: RoundStats, timeZone: string): string => {
   if (stats.winner !== undefined) {
@@ -389,7 +401,7 @@ export const roundDetail = (round: RoundSummary, stats: RoundStats, timeZone: st
       round.state === 'final'
         ? `Won by ${winner}`
         : `${round.state === 'live' ? 'Live · ' : ''}${winner} leading`;
-    return stats.yourCorrect === undefined ? lead : `${lead} · you ${stats.yourCorrect.value}`;
+    return stats.yours === undefined ? lead : `${lead} · you ${stats.yours.value}`;
   }
   const [day = ''] = formatKickoff(round.deadline, timeZone).split(', ');
   return `${day} · ${stateWords[round.state]}`;
