@@ -88,19 +88,23 @@
   height: var(--team-logo);
 }
 
-/* A wide card has room for the logo and the name side by side, the names next to the score. The
-   biggest logo is as tall as the empty capsule. */
+/* A wide card has room for the logo and the name side by side, the logos next to the score, where
+   they line up from card to card (#657). The biggest logo is as tall as the empty capsule. */
 @container (min-width: 35rem) {
   .scoreOnly .team {
     --team-logo: min(7.4cqi, calc(var(--size-tap) + var(--space-12)));
     --team-name: clamp(var(--font-size-15), 2.25cqi, var(--font-size-17));
 
-    flex-direction: row;
+    flex-direction: row-reverse;
     gap: var(--space-12);
+    justify-content: flex-start;
+    padding-right: var(--space-16);
   }
 
-  .scoreOnly .awayTeam {
-    flex-direction: row-reverse;
+  .scoreOnly .team.awayTeam {
+    flex-direction: row;
+    padding-right: 0;
+    padding-left: var(--space-16);
   }
 }
 

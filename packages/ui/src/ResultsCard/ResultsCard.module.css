@@ -28,17 +28,17 @@
   min-width: 0;
 }
 
-/* A wide card has room for the logo and the name side by side, the names next to the score, as on
-   My picks (#657). */
+/* A wide card has room for the logo and the name side by side, the logos next to the score, as on
+   My picks (#657). The middle has the width of its widest badge, a date, so the logos line up. */
 @container (min-width: 33rem) {
   .team {
-    flex-direction: row;
+    flex-direction: row-reverse;
     gap: var(--space-12);
-    justify-content: center;
+    justify-content: flex-start;
   }
 
   .awayTeam {
-    flex-direction: row-reverse;
+    flex-direction: row;
   }
 }
 
@@ -56,6 +56,12 @@
   flex-direction: column;
   gap: var(--space-4);
   align-items: center;
+}
+
+@container (min-width: 33rem) {
+  .centre {
+    min-width: calc(var(--space-64) + var(--space-32));
+  }
 }
 
 .score {
