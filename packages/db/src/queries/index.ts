@@ -76,8 +76,13 @@ export { listMyPlaces, listPoolSummaries } from './pools.ts';
 export type { MyPlace, PoolSummary } from './pools.ts';
 export { claimReminder, listReminderCandidates, releaseReminder } from './reminders.ts';
 export type { ReminderCandidate } from './reminders.ts';
-export { claimManualReminder, listRoundProgress, releaseManualReminder } from './round-progress.ts';
-export type { RoundProgress } from './round-progress.ts';
+export {
+  claimManualReminder,
+  listRoundProgress,
+  loadRoundTurnout,
+  releaseManualReminder,
+} from './round-progress.ts';
+export type { RoundProgress, RoundTurnout } from './round-progress.ts';
 export { findPoolSettings, updatePoolDetails } from './pool-settings.ts';
 export type { PoolSettings } from './pool-settings.ts';
 export { saveSealedPick } from './picks.ts';

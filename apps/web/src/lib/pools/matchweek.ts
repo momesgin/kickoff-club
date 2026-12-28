@@ -83,3 +83,39 @@ export const groupNudgeUrl = ({
     `${roundTitle} picks lock ${deadline}.${waiting} ${picksUrl}`,
   )}`;
 };
+
+/** A league's progress with the open round, as `loadRoundTurnout` gives it. */
+export interface TurnoutInput {
+  readonly total: number;
+  readonly players: number;
+  readonly complete: number;
+  readonly stillToPick:
+    | readonly { readonly membershipId: string; readonly name: string; readonly picked: number }[]
+    | null;
+}
+
+export interface TurnoutView {
+  /** "6 of 9 are in". */
+  readonly inLine: string;
+  /** Who still has picks to make; empty when everyone is in, or the league is too big to list. */
+  readonly stillToPick: readonly {
+    readonly membershipId: string;
+    readonly name: string;
+    /** "No picks yet", "3 of 10 picked", "You · no picks yet". */
+    readonly detail: string;
+  }[];
+}
+
+/** Who is in, for every player on a league's Picks tab before the deadline (#594). */
+export const turnoutView = (turnout: TurnoutInput, viewerMembershipId: string): TurnoutView => ({
+  inLine: `${String(turnout.complete)} of ${String(turnout.players)} ${turnout.complete === 1 ? 'is' : 'are'} in`,
+  stillToPick: (turnout.stillToPick ?? []).map(({ membershipId, name, picked }) => {
+    const line = pickedLine(picked, turnout.total);
+    return {
+      membershipId,
+      name,
+      detail:
+        membershipId === viewerMembershipId ? `You · ${line.toLocaleLowerCase('en-GB')}` : line,
+    };
+  }),
+});

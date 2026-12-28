@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 
 import { matches } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
@@ -7,6 +7,27 @@ import { manualRemindersSent } from '../schema/reminders.ts';
 import { users } from '../schema/users.ts';
 
 import type { Database } from '../database.ts';
+
+/** Postponed and cancelled matches can't be picked this round, so they don't count. */
+const listPickable = async (db: Database, roundId: string) =>
+  (
+    await db
+      .select({ id: matches.id })
+      .from(matches)
+      .where(and(eq(matches.roundId, roundId), eq(matches.status, 'scheduled')))
+  ).map((match) => match.id);
+
+/** How many of these matches a member has picked: whether a pick exists, never what it is. */
+const pickedCount = (pickable: readonly string[]) =>
+  (pickable.length === 0
+    ? sql<number>`0`
+    : sql<number>`(
+        select count(*)::int from ${picks}
+        where ${picks.userId} = ${memberships.userId} and ${inArray(picks.matchId, [...pickable])}
+      )`
+  ).mapWith(Number);
+
+const playerName = sql<string>`coalesce(${users.name}, ${memberships.placeholderName})`;
 
 /**
  * Who in a pool has picked how many of a round's matches, for Manage › Matchweek. Counts only:
@@ -17,32 +38,16 @@ export const listRoundProgress = async (
   db: Database,
   { poolId, roundId }: { poolId: string; roundId: string },
 ) => {
-  // Postponed and cancelled matches can't be picked this round, so they don't count.
-  const pickable = (
-    await db
-      .select({ id: matches.id })
-      .from(matches)
-      .where(and(eq(matches.roundId, roundId), eq(matches.status, 'scheduled')))
-  ).map((match) => match.id);
-
-  const picked =
-    pickable.length === 0
-      ? sql<number>`0`
-      : sql<number>`(
-          select count(*)::int from ${picks}
-          where ${picks.userId} = ${memberships.userId} and ${inArray(picks.matchId, pickable)}
-        )`;
-  const name = sql<string>`coalesce(${users.name}, ${memberships.placeholderName})`;
-
+  const pickable = await listPickable(db, roundId);
   const players = await db
     .select({
       membershipId: memberships.id,
       userId: memberships.userId,
-      name,
+      name: playerName,
       email: users.email,
       timeZone: users.timeZone,
       reminder: users.reminder,
-      picked: picked.mapWith(Number),
+      picked: pickedCount(pickable),
       remindedAt: manualRemindersSent.sentAt,
     })
     .from(memberships)
@@ -55,12 +60,75 @@ export const listRoundProgress = async (
       ),
     )
     .where(and(eq(memberships.poolId, poolId), eq(memberships.status, 'active')))
-    .orderBy(asc(sql`lower(${name})`), asc(memberships.id));
+    .orderBy(asc(sql`lower(${playerName})`), asc(memberships.id));
 
   return { total: pickable.length, players };
 };
 
 export type RoundProgress = Awaited<ReturnType<typeof listRoundProgress>>;
+
+/** How far a league is with an open round, for every player in it (#594). */
+export interface RoundTurnout {
+  /** Matches that can be picked. */
+  readonly total: number;
+  /** Active players who can pick; imported ones can't, so they are left out. */
+  readonly players: number;
+  /** Players with every match picked. */
+  readonly complete: number;
+  /** The players still to pick, by name; null in a league too big to list them. */
+  readonly stillToPick:
+    | readonly { readonly membershipId: string; readonly name: string; readonly picked: number }[]
+    | null;
+}
+
+/**
+ * Who is in for an open round, for a league's Picks tab (#594). Any player may see this, so it
+ * reads less than `listRoundProgress`: no emails or reminder settings, and in a league with more
+ * than `listUpTo` members only the counts leave the database. Like there, a pick is only counted,
+ * never read.
+ */
+export const loadRoundTurnout = async (
+  db: Database,
+  { poolId, roundId, listUpTo }: { poolId: string; roundId: string; listUpTo: number },
+): Promise<RoundTurnout> => {
+  const pickable = await listPickable(db, roundId);
+  const total = pickable.length;
+  const progress = db
+    .select({
+      membershipId: memberships.id,
+      userId: memberships.userId,
+      name: playerName.as('player_name'),
+      picked: pickedCount(pickable).as('picked'),
+    })
+    .from(memberships)
+    .leftJoin(users, eq(users.id, memberships.userId))
+    .where(and(eq(memberships.poolId, poolId), eq(memberships.status, 'active')))
+    .as('progress');
+
+  const [counts] = await db
+    .select({
+      members: sql<number>`count(*)`.mapWith(Number),
+      players: sql<number>`count(${progress.userId})`.mapWith(Number),
+      complete:
+        sql<number>`count(${progress.userId}) filter (where ${progress.picked} >= ${total})`.mapWith(
+          Number,
+        ),
+    })
+    .from(progress);
+  const { members = 0, players = 0, complete = 0 } = counts ?? {};
+  if (members > listUpTo) return { total, players, complete, stillToPick: null };
+
+  const stillToPick = await db
+    .select({
+      membershipId: progress.membershipId,
+      name: progress.name,
+      picked: progress.picked,
+    })
+    .from(progress)
+    .where(and(isNotNull(progress.userId), lt(progress.picked, total)))
+    .orderBy(asc(sql`lower(${progress.name})`), asc(progress.membershipId));
+  return { total, players, complete, stillToPick };
+};
 
 /**
  * Records a hand-sent reminder before it goes out. False when the player already had one this

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  currentOpenRound,
   defaultRound,
   everyonesPicks,
   liveMinute,
@@ -127,6 +128,25 @@ describe('defaultRound', () => {
   it('shows the first round before the season starts', () => {
     expect(defaultRound([summary(1, 'sealed'), summary(2, 'sealed')])?.number).toBe(1);
     expect(defaultRound([])).toBeUndefined();
+  });
+});
+
+describe('currentOpenRound', () => {
+  const round = (number: number, state: RoundSummary['state'], deadline: string): RoundSummary => ({
+    id: `r${String(number)}`,
+    number,
+    state,
+    deadline: at(deadline),
+  });
+
+  it('is the open round that locks first, even when a later one has a lower number', () => {
+    const rounds = [
+      round(17, 'final', '2026-12-26T12:30:00Z'),
+      round(18, 'sealed', '2027-01-09T12:30:00Z'),
+      round(19, 'sealed', '2027-01-02T12:30:00Z'),
+    ];
+    expect(currentOpenRound(rounds)?.number).toBe(19);
+    expect(currentOpenRound(rounds.slice(0, 1))).toBeUndefined();
   });
 });
 

@@ -88,6 +88,12 @@ export const summariseRounds = (
 export const defaultRound = (rounds: readonly RoundSummary[]): RoundSummary | undefined =>
   rounds.findLast((round) => round.state !== 'sealed') ?? rounds[0];
 
+/** The round players can pick now, as on My picks: the open one with the earliest deadline. */
+export const currentOpenRound = (rounds: readonly RoundSummary[]): RoundSummary | undefined =>
+  rounds
+    .filter((round) => round.state === 'sealed')
+    .toSorted((a, b) => a.deadline.getTime() - b.deadline.getTime())[0];
+
 interface TeamRow {
   readonly shortName: string;
   readonly mainColour: string;
