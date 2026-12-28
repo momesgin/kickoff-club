@@ -32,6 +32,8 @@ const DAY = 24 * 60 * 60 * 1000;
  * still counts when it is played, but it doesn't keep the round going until then.
  */
 const REARRANGED_AFTER = 7 * DAY;
+/** Only kickoffs are stored, so a match counts as over two hours after its kickoff. */
+const MATCH_LENGTH = 2 * 60 * 60 * 1000;
 
 /** A round on the Results page: where it stands, for the title badge and the round list. */
 export interface RoundSummary {
@@ -41,6 +43,8 @@ export interface RoundSummary {
   readonly deadline: Date;
   /** While the round is `ongoing`: the next kickoff, when the page starts checking for Live. */
   readonly nextKickoff?: Date;
+  /** Once the round is `final`: about when its last match ended, moved matches left out. */
+  readonly endedAt?: Date;
 }
 
 /**
@@ -67,15 +71,26 @@ export const summariseRounds = (
     if (round.matches.some((match) => match.status === 'live')) {
       return [{ id: round.id, number: round.number, state: 'live', deadline }];
     }
-    const toCome = round.matches
-      .filter(
-        (match) =>
-          match.status === 'scheduled' &&
-          match.kickoffAt.getTime() < deadline.getTime() + REARRANGED_AFTER,
-      )
-      .map((match) => match.kickoffAt.getTime());
+    const kickoffs = (status: MatchStatus) =>
+      round.matches
+        .filter(
+          (match) =>
+            match.status === status &&
+            match.kickoffAt.getTime() < deadline.getTime() + REARRANGED_AFTER,
+        )
+        .map((match) => match.kickoffAt.getTime());
+    const toCome = kickoffs('scheduled');
     if (toCome.length === 0) {
-      return [{ id: round.id, number: round.number, state: 'final', deadline }];
+      const played = kickoffs('finished');
+      return [
+        {
+          id: round.id,
+          number: round.number,
+          state: 'final',
+          deadline,
+          ...(played.length > 0 && { endedAt: new Date(Math.max(...played) + MATCH_LENGTH) }),
+        },
+      ];
     }
     const nextKickoff = new Date(Math.min(...toCome));
     return [{ id: round.id, number: round.number, state: 'ongoing', deadline, nextKickoff }];
@@ -93,6 +108,22 @@ export const currentOpenRound = (rounds: readonly RoundSummary[]): RoundSummary 
   rounds
     .filter((round) => round.state === 'sealed')
     .toSorted((a, b) => a.deadline.getTime() - b.deadline.getTime())[0];
+
+/**
+ * The round a league's Picks tab opens on (#613): the latest one past its deadline while it has
+ * matches to play and for a day after the last one, then the open round, to see who is in. A
+ * player with every pick saved for the open round gets it as soon as the last match is done.
+ */
+export const picksTabRound = (
+  rounds: readonly RoundSummary[],
+  { now, allPicked }: { now: Date; allPicked: boolean },
+): RoundSummary | undefined => {
+  const latest = defaultRound(rounds);
+  const open = currentOpenRound(rounds);
+  if (latest?.state !== 'final' || open === undefined) return latest;
+  const ended = latest.endedAt ?? latest.deadline;
+  return allPicked || now.getTime() >= ended.getTime() + DAY ? open : latest;
+};
 
 interface TeamRow {
   readonly shortName: string;
