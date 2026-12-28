@@ -18,14 +18,17 @@ export const RETRY_DELAY_MS = 2000;
 /** The server allows 30 saves a minute: after that, wait it out. */
 export const RATE_LIMIT_DELAY_MS = 60_000;
 
+/** The part of a save that failed: sealing the picks in this browser, or sending them. */
+export type SaveStep = 'sealing' | 'sending';
+
 export type SavePhase =
   /** Nothing to save, or a save is waiting for the player to stop tapping. */
   | { readonly name: 'ready' }
   | { readonly name: 'saving' }
   /** The last try failed. `quiet` when the server only asked to slow down. */
   | { readonly name: 'retry'; readonly delay: number; readonly quiet: boolean }
-  /** Every try failed: saving waits for the player. */
-  | { readonly name: 'failed' }
+  /** Every try failed: saving waits for the player. `step` is where the last try failed. */
+  | { readonly name: 'failed'; readonly step: SaveStep }
   /** The deadline passed before every pick was saved. */
   | { readonly name: 'locked' }
   /** The server won't take these picks until the page is loaded again. */
@@ -132,6 +135,7 @@ export const useAutoSave = (input: AutoSaveInput) => {
     if (savingRef.current || (batch.length === 0 && cleared.length === 0)) return;
     savingRef.current = true;
     setPhase({ name: 'saving' });
+    let step: SaveStep = 'sending';
     try {
       const deadlineAt = new Date(deadline);
       if (Date.now() >= deadlineAt.getTime()) {
@@ -170,6 +174,7 @@ export const useAutoSave = (input: AutoSaveInput) => {
         setPhase({ name: 'ready' });
         return;
       }
+      step = 'sealing';
       const timelock = createTlockTimelock();
       const sealed = await Promise.all(
         batch.map(async (pick) => ({
@@ -179,6 +184,7 @@ export const useAutoSave = (input: AutoSaveInput) => {
             .ciphertext,
         })),
       );
+      step = 'sending';
       const result = await submitSealedPicks({ membershipId, roundId, picks: sealed });
       if (!accept(result)) return;
       const next: Record<string, LocalPick> = { ...latestRef.current.sent };
@@ -194,7 +200,7 @@ export const useAutoSave = (input: AutoSaveInput) => {
       triesRef.current += 1;
       setPhase(
         triesRef.current >= MAX_TRIES
-          ? { name: 'failed' }
+          ? { name: 'failed', step }
           : { name: 'retry', delay: RETRY_DELAY_MS * 2 ** (triesRef.current - 1), quiet: false },
       );
     } finally {

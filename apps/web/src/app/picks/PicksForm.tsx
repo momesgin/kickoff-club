@@ -13,7 +13,7 @@ import { useLocalPicks } from './use-local-picks.ts';
 
 import type { TypedScore } from '../../lib/picks/local-copy.ts';
 import type { KickoffGroup } from '../../lib/picks/view.ts';
-import type { SavePhase } from './use-auto-save.ts';
+import type { SavePhase, SaveStep } from './use-auto-save.ts';
 import type { Score, Tap } from '@kickoff/core';
 import type { ReactNode } from 'react';
 
@@ -80,6 +80,18 @@ const barDetail = (
     return { text: changesOnly ? 'Saving your change…' : 'Saving…', tone: 'default' };
   }
   return { text: held > 0 ? 'Saved' : 'No picks saved yet', tone: 'default' };
+};
+
+/** What to tell the player once every try to save failed (#635). */
+const failedText = (step: SaveStep, notSaved: number) => {
+  const one = notSaved === 1;
+  const kept = one
+    ? 'Your last pick isn’t saved, but it’s kept on this device.'
+    : `Your last ${String(notSaved)} picks aren’t saved, but they’re kept on this device.`;
+  const it = one ? 'it' : 'them';
+  return step === 'sealing'
+    ? `${kept} This device couldn’t lock ${it}. Update your browser, or make ${it} again on another device before the deadline.`
+    : `${kept} Check your connection. If it’s fine, the problem is on our side, so try again in a minute.`;
 };
 
 /**
@@ -202,12 +214,7 @@ export function PicksForm(props: PicksFormProps) {
   if (phase.name === 'failed' && notSaved.length > 0) {
     notice = (
       <Notice className={styles.notice} kind="danger" live>
-        <p className={styles.noticeText}>
-          {notSaved.length === 1
-            ? 'Your last pick isn’t saved.'
-            : `Your last ${String(notSaved.length)} picks aren’t saved.`}{' '}
-          Check your connection. They’re kept on this device.
-        </p>
+        <p className={styles.noticeText}>{failedText(phase.step, notSaved.length)}</p>
         <Button type="button" kind="outline" onClick={retry}>
           Try again
         </Button>
