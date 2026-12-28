@@ -1,5 +1,18 @@
 import { roundWindow, type MatchStatus, type RoundRecord, type RoundWindow } from '@kickoff/core';
-import { and, asc, count, eq, gt, inArray, isNotNull, isNull, min, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  min,
+  or,
+  sql,
+} from 'drizzle-orm';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
@@ -31,6 +44,8 @@ export const listPlayerPools = async (db: Database, userId: string) => {
       pickStyle: poolRules.pickStyle,
       pointsPerCorrectPick: poolRules.pointsPerCorrectPick,
       missedPickPoints: poolRules.missedPickPoints,
+      /** The number of the first round that counts, or null for the whole season. */
+      startsFromRound: rounds.number,
       logoUpdatedAt: poolLogos.updatedAt,
     })
     .from(memberships)
@@ -38,6 +53,7 @@ export const listPlayerPools = async (db: Database, userId: string) => {
     .innerJoin(poolRules, eq(poolRules.poolId, pools.id))
     .innerJoin(seasons, eq(seasons.id, pools.seasonId))
     .innerJoin(competitions, eq(competitions.id, seasons.competitionId))
+    .leftJoin(rounds, eq(rounds.id, poolRules.startsFromRoundId))
     .leftJoin(poolLogos, eq(poolLogos.poolId, pools.id))
     .where(and(eq(memberships.userId, userId), eq(memberships.status, 'active')))
     .orderBy(asc(sql`lower(${pools.name})`), asc(pools.id));
@@ -72,12 +88,14 @@ const heldScore = or(isNotNull(picks.scoreCiphertext), isNotNull(picks.homeGoals
 /**
  * The round to pick now: the open round with the earliest deadline. Between rounds, when none is
  * open, the one that locked most recently, so the page shows the picks that are in. Null for a
- * season with no fixtures yet.
+ * season with no fixtures yet. `from` leaves out rounds with a lower number, for the first round
+ * that counts in a league that starts later.
  */
 export const findCurrentRound = async (
   db: Database,
   seasonId: string,
   now: Date,
+  from = 1,
 ): Promise<{ id: string; number: number; window: RoundWindow } | null> => {
   const rows = await db
     .select({
@@ -90,7 +108,7 @@ export const findCurrentRound = async (
     })
     .from(rounds)
     .innerJoin(matches, eq(matches.roundId, rounds.id))
-    .where(eq(rounds.seasonId, seasonId));
+    .where(and(eq(rounds.seasonId, seasonId), gte(rounds.number, from)));
 
   const byRound = new Map<
     string,

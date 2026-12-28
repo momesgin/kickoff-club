@@ -12,6 +12,7 @@ import { isPoolFinished } from '../../../../../../lib/pools/finished.ts';
 import { groupNudgeUrl, matchweekView } from '../../../../../../lib/pools/matchweek.ts';
 import { nextSeasonOffer } from '../../../../../../lib/pools/next-season.ts';
 import { loadPool } from '../../../../../../lib/pools/server.ts';
+import { countsRound } from '../../../../../../lib/pools/start.ts';
 import { loadRecap } from '../../../../../../lib/recap/load.ts';
 import { DeadlineCard } from '../../../../../_pool/DeadlineCard.tsx';
 import styles from '../../manage.module.css';
@@ -114,6 +115,30 @@ async function CurrentMatchweek({
         icon="clock"
         heading="No matchweek open for picks"
         body="Once the next fixtures are out, you’ll see here who has picked and who to remind."
+      />
+    );
+  }
+
+  // The league starts later: players can't pick its first round yet, so nobody is missing (#653).
+  if (!countsRound(pool, round.number)) {
+    const first = await findCurrentRound(db, pool.seasonId, now, pool.startsFromRound ?? 1);
+    if (first?.window.state !== 'open') {
+      return (
+        <EmptyState
+          icon="clock"
+          heading="This league hasn’t started"
+          body={`It counts from ${pool.roundLabel} ${String(pool.startsFromRound)}. Once those fixtures are out, you’ll see here when picks lock.`}
+        />
+      );
+    }
+    const firstTitle = `${pool.roundLabel} ${String(first.number)}`;
+    return (
+      <DeadlineCard
+        label={firstTitle}
+        meta={`${firstTitle} · picks lock ${formatKickoff(first.window.deadline, user.timeZone)}`}
+        deadline={first.window.deadline.toISOString()}
+        renderedAt={now.toISOString()}
+        line={`This league starts with ${firstTitle}. You’ll see who has picked once it’s next.`}
       />
     );
   }
