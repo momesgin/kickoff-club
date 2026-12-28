@@ -405,7 +405,14 @@ be picked again. Fixtures and results come back with the next sync.
 ### 1. Get and open a copy
 
 The names say when each copy was made (in UTC) and why. In Google Cloud Console, open the bucket
-and download the copy you want. Then put the private key back in a file, and open the copy:
+and download the copy you want. Then put the private key back in a file. On a Mac, copy the line that
+starts with `AGE-SECRET-KEY-` in your password manager and type this, which doesn't show the key:
+
+```sh
+pbpaste > kickoff-club-backup-key.txt
+```
+
+Open the copy with it (`age` 1.3 or newer):
 
 ```sh
 age --decrypt --identity kickoff-club-backup-key.txt --output copy.dump 2026-12-28T08-23-05Z-nightly.dump.age
@@ -423,12 +430,13 @@ docker compose exec -T postgres pg_restore -U kickoff -d kickoff_restore \
   --no-owner --no-privileges --exit-on-error < copy.dump
 ```
 
-No output from the last command means that it worked. Then open the app on this copy. Leave
-`RESEND_API_KEY` empty in `.env`, so that no email goes to a real player and sign-in codes show in
-the terminal instead:
+No output from the last command means that it worked. Then open the app on this copy. The empty
+`RESEND_API_KEY` makes sure that no email goes to a real player, and sign-in codes show in the
+terminal instead:
 
 ```sh
-DATABASE_URL='postgres://kickoff:kickoff@localhost:5432/kickoff_restore' pnpm dev
+DATABASE_URL='postgres://kickoff:kickoff@localhost:5432/kickoff_restore' RESEND_API_KEY= \
+  pnpm --filter @kickoff/web dev
 ```
 
 Sign in with your own email. Check a league's table, the picks of the last closed round and the
@@ -471,6 +479,6 @@ Check that the key is still in both safe places before you delete the file.
 
 ### Restore drills
 
-| Date         | Copy | Time it took | Result |
-| ------------ | ---- | ------------ | ------ |
-| Not done yet |      |              |        |
+| Date         | Copy                                            | Time it took                                    | Result                                            |
+| ------------ | ----------------------------------------------- | ----------------------------------------------- | ------------------------------------------------- |
+| Dec 28, 2026 | `2026-12-28T18-28-06Z-manual.dump.age`, 1.64 MB | About 12 minutes, up to the check on a computer | The table, picks and members matched the live app |
