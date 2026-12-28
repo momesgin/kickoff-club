@@ -1,4 +1,5 @@
 .row {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
@@ -61,8 +62,13 @@
   white-space: nowrap;
 }
 
-/* On a score-only card each team's shirt or logo sits above its name, both centred (#482). */
+/* On a score-only card each team's shirt or logo sits above its name, both centred (#482). They grow
+   with the card (#657), from a phone's sizes up to what fits next to the empty capsules, so an
+   empty card stays as tall as on a phone. */
 .scoreOnly .team {
+  --team-logo: clamp(var(--size-shirt), 6.6cqi, var(--space-32));
+  --team-name: clamp(var(--font-size-13), 3.1cqi, var(--font-size-15));
+
   flex-direction: column;
   justify-content: center;
   gap: var(--space-4);
@@ -71,6 +77,31 @@
 
 .scoreOnly .teamName {
   max-width: 100%;
+}
+
+.scoreOnly .team .teamName {
+  font-size: var(--team-name);
+}
+
+.scoreOnly .teamLogo {
+  width: var(--team-logo);
+  height: var(--team-logo);
+}
+
+/* A wide card has room for the logo and the name side by side, the names next to the score. The
+   biggest logo is as tall as the empty capsule. */
+@container (min-width: 35rem) {
+  .scoreOnly .team {
+    --team-logo: min(7.4cqi, calc(var(--size-tap) + var(--space-12)));
+    --team-name: clamp(var(--font-size-17), 3.2cqi, var(--font-size-24));
+
+    flex-direction: row;
+    gap: var(--space-16);
+  }
+
+  .scoreOnly .awayTeam {
+    flex-direction: row-reverse;
+  }
 }
 
 /* An empty score-only row is one button (#481): a tap anywhere on it starts the pick at 0 : 0. */
