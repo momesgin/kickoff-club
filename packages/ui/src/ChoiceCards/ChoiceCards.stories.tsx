@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
+import { Button } from '../Button/Button.tsx';
 import { PoolLogo } from '../PoolLogo/PoolLogo.tsx';
 import { ChoiceCards } from './ChoiceCards.tsx';
 
@@ -75,6 +76,21 @@ export const Competition: Story = {
         tile: <PoolLogo fallback="premier-league" />,
       },
     ],
+  },
+};
+
+/** The chosen card can hold more to set, like the matchweek a league starts from. */
+export const WithMoreToSet: Story = {
+  args: {
+    options: [
+      { ...pickStyles[0], children: <Button fullWidth>Change the rules</Button> },
+      pickStyles[1],
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Change the rules' })).toBeVisible();
+    await userEvent.click(canvas.getByRole('radio', { name: /Home, Draw or Away/ }));
+    await expect(canvas.queryByRole('button', { name: 'Change the rules' })).toBeNull();
   },
 };
 

@@ -27,6 +27,7 @@ const invite: PoolInvite = {
   competitionName: 'Premier League',
   seasonName: '2026/27',
   roundLabel: 'Matchweek',
+  startsFromRound: null,
   pickStyle: 'score',
   pointsPerCorrectPick: 1,
   prizeNote: '£10 each, winner takes all',
@@ -112,6 +113,10 @@ describe('invite links', () => {
     expect(isPhoneBrowser(mac)).toBe(false);
     expect(isPhoneBrowser(chromebook)).toBe(false);
     expect(isPhoneBrowser('')).toBe(false);
+  });
+
+  it('says which round a league that starts later counts from (#661)', () => {
+    expect(inviteRules({ ...invite, startsFromRound: 24 })).toContain('Counts from Matchweek 24');
   });
 
   it('spells out the rules', () => {

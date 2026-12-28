@@ -131,20 +131,31 @@
   text-transform: var(--text-overline-text-transform);
 }
 
-.card {
+/* The round a league starts from, inside its card: opens the list of rounds. */
+.startButton {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  width: 100%;
+  min-height: var(--size-tap);
+  padding: var(--space-8) var(--space-12);
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  background: var(--color-bg-sunken);
+  border: var(--border-width-thin) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.startText {
   display: grid;
-  overflow: hidden;
-  background: var(--color-bg-surface);
-  border: var(--border-width-thin) solid var(--color-border-default);
-  border-radius: var(--radius-lg);
+  flex: 1 1 auto;
+  gap: var(--space-4);
 }
 
-.card > * + * {
-  border-block-start: var(--border-width-thin) solid var(--color-border-default);
-}
-
-.row {
-  padding: var(--space-12) var(--space-16);
+.startRound {
+  font: var(--text-body-strong);
+  letter-spacing: var(--text-body-strong-letter-spacing);
 }
 
 /* The sheet that asks before leaving: a note, then Leave and Keep editing. */

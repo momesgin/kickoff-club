@@ -11,10 +11,10 @@ export {
   makeCompetitionLeagues,
 } from './competition-leagues.ts';
 export type { MadeCompetitionLeague } from './competition-leagues.ts';
-export { createPool, listOpenSeasons } from './create-pool.ts';
+export { createPool, listOpenSeasons, listStartRounds } from './create-pool.ts';
 export { deletePool } from './delete-pool.ts';
 export type { DeletePoolResult, PlayerRecap } from './delete-pool.ts';
-export type { CreatePoolInput, CreatePoolResult, OpenSeason } from './create-pool.ts';
+export type { CreatePoolInput, CreatePoolResult, OpenSeason, StartRound } from './create-pool.ts';
 export { findPoolInvite, isPoolInviteCode } from './invites.ts';
 export { getLastDeadline } from './last-deadline.ts';
 export {

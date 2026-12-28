@@ -11,6 +11,7 @@ import { checkLogoBytes } from '../../../lib/pools/team-logos.ts';
 export type CreatePoolState =
   | { readonly status: 'invalid'; readonly reason: string }
   | { readonly status: 'season-closed' }
+  | { readonly status: 'round-locked' }
   | { readonly status: 'rate-limited' }
   | { readonly status: 'signed-out' };
 

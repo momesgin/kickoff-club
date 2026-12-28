@@ -7,7 +7,6 @@ import {
   Icon,
   Notice,
   PoolLogo,
-  SettingsRow,
   Sheet,
   StepProgress,
   TextField,
@@ -20,8 +19,11 @@ import { PoolLogoField } from '../PoolLogoField.tsx';
 import { createPoolAction } from './actions.ts';
 import styles from './create.module.css';
 import { CreatePoolHeader } from './CreatePoolHeader.tsx';
+import { defaultStart, StartField } from './StartField.tsx';
 
+import type { StartChoices } from '../../../lib/pools/start.ts';
 import type { CreatePoolState } from './actions.ts';
+import type { StartFrom } from './StartField.tsx';
 import type { Route } from 'next';
 
 export interface SeasonChoice {
@@ -29,15 +31,15 @@ export interface SeasonChoice {
   readonly competitionName: string;
   /** `premier-league`: picks the pool's default logo. */
   readonly competitionSlug: string;
-  /** "Matchweek", for "From next matchweek". */
+  /** "Matchweek", for "From a matchweek". */
   readonly roundLabel: string;
   /** "2026/27 · 20 teams · 380 matches". */
   readonly detail: string;
+  /** When a league for this season can start. */
+  readonly start: StartChoices;
 }
 
 const STEPS = ['Competition', 'Name and prize', 'Who can join', 'Rules'] as const;
-
-type StartFrom = 'season' | 'next';
 
 type Visibility = 'private' | 'public';
 
@@ -47,6 +49,8 @@ const failure = (state: CreatePoolState): string => {
       return state.reason;
     case 'season-closed':
       return 'That season has no rounds left to play. Pick another competition.';
+    case 'round-locked':
+      return 'Picks for the first round you chose have just locked. Choose a later one.';
     case 'rate-limited':
       return 'You’ve created a few leagues today already. Try again tomorrow.';
     case 'signed-out':
@@ -73,7 +77,8 @@ export function CreatePoolForm({
   const [nameError, setNameError] = useState<string>();
   const [description, setDescription] = useState('');
   const [prizeNote, setPrizeNote] = useState('');
-  const [startFrom, setStartFrom] = useState<StartFrom>('season');
+  /** Unset until the admin changes it, so another competition starts with its own default. */
+  const [chosenStart, setChosenStart] = useState<StartFrom>();
   const [visibility, setVisibility] = useState<Visibility>('private');
   /** The picture the admin picked for the pool's logo, drawn small, and its preview. */
   const [logo, setLogo] = useState<{ readonly blob: Blob; readonly url: string }>();
@@ -84,6 +89,7 @@ export function CreatePoolForm({
   const router = useRouter();
 
   const season = seasons.find((candidate) => candidate.seasonId === seasonId);
+  const startFrom = chosenStart ?? (season ? defaultStart(season.start) : 'season');
   const competitionSlug = season?.competitionSlug ?? '';
 
   // Let go of the preview's memory when it changes or the form goes away.
@@ -104,7 +110,7 @@ export function CreatePoolForm({
     prizeNote.trim() !== '' ||
     logo !== undefined ||
     visibility !== 'private' ||
-    startFrom !== 'season';
+    chosenStart !== undefined;
 
   const next = () => {
     setError(undefined);
@@ -173,7 +179,10 @@ export function CreatePoolForm({
                   tile: <PoolLogo fallback={poolLogoDefault(choice.competitionSlug)} />,
                 }))}
                 value={seasonId}
-                onChange={setSeasonId}
+                onChange={(next) => {
+                  setSeasonId(next);
+                  setChosenStart(undefined);
+                }}
               />
               <div className={styles.comingSoon}>
                 <span className={styles.comingSoonTile} aria-hidden="true">
@@ -275,23 +284,18 @@ export function CreatePoolForm({
 
           {step === 3 && (
             <>
+              {season && (
+                <StartField
+                  choices={season.start}
+                  roundLabel={season.roundLabel}
+                  value={startFrom}
+                  onChange={setChosenStart}
+                />
+              )}
               <section className={styles.section} aria-labelledby="scoring">
                 <h2 id="scoring" className={styles.overline}>
                   Scoring and deadlines
                 </h2>
-                <div className={styles.card}>
-                  <SettingsRow
-                    control="choice"
-                    label="Season start"
-                    hint="Rounds before the start don’t count for anyone."
-                    options={[
-                      { value: 'season', label: 'Whole season' },
-                      { value: 'next', label: `From next ${roundLabel}` },
-                    ]}
-                    value={startFrom}
-                    onChange={setStartFrom}
-                  />
-                </div>
                 <FixedRules
                   note="Same for every league"
                   rules={[
