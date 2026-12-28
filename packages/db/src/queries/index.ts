@@ -94,12 +94,20 @@ export type { SavePickResult, SealedPickInput } from './picks.ts';
 export {
   completeOnboarding,
   deleteAccount,
+  deleteAccountByEmail,
   findProfile,
   renameUser,
   setTimeZone,
   updateEmailPreferences,
 } from './users.ts';
-export type { DeleteAccountResult, EmailPreferences, OnboardingInput, Profile } from './users.ts';
+export type {
+  AccountSummary,
+  DeleteAccountByEmailResult,
+  DeleteAccountResult,
+  EmailPreferences,
+  OnboardingInput,
+  Profile,
+} from './users.ts';
 export { saveMatchUpdates, saveSeasonFixtures } from './fixtures.ts';
 export type {
   FixtureChange,

@@ -20,6 +20,7 @@
     "db:studio": "drizzle-kit studio",
     "db:competition-admin": "node --env-file-if-exists=../../.env src/scripts/competition-admin.ts",
     "db:competition-leagues": "node --env-file-if-exists=../../.env src/scripts/competition-leagues.ts",
+    "db:delete-account": "node --env-file-if-exists=../../.env src/scripts/delete-account.ts",
     "db:reset": "node --env-file-if-exists=../../.env src/scripts/reset-data.ts",
     "db:seed-league": "node --env-file-if-exists=../../.env src/scripts/seed-league.ts",
     "db:seed-pool": "node --env-file-if-exists=../../.env src/scripts/seed-pool.ts",
