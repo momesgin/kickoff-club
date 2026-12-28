@@ -60,6 +60,7 @@ export function PoolDeleted(props: PoolDeletedProps) {
       bodyClassName="kc-page"
       bodyStyle={s.page}
       width={480}
+      appLink={props.poolsUrl}
     >
       <Block style={s.header}>
         <p style={s.brand}>Kickoff Club</p>

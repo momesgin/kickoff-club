@@ -61,6 +61,13 @@ describe('deadlineReminderEmail', () => {
     expect(email.html).toContain('href="https://kickoff.test/profile"');
   });
 
+  it('ends with a link to the privacy policy (#643)', async () => {
+    const email = await deadlineReminderEmail(reminder(4));
+
+    expect(email.text.endsWith('Privacy: https://kickoff.test/privacy')).toBe(true);
+    expect(email.html).toContain('href="https://kickoff.test/privacy"');
+  });
+
   it('says who asked for it when an admin pressed Remind', async () => {
     const email = await deadlineReminderEmail({ ...reminder(4), remindedBy: 'Mo' });
 

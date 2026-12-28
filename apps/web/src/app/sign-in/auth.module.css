@@ -32,6 +32,11 @@
   font: var(--text-caption);
 }
 
+.footnote a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .title {
   margin: 0;
   font: var(--text-title);

@@ -53,6 +53,7 @@ export function SeasonOver(props: SeasonOverProps) {
       bodyClassName="kc-page"
       bodyStyle={s.page}
       width={480}
+      appLink={props.tableUrl}
     >
       <Block style={s.header}>
         <p style={s.brand}>Kickoff Club</p>

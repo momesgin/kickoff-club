@@ -1,5 +1,6 @@
 import { render } from '@react-email/render';
 
+import { privacyLine } from '../privacy.ts';
 import { PickReceipt, receiptLead, receiptSummary } from './PickReceipt.tsx';
 
 import type { EmailMessage } from '../../sender.ts';
@@ -43,6 +44,8 @@ const plainText = (input: PickReceiptInput): string =>
     `Open My picks: ${input.picksUrl}`,
     '',
     `You get this email when you submit picks. Turn receipts off in Settings: ${input.settingsUrl}`,
+    '',
+    privacyLine(input.picksUrl),
   ].join('\n');
 
 /** The pick receipt as a ready-to-send email (HTML and plain text). */

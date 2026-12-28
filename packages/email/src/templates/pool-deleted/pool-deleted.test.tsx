@@ -39,6 +39,8 @@ describe('poolDeletedEmail', () => {
         'Your leagues: https://kickoff.test/leagues',
         '',
         'You got this email because you played in this league. Your other leagues and your account stay as they are.',
+        '',
+        'Privacy: https://kickoff.test/privacy',
       ].join('\n'),
     );
     expect(email.html).toContain('href="https://kickoff.test/leagues"');
