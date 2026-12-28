@@ -41,6 +41,7 @@ import { LeagueBand } from '../../../_pool/LeagueBand.tsx';
 import { MainHeader } from '../../../_pool/MainHeader.tsx';
 import { LiveRefresh } from '../../../results/LiveRefresh.tsx';
 import styles from './table.module.css';
+import { TableNote } from './TableNote.tsx';
 
 import type { Metadata } from 'next';
 
@@ -211,11 +212,7 @@ export default async function TablePage({
                     {...pagerLinks(poolHref(pool.poolId, 'table'), page, pages)}
                   />
                 )}
-                <p className={styles.note}>
-                  Last 5 shows each player’s points in their last five rounds. Ties share the place.
-                  {scoreLeague &&
-                    ' Exact counts exact scores (3 points each). Result counts right results that weren’t the exact score (1 point each).'}
-                </p>
+                <TableNote scoreLeague={scoreLeague} />
               </>
             )}
             {changes.length > 0 && (
