@@ -6,13 +6,25 @@ export interface ScheduledMatch {
   readonly status: MatchStatus;
 }
 
+/** What the database keeps about a round's deadline. Both are null for a round nobody picked yet. */
+export interface RoundRecord {
+  /** When the round locked, once the reveal job has recorded it. */
+  readonly lockedAt: Date | null;
+  /**
+   * The earliest deadline a saved pick is sealed to (#641). The round closes by then whatever
+   * happens to its matches, because from then on those picks can be opened.
+   */
+  readonly closesBy: Date | null;
+}
+
 /**
  * Whether players can still pick a round.
  *
  * - `open`: picks can be made or changed until `deadline`.
  * - `locked`: the deadline has passed; picks are sealed and will be revealed.
  * - `empty`: no match in the round has a kickoff to lock at (no matches yet, or every one
- *   postponed or cancelled), so there is nothing to pick.
+ *   postponed or cancelled), so there is nothing to pick. With picks saved, it still locks at the
+ *   deadline they are sealed to.
  */
 export type RoundWindow =
   | { readonly state: 'open'; readonly deadline: Date }
@@ -24,8 +36,9 @@ export type RoundWindow =
 const SETS_DEADLINE: ReadonlySet<MatchStatus> = new Set(['scheduled', 'live', 'finished']);
 
 /**
- * The pick deadline of a round: the first kickoff among matches that will actually be played at
- * their kickoff time. Null when there is none.
+ * The deadline the fixtures give a round: the first kickoff among matches that will actually be
+ * played at their kickoff time. Null when there is none. Saved picks can close the round earlier:
+ * use `roundWindow` to know where a round stands.
  *
  * A postponed match keeps its round and its picks; it doesn't hold the deadline. Once rescheduled,
  * it counts again with its new kickoff, so a match moved earlier brings the deadline forward.
@@ -40,23 +53,22 @@ export function roundDeadline(matches: Iterable<ScheduledMatch>): Date | null {
 }
 
 /**
- * Where a round stands at `now`.
- *
- * @param lockedAt when the round locked, if it already has (the reveal job records it). A locked
- *   round stays locked even if its first match is later postponed or abandoned, which would
- *   otherwise move the deadline later and reopen picks that are already revealed.
+ * Where a round stands at `now`. Its deadline is the first kickoff or `closesBy`, whichever is
+ * earlier, so once a pick is saved, a postponed first match no longer moves the deadline past the
+ * moment that pick can be opened. A locked round stays locked, for the same reason.
  */
 export function roundWindow(
   matches: Iterable<ScheduledMatch>,
   now: Date,
-  lockedAt: Date | null = null,
+  { lockedAt, closesBy }: RoundRecord,
 ): RoundWindow {
   if (lockedAt !== null) return { state: 'locked', deadline: new Date(instant(lockedAt)) };
-  const deadline = roundDeadline(matches);
+  const kickoff = roundDeadline(matches);
+  const latest = closesBy === null ? null : new Date(instant(closesBy));
+  const deadline = kickoff === null || (latest !== null && latest < kickoff) ? latest : kickoff;
   if (deadline === null) return { state: 'empty' };
-  return instant(now) < deadline.getTime()
-    ? { state: 'open', deadline }
-    : { state: 'locked', deadline };
+  if (instant(now) >= deadline.getTime()) return { state: 'locked', deadline };
+  return kickoff === null ? { state: 'empty' } : { state: 'open', deadline };
 }
 
 const SECOND = 1000;

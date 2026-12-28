@@ -2,9 +2,10 @@ import { checkSealedPick, QUICKNET, roundWindow, SealedPickError } from '@kickof
 import {
   clearSealedPicks,
   consumeRequestLimit,
+  findCurrentRound,
   type SealedPartInput,
   listPlayerPools,
-  listRoundMatches,
+  listSeasonRounds,
   saveSealedPicks,
   type Database,
   type SavePicksResult,
@@ -26,6 +27,9 @@ export const SUBMIT_LIMIT = { limit: 30, windowMs: 60_000 } as const;
  * Checks and stores a player's sealed taps and scores. A server action is a public endpoint, so everything
  * the browser sent is checked again here: the shape, that the membership is the caller’s own,
  * the rate limit, the deadline, and that every pick is sealed to quicknet at the deadline's round.
+ *
+ * Only the round My picks shows can be picked. The first saved pick of a round fixes the latest it
+ * can close (#641), so a player must not be able to do that for a round weeks away.
  */
 export const submitPicks = async (
   db: Database,
@@ -40,7 +44,8 @@ export const submitPicks = async (
   const { membershipId, roundId, picks } = parsed.data;
 
   const mine = await listPlayerPools(db, userId);
-  if (!mine.some((pool) => pool.membershipId === membershipId)) {
+  const league = mine.find((pool) => pool.membershipId === membershipId);
+  if (!league) {
     return { status: 'invalid', reason: 'That league isn’t one of yours.' };
   }
 
@@ -48,7 +53,16 @@ export const submitPicks = async (
     return { status: 'rate-limited' };
   }
 
-  const window = roundWindow(await listRoundMatches(db, roundId), now);
+  const current = await findCurrentRound(db, league.seasonId, now);
+  if (current?.id !== roundId) {
+    // The next round takes over on My picks at the deadline, so a page left open asks for the old
+    // one: that is too late, not a mistake.
+    const asked = (await listSeasonRounds(db, league.seasonId)).find(({ id }) => id === roundId);
+    return asked && roundWindow(asked.matches, now, asked).state === 'locked'
+      ? { status: 'locked' }
+      : { status: 'invalid', reason: 'That round can’t be picked yet.' };
+  }
+  const { window } = current;
   if (window.state !== 'open') return { status: 'locked' };
 
   const sealed: SealedPartInput[] = [];
@@ -62,7 +76,7 @@ export const submitPicks = async (
     }
   }
 
-  return saveSealedPicks(db, { userId, roundId, picks: sealed, now });
+  return saveSealedPicks(db, { userId, roundId, picks: sealed, deadline: window.deadline, now });
 };
 
 /**

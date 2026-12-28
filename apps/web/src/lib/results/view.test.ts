@@ -30,10 +30,12 @@ describe('summariseRounds', () => {
     matches: ResultMatch['status'][],
     kickoffs: string[],
     lockedAt: Date | null = null,
+    closesBy: Date | null = null,
   ) => ({
     id: `r${String(number)}`,
     number,
     lockedAt,
+    closesBy,
     matches: matches.map((status, i) => ({ status, kickoffAt: at(kickoffs[i] ?? '') })),
   });
 
@@ -52,6 +54,22 @@ describe('summariseRounds', () => {
       [3, 'sealed'],
     ]);
     expect(rounds[2]?.deadline).toEqual(at('2026-12-20T15:00:00Z'));
+  });
+
+  it('shuts a round at the deadline its picks are sealed to, though the first match is off (#641)', () => {
+    const [summary] = summariseRounds(
+      [
+        round(
+          1,
+          ['postponed', 'scheduled'],
+          ['2026-12-13T15:00:00Z', '2026-12-13T18:00:00Z'],
+          null,
+          at('2026-12-13T15:00:00Z'),
+        ),
+      ],
+      now,
+    );
+    expect(summary).toMatchObject({ state: 'ongoing', deadline: at('2026-12-13T15:00:00Z') });
   });
 
   it('calls a round in progress, not live, while no match is on but some are to come', () => {
@@ -167,6 +185,7 @@ describe('picksTabRound', () => {
           id: 'r17',
           number: 17,
           lockedAt: null,
+          closesBy: null,
           matches: [
             { status: 'finished' as const, kickoffAt: at(deadline) },
             { status: 'finished' as const, kickoffAt: at(lastKickoff) },
@@ -180,6 +199,7 @@ describe('picksTabRound', () => {
               id: `r${String(number)}`,
               number,
               lockedAt: null,
+              closesBy: null,
               matches: [
                 {
                   status: 'scheduled' as const,
@@ -220,6 +240,7 @@ describe('picksTabRound', () => {
             id: 'r17',
             number: 17,
             lockedAt: null,
+            closesBy: null,
             matches: [
               { status: 'finished' as const, kickoffAt: at('2026-12-26T12:30:00Z') },
               { status: seventeen, kickoffAt: at('2026-12-27T19:00:00Z') },
@@ -229,6 +250,7 @@ describe('picksTabRound', () => {
             id: 'r18',
             number: 18,
             lockedAt: null,
+            closesBy: null,
             matches: [{ status: 'scheduled' as const, kickoffAt: at(next) }],
           },
         ],
