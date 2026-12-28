@@ -1,5 +1,52 @@
 # Changelog
 
+## [0.13.0](https://github.com/momesgin/kickoff-club/compare/v0.12.0...v0.13.0) (2026-12-28)
+
+
+### Features
+
+* **db:** delete one account by email ([#645](https://github.com/momesgin/kickoff-club/issues/645)) ([8ff3109](https://github.com/momesgin/kickoff-club/commit/8ff31090d55daa33df3797b80f11bc3a9c27d8b4))
+* **fixtures:** live scores from Big Balls, football-data.org as backup ([#604](https://github.com/momesgin/kickoff-club/issues/604)) ([64e3dd6](https://github.com/momesgin/kickoff-club/commit/64e3dd6dd6192a3a460a57e0e00eae579bf8f390))
+* **infra:** back up the production database every night and test the restore ([#624](https://github.com/momesgin/kickoff-club/issues/624)) ([d2d427b](https://github.com/momesgin/kickoff-club/commit/d2d427ba4213ca09718f8596da7df234e84ba259))
+* **ui:** move the team colours and wave the logos on a live match card ([#616](https://github.com/momesgin/kickoff-club/issues/616)) ([700310d](https://github.com/momesgin/kickoff-club/commit/700310deb77ab169fdfb83668dd5afbfabcb6fa0))
+* **ui:** put the logos next to the score on wide match cards ([#665](https://github.com/momesgin/kickoff-club/issues/665)) ([ab04162](https://github.com/momesgin/kickoff-club/commit/ab0416246a3920cedcf6185c5296c7f9064e8366))
+* **ui:** remove "Tap to pick" from empty pick cards ([#660](https://github.com/momesgin/kickoff-club/issues/660)) ([b6b27c6](https://github.com/momesgin/kickoff-club/commit/b6b27c68806b7fcc94f34ebb0c3f48cc06548137))
+* **ui:** roll the number when a pick card opens and closes ([#631](https://github.com/momesgin/kickoff-club/issues/631)) ([4cb66ad](https://github.com/momesgin/kickoff-club/commit/4cb66ad7c7dbc80354859f4ba72c6cceb1780d1f))
+* **ui:** scale team names and logos with the match cards ([#658](https://github.com/momesgin/kickoff-club/issues/658)) ([6666793](https://github.com/momesgin/kickoff-club/commit/6666793e5e6523709e23fb8599bfec30dedb55ac))
+* **web:** compare yourself with another player ([#612](https://github.com/momesgin/kickoff-club/issues/612)) ([5896c17](https://github.com/momesgin/kickoff-club/commit/5896c17880760433b238885a7fa84e58f95b1a0c))
+* **web:** cover picks made on another device with glass ([#620](https://github.com/momesgin/kickoff-club/issues/620)) ([de96416](https://github.com/momesgin/kickoff-club/commit/de964168038a7c81bece2bcb4c363268ab9803ad))
+* **web:** let a new league start from any open matchweek ([#662](https://github.com/momesgin/kickoff-club/issues/662)) ([7cd61f6](https://github.com/momesgin/kickoff-club/commit/7cd61f65d0ad6b8e70a1bea8d918f88cefbc9ff8))
+* **web:** privacy policy and terms pages ([#646](https://github.com/momesgin/kickoff-club/issues/646)) ([332470e](https://github.com/momesgin/kickoff-club/commit/332470e5a69fdd0ad276fef9268c0e1fa2049525))
+* **web:** share a picture of a finished matchweek ([#611](https://github.com/momesgin/kickoff-club/issues/611)) ([0a9fa7d](https://github.com/momesgin/kickoff-club/commit/0a9fa7df17985547db1d8589b0a8ad3d0e69858e))
+* **web:** show the next matchweek sooner on the Picks tab ([#614](https://github.com/momesgin/kickoff-club/issues/614)) ([69b9218](https://github.com/momesgin/kickoff-club/commit/69b92182902d5c3d06c87577aa7d72dbf8d43b8e))
+* **web:** show who is in on the Picks tab before the deadline ([#609](https://github.com/momesgin/kickoff-club/issues/609)) ([3d976ff](https://github.com/momesgin/kickoff-club/commit/3d976ffb9ebbdee19827670ed894e65bcecedc6b))
+* **web:** use the flat score summary on Results ([#622](https://github.com/momesgin/kickoff-club/issues/622)) ([8f9d3c6](https://github.com/momesgin/kickoff-club/commit/8f9d3c6d189afdf9737ae879b054c64356dd3a88))
+
+
+### Bug fixes
+
+* **db:** EPL second half league counts from Matchweek 20 ([#648](https://github.com/momesgin/kickoff-club/issues/648)) ([a14ffc7](https://github.com/momesgin/kickoff-club/commit/a14ffc7cfa856cb7d0d93d9fed073de57c6163cc))
+* keep the deadline when the first match is postponed ([#644](https://github.com/momesgin/kickoff-club/issues/644)) ([ef5ace4](https://github.com/momesgin/kickoff-club/commit/ef5ace4059a6d923aa1827e8a80b376ec7214d86))
+* **ui:** keep the numbers still while a pick card opens ([#640](https://github.com/momesgin/kickoff-club/issues/640)) ([ab5886f](https://github.com/momesgin/kickoff-club/commit/ab5886f883df5639f351406577b261b661ec656c))
+* **web:** keep the bottom bar at the foot of short pages in the iPhone app ([#627](https://github.com/momesgin/kickoff-club/issues/627)) ([5aac22c](https://github.com/momesgin/kickoff-club/commit/5aac22c53aeab3dc9e4f534d3d957989a05a2885))
+* **web:** keep the Leagues header tidy when the invite form is open ([#650](https://github.com/momesgin/kickoff-club/issues/650)) ([42d508a](https://github.com/momesgin/kickoff-club/commit/42d508a642ad515a747878bd285b0f4d39c729c2))
+* **web:** leagues that start later show the right matchweeks ([#654](https://github.com/momesgin/kickoff-club/issues/654)) ([0bf7945](https://github.com/momesgin/kickoff-club/commit/0bf7945f1ccb5dee0844ebbc476b8120a8dc6c4b))
+* **web:** leave Last 5 out of the table note on phones ([#607](https://github.com/momesgin/kickoff-club/issues/607)) ([e3b74ee](https://github.com/momesgin/kickoff-club/commit/e3b74ee662cff6c956c5f8b3fe08923e4a28f90f))
+* **web:** open the Picks tab on the next matchweek when its deadline is close ([#629](https://github.com/momesgin/kickoff-club/issues/629)) ([61ce052](https://github.com/momesgin/kickoff-club/commit/61ce052f24ce24e5864c40ceec6b100892b26060))
+* **web:** remove the Matchweek recap option from Profile ([#610](https://github.com/momesgin/kickoff-club/issues/610)) ([b424dbc](https://github.com/momesgin/kickoff-club/commit/b424dbcc48e8ffb50746a0749eed5d599d5443d0))
+* **web:** round winner card shows points in score leagues ([#606](https://github.com/momesgin/kickoff-club/issues/606)) ([1cb6b2c](https://github.com/momesgin/kickoff-club/commit/1cb6b2c140a1011a3d0665a6d682012c22719abb))
+* **web:** say that starting points are closed on the import page ([#664](https://github.com/momesgin/kickoff-club/issues/664)) ([f9a1360](https://github.com/momesgin/kickoff-club/commit/f9a1360e83ad257bfaf31649781b4779a445be35))
+* **web:** say when a cleared pick may still count ([#639](https://github.com/momesgin/kickoff-club/issues/639)) ([de75767](https://github.com/momesgin/kickoff-club/commit/de75767a54e43a47ea1fd29661efd34e2fa53498))
+* **web:** say why My picks couldn't save ([#636](https://github.com/momesgin/kickoff-club/issues/636)) ([6402746](https://github.com/momesgin/kickoff-club/commit/6402746bbcb9e80d4e084a98ee29582032048034))
+* **web:** say why Results has no picks for a matchweek ([#608](https://github.com/momesgin/kickoff-club/issues/608)) ([4a9cab4](https://github.com/momesgin/kickoff-club/commit/4a9cab4bd40b374c63135f904aae0be1da8d2557))
+* **web:** send the sign-in code as soon as it is pasted ([#637](https://github.com/momesgin/kickoff-club/issues/637)) ([1475871](https://github.com/momesgin/kickoff-club/commit/1475871c4209334e4c6b151a021e6e87a1c9d912))
+* **web:** show the deadline counter on desktop again ([#652](https://github.com/momesgin/kickoff-club/issues/652)) ([2533d43](https://github.com/momesgin/kickoff-club/commit/2533d43f9e955ff40e8bdd29d4736e6e763891fa))
+
+
+### Documentation
+
+* record the first restore drill ([#625](https://github.com/momesgin/kickoff-club/issues/625)) ([de10fae](https://github.com/momesgin/kickoff-club/commit/de10faed8070e764a1a214070505b36a04d795fd))
+
 ## [0.12.0](https://github.com/momesgin/kickoff-club/compare/v0.11.0...v0.12.0) (2026-12-27)
 
 
