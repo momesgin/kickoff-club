@@ -56,42 +56,87 @@ const listNames = (names: readonly string[]) =>
 
 type Tone = 'default' | 'warning' | 'danger';
 
+/** How many matches wait for the server: picks to save, and saved picks to clear (#638). */
+interface Waiting {
+  readonly unsaved: number;
+  readonly uncleared: number;
+}
+
+/** "1 pick not saved yet", "1 pick not cleared yet" or, for both, "1 pick not saved, 1 not cleared". */
+const waitingText = ({ unsaved, uncleared }: Waiting, end: '' | ' yet') => {
+  // The bar has room for one line, so the longest text goes without "yet".
+  if (unsaved > 0 && uncleared > 0)
+    return `${plural(unsaved, 'pick', 'picks')} not saved, ${String(uncleared)} not cleared`;
+  return unsaved > 0
+    ? `${plural(unsaved, 'pick', 'picks')} not saved${end}`
+    : `${plural(uncleared, 'pick', 'picks')} not cleared${end}`;
+};
+
 /** The bar's line under the title, and its colour. */
 const barDetail = (
   phase: SavePhase,
   {
     locked,
-    notSaved,
+    waiting,
     changesOnly,
     held,
   }: {
     locked: boolean;
-    notSaved: number;
+    waiting: Waiting;
     changesOnly: boolean;
     held: number;
   },
 ): { text: string; tone: Tone } => {
   if (locked) return { text: 'Locked at the deadline', tone: 'default' };
-  if (notSaved > 0) {
+  if (waiting.unsaved + waiting.uncleared > 0) {
     if (phase.name === 'retry' && !phase.quiet)
-      return { text: `${plural(notSaved, 'pick', 'picks')} not saved yet`, tone: 'warning' };
+      return { text: waitingText(waiting, ' yet'), tone: 'warning' };
     if (phase.name === 'failed' || phase.name === 'stopped')
-      return { text: `${plural(notSaved, 'pick', 'picks')} not saved`, tone: 'danger' };
+      return { text: waitingText(waiting, ''), tone: 'danger' };
     return { text: changesOnly ? 'Saving your change…' : 'Saving…', tone: 'default' };
   }
   return { text: held > 0 ? 'Saved' : 'No picks saved yet', tone: 'default' };
 };
 
-/** What to tell the player once every try to save failed (#635). */
-const failedText = (step: SaveStep, notSaved: number) => {
-  const one = notSaved === 1;
-  const kept = one
-    ? 'Your last pick isn’t saved, but it’s kept on this device.'
-    : `Your last ${String(notSaved)} picks aren’t saved, but they’re kept on this device.`;
+/** What to tell the player once every try to save failed (#635, #638). */
+const failedText = (step: SaveStep, { unsaved, uncleared }: Waiting) => {
+  const connection =
+    'Check your connection. If it’s fine, the problem is on our side, so try again in a minute.';
+  if (unsaved === 0)
+    return uncleared === 1
+      ? `Your last pick isn’t cleared yet, so the saved one may still count. ${connection}`
+      : `Your last ${String(uncleared)} picks aren’t cleared yet, so the saved ones may still count. ${connection}`;
+  const one = unsaved === 1;
   const it = one ? 'it' : 'them';
-  return step === 'sealing'
-    ? `${kept} This device couldn’t lock ${it}. Update your browser, or make ${it} again on another device before the deadline.`
-    : `${kept} Check your connection. If it’s fine, the problem is on our side, so try again in a minute.`;
+  const parts = [
+    one
+      ? 'Your last pick isn’t saved, but it’s kept on this device.'
+      : `Your last ${String(unsaved)} picks aren’t saved, but they’re kept on this device.`,
+    step === 'sealing' &&
+      `This device couldn’t lock ${it}. Update your browser, or make ${it} again on another device before the deadline.`,
+    uncleared === 1 && 'Another pick isn’t cleared yet, so the saved one may still count.',
+    uncleared > 1 &&
+      `${String(uncleared)} other picks aren’t cleared yet, so the saved ones may still count.`,
+    step === 'sending' && connection,
+  ];
+  return parts.filter(Boolean).join(' ');
+};
+
+/** What to tell the player when the server won't take anything until the page loads again. */
+const stoppedText = (reason: 'signed-out' | 'invalid', { unsaved, uncleared }: Waiting) => {
+  const one = uncleared === 1;
+  const cleared = one ? 'The pick you cleared' : `The ${String(uncleared)} picks you cleared`;
+  if (reason === 'signed-out') {
+    if (unsaved === 0)
+      return `You were signed out. Sign in again and your ${one ? 'pick' : 'picks'} will be cleared. Until then, the saved ${one ? 'one' : 'ones'} may still count.`;
+    const kept =
+      'You were signed out. Sign in again and your picks will save. They’re kept on this device.';
+    return uncleared === 0 ? kept : `${kept} ${cleared} may still count until then.`;
+  }
+  if (unsaved === 0)
+    return `Your ${one ? 'pick' : 'picks'} couldn’t be cleared, so the saved ${one ? 'one' : 'ones'} may still count. Reload the page and try again.`;
+  const reload = 'Your picks couldn’t be saved. Reload the page and try again.';
+  return uncleared === 0 ? reload : `${reload} ${cleared} may still count.`;
 };
 
 /**
@@ -111,22 +156,26 @@ export function PicksForm(props: PicksFormProps) {
   // are saved once more.
   const [sent, setSent] = useLocalPicks(userId, roundId, 'sent');
   const pickable = groups.flatMap((g) => g.matches).filter((m) => m.pickable);
-  const { phase, locked, heldTaps, heldScores, pendingIds, retry, resume } = useAutoSave({
-    userId,
-    membershipId,
-    roundId,
-    deadline: props.deadline,
-    locked: props.locked,
-    matchIds: pickable.map((m) => m.id),
-    taps,
-    scores,
-    picks,
-    sent,
-    setSent,
-    heldTapMatchIds: props.heldTapMatchIds,
-    heldScoreMatchIds: props.heldScoreMatchIds,
-  });
+  const { phase, locked, heldTaps, heldScores, unsavedIds, unclearedIds, retry, resume } =
+    useAutoSave({
+      userId,
+      membershipId,
+      roundId,
+      deadline: props.deadline,
+      locked: props.locked,
+      matchIds: pickable.map((m) => m.id),
+      taps,
+      scores,
+      picks,
+      sent,
+      setSent,
+      heldTapMatchIds: props.heldTapMatchIds,
+      heldScoreMatchIds: props.heldScoreMatchIds,
+    });
 
+  /** Every match that waits for the server, to save its pick or to clear it. */
+  const pendingIds = new Set([...unsavedIds, ...unclearedIds]);
+  const waiting: Waiting = { unsaved: unsavedIds.size, uncleared: unclearedIds.size };
   /** The server holds a part of this match's pick that one of the player's leagues reads. */
   const held = (matchId: string) =>
     (taps && heldTaps.has(matchId)) || (scores && heldScores.has(matchId));
@@ -142,12 +191,12 @@ export function PicksForm(props: PicksFormProps) {
   const picked = scores ? scoreCount : tapCount;
   const saved = pickable.filter((m) => complete(m.id) && !pendingIds.has(m.id)).length;
   const allSaved = pendingIds.size === 0 && pickable.every((m) => complete(m.id));
-  const notSaved = [...pendingIds];
+  const pendingList = [...pendingIds];
   const heldCount = pickable.filter((m) => held(m.id)).length;
   const detail = barDetail(phase, {
     locked,
-    notSaved: notSaved.length,
-    changesOnly: notSaved.every((id) => held(id)),
+    waiting,
+    changesOnly: pendingList.every((id) => held(id)),
     held: heldCount,
   });
 
@@ -187,10 +236,11 @@ export function PicksForm(props: PicksFormProps) {
             : 'Locked. Not saved in time.',
           tone: 'warning',
         };
+      const notYet = unclearedIds.has(matchId) ? 'Not cleared yet.' : 'Not saved yet.';
       if (phase.name === 'retry' && !phase.quiet)
-        return { text: 'Not saved yet. Trying again.', tone: 'warning' };
+        return { text: `${notYet} Trying again.`, tone: 'warning' };
       if (phase.name === 'failed' || phase.name === 'stopped')
-        return { text: 'Not saved yet.', tone: 'danger' };
+        return { text: notYet, tone: 'danger' };
     }
     if (locked)
       return { text: onServer ? 'Locked. Your pick is sealed until kickoff.' : 'Locked. No pick.' };
@@ -211,26 +261,24 @@ export function PicksForm(props: PicksFormProps) {
   };
 
   let notice: ReactNode = null;
-  if (phase.name === 'failed' && notSaved.length > 0) {
+  if (phase.name === 'failed' && pendingList.length > 0) {
     notice = (
       <Notice className={styles.notice} kind="danger" live>
-        <p className={styles.noticeText}>{failedText(phase.step, notSaved.length)}</p>
+        <p className={styles.noticeText}>{failedText(phase.step, waiting)}</p>
         <Button type="button" kind="outline" onClick={retry}>
           Try again
         </Button>
       </Notice>
     );
-  } else if (phase.name === 'stopped' && notSaved.length > 0) {
+  } else if (phase.name === 'stopped' && pendingList.length > 0) {
     notice = (
       <Notice className={styles.notice} kind="danger" live>
-        {phase.reason === 'signed-out'
-          ? 'You were signed out. Sign in again and your picks will save. They’re kept on this device.'
-          : 'Your picks couldn’t be saved. Reload the page and try again.'}
+        {stoppedText(phase.reason, waiting)}
       </Notice>
     );
-  } else if (phase.name === 'locked' && notSaved.length > 0) {
-    const changes = notSaved.filter((id) => held(id)).length;
-    const lost = notSaved.length - changes;
+  } else if (phase.name === 'locked' && pendingList.length > 0) {
+    const changes = pendingList.filter((id) => held(id)).length;
+    const lost = pendingList.length - changes;
     const parts = [
       lost > 0 &&
         `The deadline passed before ${plural(lost, 'pick was', 'picks were')} saved, so ${lost === 1 ? 'it doesn’t' : 'they don’t'} count.`,
