@@ -33,7 +33,7 @@
 @container (min-width: 33rem) {
   .team {
     flex-direction: row;
-    gap: var(--space-16);
+    gap: var(--space-12);
     justify-content: center;
   }
 

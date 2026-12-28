@@ -38,7 +38,7 @@ export const Wide: Story = {
   ),
   play: async ({ canvas }) => {
     const { fontSize } = getComputedStyle(canvas.getByText('Arsenal'));
-    await expect(parseFloat(fontSize)).toBeGreaterThan(17);
+    await expect(parseFloat(fontSize)).toBeGreaterThan(15);
   },
 };
 

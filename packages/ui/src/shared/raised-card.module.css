@@ -67,13 +67,12 @@
 
 .scaledTeam {
   --team-logo: clamp(var(--size-shirt), 7cqi, var(--space-32));
-  --team-name: clamp(var(--font-size-15), 3.7cqi, var(--font-size-17));
+  --team-name: clamp(var(--font-size-15), 2.8cqi, var(--font-size-17));
 }
 
 @container (min-width: 33rem) {
   .scaledTeam {
     --team-logo: min(7.8cqi, calc(var(--size-tap) + var(--space-12)));
-    --team-name: clamp(var(--font-size-17), 3.4cqi, var(--font-size-24));
   }
 }
 

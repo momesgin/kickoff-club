@@ -93,10 +93,10 @@
 @container (min-width: 35rem) {
   .scoreOnly .team {
     --team-logo: min(7.4cqi, calc(var(--size-tap) + var(--space-12)));
-    --team-name: clamp(var(--font-size-17), 3.2cqi, var(--font-size-24));
+    --team-name: clamp(var(--font-size-15), 2.25cqi, var(--font-size-17));
 
     flex-direction: row;
-    gap: var(--space-16);
+    gap: var(--space-12);
   }
 
   .scoreOnly .awayTeam {
