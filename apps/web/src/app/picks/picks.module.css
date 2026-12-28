@@ -20,12 +20,12 @@
   gap: var(--space-12);
 }
 
-/* How long until picks lock (#575): above the tracker, and it scrolls away with the page. */
+/* How long until picks lock (#575): under the tracker, and it scrolls away with the page. */
 .deadline {
   margin: var(--space-8) var(--space-16) 0;
 }
 
-/* The tracker sits under the deadline, and stays in view while the list scrolls under it.
+/* The tracker sits above the deadline, and stays in view while the list scrolls under it.
    On an installed iPhone app it stops under the status bar strip. */
 .side {
   position: sticky;
@@ -129,7 +129,7 @@
     grid-column: 2;
   }
 
-  .deadline ~ .column {
+  .form:has(> .deadline) > .column {
     grid-row: 1 / span 2;
   }
 
@@ -142,7 +142,7 @@
     padding-inline: var(--space-16);
   }
 
-  .deadline ~ .side {
+  .form:has(> .deadline) > .side {
     grid-row: 2;
   }
 
