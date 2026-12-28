@@ -4,9 +4,6 @@
   "regions": ["pdx1"],
   "buildCommand": "pnpm --filter @kickoff/db run db:migrate && pnpm run build",
   "git": {
-    "deploymentEnabled": {
-      "**": false,
-      "main": true
-    }
+    "deploymentEnabled": false
   }
 }

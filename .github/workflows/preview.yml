@@ -1,8 +1,9 @@
 name: Preview
 
-# Vercel deploys main by itself and no other branch (apps/web/vercel.json). A pull request gets a
-# preview only when it has the `preview` label, so pushes to PR branches don't use up Vercel's
-# daily deployment limit (#275). Vercel builds it with the project's Preview settings, as before.
+# Vercel deploys no branch by itself (apps/web/vercel.json), and deploy.yml deploys main. A pull
+# request gets a preview only when it has the `preview` label, so pushes to PR branches don't use
+# up Vercel's daily deployment limit (#275). Vercel builds it with the project's Preview settings,
+# as before.
 on:
   pull_request:
     types: [labeled, synchronize, reopened]

@@ -359,6 +359,16 @@ importers:
         specifier: workspace:*
         version: link:../config
 
+  packages/backup:
+    dependencies:
+      '@kickoff/db':
+        specifier: workspace:*
+        version: link:../db
+    devDependencies:
+      '@kickoff/config':
+        specifier: workspace:*
+        version: link:../config
+
   packages/config: {}
 
   packages/core:

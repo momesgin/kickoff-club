@@ -1,0 +1,35 @@
+name: Is a backup due?
+description: >-
+  Says whether picks have closed since the newest copy of the database. Needs the repository's
+  packages installed, and a job with `id-token: write` in the production environment.
+
+inputs:
+  bucket:
+    description: The Google Cloud Storage bucket with the copies.
+    required: true
+  workload-identity-provider:
+    description: What Google Cloud accepts this repository through.
+    required: true
+  database-url:
+    description: The production database.
+    required: true
+
+outputs:
+  due:
+    description: "'true' when a copy is due, otherwise empty."
+    value: ${{ steps.due.outputs.due }}
+
+runs:
+  using: composite
+  steps:
+    - name: Sign in to Google Cloud
+      uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+      with:
+        workload_identity_provider: ${{ inputs.workload-identity-provider }}
+    - name: Compare the last deadline with the newest copy
+      id: due
+      shell: bash
+      run: pnpm --filter @kickoff/backup due
+      env:
+        BACKUP_BUCKET: ${{ inputs.bucket }}
+        DATABASE_URL: ${{ inputs.database-url }}

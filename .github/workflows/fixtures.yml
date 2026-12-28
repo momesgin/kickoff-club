@@ -22,6 +22,11 @@ jobs:
     # The production environment holds the secrets and only lets main use them, so a workflow
     # edited on a branch can't read the production database URL.
     environment: production
+    permissions:
+      contents: read
+      id-token: write # signs in to Google Cloud, to see the newest backup
+    outputs:
+      backup-due: ${{ steps.backup.outputs.due }}
     strategy:
       # One job per competition, so a failure in one doesn't stop the others.
       fail-fast: false
@@ -55,3 +60,26 @@ jobs:
         env:
           JOBS_SECRET: ${{ secrets.JOBS_SECRET }}
           APP_URL: ${{ vars.APP_URL }}
+      # Once picks have closed they can't be made again, so they get a copy of their own soon after.
+      # Skipped until the backups are set up.
+      - name: Is a backup due?
+        id: backup
+        if: vars.BACKUP_BUCKET != ''
+        uses: ./.github/actions/backup-due
+        with:
+          bucket: ${{ vars.BACKUP_BUCKET }}
+          workload-identity-provider: ${{ vars.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}
+          database-url: ${{ secrets.DATABASE_URL }}
+
+  backup:
+    name: Back up after a deadline
+    needs: sync
+    if: needs.sync.outputs.backup-due == 'true'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/backup.yml
+    with:
+      reason: deadline
+    # The called workflow gets the production environment's secrets only this way.
+    secrets: inherit

@@ -24,12 +24,14 @@ flowchart LR
 
   subgraph "GitHub Actions"
     Sync["packages/fixtures<br/>fixture sync (scheduled)"]
+    Backup["packages/backup<br/>database backups"]
   end
 
   DB[("Postgres<br/>(Neon)")]
   Drand(["drand<br/>public randomness"])
   Football(["football-data.org"])
   Email(["Resend<br/>email"])
+  Storage(["Google Cloud Storage"])
   Claude(["Claude API"])
   User(("Player"))
   ClaudeApp(("Claude app"))
@@ -42,6 +44,8 @@ flowchart LR
   Web -- "receipts, reminders" --> Email
   Sync --> Football
   Sync --> DB
+  DB --> Backup
+  Backup -- "encrypted copies" --> Storage
   Web -- "reveal after deadline" --> Drand
   ClaudeApp --> MCP
   Web -- "history import, assistant" --> Claude
@@ -59,6 +63,7 @@ flowchart LR
 | `packages/db`           | Server only           | `core`                                              |
 | `packages/email`        | Server only           | `tokens`, `core`                                    |
 | `packages/fixtures`     | GitHub Actions (cron) | `core`, `db`                                        |
+| `packages/backup`       | GitHub Actions        | `db` (Postgres, age and storage through adapters)   |
 | `packages/import`       | Server only           | nothing (Claude through its adapter)                |
 | `packages/pool-actions` | Server only           | `db`                                                |
 | `packages/agent`        | Server only           | `db`, `pool-actions` (AI models through adapters)   |
