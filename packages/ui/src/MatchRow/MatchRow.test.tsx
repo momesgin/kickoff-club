@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MatchRow } from './MatchRow.tsx';
 
+import type { ScoreValue } from '../ScoreInput/ScoreInput.tsx';
+
 const teams = {
   home: { name: 'Arsenal', colour: '#db0007' },
   away: { name: 'Everton', colour: '#003399' },
@@ -276,6 +278,44 @@ describe('MatchRow', () => {
     vi.unstubAllGlobals();
   });
 
+  describe('opening with the first tap (#630)', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+    const startPick = (cover?: string) => {
+      const row = (score: ScoreValue, glass?: string) => (
+        <MatchRow {...teams} taps={false} score={score} onScoreChange={vi.fn()} cover={glass} />
+      );
+      const { rerender } = render(row({ home: null, away: null }, cover));
+      if (cover) fireEvent.click(screen.getByRole('button'));
+      fireEvent.click(screen.getByRole('button'));
+      rerender(row({ home: 0, away: 0 }));
+    };
+
+    it('keeps the hint while its row folds away, so the card does not jump', () => {
+      reducedMotion(false);
+      startPick();
+      const text = screen.getByText('Tap to pick');
+      // The text's fade ending doesn't count, only the row's fold.
+      endAnimation(text);
+      expect(screen.getByText('Tap to pick')).toBeTruthy();
+      if (text.parentElement) endAnimation(text.parentElement);
+      expect(screen.queryByText('Tap to pick')).toBeNull();
+    });
+
+    it('folds away the hint that was on the card, not the default one', () => {
+      reducedMotion(false);
+      startPick('Picked on another device');
+      expect(screen.getByText('Tap to pick. Your saved pick counts until then.')).toBeTruthy();
+    });
+
+    it('drops the hint at once with reduced motion', () => {
+      reducedMotion(true);
+      startPick();
+      expect(screen.queryByText('Tap to pick')).toBeNull();
+    });
+  });
+
   describe('closing with Clear (#532)', () => {
     afterEach(() => {
       vi.unstubAllGlobals();
@@ -321,7 +361,7 @@ describe('MatchRow', () => {
       renderPicked(onClear);
       fireEvent.click(screen.getByRole('button', { name: 'Clear pick: Arsenal v Everton' }));
       act(() => {
-        vi.advanceTimersByTime(400);
+        vi.advanceTimersByTime(600);
       });
       expect(onClear).toHaveBeenCalledTimes(1);
     });

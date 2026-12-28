@@ -73,7 +73,7 @@ const noteTones = {
   danger: styles.noteDanger,
 } as const;
 
-const closeFallbackMs = 400;
+const closeFallbackMs = 600;
 
 const prefersReducedMotion = () =>
   typeof window.matchMedia !== 'function' ||
@@ -119,6 +119,8 @@ export function MatchRow({
   const describedBy = hasMeta ? metaId : undefined;
   // Set by the first tap on an empty row, so the focus moves on to the plus button.
   const [started, setStarted] = useState(false);
+  // The empty row's hint, kept while it folds away after the first tap.
+  const [leavingHint, setLeavingHint] = useState<string>();
   // Set by a tap on the glass.
   const [uncovered, setUncovered] = useState(false);
   // Set by the Clear button, so the focus lands on the empty row that replaces the buttons.
@@ -273,6 +275,7 @@ export function MatchRow({
           </button>
         );
       }
+      const hint = cover === undefined ? startHint : uncoveredHint;
       return (
         <button
           key="start"
@@ -283,6 +286,7 @@ export function MatchRow({
           aria-describedby={describedBy}
           onClick={() => {
             setStarted(true);
+            if (!prefersReducedMotion()) setLeavingHint(hint);
             setActive(true);
             setCleared(false);
             onScoreChange({ home: 0, away: 0 });
@@ -300,7 +304,7 @@ export function MatchRow({
               .filter(Boolean)
               .join(' ')}
           >
-            {cover === undefined ? startHint : uncoveredHint}
+            {hint}
           </span>
         </button>
       );
@@ -308,7 +312,12 @@ export function MatchRow({
     return (
       <fieldset
         ref={cardRef}
-        className={[card.className, closing && styles.closingCard].filter(Boolean).join(' ')}
+        className={[
+          card.className,
+          closing ? styles.closingCard : leavingHint !== undefined && styles.openingCard,
+        ]
+          .filter(Boolean)
+          .join(' ')}
         style={card.style}
         disabled={locked}
         aria-describedby={describedBy}
@@ -320,9 +329,21 @@ export function MatchRow({
         {team('home')}
         {capsules(false)}
         {team('away')}
+        {leavingHint !== undefined && !closing && (
+          <span
+            className={[styles.hint, styles.hintOut].join(' ')}
+            aria-hidden="true"
+            onAnimationEnd={(event) => {
+              // The text's fade ends here too, so only the row's own fold counts.
+              if (event.target === event.currentTarget) setLeavingHint(undefined);
+            }}
+          >
+            <span>{leavingHint}</span>
+          </span>
+        )}
         {closing && (
           <span className={[styles.hint, styles.hintIn].join(' ')} aria-hidden="true">
-            {startHint}
+            <span>{startHint}</span>
           </span>
         )}
         {!locked && onClear && (
@@ -332,6 +353,7 @@ export function MatchRow({
             aria-label={clearLabel ?? `Clear pick: ${toggle.home.name} v ${toggle.away.name}`}
             onClick={() => {
               setStarted(false);
+              setLeavingHint(undefined);
               if (prefersReducedMotion()) finishClear();
               else setClosing(true);
             }}
