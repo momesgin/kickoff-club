@@ -7,6 +7,10 @@ export type Run = (
   env?: Readonly<Record<string, string>>,
 ) => Promise<string>;
 
+// Starts with the program's own prefix, so the rest of a value with line breaks never matches.
+const ERROR_LINE =
+  /^(psql|pg_\w+|age|docker)\b.*(error|fatal)|^ERROR: \(gcloud|^Error response from daemon/i;
+
 /**
  * The part of a program's error output that is safe in a public log. Postgres quotes values and
  * prints whole rows (DETAIL, CONTEXT) when something goes wrong, so only the first line of each
@@ -15,7 +19,7 @@ export type Run = (
 export const safeErrors = (stderr: string): string =>
   stderr
     .split('\n')
-    .filter((line) => /^(psql|pg_\w+|age|docker)\b.*(error|fatal)|^error\b/i.test(line))
+    .filter((line) => ERROR_LINE.test(line))
     .slice(0, 5)
     .map((line) =>
       line

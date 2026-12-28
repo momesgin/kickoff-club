@@ -6,11 +6,11 @@ import type { CopyStore } from './store.ts';
 
 export interface BackUpSteps {
   /** Dumps the database and describes its tables at that moment. */
-  dump(): Promise<{ readonly file: string; readonly tables: string }>;
+  readonly dump: () => Promise<{ readonly file: string; readonly tables: string }>;
   /** Restores that dump into an empty database and describes its tables. */
-  restore(): Promise<string>;
+  readonly restore: () => Promise<string>;
   /** Encrypts the dump and gives the encrypted file. */
-  encrypt(file: string): Promise<string>;
+  readonly encrypt: (file: string) => Promise<string>;
   readonly store: CopyStore;
 }
 
