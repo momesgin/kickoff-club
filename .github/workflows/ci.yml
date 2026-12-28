@@ -60,6 +60,9 @@ jobs:
           - name: Unit tests
             root: 'true'
             task: test:coverage
+            # Many test files start their own Postgres (PGlite). With every workspace at once, they
+            # start so slowly that their hooks time out.
+            concurrency: 2
             # Only this job gets a real Postgres, for the database adapter tests.
             postgres: postgres:18-alpine
             test-database-url: postgres://kickoff:kickoff@localhost:5432/kickoff_test
@@ -119,7 +122,7 @@ jobs:
         run: ${{ matrix.root }}
 
       - name: All workspaces
-        run: pnpm turbo run ${{ matrix.task }} --cache-dir=.turbo/cache
+        run: pnpm turbo run ${{ matrix.task }} --concurrency=${{ matrix.concurrency || 10 }} --cache-dir=.turbo/cache
 
       - name: Coverage summary
         if: matrix.task == 'test:coverage' && always()
