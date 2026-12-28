@@ -62,16 +62,16 @@ export function PickDuel({
 
   return (
     <article
-      className={[styles.card, raised.raisedCard, raised.kitGlow, className]
+      className={[styles.card, raised.raisedCard, raised.kitGlow, raised.scaledTeams, className]
         .filter(Boolean)
         .join(' ')}
       style={kitGlowStyle(home.colour, away.colour)}
     >
       <KitLogos home={home.logo} away={away.logo} />
       <div className={styles.match}>
-        <span className={styles.team}>
-          <Shirt colour={home.colour} logo={home.logo} />
-          <span className={styles.name} dir="auto">
+        <span className={[styles.team, raised.scaledTeam].join(' ')}>
+          <Shirt className={raised.teamLogo} colour={home.colour} logo={home.logo} />
+          <span className={[styles.name, raised.teamName].join(' ')} dir="auto">
             {home.name}
           </span>
         </span>{' '}
@@ -81,11 +81,11 @@ export function PickDuel({
             <Badge kind={note.live === true ? 'danger' : 'neutral'}>{note.text}</Badge>
           )}
         </span>{' '}
-        <span className={[styles.team, styles.away].join(' ')}>
-          <span className={styles.name} dir="auto">
+        <span className={[styles.team, styles.away, raised.scaledTeam].join(' ')}>
+          <span className={[styles.name, raised.teamName].join(' ')} dir="auto">
             {away.name}
           </span>
-          <Shirt colour={away.colour} logo={away.logo} />
+          <Shirt className={raised.teamLogo} colour={away.colour} logo={away.logo} />
         </span>
       </div>
       <div className={styles.picks}>

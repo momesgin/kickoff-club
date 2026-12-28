@@ -28,6 +28,20 @@
   min-width: 0;
 }
 
+/* A wide card has room for the logo and the name side by side, the names next to the score, as on
+   My picks (#657). */
+@container (min-width: 33rem) {
+  .team {
+    flex-direction: row;
+    gap: var(--space-12);
+    justify-content: center;
+  }
+
+  .awayTeam {
+    flex-direction: row-reverse;
+  }
+}
+
 .name {
   min-width: 0;
   max-width: 100%;
@@ -92,6 +106,7 @@
   display: inline-flex;
   gap: var(--space-2);
   align-items: center;
+  min-width: 0;
   max-width: 100%;
 }
 

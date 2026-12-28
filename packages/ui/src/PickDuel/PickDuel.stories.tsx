@@ -28,6 +28,20 @@ export const FullTime: Story = {
   },
 };
 
+/** On a wide card the logos and names are bigger (#657). */
+export const Wide: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  render: (args) => (
+    <div style={{ width: '38rem' }}>
+      <PickDuel {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const { fontSize } = getComputedStyle(canvas.getByText('Arsenal'));
+    await expect(parseFloat(fontSize)).toBeGreaterThan(15);
+  },
+};
+
 /** Nobody has points until full time. */
 export const Live: Story = {
   args: {

@@ -59,6 +59,32 @@
   background: radial-gradient(closest-side, var(--glow-away), transparent);
 }
 
+/* A results or compare card whose team logos and names grow with it (#657), from a phone's sizes
+   up. The widths are the card's without its padding. */
+.scaledTeams {
+  container-type: inline-size;
+}
+
+.scaledTeam {
+  --team-logo: clamp(var(--size-shirt), 7cqi, var(--space-32));
+  --team-name: clamp(var(--font-size-15), 2.8cqi, var(--font-size-17));
+}
+
+@container (min-width: 33rem) {
+  .scaledTeam {
+    --team-logo: min(7.8cqi, calc(var(--size-tap) + var(--space-12)));
+  }
+}
+
+.scaledTeam .teamLogo {
+  width: var(--team-logo);
+  height: var(--team-logo);
+}
+
+.scaledTeam .teamName {
+  font-size: var(--team-name);
+}
+
 /* A team's uploaded logo, big and faded behind its side of the card, under the kit glow
    (#552). It leans away from the middle, runs off the outer edge and fades out before the
    score. On a tall card, like everyone's picks, it stays behind the score at the top instead of

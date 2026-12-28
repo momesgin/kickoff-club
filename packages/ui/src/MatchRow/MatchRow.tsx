@@ -43,8 +43,6 @@ export interface MatchRowProps extends Omit<
   noteTone?: 'default' | 'warning' | 'danger';
   /** Override the badge text, for translations. Defaults to "Locked" / "Postponed". */
   statusLabel?: string;
-  /** The hint on an empty score-only row, for translations. Defaults to "Tap to pick". */
-  startHint?: string;
   /** Read before the team names on an empty row, for translations. Defaults to "Pick a score:". */
   startPrefix?: string;
   /**
@@ -98,7 +96,6 @@ export function MatchRow({
   note,
   noteTone = 'default',
   statusLabel,
-  startHint = 'Tap to pick',
   startPrefix = 'Pick a score:',
   cover,
   coverHint = 'Tap to change',
@@ -119,7 +116,9 @@ export function MatchRow({
   const describedBy = hasMeta ? metaId : undefined;
   // Set by the first tap on an empty row, so the focus moves on to the plus button.
   const [started, setStarted] = useState(false);
-  // The empty row's hint, kept while it folds away after the first tap.
+  // Set by a tap on an empty row with no hint, for its opening animation.
+  const [openedPlain, setOpenedPlain] = useState(false);
+  // The hint on an uncovered row, kept while it folds away after the first tap.
   const [leavingHint, setLeavingHint] = useState<string>();
   // Set by a tap on the glass.
   const [uncovered, setUncovered] = useState(false);
@@ -196,7 +195,7 @@ export function MatchRow({
     const { name, colour, logo } = side === 'home' ? toggle.home : toggle.away;
     return (
       <span className={[styles.team, side === 'away' && styles.awayTeam].filter(Boolean).join(' ')}>
-        <Shirt colour={colour} logo={logo} />
+        <Shirt className={styles.teamLogo} colour={colour} logo={logo} />
         <span className={styles.teamName} dir="auto">
           {name}
         </span>
@@ -211,6 +210,9 @@ export function MatchRow({
   };
   // Teams with an uploaded logo also show it big and faded behind their side (#552).
   const logos = <KitLogos home={toggle.home.logo} away={toggle.away.logo} />;
+
+  // Only a row whose glass came off says what a tap does, and that the saved pick still counts.
+  const hint = cover === undefined ? undefined : uncoveredHint;
 
   const scoreOnly = (value: ScoreValue) => {
     const capsules = (isStatic: boolean) => (
@@ -260,7 +262,7 @@ export function MatchRow({
               {team('home')}
               {capsules(true)}
               {team('away')}
-              <span className={styles.hint}>{startHint}</span>
+              <span className={styles.hint}>{uncoveredHint}</span>
             </span>
             <span className={styles.glass}>
               <span className={styles.glassTeams}>
@@ -275,37 +277,37 @@ export function MatchRow({
           </button>
         );
       }
-      const hint = cover === undefined ? startHint : uncoveredHint;
       return (
         <button
           key="start"
           ref={startRef}
           type="button"
-          className={[card.className, styles.start].join(' ')}
+          className={[card.className, styles.start, hint === undefined && styles.short]
+            .filter(Boolean)
+            .join(' ')}
           style={card.style}
           aria-describedby={describedBy}
           onClick={() => {
             setStarted(true);
-            if (!prefersReducedMotion()) setLeavingHint(hint);
+            if (!prefersReducedMotion()) {
+              setLeavingHint(hint);
+              setOpenedPlain(hint === undefined);
+            }
             setActive(true);
             setCleared(false);
             onScoreChange({ home: 0, away: 0 });
           }}
         >
-          {/* The button's name comes from its text, "Pick a score: Arsenal Everton Tap to pick", so
-              it always holds what's seen. The prefix is for screen readers only. */}
+          {/* The button's name comes from its text, "Pick a score: Arsenal Everton", so it
+              always holds what's seen. The prefix is for screen readers only. */}
           <span className={a11y.visuallyHidden}>{startPrefix}</span>
           {logos}
           {team('home')}
           {capsules(true)}
           {team('away')}
-          <span
-            className={[styles.hint, cover !== undefined && styles.hintStrong]
-              .filter(Boolean)
-              .join(' ')}
-          >
-            {hint}
-          </span>
+          {hint !== undefined && (
+            <span className={[styles.hint, styles.hintStrong].join(' ')}>{hint}</span>
+          )}
         </button>
       );
     }
@@ -314,7 +316,10 @@ export function MatchRow({
         ref={cardRef}
         className={[
           card.className,
-          closing ? styles.closingCard : leavingHint !== undefined && styles.openingCard,
+          locked && styles.short,
+          closing && (hint === undefined ? styles.closingPlain : styles.closingCard),
+          !closing && leavingHint !== undefined && styles.openingCard,
+          !closing && openedPlain && styles.openingPlain,
         ]
           .filter(Boolean)
           .join(' ')}
@@ -341,9 +346,9 @@ export function MatchRow({
             <span>{leavingHint}</span>
           </span>
         )}
-        {closing && (
+        {closing && hint !== undefined && (
           <span className={[styles.hint, styles.hintIn].join(' ')} aria-hidden="true">
-            <span>{startHint}</span>
+            <span>{hint}</span>
           </span>
         )}
         {!locked && onClear && (
@@ -354,6 +359,7 @@ export function MatchRow({
             onClick={() => {
               setStarted(false);
               setLeavingHint(undefined);
+              setOpenedPlain(false);
               if (prefersReducedMotion()) finishClear();
               else setClosing(true);
             }}

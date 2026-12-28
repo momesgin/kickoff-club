@@ -129,7 +129,6 @@ describe('MatchRow', () => {
       />,
     );
     expect(screen.queryAllByRole('textbox')).toEqual([]);
-    expect(screen.getByText('Tap to pick')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Pick a score:\s*Arsenal\s*Everton/ }));
     expect(onScoreChange).toHaveBeenCalledWith({ home: 0, away: 0 });
   });
@@ -179,7 +178,6 @@ describe('MatchRow', () => {
       />,
     );
     expect(screen.queryAllByRole('button')).toEqual([]);
-    expect(screen.queryByText('Tap to pick')).toBeNull();
   });
 
   it('gives a score-only card each team’s kit glow, except where it would blend in (#482)', () => {
@@ -227,7 +225,7 @@ describe('MatchRow', () => {
     );
     expect(container.querySelectorAll('[aria-hidden="true"] > img')).toHaveLength(2);
     expect(
-      screen.getByRole('button', { name: /^Pick a score:\s*Arsenal\s*Everton\s*Tap to pick$/ }),
+      screen.getByRole('button', { name: /^Pick a score:\s*Arsenal\s*Everton$/ }),
     ).toBeTruthy();
   });
 
@@ -294,25 +292,26 @@ describe('MatchRow', () => {
 
     it('keeps the hint while its row folds away, so the card does not jump', () => {
       reducedMotion(false);
-      startPick();
-      const text = screen.getByText('Tap to pick');
+      startPick('Picked on another device');
+      const hint = 'Tap to pick. Your saved pick counts until then.';
+      const text = screen.getByText(hint);
       // The text's fade ending doesn't count, only the row's fold.
       endAnimation(text);
-      expect(screen.getByText('Tap to pick')).toBeTruthy();
+      expect(screen.getByText(hint)).toBeTruthy();
       if (text.parentElement) endAnimation(text.parentElement);
-      expect(screen.queryByText('Tap to pick')).toBeNull();
+      expect(screen.queryByText(hint)).toBeNull();
     });
 
-    it('folds away the hint that was on the card, not the default one', () => {
+    it('shows no hint on a card that had no glass (#659)', () => {
       reducedMotion(false);
-      startPick('Picked on another device');
-      expect(screen.getByText('Tap to pick. Your saved pick counts until then.')).toBeTruthy();
+      startPick();
+      expect(screen.queryByText(/Tap to pick/)).toBeNull();
     });
 
     it('drops the hint at once with reduced motion', () => {
       reducedMotion(true);
-      startPick();
-      expect(screen.queryByText('Tap to pick')).toBeNull();
+      startPick('Picked on another device');
+      expect(screen.queryByText(/Tap to pick/)).toBeNull();
     });
   });
 
@@ -346,12 +345,11 @@ describe('MatchRow', () => {
       expect(onClear).toHaveBeenCalledTimes(1);
     });
 
-    it('shows the empty row hint while the card closes, so the card does not jump (#546)', () => {
+    it('shows no hint while the card closes (#659)', () => {
       reducedMotion(false);
       renderPicked(vi.fn());
-      expect(screen.queryByText('Tap to pick')).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Clear pick: Arsenal v Everton' }));
-      expect(screen.getByText('Tap to pick')).toBeTruthy();
+      expect(screen.queryByText(/Tap to pick/)).toBeNull();
     });
 
     it('still takes the pick back if the animation never ends', () => {
