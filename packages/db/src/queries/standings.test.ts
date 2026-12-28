@@ -8,7 +8,7 @@ import { picks } from '../schema/picks.ts';
 import { poolRules, pools } from '../schema/pools.ts';
 import { roundStandings } from '../schema/standings.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
-import { listPoolsToRescore, loadPoolScoring, saveStandings } from './standings.ts';
+import { isRescoreDue, listPoolsToRescore, loadPoolScoring, saveStandings } from './standings.ts';
 
 import type { DatabaseConnection } from '../database.ts';
 
@@ -57,6 +57,15 @@ describe('standings queries', () => {
 
   const lock = (roundId: string, lockedAt: Date) =>
     connection.db.update(rounds).set({ lockedAt }).where(eq(rounds.id, roundId));
+
+  it('says whether a pool’s table is out of date (#599)', async () => {
+    const { pool } = await setUp();
+    expect(await isRescoreDue(connection.db, pool.id)).toBe(true);
+
+    await connection.db.update(pools).set({ rescoreFromRound: null }).where(eq(pools.id, pool.id));
+
+    expect(await isRescoreDue(connection.db, pool.id)).toBe(false);
+  });
 
   it('has nothing to score before a round locks', async () => {
     const { pool } = await setUp();

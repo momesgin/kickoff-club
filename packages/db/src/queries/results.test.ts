@@ -220,6 +220,12 @@ describe('results queries', () => {
 
     expect([first?.seasonExact, first?.seasonCorrect]).toEqual([1, 2]);
     expect([second?.seasonExact, second?.seasonCorrect]).toEqual([3, 5]);
+    // The round's own board has only that round's (#599).
+    const [ofRound] = await listRoundBoardPage(connection.db, pool.id, next.id, {
+      limit: 3,
+      offset: 0,
+    });
+    expect([ofRound?.exact, ofRound?.correct]).toEqual([2, 3]);
   });
 
   it('lists the pool’s table rows with names, imported players included', async () => {

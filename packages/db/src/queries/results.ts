@@ -396,6 +396,7 @@ const roundBoardRows = (db: Database, poolId: string, roundId: string) =>
       placeholderName: memberships.placeholderName,
       roundPoints: roundStandings.roundPoints,
       correct: roundStandings.correct,
+      exact: roundStandings.exact,
       position:
         sql<number>`row_number() over (order by ${roundStandings.roundPoints} desc, ${sortName}, ${roundStandings.membershipId})`
           .mapWith(Number)

@@ -46,6 +46,12 @@ export const fixtures = (db: Database) => ({
     return must(round);
   },
 
+  /** Another round of the same season. */
+  async nextRound(seasonId: string, number: number) {
+    const [round] = await db.insert(rounds).values({ seasonId, number }).returning();
+    return must(round);
+  },
+
   async team(values: Partial<NewTeam> = {}) {
     const n = next();
     const [team] = await db

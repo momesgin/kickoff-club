@@ -1,0 +1,44 @@
+/* "Matchweek 17 is finished" and the preview of its recap picture (#599). */
+.card {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.title {
+  margin: 0;
+  font: var(--text-heading);
+  letter-spacing: var(--text-heading-letter-spacing);
+}
+
+.line {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}
+
+.preview {
+  display: grid;
+  gap: var(--space-16);
+  padding: var(--space-8) var(--space-16) 0;
+}
+
+/* The whole width of the sheet, at its own shape. */
+.picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+}
+
+/* In reach without scrolling past a tall picture. */
+.actions {
+  position: sticky;
+  inset-block-end: 0;
+  padding-block: var(--space-8);
+  background: var(--color-bg-surface);
+}
