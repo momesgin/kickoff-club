@@ -44,7 +44,7 @@ export const seasons = pgTable(
 
 /**
  * A set of matches picked together, e.g. Matchweek 14. The pick deadline is derived from its
- * matches (first kickoff) until the round locks; then the reveal job records it in `locked_at`, so
+ * matches (first kickoff) and `closes_by` until the round locks; then the reveal job records it in `locked_at`, so
  * a later postponement can't move the deadline and reopen picks that are already revealed.
  */
 export const rounds = pgTable(
@@ -57,6 +57,11 @@ export const rounds = pgTable(
     number: integer('number').notNull(),
     /** When picks locked: the deadline, recorded by the reveal job once it has passed. */
     lockedAt: timestamp('locked_at', { withTimezone: true }),
+    /**
+     * The earliest deadline a pick of this round was sealed to (#641), set with the first saved
+     * pick. It only ever moves earlier, also when picks are cleared: backups still hold them.
+     */
+    closesBy: timestamp('closes_by', { withTimezone: true }),
     ...timestamps,
   },
   (t) => [

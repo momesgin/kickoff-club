@@ -1,6 +1,8 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { rounds } from '../schema/competitions.ts';
+import { matches as matchTable } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
 import { poolRules, pools } from '../schema/pools.ts';
 import { users } from '../schema/users.ts';
@@ -113,6 +115,24 @@ describe('deadline reminders', () => {
 
     expect(await forRound(far.round.id)).toEqual([]);
     expect(await forRound(started.round.id)).toEqual([]);
+  });
+
+  it('reminds before the deadline saved picks fixed, not the next kickoff (#641)', async () => {
+    const { round, matches, pool } = await league([3, 30]);
+    const [first] = matches;
+    const waiting = await player(pool.id);
+    await connection.db
+      .update(rounds)
+      .set({ closesBy: hoursFromNow(3) })
+      .where(eq(rounds.id, round.id));
+    await connection.db
+      .update(matchTable)
+      .set({ status: 'postponed' })
+      .where(eq(matchTable.id, first?.id ?? ''));
+
+    expect(await forRound(round.id)).toMatchObject([
+      { userId: waiting.user.id, deadline: hoursFromNow(3), missing: 1, total: 1 },
+    ]);
   });
 
   it('leaves out players with reminders off, who left, or not yet approved', async () => {

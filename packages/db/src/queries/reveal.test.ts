@@ -6,6 +6,7 @@ import { picks } from '../schema/picks.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
   discardInvalidPicks,
+  hasRoundToLock,
   listOpenablePicks,
   lockDueRounds,
   saveRevealedPicks,
@@ -58,6 +59,32 @@ describe('reveal queries', () => {
     });
   });
 
+  describe('a round with saved picks (#641)', () => {
+    it('locks at the deadline they are sealed to when the first match was moved later', async () => {
+      const round = await make.round(20);
+      await connection.db.update(rounds).set({ closesBy: saturday }).where(eq(rounds.id, round.id));
+      await make.match({ roundId: round.id, kickoffAt: sunday });
+
+      const before = new Date(saturday.getTime() - 1);
+      expect(await hasRoundToLock(connection.db, before)).toBe(false);
+      expect(await lockDueRounds(connection.db, before)).not.toContain(round.id);
+
+      expect(await hasRoundToLock(connection.db, saturday)).toBe(true);
+      expect(await lockDueRounds(connection.db, saturday)).toContain(round.id);
+      expect(await lockedAt(round.id)).toEqual(saturday);
+      expect(await hasRoundToLock(connection.db, saturday)).toBe(false);
+    });
+
+    it('locks then too when every match is postponed', async () => {
+      const round = await make.round(21);
+      await connection.db.update(rounds).set({ closesBy: saturday }).where(eq(rounds.id, round.id));
+      await make.match({ roundId: round.id, kickoffAt: saturday, status: 'postponed' });
+
+      expect(await lockDueRounds(connection.db, saturday)).toContain(round.id);
+      expect(await lockedAt(round.id)).toEqual(saturday);
+    });
+  });
+
   describe('sealed picks', () => {
     const setUp = async (drandRound = 100, part: 'tap' | 'score' | 'both' = 'tap') => {
       const round = await make.round(17);
@@ -75,8 +102,17 @@ describe('reveal queries', () => {
         })
         .returning();
       if (!pick) throw new Error('inserted');
-      return pick;
+      await connection.db.update(rounds).set({ lockedAt: saturday }).where(eq(rounds.id, round.id));
+      return { ...pick, roundId: round.id };
     };
+
+    it('never lists a pick of a round that isn’t locked (#641)', async () => {
+      const pick = await setUp(100, 'both');
+      await connection.db.update(rounds).set({ lockedAt: null }).where(eq(rounds.id, pick.roundId));
+
+      const ids = (await listOpenablePicks(connection.db, 100, 100)).map((p) => p.id);
+      expect(ids).not.toContain(pick.id);
+    });
 
     it('lists picks whose drand round is out, and none before', async () => {
       const pick = await setUp();

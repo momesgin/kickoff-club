@@ -75,29 +75,73 @@ describe('roundDeadline', () => {
 });
 
 describe('roundWindow', () => {
+  const unpicked = { lockedAt: null, closesBy: null };
+
   it('is open until the first kickoff', () => {
-    expect(roundWindow(matchweek, at('2026-12-12T12:29:59.999Z'))).toEqual({
+    expect(roundWindow(matchweek, at('2026-12-12T12:29:59.999Z'), unpicked)).toEqual({
       state: 'open',
       deadline: at('2026-12-12T12:30:00Z'),
     });
   });
 
   it('locks at the exact moment of the first kickoff', () => {
-    expect(roundWindow(matchweek, at('2026-12-12T12:30:00Z')).state).toBe('locked');
+    expect(roundWindow(matchweek, at('2026-12-12T12:30:00Z'), unpicked).state).toBe('locked');
   });
 
   it('is empty when there is nothing to pick', () => {
-    expect(roundWindow([], at('2026-12-12T12:00:00Z'))).toEqual({ state: 'empty' });
+    expect(roundWindow([], at('2026-12-12T12:00:00Z'), unpicked)).toEqual({ state: 'empty' });
   });
 
   it('stays locked once locked, even if the first match is postponed afterwards', () => {
     const abandoned = [match('2026-12-12T12:30:00Z', 'postponed'), match('2026-12-13T15:00:00Z')];
     const now = at('2026-12-12T13:00:00Z');
     // Without the record, the deadline would move to Sunday and reopen revealed picks.
-    expect(roundWindow(abandoned, now).state).toBe('open');
-    expect(roundWindow(abandoned, now, at('2026-12-12T12:30:00Z'))).toEqual({
+    expect(roundWindow(abandoned, now, unpicked).state).toBe('open');
+    expect(
+      roundWindow(abandoned, now, { ...unpicked, lockedAt: at('2026-12-12T12:30:00Z') }),
+    ).toEqual({
       state: 'locked',
       deadline: at('2026-12-12T12:30:00Z'),
+    });
+  });
+
+  describe('with picks saved (#641)', () => {
+    const sealedTo = at('2026-12-12T12:30:00Z');
+    const picked = { lockedAt: null, closesBy: sealedTo };
+    const before = at('2026-12-12T12:00:00Z');
+
+    it('keeps the deadline when the first match is postponed or moved later', () => {
+      const sunday = match('2026-12-13T15:00:00Z');
+      for (const first of [
+        match('2026-12-12T12:30:00Z', 'postponed'),
+        match('2026-12-14T20:00:00Z'),
+      ]) {
+        expect(roundWindow([first, sunday], before, picked)).toEqual({
+          state: 'open',
+          deadline: sealedTo,
+        });
+        expect(roundWindow([first, sunday], sealedTo, picked)).toEqual({
+          state: 'locked',
+          deadline: sealedTo,
+        });
+      }
+    });
+
+    it('still brings the deadline forward for a match moved earlier', () => {
+      const friday = match('2026-12-11T20:00:00Z');
+      expect(roundWindow([...matchweek, friday], at('2026-12-11T19:00:00Z'), picked)).toEqual({
+        state: 'open',
+        deadline: friday.kickoffAt,
+      });
+    });
+
+    it('has nothing to pick while every match is postponed, then locks at the same time', () => {
+      const off = [
+        match('2026-12-12T12:30:00Z', 'postponed'),
+        match('2026-12-13T15:00:00Z', 'postponed'),
+      ];
+      expect(roundWindow(off, before, picked)).toEqual({ state: 'empty' });
+      expect(roundWindow(off, sealedTo, picked)).toEqual({ state: 'locked', deadline: sealedTo });
     });
   });
 });

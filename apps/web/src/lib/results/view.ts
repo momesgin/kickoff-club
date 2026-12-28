@@ -59,12 +59,13 @@ export const summariseRounds = (
     id: string;
     number: number;
     lockedAt: Date | null;
+    closesBy: Date | null;
     matches: readonly { kickoffAt: Date; status: MatchStatus }[];
   }[],
   now: Date,
 ): RoundSummary[] =>
   rounds.flatMap((round): RoundSummary[] => {
-    const window = roundWindow(round.matches, now, round.lockedAt);
+    const window = roundWindow(round.matches, now, round);
     if (window.state === 'empty') return [];
     const deadline = window.deadline;
     if (window.state === 'open') {

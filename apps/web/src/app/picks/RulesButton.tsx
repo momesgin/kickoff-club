@@ -65,8 +65,8 @@ export function RulesButton({ rules, notes, countsIn }: RulesButtonProps) {
         lead={
           <Notice kind="info" className={styles.privacy}>
             Your picks are encrypted on this device before they’re sent. Nobody can read them until
-            the first match starts, not the league admin and not Kickoff Club itself. Until then,
-            only this device can show them.
+            picks lock, not the league admin and not Kickoff Club itself. Until then, only this
+            device can show them.
           </Notice>
         }
       >
