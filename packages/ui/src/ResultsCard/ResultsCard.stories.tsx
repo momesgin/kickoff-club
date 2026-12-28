@@ -5,13 +5,35 @@ import { ResultsCard } from './ResultsCard.tsx';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-/** How much of a canvas has something drawn on it, 0 to 1. */
-const drawnPart = (canvas: HTMLCanvasElement): number => {
-  const { width, height } = canvas;
-  const pixels = canvas.getContext('2d')?.getImageData(0, 0, width, height).data ?? [];
-  let drawn = 0;
-  for (let i = 3; i < pixels.length; i += 4) if ((pixels[i] ?? 0) > 20) drawn += 1;
-  return drawn / (width * height);
+/**
+ * What a waving logo's canvas shows: how much of it is drawn on, how many of its corners are, and
+ * how much of its middle is white. A whole sample logo is round, with white letters in the middle.
+ */
+const look = (canvas: HTMLCanvasElement) => {
+  const { width: size } = canvas;
+  const pixels = canvas.getContext('2d')?.getImageData(0, 0, size, size).data ?? [];
+  const part = (left: number, top: number, side: number, test: (at: number) => boolean) => {
+    let count = 0;
+    for (let y = top; y < top + side; y += 1) {
+      for (let x = left; x < left + side; x += 1) if (test((y * size + x) * 4)) count += 1;
+    }
+    return count / (side * side);
+  };
+  const drawn = (at: number) => (pixels[at + 3] ?? 0) > 20;
+  const white = (at: number) => drawn(at) && Math.min(...pixels.slice(at, at + 3)) > 200;
+  const edge = Math.floor(size / 12);
+  const corners = [
+    [0, 0],
+    [size - edge, 0],
+    [0, size - edge],
+    [size - edge, size - edge],
+  ] as const;
+  const third = Math.floor(size / 3);
+  return {
+    drawn: part(0, 0, size, drawn),
+    corners: corners.filter(([x, y]) => part(x, y, edge, drawn) > 0.1).length,
+    letters: part(third, third, third, white),
+  };
 };
 
 const meta = {
@@ -95,12 +117,14 @@ export const LiveTogether: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    // The round logo fills over half of its canvas, so less means that it is cut off or missing.
     const cloths = [...canvasElement.querySelectorAll('canvas')];
     await expect(cloths).toHaveLength(4);
     for (const cloth of cloths) {
       await waitFor(() => expect(cloth).toBeVisible());
-      await waitFor(() => expect(drawnPart(cloth)).toBeGreaterThan(0.5));
+      await waitFor(() => expect(look(cloth).drawn).toBeGreaterThan(0.5));
+      // The whole logo, not a part of it made bigger.
+      await expect(look(cloth).corners).toBe(0);
+      await expect(look(cloth).letters).toBeGreaterThan(0.05);
     }
   },
 };
