@@ -84,7 +84,6 @@ describe('profile settings', () => {
       reminder: 'two_hours',
       reminderTime: null,
       revealAlerts: true,
-      weeklyRecap: true,
     });
   });
 
@@ -102,7 +101,6 @@ describe('profile settings', () => {
       receiptEmails: false,
       reminder: 'day_before',
       revealAlerts: true,
-      weeklyRecap: true,
     });
   });
 

@@ -93,7 +93,6 @@ export default async function ProfilePage() {
               reminder: profile.reminder,
               reminderTime: profile.reminderTime,
               revealAlerts: profile.revealAlerts,
-              weeklyRecap: profile.weeklyRecap,
             }}
           />
 

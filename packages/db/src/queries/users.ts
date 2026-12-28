@@ -38,7 +38,6 @@ export interface EmailPreferences {
   /** With `custom`: "HH:MM" in the person's time zone. */
   readonly reminderTime: string | null;
   readonly revealAlerts: boolean;
-  readonly weeklyRecap: boolean;
 }
 
 /** Saves one or more email settings (each switch on the profile page saves on its own). */
@@ -88,7 +87,6 @@ export const findProfile = async (db: Database, userId: string) => {
       reminder: users.reminder,
       reminderTime: users.reminderTime,
       revealAlerts: users.revealAlerts,
-      weeklyRecap: users.weeklyRecap,
     })
     .from(users)
     .where(eq(users.id, userId));

@@ -135,16 +135,6 @@ export function ProfileSettings({
           <Divider />
           <SettingsRow
             control="switch"
-            label="Matchweek recap"
-            hint="Results and table moves, written by Claude after the last game"
-            checked={emails.weeklyRecap}
-            onChange={(weeklyRecap) => {
-              changeEmails({ weeklyRecap });
-            }}
-          />
-          <Divider />
-          <SettingsRow
-            control="switch"
             label="Reveal alert"
             hint="When everyone's picks open at the deadline"
             checked={emails.revealAlerts}
