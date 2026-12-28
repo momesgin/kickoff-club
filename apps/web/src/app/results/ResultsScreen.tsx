@@ -85,7 +85,12 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
             body="Results show up here once the fixtures are out and the first round kicks off."
           />
         </main>
-        <BottomNav items={mainTabs} active="results" linkAs={AppLink} />
+        <BottomNav
+          className={styles.bottomNav}
+          items={mainTabs}
+          active="results"
+          linkAs={AppLink}
+        />
       </div>
     );
   }

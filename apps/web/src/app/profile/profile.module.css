@@ -1,6 +1,6 @@
 /* Profile and its sub-pages (Penpot `phone / profile` and `desktop / profile`). */
 .screen {
-  min-height: calc(100dvh - var(--safe-top));
+  min-height: calc(var(--screen-height) - var(--safe-top));
   color: var(--color-text-primary);
 }
 

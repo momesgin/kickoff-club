@@ -12,6 +12,21 @@
    gives 0 when the inset is 0 and the inset plus the gap otherwise. */
 :root {
   --safe-top: min(env(safe-area-inset-top) * 1000, env(safe-area-inset-top) + var(--space-16));
+
+  /* The height a page fills at least, so the bottom bar of a short page is at the foot. */
+  --screen-height: 100dvh;
+}
+
+/* An installed iPhone app can open with 100dvh one status bar shorter than the screen, until a page
+   taller than that makes iOS use the whole screen. A short page then ended early, with the bottom
+   bar above the foot. 100lvh is the whole screen from the start, and an installed app has no
+   browser bars to subtract. Only iOS knows -webkit-touch-callout. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    :root {
+      --screen-height: 100lvh;
+    }
+  }
 }
 
 html {
@@ -23,7 +38,7 @@ body {
   margin: 0;
   padding-block-start: var(--safe-top);
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
-  min-height: 100dvh;
+  min-height: var(--screen-height);
   background: var(--color-bg-page);
   color: var(--color-text-primary);
   font: var(--text-body);
