@@ -80,6 +80,7 @@ export { claimReminder, listReminderCandidates, releaseReminder } from './remind
 export type { ReminderCandidate } from './reminders.ts';
 export {
   claimManualReminder,
+  hasPickedRound,
   listRoundProgress,
   loadRoundTurnout,
   releaseManualReminder,

@@ -1,6 +1,7 @@
 import { PAGE_SIZE, clampPage, pageCount, pageOf, pageOffset } from '@kickoff/core';
 import {
   findRoundBoardRow,
+  hasPickedRound,
   listPoolLogoVersions,
   listRoundBoardPage,
   listRoundLeaders,
@@ -26,11 +27,11 @@ import { loadPool } from '../../../../lib/pools/server.ts';
 import { withTeamLogos } from '../../../../lib/pools/team-logos.ts';
 import {
   currentOpenRound,
-  defaultRound,
   everyonesPicks,
   matchPickLists,
   matchPicksSheets,
   mostPickedScores,
+  picksTabRound,
   resultCards,
   roundDetail,
   roundStats,
@@ -54,8 +55,9 @@ const LIST_EVERYONE_UP_TO = 12;
 
 /**
  * A league's Picks tab (#446, #496): one round's matches, each with how everyone in the league
- * picked it, and who won the round. Before the deadline, it says who is in instead (#594). `roundNumber` comes from .../everyone/<number>; without it,
- * the latest round past its deadline. A big league shows your pick under each match and opens the
+ * picked it, and who won the round. Before the deadline, it says who is in instead (#594).
+ * `roundNumber` comes from .../everyone/<number>; without it, `picksTabRound` chooses between the
+ * latest results and the open round. A big league shows your pick under each match and opens the
  * rest in a sheet, 50 players a page (#449), starting on the page you are on; `page` comes from
  * `?page=`.
  */
@@ -86,9 +88,15 @@ export async function EveryoneScreen({
 
   const seasonRounds = await listSeasonRounds(db, pool.seasonId);
   const rounds = summariseRounds(seasonRounds, now);
+  // The round My picks shows: later ones are sealed too, but nobody can pick them yet.
+  const open = currentOpenRound(rounds);
   const round =
     roundNumber === undefined
-      ? defaultRound(rounds)
+      ? picksTabRound(rounds, {
+          now,
+          allPicked:
+            open !== undefined && (await hasPickedRound(db, { userId: user.id, roundId: open.id })),
+        })
       : rounds.find((candidate) => candidate.number === roundNumber);
   if (roundNumber !== undefined && round === undefined) notFound();
 
@@ -110,8 +118,6 @@ export async function EveryoneScreen({
   }
 
   const sealed = round.state === 'sealed';
-  // The round My picks shows: later ones are sealed too, but nobody can pick them yet.
-  const open = currentOpenRound(rounds);
   const [roundMatches, logos, ownLogos, scored, leaders, myBoardRow, turnout] = await Promise.all([
     listRoundMatches(db, round.id),
     listPoolLogoVersions(db, pool.poolId),

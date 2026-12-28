@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, lt, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 
 import { matches } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
@@ -128,6 +128,20 @@ export const loadRoundTurnout = async (
     .where(and(isNotNull(progress.userId), lt(progress.picked, total)))
     .orderBy(asc(sql`lower(${progress.name})`), asc(progress.membershipId));
   return { total, players, complete, stillToPick };
+};
+
+/** Whether a player has picked every match of a round that can be picked. Counts, never reads. */
+export const hasPickedRound = async (
+  db: Database,
+  { userId, roundId }: { userId: string; roundId: string },
+): Promise<boolean> => {
+  const pickable = await listPickable(db, roundId);
+  if (pickable.length === 0) return false;
+  const [row] = await db
+    .select({ picked: count() })
+    .from(picks)
+    .where(and(eq(picks.userId, userId), inArray(picks.matchId, pickable)));
+  return row?.picked === pickable.length;
 };
 
 /**

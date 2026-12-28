@@ -6,6 +6,7 @@ import { users } from '../schema/users.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
   claimManualReminder,
+  hasPickedRound,
   listRoundProgress,
   loadRoundTurnout,
   releaseManualReminder,
@@ -58,7 +59,7 @@ describe('round progress queries', () => {
       { ...sealed, userId: kim.id, matchId: postponed.id },
       { ...sealed, userId: lee.id, matchId: first.id },
     ]);
-    return { pool, round, rows };
+    return { pool, round, rows, kim, lee, admin };
   };
 
   it('counts picks per active player, leaving out matches that cannot be picked', async () => {
@@ -107,6 +108,18 @@ describe('round progress queries', () => {
     expect(
       await loadRoundTurnout(connection.db, { poolId: pool.id, roundId: round.id, listUpTo: 3 }),
     ).toEqual({ total: 2, players: 3, complete: 1, stillToPick: null });
+  });
+
+  it('says whether a player has picked every match that can be picked', async () => {
+    const { round, kim, lee, admin } = await setup();
+    const picked = (userId: string, roundId = round.id) =>
+      hasPickedRound(connection.db, { userId, roundId });
+
+    expect(await picked(kim.id)).toBe(true);
+    expect(await picked(lee.id)).toBe(false);
+    expect(await picked(admin.id)).toBe(false);
+    const empty = await make.round();
+    expect(await picked(kim.id, empty.id)).toBe(false);
   });
 
   it('lets each player be reminded by hand once a round', async () => {

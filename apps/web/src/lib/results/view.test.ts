@@ -9,6 +9,7 @@ import {
   matchPicksSheets,
   mostPickedScores,
   noPicksNote,
+  picksTabRound,
   resultCards,
   roundDetail,
   roundPoints,
@@ -147,6 +148,77 @@ describe('currentOpenRound', () => {
     ];
     expect(currentOpenRound(rounds)?.number).toBe(19);
     expect(currentOpenRound(rounds.slice(0, 1))).toBeUndefined();
+  });
+});
+
+describe('picksTabRound', () => {
+  const deadline = '2026-12-13T12:30:00Z';
+  const lastKickoff = '2026-12-14T20:00:00Z';
+  type Status = ResultMatch['status'];
+  const pick = (
+    time: string,
+    allPicked: boolean,
+    last: { kickoff?: string; status?: Status } = {},
+    next = true,
+  ) => {
+    const rounds = summariseRounds(
+      [
+        {
+          id: 'r17',
+          number: 17,
+          lockedAt: null,
+          matches: [
+            { status: 'finished' as const, kickoffAt: at(deadline) },
+            { status: 'finished' as const, kickoffAt: at(lastKickoff) },
+            ...(last.status === undefined
+              ? []
+              : [{ status: last.status, kickoffAt: at(last.kickoff ?? lastKickoff) }]),
+          ],
+        },
+        ...(next
+          ? [18, 19].map((number) => ({
+              id: `r${String(number)}`,
+              number,
+              lockedAt: null,
+              matches: [
+                {
+                  status: 'scheduled' as const,
+                  kickoffAt: at(`2026-12-${String(number + 2)}T15:00:00Z`),
+                },
+              ],
+            }))
+          : []),
+      ],
+      at(time),
+    );
+    return picksTabRound(rounds, { now: at(time), allPicked })?.number;
+  };
+
+  it('keeps the last results for a day after the last match, then moves to the open round', () => {
+    expect(pick('2026-12-15T21:59:00Z', false)).toBe(17);
+    expect(pick('2026-12-15T22:00:00Z', false)).toBe(18);
+  });
+
+  it('moves as soon as the round is done for a player with every pick saved', () => {
+    expect(pick('2026-12-14T22:00:00Z', true)).toBe(18);
+  });
+
+  it('stays while a match is on or still to come, even with every pick saved', () => {
+    expect(pick('2026-12-14T21:00:00Z', true, { status: 'live' })).toBe(17);
+    expect(
+      pick('2026-12-15T10:00:00Z', true, { status: 'scheduled', kickoff: '2026-12-16T20:00:00Z' }),
+    ).toBe(17);
+  });
+
+  it('does not wait for a postponed match or one moved more than a week', () => {
+    const time = '2026-12-16T12:00:00Z';
+    expect(pick(time, false, { status: 'postponed', kickoff: '2026-12-16T20:00:00Z' })).toBe(18);
+    expect(pick(time, false, { status: 'scheduled', kickoff: '2027-02-10T20:00:00Z' })).toBe(18);
+  });
+
+  it('keeps the last round when no round is open', () => {
+    expect(pick('2027-06-01T12:00:00Z', false, {}, false)).toBe(17);
+    expect(picksTabRound([], { now, allPicked: false })).toBeUndefined();
   });
 });
 
