@@ -195,7 +195,7 @@ export function MatchRow({
     const { name, colour, logo } = side === 'home' ? toggle.home : toggle.away;
     return (
       <span className={[styles.team, side === 'away' && styles.awayTeam].filter(Boolean).join(' ')}>
-        <Shirt colour={colour} logo={logo} />
+        <Shirt className={styles.teamLogo} colour={colour} logo={logo} />
         <span className={styles.teamName} dir="auto">
           {name}
         </span>
