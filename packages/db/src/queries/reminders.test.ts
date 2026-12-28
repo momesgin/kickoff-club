@@ -238,6 +238,29 @@ describe('deadline reminders', () => {
     ]);
   });
 
+  it('leaves out a league that starts with a later round (#653)', async () => {
+    const { round, pool } = await league([3]);
+    const later = await make.nextRound(round.seasonId, 2);
+    const work = await workLeague(round.seasonId);
+    const startFrom = (roundId: string) =>
+      connection.db
+        .update(poolRules)
+        .set({ startsFromRoundId: roundId })
+        .where(eq(poolRules.poolId, work.id));
+    const both = await player(pool.id);
+    await make.membership({ poolId: work.id, userId: both.user.id });
+    await player(work.id);
+
+    await startFrom(later.id);
+    const before = await forRound(round.id);
+    expect(before.map((c) => [c.userId, c.leagueNames])).toEqual([
+      [both.user.id, ['Friday Five-a-side']],
+    ]);
+
+    await startFrom(round.id);
+    expect(await forRound(round.id)).toHaveLength(2);
+  });
+
   it('claims each reminder once, and can give a claim back', async () => {
     const { round, pool } = await league([2]);
     const { user } = await player(pool.id);

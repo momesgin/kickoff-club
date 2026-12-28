@@ -14,6 +14,7 @@ import { database } from '../db.ts';
 import { emailSender } from '../email.ts';
 import { picksHref } from './current.ts';
 import { matchweekView } from './matchweek.ts';
+import { countsRound } from './start.ts';
 
 import type { PlayerPool } from '@kickoff/db';
 
@@ -30,13 +31,15 @@ export interface RemindResult {
  */
 export const remindPlayers = async (
   sender: { readonly id: string; readonly name: string },
-  pool: Pick<PlayerPool, 'poolId' | 'poolName' | 'seasonId' | 'roundLabel'>,
+  pool: Pick<PlayerPool, 'poolId' | 'poolName' | 'seasonId' | 'roundLabel' | 'startsFromRound'>,
   membershipIds: readonly string[],
   now: Date,
 ): Promise<RemindResult> => {
   const { db } = database();
   const round = await findCurrentRound(db, pool.seasonId, now);
-  if (round?.window.state !== 'open') return { sent: 0, failed: 0 };
+  if (round?.window.state !== 'open' || !countsRound(pool, round.number)) {
+    return { sent: 0, failed: 0 };
+  }
 
   const { total, players } = await listRoundProgress(db, {
     poolId: pool.poolId,

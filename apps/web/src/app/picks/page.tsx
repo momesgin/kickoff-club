@@ -19,7 +19,7 @@ import { AppLink, mainTabs } from '../../lib/nav.tsx';
 import { sideLeagues } from '../../lib/picks/side.ts';
 import { groupByKickoff } from '../../lib/picks/view.ts';
 import { poolHref } from '../../lib/pools/current.ts';
-import { homeAwayNotes, listNames, scoreRules } from '../../lib/pools/rules.ts';
+import { countsInLine, homeAwayNotes, scoreRules } from '../../lib/pools/rules.ts';
 import { loadPlayerSeason } from '../../lib/pools/server.ts';
 import { withTeamLogos } from '../../lib/pools/team-logos.ts';
 import { seasonOverView } from '../../lib/season-end/view.ts';
@@ -150,7 +150,7 @@ export default async function MyPicksPage() {
             <RulesButton
               rules={scoreLeagues.length > 0 ? scoreRules : []}
               notes={homeAwayNotes(tapLeagues)}
-              countsIn={`Your picks count in ${listNames(pools.map((p) => p.poolName))}.`}
+              countsIn={countsInLine(pools, first.roundLabel, round?.number)}
             />
           }
           sameOnWide

@@ -27,6 +27,7 @@ import { pageLabel, pagerLinks, parsePage } from '../../../../lib/paging.ts';
 import { pointChangeKinds, pointChanges } from '../../../../lib/pools/activity.ts';
 import { compareHref, leagueOf, poolHref } from '../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
+import { countsRound } from '../../../../lib/pools/start.ts';
 import { summariseRounds } from '../../../../lib/results/view.ts';
 import { tableRefresh } from '../../../../lib/table/live.ts';
 import {
@@ -120,7 +121,7 @@ export default async function TablePage({
     scoredRounds: scored.length,
     best,
     mine,
-    rounds,
+    rounds: rounds.filter((round) => countsRound(pool, round.number)),
     matchesPlayed: new Map(
       seasonRounds.map((round) => [
         round.id,
@@ -190,7 +191,7 @@ export default async function TablePage({
               <EmptyState
                 icon="clock"
                 heading="No table yet"
-                body={`The table fills in once the first round’s picks open at kickoff.${starting.length > 0 ? ' Starting points are already set, and every total begins from them.' : ''}`}
+                body={`The table fills in once ${pool.startsFromRound === null ? 'the first round' : `${pool.roundLabel} ${String(pool.startsFromRound)}`}’s picks open at kickoff.${starting.length > 0 ? ' Starting points are already set, and every total begins from them.' : ''}`}
               />
             ) : (
               <>

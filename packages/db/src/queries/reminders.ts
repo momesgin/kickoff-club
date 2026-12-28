@@ -1,5 +1,6 @@
 import { roundWindow } from '@kickoff/core';
-import { and, asc, eq, gt, inArray, isNotNull, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
@@ -42,7 +43,8 @@ export interface ReminderCandidate {
  *
  * A match is missing when it lacks a part one of the player's leagues reads: the Home or Away tap
  * or the score (#467). Everyone is in EPL (#471), so a competition league counts only for players
- * who typed a score this season. A friend who only taps is reminded about the friends' league.
+ * who typed a score this season. A friend who only taps is reminded about the friends' league. A
+ * league that starts with a later round doesn't count yet (#653).
  * Whether it is due yet depends on each player's timing; the caller checks that with
  * `reminderDue`. Reads only whether a pick exists, never what it is.
  */
@@ -90,6 +92,8 @@ export const listReminderCandidates = async (
       ),
     );
 
+  // The first round that counts in a league.
+  const startRound = alias(rounds, 'start_round');
   const candidates: ReminderCandidate[] = [];
   for (const roundId of new Set(roundMatches.map((row) => row.roundId))) {
     const rows = roundMatches.filter((row) => row.roundId === roundId);
@@ -133,9 +137,11 @@ export const listReminderCandidates = async (
       .innerJoin(pools, eq(pools.id, memberships.poolId))
       .innerJoin(poolRules, eq(poolRules.poolId, pools.id))
       .innerJoin(users, eq(users.id, memberships.userId))
+      .leftJoin(startRound, eq(startRound.id, poolRules.startsFromRoundId))
       .where(
         and(
           eq(pools.seasonId, first.seasonId),
+          or(isNull(startRound.id), lte(startRound.number, first.number)),
           eq(memberships.status, 'active'),
           isNotNull(memberships.userId),
           ne(users.reminder, 'off'),
