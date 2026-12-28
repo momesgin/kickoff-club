@@ -25,6 +25,20 @@ describe('ResultsCard', () => {
     expect(screen.queryByText('7 backed Arsenal, 3 Chelsea')).toBeNull();
   });
 
+  it('moves the kit colours behind the card only while the match is live', () => {
+    const { container, rerender } = render(<ResultsCard {...base} />);
+    const card = () => container.querySelector<HTMLElement>('article');
+    const delay = () => card()?.style.getPropertyValue('--live-glow-delay');
+    for (const status of ['sealed', 'upcoming', 'final', 'corrected'] as const) {
+      rerender(<ResultsCard {...base} status={status} />);
+      expect(card()?.className).not.toMatch(/kitGlowLive/);
+      expect(delay()).toBe('');
+    }
+    rerender(<ResultsCard {...base} status="live" />);
+    expect(card()?.className).toMatch(/kitGlowLive/);
+    expect(delay()).toMatch(/^-\d+s$/);
+  });
+
   it('shows each uploaded logo big and faded behind its side, and none for a shirt (#552)', () => {
     const { container, rerender } = render(<ResultsCard {...base} />);
     expect(container.querySelectorAll('[aria-hidden="true"] > img')).toHaveLength(0);

@@ -61,6 +61,32 @@ export const Live: Story = {
   args: { status: 'live', score: { home: 1, away: 1 }, minute: "67'", outcome: undefined },
 };
 
+/** Several live cards at once: the kit colours move behind each, not in step, under the logos. */
+export const LiveTogether: Story = {
+  args: { status: 'live', score: { home: 1, away: 1 }, outcome: undefined },
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 'var(--space-12)' }}>
+      <ResultsCard
+        {...args}
+        home={{ name: 'Blues', colour: '#0057b8', logo: sampleLogo('#0057b8', 'BL') }}
+        away={{ name: 'Reds', colour: '#db0007', logo: sampleLogo('#db0007', 'RE') }}
+        yourScore={{ home: 1, away: 2 }}
+        yourPick="away"
+      />
+      <ResultsCard
+        {...args}
+        home={{ name: 'Newcastle', colour: '#241f20' }}
+        away={{ name: 'Fulham', colour: '#ffffff' }}
+      />
+      <ResultsCard
+        {...args}
+        home={{ name: 'Golds', colour: '#fdb913', logo: sampleLogo('#fdb913', 'GO') }}
+        away={{ name: 'Navies', colour: '#034694', logo: sampleLogo('#034694', 'NA') }}
+      />
+    </div>
+  ),
+};
+
 /** Before kickoff nothing about anyone's picks shows, not even the split. */
 export const Sealed: Story = {
   args: {

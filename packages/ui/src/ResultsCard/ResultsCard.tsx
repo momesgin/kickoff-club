@@ -1,7 +1,7 @@
 import { Badge } from '../Badge/Badge.tsx';
 import { Icon } from '../Icon/Icon.tsx';
 import a11y from '../shared/a11y.module.css';
-import { kitGlowStyle } from '../shared/kit-glow.ts';
+import { kitGlowStyle, liveGlowStyle } from '../shared/kit-glow.ts';
 import { KitLogos } from '../shared/kit-logos.tsx';
 import raised from '../shared/raised-card.module.css';
 import { Shirt } from '../Shirt/Shirt.tsx';
@@ -98,7 +98,8 @@ function splitSentence(
  * pool split, and the score the viewer typed with its points (#469). It is a raised card with
  * each team's kit colour glowing on its side, like My picks (#501). The team you picked (or the
  * score, for a draw) is in the picked colour, then green with a tick or red with a cross at full
- * time. Picks stay sealed until kickoff.
+ * time. Picks stay sealed until kickoff. While the match is live, the kit colours move behind the
+ * score.
  */
 export function ResultsCard({
   home,
@@ -120,15 +121,15 @@ export function ResultsCard({
   className,
 }: ResultsCardProps) {
   const sealed = status === 'sealed';
+  const live = status === 'live';
   const notStarted = sealed || status === 'upcoming';
-  const badge =
-    status === 'live' ? (
-      <Badge kind="danger">{minute === undefined ? 'Live' : `Live ${minute}`}</Badge>
-    ) : notStarted ? (
-      kickoff !== undefined && <Badge kind="neutral">{kickoff.date}</Badge>
-    ) : (
-      <Badge kind="neutral">FT</Badge>
-    );
+  const badge = live ? (
+    <Badge kind="danger">{minute === undefined ? 'Live' : `Live ${minute}`}</Badge>
+  ) : notStarted ? (
+    kickoff !== undefined && <Badge kind="neutral">{kickoff.date}</Badge>
+  ) : (
+    <Badge kind="neutral">FT</Badge>
+  );
   const centre = notStarted
     ? (kickoff?.time ?? '')
     : score === undefined
@@ -165,13 +166,15 @@ export function ResultsCard({
         styles.card,
         raised.raisedCard,
         raised.kitGlow,
+        live && raised.kitGlowLive,
         onSelect && styles.selectable,
         className,
       ]
         .filter(Boolean)
         .join(' ')}
-      style={kitGlowStyle(home.colour, away.colour)}
+      style={(live ? liveGlowStyle : kitGlowStyle)(home.colour, away.colour)}
     >
+      {live && <span className={raised.liveGlow} aria-hidden="true" />}
       <KitLogos home={home.logo} away={away.logo} />
       <div className={styles.scoreRow}>
         <div className={styles.team}>

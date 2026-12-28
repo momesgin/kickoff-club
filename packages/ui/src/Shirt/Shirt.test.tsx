@@ -9,6 +9,7 @@ import {
   kitOutline,
   lab,
   labToHex,
+  liveGlow,
   luminance,
 } from './kit-contrast.ts';
 import { Shirt } from './Shirt.tsx';
@@ -75,6 +76,21 @@ describe('kit glow', () => {
   it('gives no glow to black kits on dark and white kits on light', () => {
     expect(kitGlow('#241f20')).toEqual({ light: '#241f20', dark: undefined });
     expect(kitGlow('#ffffff')).toEqual({ light: undefined, dark: '#ffffff' });
+  });
+
+  it('gives every kit a see-through live colour in both themes, also black and white ones', () => {
+    for (const kit of ['#db0007', '#241f20', '#ffffff', '#034694']) {
+      const { light, dark } = liveGlow(kit);
+      expect(light).toMatch(/^#[0-9a-f]{8}$/);
+      expect(dark).toMatch(/^#[0-9a-f]{8}$/);
+    }
+  });
+
+  it('makes the live colour fainter for pale kits, so white text stays easy to read', () => {
+    const alpha = (kit: string) => Number.parseInt(liveGlow(kit).dark.slice(7), 16);
+    expect(alpha('#fdb913')).toBeLessThan(alpha('#db0007'));
+    expect(alpha('#ffffff')).toBeLessThan(alpha('#fdb913'));
+    expect(alpha('#ffffff')).toBeGreaterThan(0);
   });
 });
 
