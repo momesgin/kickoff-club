@@ -580,6 +580,126 @@ describe('PicksForm', () => {
       expect(actions.submitSealedPicks).not.toHaveBeenCalled();
     });
 
+    describe('when clearing a pick fails (#638)', () => {
+      const clearButton = (match: string) =>
+        screen.getByRole('button', { name: `Clear pick: ${match}` });
+      const alertText = () => screen.getByRole('alert').querySelector('p')?.textContent;
+      /** My picks with these matches picked and saved, on this device and on the server. */
+      const renderSaved = (matchIds: string[]) => {
+        // With reduced motion the card closes at once, so the pick goes on the press (#532).
+        vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query }));
+        const saved = JSON.stringify(
+          Object.fromEntries(matchIds.map((id) => [id, { score: { home: 2, away: 1 } }])),
+        );
+        window.localStorage.setItem(picksKey, saved);
+        window.localStorage.setItem(sentKey, saved);
+        render(<PicksForm {...props({ ...scoreOnly, heldScoreMatchIds: matchIds })} />);
+      };
+      const waitForEveryTry = async () => {
+        await wait(SAVE_DELAY_MS);
+        await wait(2000);
+        await wait(4000);
+      };
+
+      it('says the pick isn’t cleared and may still count', async () => {
+        const logs = (['debug', 'error', 'info', 'log', 'warn'] as const).map((method) =>
+          vi.spyOn(console, method).mockImplementation(() => undefined),
+        );
+        actions.clearSealedPicks.mockRejectedValue(new Error('offline'));
+        renderSaved([chelseaEverton]);
+
+        fireEvent.click(clearButton('Chelsea v Everton'));
+        await wait(SAVE_DELAY_MS);
+        expect(screen.getByText('1 pick not cleared yet')).toBeDefined();
+        expect(screen.getByText('Not cleared yet. Trying again.')).toBeDefined();
+
+        // The same tries and waits as when saving a pick fails.
+        await wait(2000);
+        await wait(3999);
+        expect(actions.clearSealedPicks).toHaveBeenCalledTimes(2);
+        await wait(1);
+        expect(actions.clearSealedPicks).toHaveBeenCalledTimes(3);
+        expect(alertText()).toBe(
+          'Your last pick isn’t cleared yet, so the saved one may still count. Check your connection. If it’s fine, the problem is on our side, so try again in a minute.',
+        );
+        expect(screen.getByText('1 pick not cleared')).toBeDefined();
+        expect(screen.getByText('Not cleared yet.')).toBeDefined();
+        expect(screen.queryByText(/not saved/i)).toBeNull();
+        for (const log of logs) {
+          expect(log).not.toHaveBeenCalled();
+          log.mockRestore();
+        }
+
+        actions.clearSealedPicks.mockResolvedValue(scoreResult([], []));
+        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+        await wait(0);
+        expect(actions.clearSealedPicks).toHaveBeenCalledTimes(4);
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(stored(sentKey)).toEqual({});
+      });
+
+      it('counts several cleared picks', async () => {
+        actions.clearSealedPicks.mockRejectedValue(new Error('offline'));
+        renderSaved([chelseaEverton, arsenalWolves]);
+
+        fireEvent.click(clearButton('Chelsea v Everton'));
+        fireEvent.click(clearButton('Arsenal v Wolves'));
+        await waitForEveryTry();
+
+        expect(alertText()).toBe(
+          'Your last 2 picks aren’t cleared yet, so the saved ones may still count. Check your connection. If it’s fine, the problem is on our side, so try again in a minute.',
+        );
+        expect(screen.getByText('2 picks not cleared')).toBeDefined();
+        expect(screen.getAllByText('Not cleared yet.')).toHaveLength(2);
+      });
+
+      it('keeps a cleared pick and an unsaved pick apart', async () => {
+        actions.clearSealedPicks.mockRejectedValue(new Error('offline'));
+        renderSaved([chelseaEverton]);
+
+        fireEvent.click(clearButton('Chelsea v Everton'));
+        start('Arsenal', 'Wolves');
+        await waitForEveryTry();
+
+        expect(actions.submitSealedPicks).not.toHaveBeenCalled();
+        expect(alertText()).toBe(
+          'Your last pick isn’t saved, but it’s kept on this device. Another pick isn’t cleared yet, so the saved one may still count. Check your connection. If it’s fine, the problem is on our side, so try again in a minute.',
+        );
+        expect(screen.getByText('1 pick not saved, 1 not cleared')).toBeDefined();
+        expect(screen.getByText('Not cleared yet.')).toBeDefined();
+        expect(screen.getByText('Not saved yet.')).toBeDefined();
+      });
+
+      it('says so when the player was signed out', async () => {
+        actions.clearSealedPicks.mockResolvedValue({ status: 'signed-out' });
+        renderSaved([chelseaEverton]);
+
+        fireEvent.click(clearButton('Chelsea v Everton'));
+        await wait(SAVE_DELAY_MS);
+        expect(screen.getByRole('alert').textContent).toBe(
+          'You were signed out. Sign in again and your pick will be cleared. Until then, the saved one may still count.',
+        );
+        expect(screen.getByText('1 pick not cleared')).toBeDefined();
+
+        // A pick made after that waits too.
+        start('Arsenal', 'Wolves');
+        expect(screen.getByRole('alert').textContent).toBe(
+          'You were signed out. Sign in again and your picks will save. They’re kept on this device. The pick you cleared may still count until then.',
+        );
+      });
+
+      it('says so when the server won’t take the clear', async () => {
+        actions.clearSealedPicks.mockResolvedValue({ status: 'invalid', reason: 'No.' });
+        renderSaved([chelseaEverton]);
+
+        fireEvent.click(clearButton('Chelsea v Everton'));
+        await wait(SAVE_DELAY_MS);
+        expect(screen.getByRole('alert').textContent).toBe(
+          'Your pick couldn’t be cleared, so the saved one may still count. Reload the page and try again.',
+        );
+      });
+    });
+
     it('shows revealed taps and scores after the deadline', () => {
       render(
         <PicksForm
