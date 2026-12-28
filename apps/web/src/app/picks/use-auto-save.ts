@@ -255,7 +255,10 @@ export const useAutoSave = (input: AutoSaveInput) => {
     locked,
     heldTaps,
     heldScores,
-    pendingIds: new Set([...pending.map((p) => p.matchId), ...clears]),
+    /** Matches with a new or changed pick to save. */
+    unsavedIds: new Set(pending.map((p) => p.matchId)),
+    /** Matches whose saved pick the player cleared here, which the server may still hold. */
+    unclearedIds: new Set(clears),
     retry,
     resume,
   };
