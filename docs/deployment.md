@@ -315,6 +315,7 @@ that has new migrations. Other deploys work.
    after 240. **Don't lock the retention policy**: that can't be undone. The 180 days count from
    each copy's own date, so check that they cover the end of the season (`seasons.ends_on`) for the
    first copy. A copy from August needs about 300 days: before a full season, raise both numbers.
+   The privacy policy names the 240 days (`apps/web/src/app/privacy/page.tsx`), so change it there too.
 
 4. **Sign-in from GitHub.** In the same Cloud Shell. The number is this repository's ID, the `id`
    at `https://api.github.com/repos/momesgin/kickoff-club`:

@@ -24,6 +24,12 @@ describe('signInCodeEmail', () => {
     expect(html).toContain(`href="${input.link}"`);
   });
 
+  it('links to the privacy policy, without the code (#643)', () => {
+    const { text, html } = signInCodeEmail(input);
+    expect(text).toContain('Privacy: https://kickoff.test/privacy');
+    expect(html).toContain('href="https://kickoff.test/privacy"');
+  });
+
   it('escapes the link in HTML', () => {
     const { html } = signInCodeEmail({ ...input, link: 'https://x.test/"><script>' });
     expect(html).not.toContain('"><script>');

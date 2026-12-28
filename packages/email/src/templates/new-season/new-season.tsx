@@ -1,5 +1,6 @@
 import { render } from '@react-email/render';
 
+import { privacyLine } from '../privacy.ts';
 import {
   NewSeason,
   newSeasonFooter,
@@ -30,6 +31,8 @@ export const newSeasonEmail = async (input: NewSeasonInput): Promise<EmailMessag
       `${newSeasonLeaveQuestion} ${newSeasonLeaveLink}: ${props.leaveUrl}`,
       '',
       newSeasonFooter(props),
+      '',
+      privacyLine(props.poolUrl),
     ].join('\n'),
     html: await render(<NewSeason {...props} />),
   };

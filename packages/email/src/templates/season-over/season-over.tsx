@@ -1,5 +1,6 @@
 import { render } from '@react-email/render';
 
+import { privacyLine } from '../privacy.ts';
 import { seasonRecapLines } from '../season-recap.ts';
 import { SeasonOver, seasonOverFooter, seasonOverLead, seasonOverTitle } from './SeasonOver.tsx';
 
@@ -24,6 +25,8 @@ export const seasonOverEmail = async (input: SeasonOverInput): Promise<EmailMess
       `Final table: ${props.tableUrl}`,
       '',
       seasonOverFooter(props),
+      '',
+      privacyLine(props.tableUrl),
     ].join('\n'),
     html: await render(<SeasonOver {...props} />),
   };

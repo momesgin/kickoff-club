@@ -41,6 +41,8 @@ describe('seasonOverEmail', () => {
         'Final table: https://kickoff.test/leagues/p1/table',
         '',
         'You got this email because you played in Office League. It’s sent once, at the end of the 2026/27 season.',
+        '',
+        'Privacy: https://kickoff.test/privacy',
       ].join('\n'),
     );
     expect(email.html).toContain('href="https://kickoff.test/leagues/p1/table"');

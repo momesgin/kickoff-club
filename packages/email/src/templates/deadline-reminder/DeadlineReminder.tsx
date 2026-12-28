@@ -62,6 +62,7 @@ export function DeadlineReminder(props: DeadlineReminderProps) {
       bodyClassName="kc-page"
       bodyStyle={base.page}
       width={480}
+      appLink={picksUrl}
     >
       <Block style={base.header}>
         <p style={base.brand}>Kickoff Club</p>

@@ -7,14 +7,17 @@ const storageKey = 'kickoff.returnPath';
 const isProfilePath = (pathname: string): boolean =>
   pathname === '/profile' || pathname.startsWith('/profile/');
 
+/** Opened from Profile, with a back link of their own (#643). */
+const LEGAL_PATHS: ReadonlySet<string> = new Set(['/privacy', '/terms']);
+
 /**
  * A page of this app to go back to: a path on this site (never `//other-site` or `/\other-site`,
- * which browsers read as another host) outside the profile pages.
+ * which browsers read as another host) outside the profile pages, the policy and the terms.
  */
 export const isReturnPath = (path: string): boolean => {
   if (!path.startsWith('/') || path.startsWith('//') || path.startsWith('/\\')) return false;
   const pathname = path.split(/[?#]/u, 1)[0] ?? path;
-  return !isProfilePath(pathname);
+  return !isProfilePath(pathname) && !LEGAL_PATHS.has(pathname);
 };
 
 /** Remembers `path` unless it's a profile page. Storage can be off (some private modes). */
