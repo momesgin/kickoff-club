@@ -26,6 +26,14 @@
   justify-content: flex-end;
 }
 
+/* On a wide card the logos are next to the score, as on Results (#657). */
+@container (min-width: 33rem) {
+  .team {
+    flex-direction: row-reverse;
+    gap: var(--space-12);
+  }
+}
+
 .name {
   min-width: 0;
   overflow-x: clip;
@@ -38,6 +46,12 @@
   display: grid;
   gap: var(--space-4);
   justify-items: center;
+}
+
+@container (min-width: 33rem) {
+  .centre {
+    min-width: calc(var(--space-64) + var(--space-32));
+  }
 }
 
 .score {
