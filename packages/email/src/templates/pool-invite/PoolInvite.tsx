@@ -44,6 +44,7 @@ export function PoolInvite(props: PoolInviteProps) {
       bodyClassName="kc-page"
       bodyStyle={base.page}
       width={480}
+      appLink={joinUrl}
     >
       <Block style={base.header}>
         <p style={base.brand}>Kickoff Club</p>

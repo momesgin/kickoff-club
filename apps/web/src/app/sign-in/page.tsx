@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 
 import { getCurrentUser } from '../../lib/auth/server.ts';
+import { LegalNote } from '../_legal/LegalNote.tsx';
 import styles from './auth.module.css';
 import { BackLink } from './BackLink.tsx';
 import { SignInForm } from './SignInForm.tsx';
@@ -24,6 +25,7 @@ export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>
         </p>
       </div>
       <SignInForm />
+      <LegalNote className={styles.footnote} />
     </main>
   );
 }

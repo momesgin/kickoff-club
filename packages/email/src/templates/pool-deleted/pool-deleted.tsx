@@ -1,5 +1,6 @@
 import { render } from '@react-email/render';
 
+import { privacyLine } from '../privacy.ts';
 import { seasonRecapLines } from '../season-recap.ts';
 import {
   PoolDeleted,
@@ -29,6 +30,8 @@ export const poolDeletedEmail = async (input: PoolDeletedInput): Promise<EmailMe
       `Your leagues: ${props.poolsUrl}`,
       '',
       poolDeletedFooter,
+      '',
+      privacyLine(props.poolsUrl),
     ].join('\n'),
     html: await render(<PoolDeleted {...props} />),
   };

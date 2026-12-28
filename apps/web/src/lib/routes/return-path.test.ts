@@ -19,6 +19,11 @@ describe('isReturnPath', () => {
     expect(isReturnPath('/profiles')).toBe(true);
   });
 
+  it('skips the privacy policy and the terms, which Profile links to', () => {
+    expect(isReturnPath('/privacy')).toBe(false);
+    expect(isReturnPath('/terms')).toBe(false);
+  });
+
   it('skips anything that could lead to another site', () => {
     expect(isReturnPath('//evil.example')).toBe(false);
     expect(isReturnPath('/\\evil.example')).toBe(false);

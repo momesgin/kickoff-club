@@ -54,6 +54,16 @@ describe('Landing', () => {
     expect(screen.getByText(line)).toBeTruthy();
   });
 
+  it('says under the buttons what signing in means, also on an invite (#643)', () => {
+    for (const props of [{}, { invite }]) {
+      render(<Landing googleEnabled {...props} />);
+      expect(screen.getByText(/By signing in, you agree to the/u).textContent).toBe(
+        'By signing in, you agree to the Terms and have read the Privacy policy.',
+      );
+      cleanup();
+    }
+  });
+
   it('offers Google first and email second', () => {
     render(<Landing googleEnabled />);
 

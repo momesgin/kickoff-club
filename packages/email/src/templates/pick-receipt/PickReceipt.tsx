@@ -172,6 +172,7 @@ export function PickReceipt(props: PickReceiptProps) {
       bodyClassName="kc-page"
       bodyStyle={s.page}
       width={480}
+      appLink={picksUrl}
     >
       <Block style={s.header}>
         <p style={s.brand}>Kickoff Club</p>

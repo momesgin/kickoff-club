@@ -41,6 +41,7 @@ export function NewSeason(props: NewSeasonProps) {
       bodyClassName="kc-page"
       bodyStyle={base.page}
       width={480}
+      appLink={props.poolUrl}
     >
       <Block style={base.header}>
         <p style={base.brand}>Kickoff Club</p>

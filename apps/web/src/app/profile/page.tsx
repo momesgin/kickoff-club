@@ -12,7 +12,9 @@ import { connectedAppsValue } from '../../lib/profile/connected-apps.ts';
 import { parseTheme, themeCookie } from '../../lib/theme/theme.ts';
 import { appVersion } from '../../lib/version/server.ts';
 import { formatVersion } from '../../lib/version/version.ts';
+import { FOOTBALL_DATA_CREDIT } from '../_legal/details.ts';
 import { signOut } from '../actions.ts';
+import { AboutRows } from './AboutRows.tsx';
 import { NameForm } from './NameForm.tsx';
 import styles from './profile.module.css';
 import { ProfileSettings } from './ProfileSettings.tsx';
@@ -72,7 +74,13 @@ export default async function ProfilePage() {
     </form>
   );
   // Out of the way on purpose: the last thing on the page, small and muted.
-  const version = <p className={styles.version}>Kickoff Club {formatVersion(appVersion())}</p>;
+  const version = (
+    <p className={styles.version}>
+      Kickoff Club {formatVersion(appVersion())}
+      <br />
+      {FOOTBALL_DATA_CREDIT}
+    </p>
+  );
 
   return (
     <ProfileShell
@@ -135,6 +143,10 @@ export default async function ProfilePage() {
               value=""
               href="/profile/delete"
             />
+          </Section>
+
+          <Section title="About">
+            <AboutRows />
           </Section>
 
           <div className={styles.phoneOnly}>
