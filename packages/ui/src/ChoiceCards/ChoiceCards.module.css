@@ -18,33 +18,43 @@
 }
 
 .card {
-  display: flex;
-  gap: var(--space-12);
-  align-items: center;
-  min-height: var(--size-tap);
-  padding: var(--space-12) var(--space-16);
   color: var(--color-text-primary);
-  cursor: pointer;
   background: var(--color-bg-surface);
   border: var(--border-width-thin) solid var(--color-border-default);
   border-radius: var(--radius-lg);
 }
 
+.option {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  min-height: var(--size-tap);
+  padding: var(--space-12) var(--space-16);
+  cursor: pointer;
+}
+
+.extra {
+  padding: 0 var(--space-16) var(--space-16);
+}
+
 /* The chosen card: a thicker outline, drawn inside so the layout doesn't move. Grey in light,
    lime in dark, like a picked team (#165). */
-.card:has(:checked) {
+.card:has(> .option :checked) {
   border-color: var(--color-choice-selected-border);
   box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-choice-selected-border);
 }
 
-.card:has(:focus-visible) {
+.card:has(> .option :focus-visible) {
   outline: var(--border-width-ring) solid var(--color-focus-ring);
   outline-offset: var(--space-2);
 }
 
-.card:has(:disabled) {
-  cursor: not-allowed;
+.card:has(> .option :disabled) {
   opacity: var(--opacity-disabled);
+}
+
+.option:has(:disabled) {
+  cursor: not-allowed;
 }
 
 .tile {
@@ -85,7 +95,7 @@
   visibility: hidden;
 }
 
-.card:has(:checked) .check {
+.card:has(> .option :checked) .check {
   color: var(--color-accent-picked);
   visibility: visible;
 }

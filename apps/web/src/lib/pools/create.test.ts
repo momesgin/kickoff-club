@@ -90,6 +90,18 @@ describe('createPoolFor', () => {
     ]);
   });
 
+  it('takes the whole season or a round number to start from (#661)', async () => {
+    const round = await make.round();
+    const me = await make.user();
+    const start = (startFrom: unknown) =>
+      createPoolFor(connection.db, me.id, { ...form(round.seasonId), startFrom }, now);
+
+    expect(await start(0)).toMatchObject({ status: 'invalid' });
+    expect(await start('24')).toMatchObject({ status: 'invalid' });
+    // The season has no such round.
+    expect(await start(24)).toEqual({ status: 'round-locked' });
+  });
+
   it('won’t use a competition’s name or short name (#450)', async () => {
     const round = await make.round();
     await connection.db.insert(schema.competitions).values({

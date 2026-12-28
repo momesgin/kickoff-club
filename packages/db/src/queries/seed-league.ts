@@ -93,6 +93,7 @@ export const seedLeague = async (
       adminId: admin.id,
       now: input.now,
     });
+    if (created.status === 'round-locked') return { status: 'season-closed' } as const;
     if (created.status !== 'created') return created;
     const poolId = created.poolId;
 

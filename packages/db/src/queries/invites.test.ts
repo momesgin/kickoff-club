@@ -1,5 +1,8 @@
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { rounds } from '../schema/competitions.ts';
+import { poolRules } from '../schema/pools.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import { findPoolInvite, isPoolInviteCode } from './invites.ts';
 import { savePoolLogo } from './pool-logos.ts';
@@ -40,6 +43,7 @@ describe('findPoolInvite', () => {
       competitionName: 'Test League',
       seasonName: '2026/27',
       roundLabel: 'Matchweek',
+      startsFromRound: null,
       pickStyle: 'home_away',
       pointsPerCorrectPick: 1,
       prizeNote: null,
@@ -47,6 +51,23 @@ describe('findPoolInvite', () => {
       logoVersion: null,
       seasonOver: false,
       isPublic: false,
+    });
+  });
+
+  it('says which round the league starts with (#661)', async () => {
+    const pool = await poolWithAdmin();
+    const [start] = await connection.db
+      .insert(rounds)
+      .values({ seasonId: pool.seasonId, number: 24 })
+      .returning();
+    if (!start) throw new Error('round not created');
+    await connection.db
+      .update(poolRules)
+      .set({ startsFromRoundId: start.id })
+      .where(eq(poolRules.poolId, pool.id));
+
+    await expect(findPoolInvite(connection.db, pool.inviteCode)).resolves.toMatchObject({
+      startsFromRound: 24,
     });
   });
 

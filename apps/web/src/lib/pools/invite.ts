@@ -97,6 +97,9 @@ export const inviteRules = (invite: PoolInvite): readonly string[] => {
           `${points} per correct pick, 0 for a missed pick`,
         ]),
     `Picks lock at the first kickoff of each ${invite.roundLabel.toLocaleLowerCase('en-GB')}`,
+    ...(invite.startsFromRound === null
+      ? []
+      : [`Counts from ${invite.roundLabel} ${String(invite.startsFromRound)}`]),
     ...(invite.prizeNote ? [`Prize: “${invite.prizeNote}”`] : []),
   ];
 };

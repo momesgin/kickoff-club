@@ -1,10 +1,10 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { rounds } from '../schema/competitions.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
-import { createPool, listOpenSeasons } from './create-pool.ts';
+import { createPool, listOpenSeasons, listStartRounds } from './create-pool.ts';
 
 import type { DatabaseConnection } from '../database.ts';
 
@@ -143,6 +143,54 @@ describe('create pool queries', () => {
     expect(await startOf(now)).toBe(second.id);
     // Saturday evening: round 2 has kicked off, so round 3 is next.
     expect(await startOf(at('2026-12-12T18:00:00Z'))).toBe(third.id);
+  });
+
+  it('starts from a chosen round while its picks are open (#661)', async () => {
+    const { seasonId, third } = await season();
+    const me = await make.user();
+    const startAt = (startFrom: number) =>
+      createPool(connection.db, { ...input(seasonId, me.id), startFrom });
+
+    const result = await startAt(3);
+    if (result.status !== 'created') throw new Error(result.status);
+    const [rules] = await connection.db
+      .select({ startsFromRoundId: poolRules.startsFromRoundId })
+      .from(poolRules)
+      .where(eq(poolRules.poolId, result.poolId));
+    expect(rules?.startsFromRoundId).toBe(third.id);
+
+    // Round 1 has kicked off, and there is no round 4.
+    expect(await startAt(1)).toEqual({ status: 'round-locked' });
+    expect(await startAt(4)).toEqual({ status: 'round-locked' });
+  });
+
+  it('lists the rounds a new league can start from (#661)', async () => {
+    const { seasonId } = await season();
+    const second = { number: 2, deadline: at('2026-12-12T15:00:00Z') };
+    const third = { number: 3, deadline: at('2026-12-19T15:00:00Z') };
+
+    expect(await listStartRounds(connection.db, seasonId, now)).toEqual({
+      seasonStarted: true,
+      rounds: [
+        { ...second, takesPoints: true },
+        { ...third, takesPoints: true },
+      ],
+    });
+    const early = await listStartRounds(connection.db, seasonId, at('2026-12-01T12:00:00Z'));
+    expect(early.seasonStarted).toBe(false);
+    expect(early.rounds.map(({ number }) => number)).toEqual([1, 2, 3]);
+    const late = await listStartRounds(connection.db, seasonId, at('2026-12-20T00:00:00Z'));
+    expect(late).toEqual({ seasonStarted: true, rounds: [] });
+
+    // A round 3 match moved forward locks round 3 first, so a league from round 2 takes no points.
+    await connection.db
+      .update(rounds)
+      .set({ lockedAt: at('2026-12-09T15:00:00Z') })
+      .where(and(eq(rounds.seasonId, seasonId), eq(rounds.number, 3)));
+    expect(await listStartRounds(connection.db, seasonId, now)).toEqual({
+      seasonStarted: true,
+      rounds: [{ ...second, takesPoints: false }],
+    });
   });
 
   it('refuses a season that has ended, or with no round left to start from', async () => {

@@ -57,4 +57,24 @@ describe('ChoiceCards', () => {
     );
     expect(screen.getByRole('group', { name: 'Competition' })).toBeTruthy();
   });
+
+  it('shows more to set only in the chosen card, outside the radio’s name', () => {
+    const options = [
+      {
+        value: 'round',
+        label: 'From a matchweek',
+        children: <button type="button">Matchweek 18</button>,
+      },
+      {
+        value: 'season',
+        label: 'Whole season',
+        children: <button type="button">Every matchweek</button>,
+      },
+    ];
+    render(<ChoiceCards legend="Start" options={options} value="round" onChange={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'Matchweek 18' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Every matchweek' })).toBeNull();
+    expect(screen.getByRole('radio', { name: 'From a matchweek' })).toBeTruthy();
+  });
 });
