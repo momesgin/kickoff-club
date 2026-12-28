@@ -1,5 +1,5 @@
-import { roundWindow, type MatchStatus, type RoundWindow } from '@kickoff/core';
-import { and, asc, count, eq, inArray, isNotNull, min, or, sql } from 'drizzle-orm';
+import { roundWindow, type MatchStatus, type RoundRecord, type RoundWindow } from '@kickoff/core';
+import { and, asc, count, eq, gt, inArray, isNotNull, isNull, min, or, sql } from 'drizzle-orm';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
@@ -84,6 +84,7 @@ export const findCurrentRound = async (
       roundId: rounds.id,
       number: rounds.number,
       lockedAt: rounds.lockedAt,
+      closesBy: rounds.closesBy,
       kickoffAt: matches.kickoffAt,
       status: matches.status,
     })
@@ -93,12 +94,13 @@ export const findCurrentRound = async (
 
   const byRound = new Map<
     string,
-    { number: number; lockedAt: Date | null; matches: { kickoffAt: Date; status: MatchStatus }[] }
+    RoundRecord & { number: number; matches: { kickoffAt: Date; status: MatchStatus }[] }
   >();
   for (const row of rows) {
     const round = byRound.get(row.roundId) ?? {
       number: row.number,
       lockedAt: row.lockedAt,
+      closesBy: row.closesBy,
       matches: [],
     };
     round.matches.push({ kickoffAt: row.kickoffAt, status: row.status });
@@ -114,7 +116,7 @@ export const findCurrentRound = async (
   let open: Candidate | null = null as Candidate | null;
   let locked: Candidate | null = null as Candidate | null;
   for (const [id, round] of byRound) {
-    const window = roundWindow(round.matches, now, round.lockedAt);
+    const window = roundWindow(round.matches, now, round);
     if (window.state === 'empty') continue;
     const candidate: Candidate = {
       id,
@@ -211,6 +213,8 @@ export interface SealedPicksInput {
   readonly userId: string;
   readonly roundId: string;
   readonly picks: readonly SealedPartInput[];
+  /** The round's deadline when the picks were checked, which every one of them is sealed to. */
+  readonly deadline: Date;
   /** Server time of the request. Passed in so tests are deterministic. */
   readonly now: Date;
 }
@@ -235,20 +239,31 @@ type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
  * and not revealed. Returns the matches that can still be picked, or why the change is refused.
  *
  * The round and its matches are read with a share lock, so a kickoff or status change can't land
- * between the deadline check and the write.
+ * between the deadline check and the write. `lock` is stronger for a caller that goes on to update
+ * the round, since two that both hold a share lock would wait for each other.
  */
 const checkOpenRound = async (
   tx: Transaction,
   { userId, roundId, now }: { userId: string; roundId: string; now: Date },
   matchIds: readonly string[],
+  lock: 'share' | 'no key update' = 'share',
 ): Promise<
-  { readonly status: 'open'; readonly pickable: ReadonlySet<string> } | SavePicksResult
+  | {
+      readonly status: 'open';
+      readonly deadline: Date;
+      readonly pickable: ReadonlySet<string>;
+    }
+  | SavePicksResult
 > => {
   const [round] = await tx
-    .select({ lockedAt: rounds.lockedAt, seasonId: rounds.seasonId })
+    .select({
+      lockedAt: rounds.lockedAt,
+      closesBy: rounds.closesBy,
+      seasonId: rounds.seasonId,
+    })
     .from(rounds)
     .where(eq(rounds.id, roundId))
-    .for('share');
+    .for(lock);
   const [membership] = round
     ? await tx
         .select({ id: memberships.id })
@@ -263,16 +278,16 @@ const checkOpenRound = async (
         )
         .limit(1)
     : [];
-  if (!membership) return { status: 'invalid', reason: 'Not an active member of a league.' };
+  if (!round || !membership)
+    return { status: 'invalid', reason: 'Not an active member of a league.' };
 
   const roundMatches = await tx
     .select({ id: matches.id, kickoffAt: matches.kickoffAt, status: matches.status })
     .from(matches)
     .where(eq(matches.roundId, roundId))
     .for('share');
-  // A round the reveal job has locked stays locked, even if its first match moved later.
-  const lockedAt = round?.lockedAt ?? null;
-  if (roundWindow(roundMatches, now, lockedAt).state !== 'open') return { status: 'locked' };
+  const window = roundWindow(roundMatches, now, round);
+  if (window.state !== 'open') return { status: 'locked' };
 
   const pickable = new Set(roundMatches.filter((m) => m.status === 'scheduled').map((m) => m.id));
   if (matchIds.some((matchId) => !pickable.has(matchId))) {
@@ -293,7 +308,7 @@ const checkOpenRound = async (
       );
     if (revealed.length > 0) return { status: 'locked' };
   }
-  return { status: 'open', pickable };
+  return { status: 'open', deadline: window.deadline, pickable };
 };
 
 /** The matches that can still be picked that the player holds a tap and a score for. */
@@ -318,9 +333,12 @@ const heldParts = async (tx: Transaction, userId: string, pickable: ReadonlySet<
 /**
  * Stores a player's sealed taps and scores for a round, all or nothing. A tap and a score are
  * separate parts of one pick: saving one never touches the other. One pick counts in every
- * league the player is in (#445). Refuses them all once the round's deadline (its first kickoff)
- * has passed, a match that isn't in the round or isn't scheduled, and a player with no active
- * membership in a league of the round's season. Never overwrites a revealed part.
+ * league the player is in (#445). Refuses them all once the round's deadline has passed, a match
+ * that isn't in the round or isn't scheduled, and a player with no active membership in a league of
+ * the round's season. Never overwrites a revealed part.
+ *
+ * Records the deadline the picks are sealed to as the latest the round can close (#641): from then
+ * on anyone with the ciphertext can open them, so the round must not stay open past it.
  *
  * Says which matches that can still be picked the player now holds a tap and a score for, from
  * any device, so the page can show when every pick is saved.
@@ -334,12 +352,28 @@ export const saveSealedPicks = async (
     if (new Set(keys).size !== keys.length) {
       return { status: 'invalid', reason: 'A match was picked twice.' };
     }
+    if (input.now >= input.deadline) return { status: 'locked' };
+    const closesLater = and(
+      eq(rounds.id, input.roundId),
+      or(isNull(rounds.closesBy), gt(rounds.closesBy, input.deadline)),
+    );
+    // Read without a lock: `closes_by` only ever moves earlier, so a "no" stays true.
+    const [later] =
+      input.picks.length === 0
+        ? []
+        : await tx.select({ id: rounds.id }).from(rounds).where(closesLater);
     const check = await checkOpenRound(
       tx,
       input,
       input.picks.map((p) => p.matchId),
+      later ? 'no key update' : 'share',
     );
     if (check.status !== 'open') return check;
+    // The deadline moved earlier since the picks were sealed, so they would open too late.
+    if (check.deadline < input.deadline) {
+      return { status: 'invalid', reason: 'The deadline has moved.' };
+    }
+    if (later) await tx.update(rounds).set({ closesBy: input.deadline }).where(closesLater);
 
     const base = { userId: input.userId, createdAt: input.now, updatedAt: input.now };
     const taps = input.picks.filter((p) => p.part === 'tap');

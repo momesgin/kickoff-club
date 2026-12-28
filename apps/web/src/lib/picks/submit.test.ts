@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createTlockTimelock, encodePick, QUICKNET, roundAt, sealPick } from '@kickoff/core';
-import { listMyRoundPicks } from '@kickoff/db';
+import { findCurrentRound, listMyRoundPicks, schema } from '@kickoff/db';
 import { createTestDatabase, fixtures } from '@kickoff/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -47,6 +47,54 @@ describe('submitPicks', () => {
     });
     return { round, user, membership, match, seal, input };
   };
+
+  it('takes picks up to the old deadline after the first match is postponed (#641)', async () => {
+    const { user, round, match, seal, input } = await setUp();
+    const sunday = new Date('2026-12-13T15:00:00Z');
+    await make.match({ roundId: round.id, kickoffAt: sunday });
+    await submitPicks(connection.db, user.id, await input(), friday);
+    await connection.db
+      .insert(schema.matches)
+      .values(match)
+      .onConflictDoUpdate({ target: schema.matches.id, set: { kickoffAt: sunday } });
+
+    const current = await findCurrentRound(connection.db, round.seasonId, friday);
+    expect(current?.window).toEqual({ state: 'open', deadline: kickoff });
+    // Changing the pick: sealed to the old deadline it is fine, to the new kickoff it isn't.
+    expect(await submitPicks(connection.db, user.id, await input(), friday)).toMatchObject({
+      status: 'saved',
+    });
+    expect(
+      await submitPicks(connection.db, user.id, await input(await seal(sunday)), friday),
+    ).toMatchObject({ status: 'invalid' });
+    expect(await submitPicks(connection.db, user.id, await input(), kickoff)).toEqual({
+      status: 'locked',
+    });
+  });
+
+  it('refuses a round My picks doesn’t show yet, so nobody can fix its deadline (#641)', async () => {
+    const { user, round, membership, seal } = await setUp();
+    const nextKickoff = new Date('2026-12-19T12:30:00Z');
+    const next = await make.nextRound(round.seasonId, round.number + 1);
+    const match = await make.match({ roundId: next.id, kickoffAt: nextKickoff });
+
+    expect(
+      await submitPicks(
+        connection.db,
+        user.id,
+        {
+          membershipId: membership.id,
+          roundId: next.id,
+          picks: [{ matchId: match.id, part: 'tap', ciphertext: await seal(nextKickoff) }],
+        },
+        friday,
+      ),
+    ).toMatchObject({ status: 'invalid' });
+    const stored = await connection.db.query.rounds.findFirst({
+      where: (r, { eq }) => eq(r.id, next.id),
+    });
+    expect(stored?.closesBy).toBeNull();
+  });
 
   it('stores picks sealed to the deadline’s drand round', async () => {
     const { user, round, match, input } = await setUp();
@@ -119,6 +167,16 @@ describe('submitPicks', () => {
 
   it('locks at the deadline', async () => {
     const { user, input } = await setUp();
+    expect(await submitPicks(connection.db, user.id, await input(), kickoff)).toEqual({
+      status: 'locked',
+    });
+  });
+
+  it('says locked, not invalid, once My picks has moved on to the next round', async () => {
+    const { user, round, input } = await setUp();
+    const next = await make.nextRound(round.seasonId, round.number + 1);
+    await make.match({ roundId: next.id, kickoffAt: new Date('2026-12-19T12:30:00Z') });
+
     expect(await submitPicks(connection.db, user.id, await input(), kickoff)).toEqual({
       status: 'locked',
     });

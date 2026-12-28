@@ -1,5 +1,5 @@
-export { formatKickoff, formatCountdown, roundDeadline, roundWindow } from './deadlines.ts';
-export type { RoundWindow, ScheduledMatch } from './deadlines.ts';
+export { formatKickoff, formatCountdown, roundWindow } from './deadlines.ts';
+export type { RoundRecord, RoundWindow, ScheduledMatch } from './deadlines.ts';
 export {
   customReminderAt,
   REMINDER_LEAD,

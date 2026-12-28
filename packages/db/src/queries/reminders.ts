@@ -1,5 +1,5 @@
 import { roundWindow } from '@kickoff/core';
-import { and, asc, eq, gt, inArray, isNotNull, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, lte, ne, or, sql } from 'drizzle-orm';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { matches } from '../schema/matches.ts';
@@ -54,11 +54,15 @@ export const listReminderCandidates = async (
   const nearRounds = await db
     .selectDistinct({ roundId: matches.roundId })
     .from(matches)
+    .innerJoin(rounds, eq(rounds.id, matches.roundId))
     .where(
       and(
         eq(matches.status, 'scheduled'),
-        gt(matches.kickoffAt, now),
-        lte(matches.kickoffAt, soon),
+        or(
+          and(gt(matches.kickoffAt, now), lte(matches.kickoffAt, soon)),
+          // Saved picks can close a round well before its next kickoff (#641).
+          and(gt(rounds.closesBy, now), lte(rounds.closesBy, soon)),
+        ),
       ),
     );
   if (nearRounds.length === 0) return [];
@@ -68,6 +72,8 @@ export const listReminderCandidates = async (
       roundId: rounds.id,
       seasonId: rounds.seasonId,
       number: rounds.number,
+      lockedAt: rounds.lockedAt,
+      closesBy: rounds.closesBy,
       roundLabel: competitions.roundLabel,
       matchId: matches.id,
       kickoffAt: matches.kickoffAt,
@@ -88,8 +94,9 @@ export const listReminderCandidates = async (
   for (const roundId of new Set(roundMatches.map((row) => row.roundId))) {
     const rows = roundMatches.filter((row) => row.roundId === roundId);
     const [first] = rows;
-    const window = roundWindow(rows, now);
-    if (!first || window.state !== 'open') continue;
+    if (!first) continue;
+    const window = roundWindow(rows, now, first);
+    if (window.state !== 'open') continue;
     if (window.deadline.getTime() - now.getTime() > LOOKAHEAD_MS) continue;
     // Postponed and cancelled matches can't be picked this round, so they don't count as missing.
     const pickable = rows.filter((row) => row.status === 'scheduled').map((row) => row.matchId);

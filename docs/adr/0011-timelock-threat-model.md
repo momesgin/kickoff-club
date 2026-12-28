@@ -24,7 +24,15 @@ Who we defend against, from most to least likely:
   **pinned in `packages/core/src/sealing/chain.ts`**. They are never fetched, so a forged
   network response can't swap in a public key whose secret someone holds.
 - **Round: the first one published at or after the deadline** (`roundAt`). Picks open within 3
-  seconds of the first kickoff, never before it.
+  seconds of the deadline, never before it.
+- **A deadline never moves later once a pick is saved for the round** (added December 2026, #641).
+  Nobody can re-seal a pick to a later time without reading it, so a sealed pick opens at the
+  deadline it was saved with. If the first match is then postponed or moved later, the round still
+  closes at that time. Saving a pick records its deadline in `rounds.closes_by`, and the deadline is
+  that time or the first kickoff, whichever is earlier. It can still move earlier. Without a saved
+  pick it follows the fixtures. The server only takes picks for the round My picks shows, so nobody
+  can fix a later round's deadline weeks ahead. If every match is postponed there is nothing to
+  pick, and the round still locks at the time its saved picks open.
 - **What's sealed: `v1:<membership id>:<match id>:<h|d|a>`.** Every pick has the same length, so
   the ciphertext's size can't reveal the side. The ids bind the pick to its database row: when
   it's opened, `openPick` rejects a ciphertext that names another player or match, so a sealed
@@ -50,6 +58,9 @@ Who we defend against, from most to least likely:
   would mean re-sealing all of them, and the row couldn't say which matches were picked.
 - **Encrypt just `home` / `away`**: shorter, but the length differs by side, and nothing would
   stop a copied ciphertext from counting for someone else.
+- **Let the deadline follow a postponed first match, and ask players to pick again**: a pick already
+  sealed to the old time could be read by anyone with the database while others were still picking,
+  and a player who didn't come back would lose their picks.
 - **drand's default (chained) mainnet**: it can't be used for timelock encryption.
 
 ## Consequences
@@ -73,6 +84,9 @@ What it doesn't protect against:
   never lost, only late.
 - **A future break of BLS12-381 or a collusion of the League of Entropy's threshold** of
   members. Both are outside what a picks app can defend against.
+
+What the fixed deadline costs: when the first match is postponed, picks still close at the original
+time, though the next match may be hours or days later.
 
 To watch:
 

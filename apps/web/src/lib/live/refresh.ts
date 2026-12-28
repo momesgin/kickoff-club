@@ -1,4 +1,4 @@
-import { consumeRequestLimit, hasMatchOn } from '@kickoff/db';
+import { consumeRequestLimit, hasMatchOn, hasRoundToLock } from '@kickoff/db';
 import { COMPETITIONS, SETTLE_HOURS, STUCK_HOURS, syncLiveScores } from '@kickoff/fixtures';
 
 import type { Database } from '@kickoff/db';
@@ -25,8 +25,9 @@ export type LiveRefreshOutcome = 'off' | 'no-match' | 'limited' | 'updated';
 
 /**
  * Brings live scores up to date when someone opens a page, so they don't depend on GitHub running
- * the scheduled workflow on time. Asks the provider only while a match is on by our own data, and
- * only once a minute for everyone together.
+ * the scheduled workflow on time. Asks the provider only while a match is on by our own data, or
+ * when picks closed at a deadline no match kicks off at any more (#641), and only once a minute for
+ * everyone together.
  */
 export const refreshLiveScores = async ({
   db,
@@ -36,7 +37,7 @@ export const refreshLiveScores = async ({
 }: LiveRefreshDeps): Promise<LiveRefreshOutcome> => {
   if (provider === undefined) return 'off';
   const on = await hasMatchOn(db, now, { settleHours: SETTLE_HOURS, stuckHours: STUCK_HOURS });
-  if (!on) return 'no-match';
+  if (!on && !(await hasRoundToLock(db, now))) return 'no-match';
   if (!(await consumeRequestLimit(db, LIVE_LIMIT_KEY, LIVE_LIMIT, now))) return 'limited';
   for (const competition of Object.values(COMPETITIONS)) {
     await syncLiveScores(provider, db, competition, now);

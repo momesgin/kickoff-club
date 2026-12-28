@@ -260,6 +260,13 @@
       "when": 1797849710021,
       "tag": "0036_pool_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798491600000,
+      "tag": "0037_round_closes_by",
+      "breakpoints": true
     }
   ]
 }

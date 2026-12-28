@@ -43,8 +43,8 @@ export interface RevealRun {
  * The reveal job (#35). Safe to run as often as wanted; each step only does what's left:
  *
  * 1. Locks every round whose deadline has passed, recording the deadline.
- * 2. Opens sealed taps and scores whose drand round is out, oldest round first and at most `batch`
- *    of them together, and saves what they say. Later runs open the rest.
+ * 2. Opens sealed taps and scores of locked rounds whose drand round is out, oldest round first
+ *    and at most `batch` of them together, and saves what they say. Later runs open the rest.
  * 3. Works out again the tables of pools that something changed for (a pick opened, a round
  *    locked, a result or match status changed, a player joined or left), from the earliest round
  *    that changed, and saves the rows that changed. That's how a corrected or late result moves
