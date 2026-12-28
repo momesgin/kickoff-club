@@ -1,7 +1,7 @@
 import { Badge } from '../Badge/Badge.tsx';
 import { Icon } from '../Icon/Icon.tsx';
 import a11y from '../shared/a11y.module.css';
-import { kitGlowStyle, liveGlowStyle } from '../shared/kit-glow.ts';
+import { kitGlowStyle, liveGlowStyle, liveStart } from '../shared/kit-glow.ts';
 import { KitLogos } from '../shared/kit-logos.tsx';
 import raised from '../shared/raised-card.module.css';
 import { Shirt } from '../Shirt/Shirt.tsx';
@@ -99,7 +99,7 @@ function splitSentence(
  * each team's kit colour glowing on its side, like My picks (#501). The team you picked (or the
  * score, for a draw) is in the picked colour, then green with a tick or red with a cross at full
  * time. Picks stay sealed until kickoff. While the match is live, the kit colours move behind the
- * score.
+ * score and uploaded logos wave like flags.
  */
 export function ResultsCard({
   home,
@@ -175,7 +175,11 @@ export function ResultsCard({
       style={(live ? liveGlowStyle : kitGlowStyle)(home.colour, away.colour)}
     >
       {live && <span className={raised.liveGlow} aria-hidden="true" />}
-      <KitLogos home={home.logo} away={away.logo} />
+      <KitLogos
+        home={home.logo}
+        away={away.logo}
+        wave={live ? liveStart(home.colour, away.colour) : undefined}
+      />
       <div className={styles.scoreRow}>
         <div className={styles.team}>
           <Shirt colour={home.colour} logo={home.logo} />

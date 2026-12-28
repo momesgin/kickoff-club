@@ -202,7 +202,7 @@ export const opacity = {
   'kit-glow': 0.16,
   'kit-logo': 0.06,
   'live-glow': 0.6,
-  'kit-logo-live': 0.15,
+  'kit-logo-live': 0.24,
   pattern: 0.0315,
 } as const;
 

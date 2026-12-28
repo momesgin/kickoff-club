@@ -99,6 +99,20 @@
   transform: translateY(-50%) rotate(16deg);
 }
 
+/* The canvas a waving logo is drawn on (waving-logo.tsx): a little bigger than the logo, so the
+   cloth has room to move. The scale is WAVE_ROOM in wave.ts. */
+.kitLogoHome .kitLogoWave {
+  transform: translateY(-50%) rotate(-16deg) scale(1.12);
+}
+
+.kitLogoAway .kitLogoWave {
+  transform: translateY(-50%) rotate(16deg) scale(1.12);
+}
+
+.hiddenLogo {
+  visibility: hidden;
+}
+
 /* While a match is live, both kit colours drift behind the score. liveGlowStyle() gives stronger
    colours, already faint enough for the text on top, so these layers only move them. Each side has
    two soft ovals: one on the card itself and a smaller, lower one on `liveGlow`. Only `translate`

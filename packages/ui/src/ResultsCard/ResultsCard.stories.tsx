@@ -61,7 +61,7 @@ export const Live: Story = {
   args: { status: 'live', score: { home: 1, away: 1 }, minute: "67'", outcome: undefined },
 };
 
-/** Several live cards at once: the kit colours move behind each, not in step, under the logos. */
+/** Several live cards at once: the kit colours move and the logos wave, not in step. */
 export const LiveTogether: Story = {
   args: { status: 'live', score: { home: 1, away: 1 }, outcome: undefined },
   render: (args) => (

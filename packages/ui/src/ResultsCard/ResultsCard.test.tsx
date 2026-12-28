@@ -169,6 +169,20 @@ describe('ResultsCard', () => {
     expect(screen.queryByText('FT')).toBeNull();
   });
 
+  it('gives only a live card logos that can wave, with the still logo until they do', () => {
+    const logos = {
+      home: { ...base.home, logo: '/logos/arsenal.png' },
+      away: { ...base.away, logo: '/logos/chelsea.png' },
+    };
+    const { container, rerender } = render(<ResultsCard {...base} {...logos} />);
+    expect(container.querySelectorAll('canvas')).toHaveLength(0);
+    rerender(<ResultsCard {...base} {...logos} status="live" />);
+    expect(container.querySelectorAll('canvas')).toHaveLength(2);
+    const still = [...container.querySelectorAll('[aria-hidden="true"] > img')];
+    expect(still).toHaveLength(2);
+    for (const image of still) expect(image.className).not.toMatch(/hiddenLogo/);
+  });
+
   it('is a button that opens the picks only when given onSelect', () => {
     const onSelect = vi.fn();
     const { rerender } = render(<ResultsCard {...base} />);
