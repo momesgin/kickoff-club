@@ -17,28 +17,6 @@ export default function PrivacyPage() {
         and “you” means anyone who uses the app.
       </p>
 
-      <Section title="The short version">
-        <ul>
-          <li>
-            The app keeps your email address, your display name, your time zone, your picks and your
-            league results.
-          </li>
-          <li>
-            Other players in your leagues see your name, and your picks after the deadline. They
-            don’t see your email address, except in the cases listed below.
-          </li>
-          <li>
-            Kickoff Club runs some leagues that every player is in, such as one for the Premier
-            League. Players you don’t know can see you there.
-          </li>
-          <li>There are no ads and no tracking tools, and I don’t sell your information.</li>
-          <li>
-            You can delete your account in the app at any time. Copies can stay in encrypted backups
-            for up to 240 days.
-          </li>
-        </ul>
-      </Section>
-
       <Section title="What the app keeps, and why">
         <Facts
           labels={['Why', 'How long']}
@@ -194,8 +172,8 @@ export default function PrivacyPage() {
 
       <Section title="Companies that help run the app">
         <p>
-          These companies handle information for the app. I don’t give them your information for
-          their own advertising.
+          These companies handle information for the app. I don’t sell your information, and I don’t
+          give it to them for their own advertising.
         </p>
         <Facts
           labels={['What it does', 'What it gets']}
@@ -303,7 +281,10 @@ export default function PrivacyPage() {
       </Section>
 
       <Section title="Cookies and storage in your browser">
-        <p>The app uses only what it needs to work. It has no advertising or tracking cookies.</p>
+        <p>
+          The app uses only what it needs to work. It has no ads, no tracking tools and no
+          advertising or tracking cookies.
+        </p>
         <Facts
           labels={['Why', 'How long']}
           facts={[
