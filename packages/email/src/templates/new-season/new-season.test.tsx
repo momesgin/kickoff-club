@@ -23,6 +23,8 @@ describe('newSeasonEmail', () => {
         'Not playing this season? Leave the league: https://kickoff.test/leagues/p2/leave',
         '',
         'You got this email because you played in Office League last season.',
+        '',
+        'Privacy: https://kickoff.test/privacy',
       ].join('\n'),
     );
     expect(email.html).toContain('href="https://kickoff.test/leagues/p2"');

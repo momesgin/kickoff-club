@@ -31,7 +31,7 @@ export function WelcomeForm({ initialName, timeZones }: WelcomeFormProps) {
         Your name
       </label>
       <p className={styles.text} id="name-hint">
-        Shown to other players on the table.
+        Every Kickoff Club player can see this name. A first name or nickname is fine.
       </p>
       <input
         id="name"

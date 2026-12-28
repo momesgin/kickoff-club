@@ -1,5 +1,6 @@
 import { render } from '@react-email/render';
 
+import { privacyLine } from '../privacy.ts';
 import { PoolInvite, poolInviteFooter, poolInviteLead, poolInviteNote } from './PoolInvite.tsx';
 
 import type { EmailMessage } from '../../sender.ts';
@@ -23,6 +24,8 @@ export const poolInviteEmail = async (input: PoolInviteInput): Promise<EmailMess
       poolInviteNote,
       '',
       poolInviteFooter(props),
+      '',
+      privacyLine(props.joinUrl),
     ].join('\n'),
     html: await render(<PoolInvite {...props} />),
   };

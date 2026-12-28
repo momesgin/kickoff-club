@@ -1,5 +1,6 @@
 import { render } from '@react-email/render';
 
+import { privacyLine } from '../privacy.ts';
 import {
   DeadlineReminder,
   reminderLead,
@@ -34,6 +35,8 @@ export const deadlineReminderEmail = async (
       `${reminderReason(props)} ${
         props.remindedBy === undefined ? 'Change it in Settings' : 'Turn reminders off in Settings'
       }: ${props.settingsUrl}`,
+      '',
+      privacyLine(props.picksUrl),
     ].join('\n'),
     html: await render(<DeadlineReminder {...props} />),
   };

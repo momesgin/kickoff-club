@@ -69,6 +69,7 @@ export function PicksOpen(props: PicksOpenProps) {
       bodyClassName="kc-page"
       bodyStyle={s.page}
       width={480}
+      appLink={resultsUrl}
     >
       <Block style={s.header}>
         <p style={s.brand}>Kickoff Club</p>

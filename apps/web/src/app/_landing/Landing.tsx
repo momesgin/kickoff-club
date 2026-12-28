@@ -3,6 +3,7 @@ import Image from 'next/image';
 
 import { approver, inviteLead, inviteMeta } from '../../lib/pools/invite.ts';
 import { poolLogo } from '../../lib/pools/pool-logo.ts';
+import { LegalNote } from '../_legal/LegalNote.tsx';
 import { EmailSignIn } from './EmailSignIn.tsx';
 import { GoogleButton } from './GoogleButton.tsx';
 import styles from './Landing.module.css';
@@ -163,6 +164,7 @@ export function Landing({ googleEnabled, invite, inviteCode, inviteGone = false 
               ? 'No password needed.'
               : 'New here? Signing in creates your account, no password.'}
           </p>
+          <LegalNote className={styles.footnote} />
         </div>
       </main>
     </div>

@@ -1,3 +1,5 @@
+import { privacyLine, privacyUrl } from './privacy.ts';
+
 import type { EmailMessage } from '../sender.ts';
 
 export interface SignInCodeInput {
@@ -32,6 +34,8 @@ export const signInCodeEmail = ({
     link,
     '',
     "If you didn't ask for this, you can ignore this email.",
+    '',
+    privacyLine(link),
   ].join('\n');
 
   const html = `<!doctype html>
@@ -41,6 +45,7 @@ export const signInCodeEmail = ({
     <p style="margin:0 0 16px;font-size:32px;font-weight:700;letter-spacing:6px">${escapeHtml(code)}</p>
     <p style="margin:0 0 16px">It works for ${minutes}. Or <a href="${escapeHtml(link)}">sign in with this link</a> on the same device.</p>
     <p style="margin:0;color:#52525b;font-size:13px">If you didn't ask for this, you can ignore this email.</p>
+    <p style="margin:16px 0 0;color:#52525b;font-size:13px"><a href="${escapeHtml(privacyUrl(link))}" style="color:inherit">Privacy</a></p>
   </body>
 </html>`;
 

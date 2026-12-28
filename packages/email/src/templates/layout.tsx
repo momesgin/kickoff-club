@@ -1,3 +1,6 @@
+import { privacyUrl } from './privacy.ts';
+import { base } from './styles.ts';
+
 import type { CSSProperties, ReactNode } from 'react';
 
 /*
@@ -93,13 +96,17 @@ export function PreviewText({ children }: { readonly children: string }) {
   );
 }
 
-/** The whole document: color-scheme hints, a style block for dark mode, a centred column. */
+/**
+ * The whole document: color-scheme hints, a style block for dark mode, a centred column, and the
+ * Privacy link under it all (#643).
+ */
 export function EmailDocument({
   preview,
   css,
   bodyStyle,
   bodyClassName,
   width,
+  appLink,
   children,
 }: {
   readonly preview: string;
@@ -108,6 +115,8 @@ export function EmailDocument({
   readonly bodyClassName: string;
   /** Column width in px. */
   readonly width: number;
+  /** Any link to the app in this email: the Privacy link goes to the same site. */
+  readonly appLink: string;
   readonly children: ReactNode;
 }) {
   return (
@@ -136,7 +145,17 @@ export function EmailDocument({
           >
             <tbody>
               <tr>
-                <td>{children}</td>
+                <td>
+                  {children}
+                  <p className="kc-muted" style={base.footer}>
+                    <a
+                      href={privacyUrl(appLink)}
+                      style={{ color: 'inherit', textDecoration: 'underline' }}
+                    >
+                      Privacy
+                    </a>
+                  </p>
+                </td>
               </tr>
             </tbody>
           </table>

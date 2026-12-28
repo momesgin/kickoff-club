@@ -1,5 +1,6 @@
 import { render } from '@react-email/render';
 
+import { privacyLine } from '../privacy.ts';
 import { PicksOpen, picksOpenFooter, picksOpenLead } from './PicksOpen.tsx';
 
 import type { EmailMessage } from '../../sender.ts';
@@ -31,6 +32,8 @@ const plainText = (input: PicksOpenInput): string =>
     `See everyone’s picks: ${input.resultsUrl}`,
     '',
     `${picksOpenFooter(input)} Change it in Settings: ${input.settingsUrl}`,
+    '',
+    privacyLine(input.resultsUrl),
   ].join('\n');
 
 /** The "picks are open" email, ready to send (HTML and plain text). */
