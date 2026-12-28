@@ -321,6 +321,23 @@
     min-inline-size: calc(var(--space-64) * 5);
   }
 
+  /* With the invite form open, the title and its line stay together at the top. The second row takes
+     the form's extra height. */
+  .bandInner:has(.bandActions .joinForm) {
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+
+  .bandActions:has(.joinForm) {
+    align-items: flex-start;
+  }
+
+  /* Create sits beside the field: one line down for the field's label (the same font as the button),
+     then its gap, then half of what the field is taller than the button. */
+  .bandActions .joinForm + * {
+    margin-block-start: calc(1lh + var(--space-6) + var(--space-2));
+  }
+
   .main.withPools {
     max-width: 75rem;
   }
