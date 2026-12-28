@@ -94,11 +94,14 @@ export const ScoreOnlyStart: Story = {
     );
   },
   play: async ({ canvas, canvasElement }) => {
-    // The row's height each time it changes, from now until nothing in it moves any more.
+    // The row's height each time it changes, and where the number then is in its capsule.
     const heights: number[] = [];
+    const numberTops = new Set<number>();
     const row = canvasElement.firstElementChild ?? canvasElement;
     const observer = new ResizeObserver(() => {
       heights.push(Math.round(row.getBoundingClientRect().height));
+      const number = row.querySelector('input');
+      if (number) numberTops.add(number.offsetTop);
     });
     observer.observe(row);
     const settled = () =>
@@ -115,6 +118,8 @@ export const ScoreOnlyStart: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Clear pick: Arsenal v Everton' }));
     await expect(await canvas.findByRole('button', { name: /^Pick a score/ })).toBeInTheDocument();
     await expect(heights).toEqual(heights.toSorted((a, b) => b - a));
+    // The number stays in one place while its capsule grows and shrinks.
+    await expect(numberTops.size).toBe(1);
     observer.disconnect();
   },
 };
