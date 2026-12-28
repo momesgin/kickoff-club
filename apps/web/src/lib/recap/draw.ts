@@ -21,30 +21,17 @@ const ROW = 74;
 const CARD_PADDING = 12;
 const FOOTER = 84;
 
-/** The size and line height of the winners' names: one name is huge, three still fit. */
-const nameSize = (names: number) =>
-  names === 1
-    ? { size: 150, line: 150 }
-    : names === 2
-      ? { size: 96, line: 104 }
-      : { size: 72, line: 82 };
+/** The winners' names on one line: huge for a short one, smaller until they all fit. */
+const NAMES_HEIGHT = 150;
+const NAMES_MIN = 60;
 
 /** Where each part goes, from top to bottom. */
 const layout = (picture: RecapPicture) => {
-  const { size, line } = nameSize(picture.winners.length);
-  const pointsAt = HERO_TOP + picture.winners.length * line + 48;
+  const pointsAt = HERO_TOP + NAMES_HEIGHT + 48;
   const detailAt = pointsAt + 60;
   const cardTop = (picture.detail === undefined ? pointsAt : detailAt) + 54;
   const cardHeight = picture.rows.length * ROW + 2 * CARD_PADDING;
-  return {
-    size,
-    line,
-    pointsAt,
-    detailAt,
-    cardTop,
-    cardHeight,
-    height: cardTop + cardHeight + FOOTER,
-  };
+  return { pointsAt, detailAt, cardTop, cardHeight, height: cardTop + cardHeight + FOOTER };
 };
 
 export const recapHeight = (picture: RecapPicture): number => layout(picture).height;
@@ -58,6 +45,21 @@ export const fitText = (context: Context, text: string, width: number): string =
     letters.pop();
   }
   return `${letters.join('').trimEnd()}…`;
+};
+
+const joinNames = (names: readonly string[]) => names.join(' & ');
+
+/** "Sara & Kaveh & Mo" on one line. When it is too wide, the longest names are cut with "…". */
+export const fitNames = (context: Context, names: readonly string[], width: number): string => {
+  const widthOf = (name: string) => context.measureText(name).width;
+  // The widest any name may be: lowered until the whole line fits.
+  let widest = Math.max(...names.map(widthOf));
+  let line = joinNames(names);
+  while (widthOf(line) > width && widest > 0) {
+    widest -= 10;
+    line = joinNames(names.map((name) => fitText(context, name, widest)));
+  }
+  return line;
 };
 
 /**
@@ -101,19 +103,15 @@ export const drawRecap = (context: Context, picture: RecapPicture, fonts: RecapF
     colour: dark.accentBrand,
     align: 'center',
   });
-  picture.winners.forEach((name, index) => {
-    // A long name gets smaller before it is cut.
-    let { size } = at;
+  let size = NAMES_HEIGHT;
+  context.font = display(size);
+  while (size > NAMES_MIN && context.measureText(joinNames(picture.winners)).width > RIGHT - EDGE) {
+    size -= 2;
     context.font = display(size);
-    while (size > 64 && context.measureText(name).width > RIGHT - EDGE) {
-      size -= 4;
-      context.font = display(size);
-    }
-    text(name, middle, HERO_TOP + (index + 0.5) * at.line, {
-      font: display(size),
-      align: 'center',
-      width: RIGHT - EDGE,
-    });
+  }
+  text(fitNames(context, picture.winners, RIGHT - EDGE), middle, HERO_TOP + NAMES_HEIGHT / 2, {
+    font: display(size),
+    align: 'center',
   });
   text(picture.points, middle, at.pointsAt, {
     font: display(60),

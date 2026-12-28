@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import { fitText, recapFileName, recapHeight } from './draw.ts';
+import { fitNames, fitText, recapFileName, recapHeight } from './draw.ts';
 
 import type { RecapPicture } from './view.ts';
 
@@ -25,6 +25,19 @@ describe('fitText', () => {
   });
 });
 
+describe('fitNames', () => {
+  it('puts the winners on one line', () => {
+    expect(fitNames(context, ['Sara', 'Kaveh', 'Mo'], 200)).toBe('Sara & Kaveh & Mo');
+    expect(fitNames(context, ['Sara'], 200)).toBe('Sara');
+  });
+
+  it('cuts the longest names first when they don’t fit', () => {
+    expect(fitNames(context, ['Christopher', 'Alexandria', 'Mo'], 200)).toBe(
+      'Chris… & Alexa… & Mo',
+    );
+  });
+});
+
 describe('recapHeight', () => {
   const row = { place: '1', name: 'Sara', roundPoints: '+1', total: '1', winner: true };
   const picture: RecapPicture = {
@@ -36,10 +49,10 @@ describe('recapHeight', () => {
     rows: [row],
   };
 
-  it('grows with the rows and the winners', () => {
+  it('grows with the rows, not with the winners', () => {
     const height = recapHeight(picture);
     expect(recapHeight({ ...picture, rows: [row, row] })).toBeGreaterThan(height);
-    expect(recapHeight({ ...picture, winners: ['Sara', 'Jo'] })).toBeGreaterThan(height);
+    expect(recapHeight({ ...picture, winners: ['Sara', 'Jo'] })).toBe(height);
   });
 });
 

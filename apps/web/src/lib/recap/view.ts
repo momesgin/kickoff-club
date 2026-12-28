@@ -15,7 +15,7 @@ export interface RecapPicture {
   readonly round: string;
   /** "Round winner", or "Round winners" when it is shared. */
   readonly winnerLabel: string;
-  /** One line each: "Sara" and "Jo", or "5 players" when too many share it to name. */
+  /** Shown on one line, "Sara & Jo", or "5 players" when too many share it to name. */
   readonly winners: readonly string[];
   /** "14 points", or "14 points each". */
   readonly points: string;
@@ -134,6 +134,6 @@ export const recapPicture = (input: RecapInput): RecapPicture | undefined => {
 export const recapAlt = (picture: RecapPicture): string =>
   [
     `${picture.league}, ${picture.round}.`,
-    `${picture.winnerLabel}: ${picture.winners.join(', ')}, ${picture.points}.`,
+    `${picture.winnerLabel}: ${picture.winners.join(' & ')}, ${picture.points}.`,
     `Table: ${picture.rows.map((row) => `${row.place} ${row.name} ${row.total}`).join(', ')}${picture.more ? `, ${picture.more}` : ''}.`,
   ].join(' ');
