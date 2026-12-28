@@ -20,7 +20,8 @@ export const createPoolSchema = z.object({
     .max(40, 'Keep the name to 40 characters.'),
   description: optionalText(120),
   prizeNote: optionalText(120),
-  startFrom: z.enum(['season', 'next']),
+  /** The whole season, or the number of the first round that counts. */
+  startFrom: z.union([z.literal('season'), z.int().positive()]),
   visibility: z.enum(['private', 'public']).default('private'),
 });
 
@@ -37,6 +38,7 @@ export type CreatePoolForResult =
   | { readonly status: 'created'; readonly poolId: string }
   | { readonly status: 'invalid'; readonly reason: string }
   | { readonly status: 'season-closed' }
+  | { readonly status: 'round-locked' }
   | { readonly status: 'rate-limited' };
 
 /** Checks the form and creates the pool with the caller as its admin. */

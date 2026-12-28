@@ -1,6 +1,6 @@
 import { and, asc, count, eq } from 'drizzle-orm';
 
-import { competitions, seasons } from '../schema/competitions.ts';
+import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { poolLogos } from '../schema/pool-logos.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { users } from '../schema/users.ts';
@@ -23,6 +23,8 @@ export interface PoolInvite {
   readonly seasonName: string;
   /** What the competition calls a round: "Matchweek", "Round", "Gameweek". */
   readonly roundLabel: string;
+  /** The number of the first round that counts, or null for the whole season. */
+  readonly startsFromRound: number | null;
   readonly pickStyle: PickStyle;
   readonly pointsPerCorrectPick: number;
   /** The admin's prize note, shown to signed-in visitors before they ask to join. */
@@ -56,6 +58,7 @@ export const findPoolInvite = async (
       competitionSlug: competitions.slug,
       seasonName: seasons.name,
       roundLabel: competitions.roundLabel,
+      startsFromRound: rounds.number,
       pickStyle: poolRules.pickStyle,
       pointsPerCorrectPick: poolRules.pointsPerCorrectPick,
       logoUpdatedAt: poolLogos.updatedAt,
@@ -64,6 +67,7 @@ export const findPoolInvite = async (
     .innerJoin(seasons, eq(seasons.id, pools.seasonId))
     .innerJoin(competitions, eq(competitions.id, seasons.competitionId))
     .leftJoin(poolRules, eq(poolRules.poolId, pools.id))
+    .leftJoin(rounds, eq(rounds.id, poolRules.startsFromRoundId))
     .leftJoin(poolLogos, eq(poolLogos.poolId, pools.id))
     // A competition league keeps an invite code but is never joined with it (#450).
     .where(and(eq(pools.inviteCode, inviteCode), eq(pools.kind, 'private')));
@@ -91,6 +95,7 @@ export const findPoolInvite = async (
     competitionName: pool.competitionName,
     seasonName: pool.seasonName,
     roundLabel: pool.roundLabel,
+    startsFromRound: pool.startsFromRound,
     pickStyle: pool.pickStyle ?? 'score',
     pointsPerCorrectPick: pool.pointsPerCorrectPick ?? 1,
     prizeNote: pool.prizeNote,

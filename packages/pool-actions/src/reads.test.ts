@@ -1,8 +1,16 @@
-import { schema } from '@kickoff/db';
+import { createPool, schema } from '@kickoff/db';
 import { createTestDatabase, fixtures as make } from '@kickoff/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { ActionError, everyonesPicks, fixtures, myPools, standings } from './index.ts';
+import {
+  ActionError,
+  everyonesPicks,
+  fixtures,
+  myPicks,
+  myPools,
+  poolRules,
+  standings,
+} from './index.ts';
 
 import type { ActionContext } from './index.ts';
 import type { DatabaseConnection } from '@kickoff/db';
@@ -46,6 +54,50 @@ describe('league reads', () => {
 
   it('refuses a round that does not exist', async () => {
     await expect(fixtures(ana, poolId, 9)).rejects.toThrow(ActionError);
+  });
+
+  it('says that rounds before a later start don’t count (#661)', async () => {
+    const { db } = connection;
+    const fixture = make(db);
+    const round = await fixture.round(18);
+    await fixture.match({ roundId: round.id, kickoffAt: new Date('2026-08-29T14:00:00Z') });
+    const [start] = await db
+      .insert(schema.rounds)
+      .values({ seasonId: round.seasonId, number: 24 })
+      .returning();
+    if (!start) throw new Error('round not created');
+    await fixture.match({ roundId: start.id, kickoffAt: new Date('2026-10-10T14:00:00Z') });
+    const owner = await fixture.user('Dee');
+    const now = new Date('2026-08-27T12:00:00Z');
+    const pool = await createPool(db, {
+      seasonId: round.seasonId,
+      name: 'Late starters',
+      startFrom: 24,
+      adminId: owner.id,
+      now,
+    });
+    if (pool.status !== 'created') throw new Error(pool.status);
+    const { poolId: lateId } = pool;
+    const dee = { db, userId: owner.id, now: () => now };
+    const note = 'Matchweek 18 doesn’t count in this league, which starts with Matchweek 24.';
+
+    expect(await myPools(dee)).toMatchObject([{ startsWith: 'Matchweek 24' }]);
+    expect(await poolRules(dee, lateId)).toMatchObject({ seasonStart: 'From Matchweek 24' });
+    expect(await fixtures(dee, lateId)).toMatchObject({ round: 'Matchweek 18', note });
+    expect((await myPicks(dee, lateId)).note).toContain(note);
+    const early = await everyonesPicks(dee, lateId);
+    expect(early).toMatchObject({ revealed: false, matches: [] });
+    expect(early.note).toContain(note);
+    expect(early.note).not.toContain('sealed');
+    await expect(standings(dee, lateId, 18)).rejects.toThrow(note);
+    expect(await standings(dee, lateId)).toMatchObject({
+      note: 'This league starts with Matchweek 24. Its table fills in after that.',
+      table: [],
+    });
+
+    // From its first round on, it reads like any other league.
+    expect(await fixtures(dee, lateId, 24)).not.toHaveProperty('note');
+    expect((await everyonesPicks(dee, lateId, 24)).note).toContain('still sealed');
   });
 
   it('pages the table and everyone’s picks in a league of 200 players (#449)', async () => {

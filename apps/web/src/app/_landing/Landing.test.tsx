@@ -29,6 +29,7 @@ const invite: PoolInvite = {
   competitionName: 'Premier League',
   seasonName: '2026/27',
   roundLabel: 'Matchweek',
+  startsFromRound: null,
   pickStyle: 'score',
   pointsPerCorrectPick: 1,
   prizeNote: '£10 each, winner takes all',
