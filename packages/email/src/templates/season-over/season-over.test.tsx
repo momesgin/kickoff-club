@@ -23,7 +23,6 @@ const input: SeasonOverInput = {
   standing,
   leaders: { names: ['Kim'], points: 84 },
   tableUrl: 'https://kickoff.test/leagues/p1/table',
-  settingsUrl: 'https://kickoff.test/profile',
 };
 
 describe('seasonOverEmail', () => {
@@ -41,11 +40,10 @@ describe('seasonOverEmail', () => {
         '',
         'Final table: https://kickoff.test/leagues/p1/table',
         '',
-        'You got this email because Matchweek recap is on. Change it in Settings: https://kickoff.test/profile',
+        'You got this email because you played in Office League. It’s sent once, at the end of the 2026/27 season.',
       ].join('\n'),
     );
     expect(email.html).toContain('href="https://kickoff.test/leagues/p1/table"');
-    expect(email.html).toContain('href="https://kickoff.test/profile"');
     await expect(email.html).toMatchFileSnapshot('__snapshots__/season-over.html');
   });
 

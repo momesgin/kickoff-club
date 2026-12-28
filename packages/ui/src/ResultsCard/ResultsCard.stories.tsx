@@ -76,6 +76,14 @@ export const Sealed: Story = {
   },
 };
 
+/** On a league's Picks tab the page says once that picks are sealed, not every match (#594). */
+export const SealedWithoutNote: Story = {
+  args: { ...Sealed.args, sealedNote: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText('Picks sealed until kickoff')).toBeNull();
+  },
+};
+
 /** After the deadline, a later match: picks are in the open, the score isn't there yet. */
 export const Upcoming: Story = {
   args: {

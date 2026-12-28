@@ -14,8 +14,7 @@ const emails: EmailPreferences = {
   receiptEmails: true,
   reminder: 'two_hours',
   reminderTime: null,
-  revealAlerts: true,
-  weeklyRecap: false,
+  revealAlerts: false,
 };
 
 afterEach(() => {
@@ -39,9 +38,11 @@ describe('ProfileSettings', () => {
     expect(
       screen.getByRole<HTMLInputElement>('switch', { name: /Email me my picks/u }).checked,
     ).toBe(true);
-    expect(screen.getByRole<HTMLInputElement>('switch', { name: /Matchweek recap/u }).checked).toBe(
+    expect(screen.getByRole<HTMLInputElement>('switch', { name: /Reveal alert/u }).checked).toBe(
       false,
     );
+    // The recap email was never built, so its switch is gone (#600).
+    expect(screen.queryByText(/recap/iu)).toBeNull();
   });
 
   it('saves only the setting that changed', async () => {
@@ -91,12 +92,12 @@ describe('ProfileSettings', () => {
   it('puts a switch back and says so when saving fails', async () => {
     actions.saveEmailPreferences.mockRejectedValueOnce(new Error('offline'));
     render(<ProfileSettings theme="system" emails={emails} />);
-    const recap = screen.getByRole<HTMLInputElement>('switch', { name: /Matchweek recap/u });
+    const reveal = screen.getByRole<HTMLInputElement>('switch', { name: /Reveal alert/u });
 
-    fireEvent.click(recap);
+    fireEvent.click(reveal);
 
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(recap.checked).toBe(false);
+    expect(reveal.checked).toBe(false);
   });
 
   it('sends the theme choice to the server', async () => {

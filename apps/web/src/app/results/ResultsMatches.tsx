@@ -23,6 +23,8 @@ export interface ResultsMatchesProps {
   readonly bigLeague?: number;
   /** A big league's most picked scores, by match id (#497). */
   readonly mostPicked?: Readonly<Record<string, readonly MostPickedScore[]>>;
+  /** Whether each sealed match says so. Off where the page says it once (#594). */
+  readonly sealedNote?: boolean;
 }
 
 /**
@@ -36,6 +38,7 @@ export function ResultsMatches({
   listMode = 'scores',
   bigLeague,
   mostPicked,
+  sealedNote = true,
 }: ResultsMatchesProps) {
   const [open, setOpen] = useState(false);
   // Kept after closing, so the sheet keeps its content while it slides away.
@@ -83,6 +86,7 @@ export function ResultsMatches({
               <ResultsCard
                 key={id}
                 {...props}
+                sealedNote={sealedNote}
                 {...(picks && {
                   onSelect: () => {
                     openSheet(id);

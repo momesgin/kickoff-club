@@ -4,7 +4,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { picks } from '../schema/picks.ts';
 import { users } from '../schema/users.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
-import { claimManualReminder, listRoundProgress, releaseManualReminder } from './round-progress.ts';
+import {
+  claimManualReminder,
+  listRoundProgress,
+  loadRoundTurnout,
+  releaseManualReminder,
+} from './round-progress.ts';
 
 import type { DatabaseConnection } from '../database.ts';
 
@@ -77,6 +82,31 @@ describe('round progress queries', () => {
       { name: 'Kim', picked: 2, reminder: 'two_hours', remindedAt: null },
       { name: 'Lee', picked: 1, reminder: 'off', remindedAt: null },
     ]);
+  });
+
+  it('tells players who is in: counts, and the names still to pick', async () => {
+    const { pool, round, rows } = await setup();
+
+    // Exactly these fields: no email, no reminder setting and nothing of a pick.
+    expect(
+      await loadRoundTurnout(connection.db, { poolId: pool.id, roundId: round.id, listUpTo: 4 }),
+    ).toEqual({
+      total: 2,
+      players: 3,
+      complete: 1,
+      stillToPick: [
+        { membershipId: rows.admin.id, name: 'Admin', picked: 0 },
+        { membershipId: rows.lee.id, name: 'Lee', picked: 1 },
+      ],
+    });
+  });
+
+  it('gives only the counts in a league too big to list', async () => {
+    const { pool, round } = await setup();
+
+    expect(
+      await loadRoundTurnout(connection.db, { poolId: pool.id, roundId: round.id, listUpTo: 3 }),
+    ).toEqual({ total: 2, players: 3, complete: 1, stillToPick: null });
   });
 
   it('lets each player be reminded by hand once a round', async () => {

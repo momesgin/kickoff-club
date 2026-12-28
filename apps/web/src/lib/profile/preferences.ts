@@ -3,7 +3,7 @@ import { REMINDER_TIME_PATTERN } from '@kickoff/core';
 import type { EmailPreferences } from '@kickoff/db';
 
 const reminderTimings = ['off', 'day_before', 'two_hours', 'custom'] as const;
-const switches = ['receiptEmails', 'revealAlerts', 'weeklyRecap'] as const;
+const switches = ['receiptEmails', 'revealAlerts'] as const;
 
 /**
  * Checks the email settings a client sent. A server action is a public endpoint, so anything that
