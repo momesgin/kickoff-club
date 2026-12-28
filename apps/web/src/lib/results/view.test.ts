@@ -362,13 +362,14 @@ describe('roundStats', () => {
   it('names the round winner and where the viewer finished', () => {
     const stats = roundStats({
       state: 'final',
+      pickStyle: 'home_away',
       rows: [row('a', 'Ana', 9, 1), row('b', 'Ben', 8, 2, 2)],
       you: 'b',
       counted: 10,
     });
     expect(stats).toEqual({
       winner: { value: 'Ana', label: 'Round winner · 9 of 10' },
-      yourCorrect: { value: '8 of 10', label: 'Your correct picks' },
+      yours: { value: '8 of 10', label: 'Your correct picks' },
       yourRank: { value: '=2nd', label: 'Your round rank' },
     });
   });
@@ -377,6 +378,7 @@ describe('roundStats', () => {
     expect(
       roundStats({
         state: 'live',
+        pickStyle: 'home_away',
         rows: [row('a', 'Ana', 3, 1, 2), row('b', null, 3, 1, 2)],
         you: 'x',
         counted: 4,
@@ -385,6 +387,7 @@ describe('roundStats', () => {
     expect(
       roundStats({
         state: 'final',
+        pickStyle: 'home_away',
         rows: [row('a', 'Ana', 3, 1, 3), row('b', 'Ben', 3, 1, 3)],
         you: 'a',
         counted: 4,
@@ -396,6 +399,7 @@ describe('roundStats', () => {
     expect(
       roundStats({
         state: 'final',
+        pickStyle: 'home_away',
         rows: [row('a', 'Ana', 6, 1, 2, 4), row('b', 'Ben', 6, 1, 2, 4)],
         you: 'x',
         counted: 5,
@@ -403,10 +407,35 @@ describe('roundStats', () => {
     ).toBe('Round winner · 4 of 5');
   });
 
+  it('shows points in a score league, where the winner can have fewer right picks', () => {
+    const sara = { ...row('a', 'Sara', 8, 1), correct: 4, topCorrect: 4 };
+    const jo = { ...row('b', 'Jo', 7, 2), correct: 5, topCorrect: 5 };
+    const input = { pickStyle: 'score', rows: [sara, jo], you: 'b', counted: 10 } as const;
+    expect(roundStats({ ...input, state: 'final' })).toEqual({
+      winner: { value: 'Sara', label: 'Round winner · 8 points' },
+      yours: { value: '7 points', label: 'Your points' },
+      yourRank: { value: '2nd', label: 'Your round rank' },
+    });
+    expect(roundStats({ ...input, state: 'live' }).winner?.label).toBe('Leading · 8 points');
+  });
+
+  it('says “1 point” for a single point', () => {
+    expect(
+      roundStats({
+        state: 'live',
+        pickStyle: 'score',
+        rows: [row('a', 'Ana', 1, 1)],
+        you: 'x',
+        counted: 1,
+      }).winner?.label,
+    ).toBe('Leading · 1 point');
+  });
+
   it('calls the viewer “You” when they share the top spot', () => {
     expect(
       roundStats({
         state: 'final',
+        pickStyle: 'home_away',
         rows: [row('a', 'Ana', 3, 1, 2), row('b', 'Ben', 3, 1, 2)],
         you: 'b',
         counted: 4,
@@ -416,15 +445,22 @@ describe('roundStats', () => {
 
   it('says who is leading while the round is in progress', () => {
     expect(
-      roundStats({ state: 'ongoing', rows: [row('a', 'Ana', 3, 1)], you: 'x', counted: 4 }),
+      roundStats({
+        state: 'ongoing',
+        pickStyle: 'home_away',
+        rows: [row('a', 'Ana', 3, 1)],
+        you: 'x',
+        counted: 4,
+      }),
     ).toEqual({ winner: { value: 'Ana', label: 'Leading · 3 of 4' } });
   });
 
   it('has nothing to say before a match has finished or the picks are open', () => {
+    const pickStyle = 'home_away';
     const rows = [row('a', 'Ana', 0, 1)];
-    expect(roundStats({ state: 'live', rows, you: 'a', counted: 0 })).toEqual({});
-    expect(roundStats({ state: 'live', rows: [], you: 'a', counted: 3 })).toEqual({});
-    expect(roundStats({ state: 'sealed', rows, you: 'a', counted: 3 })).toEqual({});
+    expect(roundStats({ state: 'live', pickStyle, rows, you: 'a', counted: 0 })).toEqual({});
+    expect(roundStats({ state: 'live', pickStyle, rows: [], you: 'a', counted: 3 })).toEqual({});
+    expect(roundStats({ state: 'sealed', pickStyle, rows, you: 'a', counted: 3 })).toEqual({});
   });
 });
 
@@ -436,12 +472,19 @@ describe('roundDetail', () => {
     deadline: at('2026-12-06T12:30:00Z'),
   });
   const winner = { value: 'You and Ana', label: 'Round winner · 8 of 10' };
-  const yourCorrect = { value: '8 of 10', label: 'Your correct picks' };
+  const yours = { value: '8 of 10', label: 'Your correct picks' };
 
   it('names the winner and the viewer’s score', () => {
-    expect(roundDetail(round('final'), { winner, yourCorrect }, 'Europe/London')).toBe(
+    expect(roundDetail(round('final'), { winner, yours }, 'Europe/London')).toBe(
       'Won by you and Ana · you 8 of 10',
     );
+    expect(
+      roundDetail(
+        round('final'),
+        { winner: { ...winner, value: 'Ana' }, yours: { value: '7 points', label: 'Your points' } },
+        'Europe/London',
+      ),
+    ).toBe('Won by Ana · you 7 points');
     expect(
       roundDetail(round('live'), { winner: { ...winner, value: 'Ana' } }, 'Europe/London'),
     ).toBe('Live · Ana leading');
