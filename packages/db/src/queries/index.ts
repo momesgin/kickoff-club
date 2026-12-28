@@ -74,6 +74,8 @@ export {
 export type { PoolLogoType } from './pool-logos.ts';
 export { listMyPlaces, listPoolSummaries } from './pools.ts';
 export type { MyPlace, PoolSummary } from './pools.ts';
+export { findComparison } from './compare.ts';
+export type { Comparison } from './compare.ts';
 export { claimReminder, listReminderCandidates, releaseReminder } from './reminders.ts';
 export type { ReminderCandidate } from './reminders.ts';
 export {

@@ -25,7 +25,7 @@ import { scheduleLiveRefresh } from '../../../../lib/live/index.ts';
 import { AppLink, mainTabs } from '../../../../lib/nav.tsx';
 import { pageLabel, pagerLinks, parsePage } from '../../../../lib/paging.ts';
 import { pointChangeKinds, pointChanges } from '../../../../lib/pools/activity.ts';
-import { leagueOf, poolHref } from '../../../../lib/pools/current.ts';
+import { compareHref, leagueOf, poolHref } from '../../../../lib/pools/current.ts';
 import { loadPool } from '../../../../lib/pools/server.ts';
 import { summariseRounds } from '../../../../lib/results/view.ts';
 import { tableRefresh } from '../../../../lib/table/live.ts';
@@ -43,6 +43,7 @@ import { LiveRefresh } from '../../../results/LiveRefresh.tsx';
 import styles from './table.module.css';
 import { TableNote } from './TableNote.tsx';
 
+import type { StandingRow } from '@kickoff/ui';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Season table' };
@@ -137,6 +138,12 @@ export default async function TablePage({
       ? `Season table after ${roundName}`
       : 'Season table';
 
+  // Every name but your own opens the page that compares you with them (#597).
+  const linked = (rows: readonly StandingRow[]) =>
+    rows.map((row) =>
+      row.you === true ? row : { ...row, href: compareHref(pool.poolId, row.id) },
+    );
+
   return (
     <div className={styles.screen}>
       <MainHeader user={{ name: user.name }} active="leagues" bandBelow="phone" />
@@ -159,14 +166,16 @@ export default async function TablePage({
               <>
                 <SeasonTable
                   className={styles.phoneOnly}
-                  rows={beforeFirstRound}
+                  rows={linked(beforeFirstRound)}
+                  linkAs={AppLink}
                   caption="Starting points"
                   maxPerWeek={maxPerWeek}
                   compact
                 />
                 <SeasonTable
                   className={styles.wideOnly}
-                  rows={beforeFirstRound}
+                  rows={linked(beforeFirstRound)}
+                  linkAs={AppLink}
                   caption="Starting points"
                   maxPerWeek={maxPerWeek}
                   showGap
@@ -187,8 +196,9 @@ export default async function TablePage({
               <>
                 <SeasonTable
                   className={styles.phoneOnly}
-                  rows={table.rows}
-                  aroundYou={table.aroundYou}
+                  rows={linked(table.rows)}
+                  linkAs={AppLink}
+                  aroundYou={linked(table.aroundYou)}
                   caption={caption}
                   maxPerWeek={maxPerWeek}
                   showCounts={scoreLeague}
@@ -196,8 +206,9 @@ export default async function TablePage({
                 />
                 <SeasonTable
                   className={styles.wideOnly}
-                  rows={table.rows}
-                  aroundYou={table.aroundYou}
+                  rows={linked(table.rows)}
+                  linkAs={AppLink}
+                  aroundYou={linked(table.aroundYou)}
                   caption={caption}
                   maxPerWeek={maxPerWeek}
                   showRound
