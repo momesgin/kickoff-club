@@ -217,6 +217,23 @@ DATABASE_URL='<production URL>' pnpm --filter @kickoff/db db:reset --keep you@ex
 DATABASE_URL='<production URL>' pnpm --filter @kickoff/db db:reset --keep you@example.com --yes
 ```
 
+#### Deleting one account
+
+When someone asks you to delete their data, `db:delete-account` does the same as **Delete my
+account** in Profile: it deletes the account with its picks, league places and sign-ins. It can't be
+undone. Without `--yes` it only shows what would be deleted:
+
+```sh
+DATABASE_URL='<production URL>' pnpm --filter @kickoff/db db:delete-account --email sam@example.com
+DATABASE_URL='<production URL>' pnpm --filter @kickoff/db db:delete-account --email sam@example.com --yes
+```
+
+If they are the only admin of a league with other players, it deletes nothing and names the league.
+Someone else has to become an admin there first.
+
+Backups made before the deletion still hold the account until they are deleted. **After restoring
+one of them, run the command again.**
+
 ### 9. Deadline reminders
 
 The scheduled **Deadline reminders** workflow (`.github/workflows/reminders.yml`) asks the app
@@ -463,7 +480,8 @@ members. **A drill ends here:** go to [Clean up](#5-clean-up).
    `DATABASE_URL_UNPOOLED`.
 3. Run **Actions › Deploy › Run workflow**, and check the live app as in part 2.
 4. Enable the three workflows again and run **Sync fixtures** by hand.
-5. Delete again any account that was deleted after the copy was made: the copy brought it back.
+5. Delete again any account that was deleted after the copy was made: the copy brought it back. See
+   [Deleting one account](#deleting-one-account).
 6. Run **Back up database** by hand. Keep the old database until you are sure you don't need it.
 
 Players can get an email a second time if it was first sent after the copy was made.

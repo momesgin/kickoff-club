@@ -10,6 +10,7 @@ import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
   completeOnboarding,
   deleteAccount,
+  deleteAccountByEmail,
   findProfile,
   renameUser,
   setTimeZone,
@@ -237,5 +238,76 @@ describe('deleteAccount', () => {
     await make.membership({ poolId: alone.id, placeholderName: 'Imported Ira' });
 
     await expect(deleteAccount(connection.db, first.id)).resolves.toEqual({ deleted: true });
+  });
+
+  describe('by email (#642)', () => {
+    const setUp = async () => {
+      const round = await make.round();
+      const admin = await make.user('Alex');
+      const player = await make.user('Sam');
+      const pool = await make.pool(round.seasonId, admin.id);
+      await make.membership({ poolId: pool.id, userId: admin.id, role: 'admin' });
+      await make.membership({ poolId: pool.id, userId: player.id });
+      const match = await make.match({
+        roundId: round.id,
+        kickoffAt: new Date('2026-12-12T15:00Z'),
+      });
+      await connection.db.insert(picks).values({
+        userId: player.id,
+        matchId: match.id,
+        sideCiphertext: 'sealed',
+        sideDrandRound: 1,
+      });
+      const account = {
+        email: player.email,
+        name: 'Sam',
+        leagues: ['Friday Five-a-side'],
+        matchesPicked: 1,
+      };
+      return { admin, player, account };
+    };
+
+    it('only says what would go in a dry run, without the picks themselves', async () => {
+      const { player, account } = await setUp();
+
+      await expect(
+        deleteAccountByEmail(connection.db, { email: player.email, dryRun: true }),
+      ).resolves.toEqual({ status: 'dry-run', account });
+      expect(await exists(player.id)).toBe(true);
+    });
+
+    it('deletes that account and no other, in any letter case', async () => {
+      const { admin, player, account } = await setUp();
+
+      await expect(
+        deleteAccountByEmail(connection.db, {
+          email: ` ${player.email.toUpperCase()} `,
+          dryRun: false,
+        }),
+      ).resolves.toEqual({ status: 'deleted', account });
+      expect(await exists(player.id)).toBe(false);
+      expect(await exists(admin.id)).toBe(true);
+    });
+
+    it.each([true, false])(
+      'names the league of an only admin and deletes nothing (dry run: %s)',
+      async (dryRun) => {
+        const { admin } = await setUp();
+
+        await expect(
+          deleteAccountByEmail(connection.db, { email: admin.email, dryRun }),
+        ).resolves.toMatchObject({ status: 'sole-admin', soleAdminOf: ['Friday Five-a-side'] });
+        expect(await exists(admin.id)).toBe(true);
+      },
+    );
+
+    it('finds no account for an unknown address', async () => {
+      const before = await connection.db.$count(users);
+
+      await expect(
+        deleteAccountByEmail(connection.db, { email: 'Nobody@example.com', dryRun: false }),
+      ).resolves.toEqual({ status: 'not-found', email: 'nobody@example.com' });
+      expect(await connection.db.$count(users)).toBe(before);
+    });
   });
 });
