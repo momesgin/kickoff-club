@@ -65,6 +65,7 @@ This is a [pnpm](https://pnpm.io) workspace managed with [Turborepo](https://tur
 | `packages/db`           | Postgres schema, migrations and typed queries                        |
 | `packages/email`        | Email templates and sender                                           |
 | `packages/fixtures`     | Fixtures provider (football-data.org) and the scheduled sync         |
+| `packages/backup`       | Encrypted, tested copies of the production database                  |
 | `packages/import`       | Reads old league screenshots with Claude, with self-checks           |
 | `packages/pool-actions` | What can be read and done in a league, defined once for every caller |
 | `packages/agent`        | League assistant: AI model adapters and the agent loop               |

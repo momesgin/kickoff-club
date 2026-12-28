@@ -3,14 +3,15 @@
 Production and previews run on Vercel with a Neon Postgres database. Why it is set up this way:
 [ADR 0010](adr/0010-deploy-on-vercel-with-neon.md).
 
-| What             | Where it happens                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------- |
-| Pull request     | A preview only with the `preview` label (see [Previews](#11-previews))                      |
-| Preview database | Neon branch `preview/<git branch>`, a copy of production                                    |
-| Merge to `main`  | Vercel builds and promotes the production deployment                                        |
-| Migrations       | In the build, before `next build`; a failure stops the deploy                               |
-| Function region  | `apps/web/vercel.json`, next to the database (see [Choose a region](#choose-a-region))      |
-| Skipped branches | `git.deploymentEnabled` in `apps/web/vercel.json`: Vercel builds `main` and no other branch |
+| What             | Where it happens                                                                                      |
+| ---------------- | ----------------------------------------------------------------------------------------------------- |
+| Pull request     | A preview only with the `preview` label (see [Previews](#11-previews))                                |
+| Preview database | Neon branch `preview/<git branch>`, a copy of production                                              |
+| Merge to `main`  | The **Deploy** workflow, which backs up the database first when there are new migrations              |
+| Migrations       | In the build, before `next build`; a failure stops the deploy                                         |
+| Backups          | Every night, after each deadline and before migrations (see [Database backups](#12-database-backups)) |
+| Function region  | `apps/web/vercel.json`, next to the database (see [Choose a region](#choose-a-region))                |
+| Vercel and Git   | `git.deploymentEnabled` in `apps/web/vercel.json`: Vercel deploys no branch by itself                 |
 
 ## Choose a region
 
@@ -103,8 +104,10 @@ only accepts redirect addresses registered in advance.
 
 ### 6. First deploy
 
-Redeploy from the Vercel dashboard, or merge any PR. The build log shows `Migrations applied.`
-before the Next.js build.
+The **Deploy** workflow (`.github/workflows/deploy.yml`) puts `main` in production. It needs the
+`production` environment with `DATABASE_URL` (step 7) and the three Vercel secrets (step 11). Then
+merge any PR, or run it by hand: **Actions › Deploy › Run workflow**. Vercel's build log shows
+`Migrations applied.` before the Next.js build. A new, empty database needs no backup first.
 
 ### 7. Fixture sync
 
@@ -263,15 +266,211 @@ the PR and uses the Preview environment variables and Neon branch, as before.
    `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
 4. Create a `preview` label and add it to a PR to try it.
 
+### 12. Database backups
+
+The **Back up database** workflow (`.github/workflows/backup.yml`) saves an encrypted copy of the
+whole database in Google Cloud Storage. Why it works this way:
+[ADR 0015](adr/0015-back-up-the-database-to-google-cloud-storage.md).
+
+| Copy        | When                                                                         |
+| ----------- | ---------------------------------------------------------------------------- |
+| `nightly`   | Every night at 08:23 UTC                                                     |
+| `deadline`  | After a round's deadline, at the next Live scores or Sync fixtures run       |
+| `migration` | Before a deploy that has new migrations. If the copy fails, the deploy stops |
+| `manual`    | **Actions › Back up database › Run workflow**                                |
+
+GitHub often runs scheduled workflows late, so a `deadline` copy can come some hours after the
+deadline. The nightly copy is there if it doesn't come at all.
+
+Each run restores its own dump into an empty Postgres and compares every table with the database
+as it was at that moment. Only a dump that passes is uploaded. The **Check backups** workflow fails
+when the newest copy is over 36 hours old.
+
+Do these steps in order. Until they are done, the backup workflows fail, and so does a deploy
+that has new migrations. Other deploys work.
+
+1. **Google Cloud project.** In [Google Cloud Console](https://console.cloud.google.com), open the
+   project used for Google sign-in, or make a new one, and link a billing account. This needs a
+   card, even for free use.
+2. **Budget alert.** In **Billing › Budgets & alerts**, add a budget of $1 a month. It sends an
+   email; it doesn't stop charges.
+3. **Bucket.** Open **Cloud Shell** (the `>_` button at the top of the console) and paste this,
+   with your own project ID and a bucket name that nobody else has:
+
+   ```sh
+   PROJECT_ID='your-project-id'
+   BUCKET='your-bucket-name'
+   gcloud config set project "$PROJECT_ID"
+   gcloud services enable storage.googleapis.com iam.googleapis.com sts.googleapis.com
+
+   gcloud storage buckets create "gs://$BUCKET" --location=us-west1 \
+     --default-storage-class=STANDARD --uniform-bucket-level-access --public-access-prevention \
+     --retention-period=180d --soft-delete-duration=0
+
+   echo '{"rule": [{"action": {"type": "Delete"}, "condition": {"age": 240}}]}' > lifecycle.json
+   gcloud storage buckets update "gs://$BUCKET" --lifecycle-file=lifecycle.json
+   ```
+
+   Nothing in this bucket can be deleted or overwritten for 180 days, and copies are deleted
+   after 240. **Don't lock the retention policy**: that can't be undone. The 180 days count from
+   each copy's own date, so check that they cover the end of the season (`seasons.ends_on`) for the
+   first copy. A copy from August needs about 300 days: before a full season, raise both numbers.
+
+4. **Sign-in from GitHub.** In the same Cloud Shell. The number is this repository's ID, the `id`
+   at `https://api.github.com/repos/momesgin/kickoff-club`:
+
+   ```sh
+   REPOSITORY_ID='1489189798'
+   PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+   POOL="projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github"
+
+   gcloud iam workload-identity-pools create github --location=global \
+     --display-name='GitHub Actions'
+
+   gcloud iam workload-identity-pools providers create-oidc kickoff-club --location=global \
+     --workload-identity-pool=github \
+     --issuer-uri='https://token.actions.githubusercontent.com' \
+     --attribute-mapping='google.subject=assertion.sub,attribute.repository_id=assertion.repository_id' \
+     --attribute-condition="assertion.repository_id == '$REPOSITORY_ID' && assertion.environment == 'production'"
+
+   for ROLE in roles/storage.objectCreator roles/storage.objectViewer; do
+     gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --role="$ROLE" \
+       --member="principalSet://iam.googleapis.com/$POOL/attribute.repository_id/$REPOSITORY_ID"
+   done
+
+   echo "BACKUP_BUCKET: $BUCKET"
+   echo "GOOGLE_WORKLOAD_IDENTITY_PROVIDER: $POOL/providers/kickoff-club"
+   ```
+
+   The two roles can add, list and read copies, but not delete or overwrite them. The last two
+   lines print the values for step 6.
+
+5. **Encryption key.** On your own computer (on a Mac, `brew install age`;
+   [other systems](https://github.com/FiloSottile/age#installation)):
+
+   ```sh
+   age-keygen -o kickoff-club-backup-key.txt
+   ```
+
+   It prints the public key, which starts with `age1`. The file holds the private key. Keep it in a
+   password manager **and** in one other safe place, then delete the file. **If it's lost, no copy
+   can be opened.** Never put it in GitHub, Vercel or Google Cloud. Keep `BETTER_AUTH_SECRET` with
+   it: it isn't in the database, and the stored OAuth signing keys are encrypted with it.
+
+6. **GitHub.** In **Settings › Environments › production**, add:
+   - the secret `DATABASE_URL_UNPOOLED`: the direct connection string, from the same place as
+     `DATABASE_URL` in step 7. Its host name has no `-pooler`.
+   - the variables `BACKUP_BUCKET`, `GOOGLE_WORKLOAD_IDENTITY_PROVIDER` and `BACKUP_PUBLIC_KEY`.
+     These aren't secret, and can show in this repository's public logs.
+7. **Emails.** In your own GitHub **Settings › Notifications › Actions**, turn on emails for
+   failed workflows.
+8. **First copy.** Run **Actions › Back up database › Run workflow**. The run's page shows the
+   size. A season makes about 200 copies, so they fit in the free 5 GB if each is under 25 MB.
+   Then run **Check backups** the same way.
+9. **Restore drill.** Follow [Restore a backup](#restore-a-backup) up to the check, and write the
+   date and the time it took in its table.
+
+**Cost:** nothing is expected. Google gives
+[5 GB, 5,000 writes and lists and 50,000 reads a month free](https://docs.cloud.google.com/free/docs/free-cloud-features)
+in this region. Above that, storage costs about [$0.02 per GB a month](https://cloud.google.com/storage/pricing)
+(checked Dec 28, 2026).
+
 ## Day to day
 
 - **A migration in a PR** runs on that PR's preview branch first when the PR has the `preview`
   label. Keep migrations backwards compatible: the old deployment serves traffic while the new one
   builds.
 - **A failed production deploy** leaves the previous one live. Fix forward with a new PR.
-- **"Deployment rate limited"** on a `main` commit means Vercel's 100 deployments a day were
-  used up, so that merge never built and production stays on the last one that did. The limit is
-  a rolling 24 hours: later, merge the next PR or use **Deployments › … › Create Deployment**
-  with `main`. (Redeploy builds the old commit again, not the newest one.) Every deployment counts, failed ones and preview builds included.
+- **"Deployment rate limited"** in the Deploy workflow means Vercel's 100 deployments a day were
+  used up, so the Deploy workflow failed and production stays on the last one that worked. The limit
+  is a rolling 24 hours: later, merge the next PR or run **Actions › Deploy › Run workflow**, which
+  takes the newest `main`. (**Re-run jobs** on an old run deploys that old commit again.) Every
+  deployment counts, failed ones and preview builds included.
+- **Deploy with the workflow, not from Vercel's dashboard.** A production build that finds new
+  migrations stops when no backup was made for them.
+- **If the Deploy workflow itself is broken,** the live version stays up. Revert the PR that added it
+  (#624) on GitHub: that turns Vercel's own deploys of `main` back on, without the backup first.
 - **Rolling back** code: **Deployments › … › Promote** on an older deployment. This doesn't undo
   migrations, which is why they must stay compatible.
+
+## Restore a backup
+
+Use this when data is lost or wrong and Neon's own history (6 hours on the Free plan) doesn't reach
+back far enough. You need the private key, Docker and this repository. Always restore into a
+**new** database, so the old one stays as it is until you are sure.
+
+What you lose: everything saved after the copy was made. A round whose deadline has passed can't
+be picked again. Fixtures and results come back with the next sync.
+
+### 1. Get and open a copy
+
+The names say when each copy was made (in UTC) and why. In Google Cloud Console, open the bucket
+and download the copy you want. Then put the private key back in a file, and open the copy:
+
+```sh
+age --decrypt --identity kickoff-club-backup-key.txt --output copy.dump 2026-12-28T08-23-05Z-nightly.dump.age
+```
+
+`copy.dump` now holds everyone's emails and sign-ins, unencrypted. Delete it and the key file as
+soon as you are done.
+
+### 2. Restore it on your computer and check it
+
+```sh
+pnpm db:up
+docker compose exec -T postgres createdb -U kickoff kickoff_restore
+docker compose exec -T postgres pg_restore -U kickoff -d kickoff_restore \
+  --no-owner --no-privileges --exit-on-error < copy.dump
+```
+
+No output from the last command means that it worked. Then open the app on this copy. Leave
+`RESEND_API_KEY` empty in `.env`, so that no email goes to a real player and sign-in codes show in
+the terminal instead:
+
+```sh
+DATABASE_URL='postgres://kickoff:kickoff@localhost:5432/kickoff_restore' pnpm dev
+```
+
+Sign in with your own email. Check a league's table, the picks of the last closed round and the
+members. **A drill ends here:** go to [Clean up](#5-clean-up).
+
+### 3. Restore it into a new production database
+
+1. Stop the jobs that write: in **Actions**, open **Live scores**, **Sync fixtures** and
+   **Deadline reminders**, and choose **… › Disable workflow** in each.
+2. Create a new Neon database as in [step 2](#2-neon-database), but don't connect it yet. Copy its
+   direct connection string (no `-pooler`), and restore into it:
+
+   ```sh
+   docker compose exec -T postgres pg_restore --dbname '<new direct URL>' \
+     --no-owner --no-privileges --exit-on-error < copy.dump
+   ```
+
+### 4. Point everything at it
+
+1. **Vercel:** disconnect the old database from the project and connect the new one for Production
+   and Preview, so that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are the new ones.
+   `BETTER_AUTH_SECRET` must stay the same.
+2. **GitHub:** in the `production` environment, change the secrets `DATABASE_URL` and
+   `DATABASE_URL_UNPOOLED`.
+3. Run **Actions › Deploy › Run workflow**, and check the live app as in part 2.
+4. Enable the three workflows again and run **Sync fixtures** by hand.
+5. Delete again any account that was deleted after the copy was made: the copy brought it back.
+6. Run **Back up database** by hand. Keep the old database until you are sure you don't need it.
+
+Players can get an email a second time if it was first sent after the copy was made.
+
+### 5. Clean up
+
+```sh
+docker compose exec -T postgres dropdb -U kickoff kickoff_restore
+rm copy.dump *.dump.age kickoff-club-backup-key.txt
+```
+
+Check that the key is still in both safe places before you delete the file.
+
+### Restore drills
+
+| Date         | Copy | Time it took | Result |
+| ------------ | ---- | ------------ | ------ |
+| Not done yet |      |              |        |

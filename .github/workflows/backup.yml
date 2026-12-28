@@ -1,0 +1,77 @@
+name: Back up database
+
+# Dumps the production database, restores the dump into an empty Postgres to prove it works,
+# encrypts it and uploads it to Google Cloud Storage. This repository is public, and so are its
+# logs: nothing here may print a row, and no dump may become an artifact or a cache.
+# Setup and how to restore: "Database backups" in docs/deployment.md.
+on:
+  schedule:
+    # Every night, at a quiet minute, a few hours before the earliest kickoff.
+    - cron: '23 8 * * *'
+  workflow_dispatch:
+  # Before migrations (deploy.yml) and after a deadline (live-scores.yml, fixtures.yml).
+  workflow_call:
+    inputs:
+      reason:
+        description: deadline or migration. Part of the copy's name.
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  backup:
+    name: Back up
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The production environment holds the secrets and only lets main use them. Google Cloud
+    # accepts this repository only from this environment.
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # signs in to Google Cloud without a stored key
+    # No concurrency group: GitHub would cancel a waiting run when a third one starts, and a
+    # deploy may be waiting for it. Two copies at the same time do no harm.
+    env:
+      BACKUP_BUCKET: ${{ vars.BACKUP_BUCKET }}
+      BACKUP_PUBLIC_KEY: ${{ vars.BACKUP_PUBLIC_KEY }}
+      # Must be the major version that Neon runs, like in compose.yaml.
+      POSTGRES_IMAGE: postgres:18-alpine
+    steps:
+      - name: Check the settings
+        env:
+          PROVIDER: ${{ vars.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}
+          HAS_DATABASE_URL: ${{ secrets.DATABASE_URL_UNPOOLED != '' }}
+        run: |
+          if [ -z "$PROVIDER" ] || [ -z "$BACKUP_BUCKET" ] || [ -z "$BACKUP_PUBLIC_KEY" ] ||
+            [ "$HAS_DATABASE_URL" != true ]; then
+            echo '::error::Backups are not set up yet. See "Database backups" in docs/deployment.md.'
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Only Node.js: the script uses no npm package, so none is installed next to the secrets.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Install age
+        env:
+          VERSION: v1.4.0
+          SHA256: 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/age.tar.gz" \
+            "https://github.com/FiloSottile/age/releases/download/$VERSION/age-$VERSION-linux-amd64.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/age.tar.gz" | sha256sum --check --quiet
+          tar --extract --gzip --file "$RUNNER_TEMP/age.tar.gz" --directory "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}
+      # Pulled first, so its progress isn't mixed with the script's output.
+      - run: docker pull --quiet "$POSTGRES_IMAGE"
+      - name: Dump, test, encrypt and upload
+        run: node packages/backup/src/scripts/back-up.ts "$REASON"
+        env:
+          REASON: ${{ inputs.reason || (github.event_name == 'schedule' && 'nightly' || 'manual') }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}

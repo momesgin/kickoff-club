@@ -1,0 +1,84 @@
+name: Deploy
+
+# Deploys main to production. Vercel doesn't deploy main by itself (apps/web/vercel.json), because
+# the database has to be backed up before new migrations run, and they run in Vercel's build.
+# When the backup fails, nothing is deployed and the old version stays live.
+on:
+  push:
+    branches: [main]
+  # Deploys the newest main, for example after a failed or rate-limited deploy.
+  workflow_dispatch:
+
+permissions: {}
+
+# One deploy at a time. When several merges wait, GitHub keeps only the newest, which has them all.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  DO_NOT_TRACK: 1
+
+jobs:
+  migrations:
+    name: Look for new migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The production environment holds the secret and only lets main use it.
+    environment: production
+    permissions:
+      contents: read
+    outputs:
+      back-up-before: ${{ steps.pending.outputs.back-up-before }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      # Asks the database, because a deploy that never ran leaves its migrations for the next one.
+      - name: Compare with the database
+        id: pending
+        run: pnpm --filter @kickoff/db db:pending
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+  backup:
+    name: Back up first
+    needs: migrations
+    if: needs.migrations.outputs.back-up-before != ''
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/backup.yml
+    with:
+      reason: migration
+    # The called workflow gets the production environment's secrets only this way.
+    secrets: inherit
+
+  deploy:
+    name: Deploy to production
+    needs: [migrations, backup]
+    # Skipped is fine for the backup (nothing to migrate). Failed or cancelled is not.
+    if: >-
+      !cancelled() && needs.migrations.result == 'success' &&
+      (needs.backup.result == 'success' || needs.backup.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The build refuses to migrate production without BACKED_UP_BEFORE (packages/db).
+      - name: Deploy
+        run: |
+          args=(--prod --yes --archive=tgz)
+          if [ -n "$BACKED_UP_BEFORE" ]; then
+            args+=(--build-env "BACKED_UP_BEFORE=$BACKED_UP_BEFORE")
+          fi
+          npx --yes vercel@69.1.0 deploy --token "$VERCEL_TOKEN" "${args[@]}"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          BACKED_UP_BEFORE: ${{ needs.migrations.outputs.back-up-before }}

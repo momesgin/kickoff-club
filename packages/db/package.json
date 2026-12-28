@@ -16,6 +16,7 @@
     "test:coverage": "vitest run --coverage",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=../../.env src/scripts/migrate.ts",
+    "db:pending": "node --env-file-if-exists=../../.env src/scripts/pending.ts",
     "db:studio": "drizzle-kit studio",
     "db:competition-admin": "node --env-file-if-exists=../../.env src/scripts/competition-admin.ts",
     "db:competition-leagues": "node --env-file-if-exists=../../.env src/scripts/competition-leagues.ts",
