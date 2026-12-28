@@ -69,7 +69,7 @@ export const ScoreOnly: Story = {
   args: { taps: false, score: { home: null, away: null }, onScoreChange: fn() },
   play: async ({ args, canvas }) => {
     await expect(canvas.queryAllByRole('radio')).toEqual([]);
-    await userEvent.click(canvas.getByText('Tap to pick'));
+    await userEvent.click(canvas.getByRole('button', { name: /^Pick a score/ }));
     await expect(args.onScoreChange).toHaveBeenLastCalledWith({ home: 0, away: 0 });
   },
 };
@@ -109,7 +109,7 @@ export const ScoreOnlyStart: Story = {
         canvasElement.getAnimations({ subtree: true }).map((each) => each.finished),
       );
 
-    await userEvent.click(canvas.getByText('Tap to pick'));
+    await userEvent.click(canvas.getByRole('button', { name: /^Pick a score/ }));
     await expect(canvas.getByRole('button', { name: 'Arsenal goals, increase' })).toHaveFocus();
     await settled();
     await expect(heights).toEqual(heights.toSorted((a, b) => a - b));
