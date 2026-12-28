@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  currentOpenRound,
   defaultRound,
   everyonesPicks,
   liveMinute,
   matchPickLists,
   matchPicksSheets,
   mostPickedScores,
+  noPicksNote,
   resultCards,
   roundDetail,
   roundPoints,
@@ -126,6 +128,25 @@ describe('defaultRound', () => {
   it('shows the first round before the season starts', () => {
     expect(defaultRound([summary(1, 'sealed'), summary(2, 'sealed')])?.number).toBe(1);
     expect(defaultRound([])).toBeUndefined();
+  });
+});
+
+describe('currentOpenRound', () => {
+  const round = (number: number, state: RoundSummary['state'], deadline: string): RoundSummary => ({
+    id: `r${String(number)}`,
+    number,
+    state,
+    deadline: at(deadline),
+  });
+
+  it('is the open round that locks first, even when a later one has a lower number', () => {
+    const rounds = [
+      round(17, 'final', '2026-12-26T12:30:00Z'),
+      round(18, 'sealed', '2027-01-09T12:30:00Z'),
+      round(19, 'sealed', '2027-01-02T12:30:00Z'),
+    ];
+    expect(currentOpenRound(rounds)?.number).toBe(19);
+    expect(currentOpenRound(rounds.slice(0, 1))).toBeUndefined();
   });
 });
 
@@ -951,5 +972,48 @@ describe('tapLeagueNotes', () => {
 
   it('gives nothing to a player in no home or away league', () => {
     expect(tapLeagueNotes(leagues.slice(1), [{ poolId: 'b', correct: 4 }], 9)).toEqual([]);
+  });
+});
+
+describe('noPicksNote', () => {
+  const round = (number: number, state: RoundSummary['state'], deadline: string): RoundSummary => ({
+    id: `r${String(number)}`,
+    number,
+    state,
+    deadline: at(deadline),
+  });
+  const past = round(17, 'final', '2026-12-26T12:30:00Z');
+  const open = round(18, 'sealed', '2027-01-02T12:30:00Z');
+  const input = {
+    round: past,
+    rounds: [past, open],
+    picked: 0,
+    joinedAt: at('2026-12-01T09:00:00Z'),
+    roundLabel: 'matchweek',
+  };
+
+  it('says the player made no picks', () => {
+    expect(noPicksNote(input)).toEqual({
+      text: 'You made no picks this matchweek.',
+      canPick: true,
+    });
+    expect(noPicksNote({ ...input, joinedAt: null })?.text).toBe(
+      'You made no picks this matchweek.',
+    );
+  });
+
+  it('says the player joined after its deadline', () => {
+    expect(noPicksNote({ ...input, joinedAt: at('2026-12-27T09:00:00Z') })?.text).toBe(
+      'You joined after this matchweek.',
+    );
+  });
+
+  it('only sends the player to My picks while a round is open', () => {
+    expect(noPicksNote({ ...input, rounds: [past] })?.canPick).toBe(false);
+  });
+
+  it('says nothing about a round with picks, or one still open', () => {
+    expect(noPicksNote({ ...input, picked: 1 })).toBeUndefined();
+    expect(noPicksNote({ ...input, round: open })).toBeUndefined();
   });
 });

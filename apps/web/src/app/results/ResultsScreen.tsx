@@ -1,4 +1,5 @@
 import {
+  findFirstJoined,
   listMyRoundPicks,
   listMyRoundStandings,
   listPoolLogoVersions,
@@ -18,6 +19,7 @@ import { loadPlayerSeason } from '../../lib/pools/server.ts';
 import { withTeamLogos } from '../../lib/pools/team-logos.ts';
 import {
   defaultRound,
+  noPicksNote,
   resultCards,
   roundDetail,
   roundPoints,
@@ -27,6 +29,7 @@ import {
 import { MainHeader } from '../_pool/MainHeader.tsx';
 import { PageTitle } from '../_pool/PageTitle.tsx';
 import { LiveRefresh } from './LiveRefresh.tsx';
+import { NoPicks } from './NoPicks.tsx';
 import styles from './results.module.css';
 import { ResultsMatches } from './ResultsMatches.tsx';
 import { RoundPoints } from './RoundPoints.tsx';
@@ -40,7 +43,8 @@ const resultsSubtitle = 'See how your picks did, matchweek by matchweek.';
 /**
  * Results (#446): one round's matches with the player's own picks, shown once. On top, the
  * round's points from their score picks, the same in every score league, and a note for each home
- * or away league, which counts differently (#495). How everyone picked lives in each league.
+ * or away league, which counts differently (#495). A round without the player's picks says why
+ * instead (#593). How everyone picked lives in each league.
  * `roundNumber` comes from /results/<number>; without it, the latest round past its deadline.
  */
 export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
@@ -87,7 +91,7 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
   }
 
   const sealed = round.state === 'sealed';
-  const [roundMatches, logos, ownLogos, standings, mine] = await Promise.all([
+  const [roundMatches, logos, ownLogos, standings, mine, joinedAt] = await Promise.all([
     listRoundMatches(db, round.id),
     // A league's own team logos only make sense when the player has one league. The teams' own
     // logos (#511) show in every league.
@@ -95,6 +99,7 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
     listTeamLogoVersions(db),
     sealed ? [] : listMyRoundStandings(db, user.id, round.id),
     sealed ? [] : listMyRoundPicks(db, user.id, round.id),
+    sealed ? null : findFirstJoined(db, user.id, season.seasonId),
   ]);
   const matches = withTeamLogos(roundMatches, first.poolId, logos, ownLogos);
   // The reveal job writes the round's tables once every pick in it is open.
@@ -110,13 +115,22 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
   const hasTapLeague = pools.some((pool) => pool.pickStyle === 'home_away');
   const hasScoreLeague = pools.some((pool) => pool.pickStyle === 'score');
 
+  const noPicks = noPicksNote({
+    round,
+    rounds,
+    picked: mine.length,
+    joinedAt,
+    roundLabel: first.roundLabel.toLowerCase(),
+  });
+
   const groups = resultCards({
     round,
     matches,
     pickStyle,
     revealed,
-    ...(hasTapLeague && !hasScoreLeague && { myTaps }),
-    ...(hasScoreLeague && { myScores }),
+    // The note says it once, so the cards don't each repeat that there is no pick.
+    ...(!noPicks && hasTapLeague && !hasScoreLeague && { myTaps }),
+    ...(!noPicks && hasScoreLeague && { myScores }),
     timeZone: user.timeZone,
   });
   const summary = revealed ? roundPoints(groups) : undefined;
@@ -152,8 +166,9 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
         </div>
 
         <div className={styles.columns}>
-          {(summary !== undefined || notes.length > 0) && (
+          {(noPicks !== undefined || summary !== undefined || notes.length > 0) && (
             <div className={styles.leagues}>
+              {noPicks && <NoPicks note={noPicks} />}
               {summary && (
                 <RoundPoints summary={summary} roundLabel={first.roundLabel.toLowerCase()} />
               )}
@@ -177,10 +192,15 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
               )}
             </div>
           )}
-          <section className={styles.results} aria-labelledby="your-picks">
-            <h2 id="your-picks" className={styles.overline}>
-              Your picks
-            </h2>
+          <section
+            className={styles.results}
+            {...(noPicks ? { 'aria-label': 'Matches' } : { 'aria-labelledby': 'your-picks' })}
+          >
+            {!noPicks && (
+              <h2 id="your-picks" className={styles.overline}>
+                Your picks
+              </h2>
+            )}
             <ResultsMatches groups={groups} />
           </section>
         </div>

@@ -119,6 +119,12 @@ describe('ResultsCard', () => {
     expect(container.querySelector('[class*="picked"]')).toBeNull();
   });
 
+  it('leaves out the sealed note where the page says it once', () => {
+    render(<ResultsCard {...base} status="sealed" sealedNote={false} yourPick="home" />);
+    expect(screen.queryByText('Picks sealed until kickoff')).toBeNull();
+    expect(screen.queryByText(/your pick/)).toBeNull();
+  });
+
   it('explains a corrected result', () => {
     render(<ResultsCard {...base} status="corrected" correction="Feed showed 1–1." />);
     expect(screen.getByText('Corrected')).toBeTruthy();

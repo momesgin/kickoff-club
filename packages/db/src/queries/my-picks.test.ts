@@ -10,6 +10,7 @@ import {
   clearSealedPicks,
   countMyRoundPicks,
   findCurrentRound,
+  findFirstJoined,
   listMyRoundPicks,
   listPlayerPools,
   saveSealedPicks,
@@ -83,6 +84,31 @@ describe('my picks queries', () => {
         .where(eq(memberships.id, membership.id));
 
       expect(await listPlayerPools(connection.db, user.id)).toEqual([]);
+    });
+  });
+
+  describe('findFirstJoined', () => {
+    it('gives the earliest join in the season, leagues since left included', async () => {
+      const round = await make.round();
+      const other = await make.round();
+      const user = await make.user();
+      const join = async (seasonId: string, joinedAt: Date | null, status: 'active' | 'left') => {
+        const pool = await make.pool(seasonId, user.id);
+        await make.membership({ poolId: pool.id, userId: user.id, joinedAt, status });
+      };
+      await join(round.seasonId, sunday, 'active');
+      await join(round.seasonId, saturday, 'left');
+      await join(round.seasonId, null, 'active');
+      await join(other.seasonId, friday, 'active');
+
+      expect(await findFirstJoined(connection.db, user.id, round.seasonId)).toEqual(saturday);
+    });
+
+    it('is null for a player in no league of the season', async () => {
+      const round = await make.round();
+      const user = await make.user();
+
+      expect(await findFirstJoined(connection.db, user.id, round.seasonId)).toBeNull();
     });
   });
 
