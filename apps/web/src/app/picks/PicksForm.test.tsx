@@ -10,6 +10,7 @@ import type * as Core from '@kickoff/core';
 
 const actions = vi.hoisted(() => ({ submitSealedPicks: vi.fn(), clearSealedPicks: vi.fn() }));
 vi.mock('./actions.ts', () => actions);
+const sealing = vi.hoisted(() => ({ fails: false }));
 
 // jsdom's Uint8Array isn't Node's, which trips tlock-js's crypto here (real browsers are fine, and
 // the core and submit tests seal for real). Record what would be sealed, and to which round.
@@ -17,7 +18,9 @@ vi.mock('@kickoff/core', async (original) => ({
   ...(await original<typeof Core>()),
   createTlockTimelock: () => ({
     seal: (round: number, plaintext: Uint8Array) =>
-      Promise.resolve(`sealed:${String(round)}:${btoa(String.fromCharCode(...plaintext))}`),
+      sealing.fails
+        ? Promise.reject(new Error(`can’t seal ${String.fromCharCode(...plaintext)}`))
+        : Promise.resolve(`sealed:${String(round)}:${btoa(String.fromCharCode(...plaintext))}`),
     open: () => Promise.reject(new Error('not used')),
   }),
 }));
@@ -139,6 +142,7 @@ describe('PicksForm', () => {
     window.localStorage.clear();
     actions.submitSealedPicks.mockReset();
     actions.clearSealedPicks.mockReset();
+    sealing.fails = false;
   });
   afterEach(() => {
     cleanup();
@@ -270,7 +274,9 @@ describe('PicksForm', () => {
     expect(actions.submitSealedPicks).toHaveBeenCalledTimes(2);
     await wait(4000);
     expect(actions.submitSealedPicks).toHaveBeenCalledTimes(3);
-    expect(screen.getByRole('alert').textContent).toMatch(/Your last pick isn’t saved/);
+    expect(screen.getByRole('alert').querySelector('p')?.textContent).toBe(
+      'Your last pick isn’t saved, but it’s kept on this device. Check your connection. If it’s fine, the problem is on our side, so try again in a minute.',
+    );
     expect(screen.getByText('Not saved yet.')).toBeDefined();
 
     // No more tries on its own.
@@ -283,6 +289,56 @@ describe('PicksForm', () => {
     expect(actions.submitSealedPicks).toHaveBeenCalledTimes(4);
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByText('Saved')).toBeDefined();
+  });
+
+  it('says when this device couldn’t lock the picks, and sends nothing (#635)', async () => {
+    const logs = (['debug', 'error', 'info', 'log', 'warn'] as const).map((method) =>
+      vi.spyOn(console, method).mockImplementation(() => undefined),
+    );
+    sealing.fails = true;
+    render(<PicksForm {...props()} />);
+
+    pickAway('Chelsea', 'Everton');
+    pickHome('Arsenal', 'Wolves');
+    // The same tries and waits as when sending fails.
+    await wait(SAVE_DELAY_MS);
+    expect(screen.getByText('2 picks not saved yet')).toBeDefined();
+    await wait(2000);
+    await wait(3999);
+    expect(screen.queryByRole('alert')).toBeNull();
+    await wait(1);
+
+    expect(screen.getByRole('alert').querySelector('p')?.textContent).toBe(
+      'Your last 2 picks aren’t saved, but they’re kept on this device. This device couldn’t lock them. Update your browser, or make them again on another device before the deadline.',
+    );
+    expect(actions.submitSealedPicks).not.toHaveBeenCalled();
+    for (const log of logs) {
+      expect(log).not.toHaveBeenCalled();
+      log.mockRestore();
+    }
+
+    sealing.fails = false;
+    actions.submitSealedPicks.mockResolvedValue(savedResult([chelseaEverton, arsenalWolves]));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await wait(0);
+    expect(actions.submitSealedPicks).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('gives the reason for the last try when the tries failed differently (#635)', async () => {
+    actions.submitSealedPicks.mockRejectedValue(new Error('offline'));
+    sealing.fails = true;
+    render(<PicksForm {...props()} />);
+
+    pickAway('Chelsea', 'Everton');
+    await wait(SAVE_DELAY_MS);
+    await wait(2000);
+    sealing.fails = false;
+    await wait(4000);
+
+    expect(actions.submitSealedPicks).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('alert').textContent).toMatch(/Check your connection/);
+    expect(screen.getByRole('alert').textContent).not.toMatch(/couldn’t lock/);
   });
 
   it('waits a minute when there were too many saves in a row', async () => {
