@@ -98,3 +98,112 @@
   right: calc(var(--kit-logo-size, var(--size-kit-logo)) * -0.28);
   transform: translateY(-50%) rotate(16deg);
 }
+
+/* The canvas a waving logo is drawn on (waving-logo.tsx): a little bigger than the logo, so the
+   cloth has room to move. The scale is WAVE_ROOM in wave.ts. */
+.kitLogoHome .kitLogoWave {
+  transform: translateY(-50%) rotate(-16deg) scale(1.12);
+}
+
+.kitLogoAway .kitLogoWave {
+  transform: translateY(-50%) rotate(16deg) scale(1.12);
+}
+
+.hiddenLogo {
+  visibility: hidden;
+}
+
+/* While a match is live, both kit colours drift behind the score. liveGlowStyle() gives stronger
+   colours, already faint enough for the text on top, so these layers only move them. Each side has
+   two soft ovals: one on the card itself and a smaller, lower one on `liveGlow`. Only `translate`
+   and `transform` move, so the browser can do it without painting the card again. */
+.liveGlow {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  pointer-events: none;
+}
+
+.liveGlow::before,
+.liveGlow::after {
+  position: absolute;
+  width: 72%;
+  inset-block: 5% -55%;
+  content: '';
+}
+
+.kitGlowLive::before,
+.kitGlowLive::after {
+  z-index: -2;
+  width: 104%;
+  inset-block: -60% -30%;
+}
+
+.kitGlowLive::before,
+.kitGlowLive::after,
+.liveGlow::before,
+.liveGlow::after {
+  opacity: var(--opacity-live-glow);
+  animation:
+    live-glow-across 3s ease-in-out infinite alternate,
+    live-glow-down 6s ease-in-out infinite alternate;
+  animation-delay: var(--live-glow-delay, 0s);
+}
+
+.kitGlowLive::before {
+  left: -47%;
+}
+
+.kitGlowLive::after {
+  right: -47%;
+  animation-duration: 4s, 5s;
+  animation-direction: alternate-reverse;
+}
+
+.liveGlow::before {
+  left: -12%;
+  background: radial-gradient(closest-side, var(--glow-home), transparent);
+  animation-duration: 6s, 3s;
+  animation-direction: alternate-reverse;
+}
+
+.liveGlow::after {
+  right: -12%;
+  background: radial-gradient(closest-side, var(--glow-away), transparent);
+  animation-duration: 5s, 4s;
+}
+
+/* The logos go in front of the moving colour, and a little stronger, so it doesn't hide them. */
+.kitGlowLive .kitLogo {
+  z-index: -1;
+  opacity: var(--opacity-kit-logo-live);
+}
+
+@keyframes live-glow-across {
+  from {
+    translate: -14% 0;
+  }
+
+  to {
+    translate: 14% 0;
+  }
+}
+
+@keyframes live-glow-down {
+  from {
+    transform: translateY(-17%);
+  }
+
+  to {
+    transform: translateY(17%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kitGlowLive::before,
+  .kitGlowLive::after,
+  .liveGlow::before,
+  .liveGlow::after {
+    animation: none;
+  }
+}

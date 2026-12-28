@@ -136,3 +136,52 @@ export function kitGlow(colour: string): { light: string | undefined; dark: stri
     dark: darkGlow,
   };
 }
+
+/** The strongest a live card's moving colour gets, 0 to 1, however dark or bright the kit is. */
+const LIVE_GLOW_MAX = { light: 0.34, dark: 0.78 } as const;
+
+/** Text on a live card keeps at least this much contrast where one kit colour is at its fullest. */
+export const LIVE_TEXT_CONTRAST = 6.5;
+
+/** `colour` at `alpha` on top of `under`, as `#rrggbb`. */
+function blend(colour: string, under: string, alpha: number): string {
+  const channel = (hex: string, i: number) => Number.parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2]
+    .map((i) => Math.round(channel(colour, i) * alpha + channel(under, i) * (1 - alpha)))
+    .map((value) => value.toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+/** The colour with as much alpha as the card's text allows, as `#rrggbbaa`. */
+function withLiveAlpha(colour: string, card: string, text: string, max: number): string {
+  let percent = Math.round(max * 100);
+  while (percent > 0 && contrast(blend(colour, card, percent / 100), text) < LIVE_TEXT_CONTRAST) {
+    percent -= 1;
+  }
+  return `${colour.toLowerCase()}${Math.round(percent * 2.55)
+    .toString(16)
+    .padStart(2, '0')}`;
+}
+
+/**
+ * The colour that moves behind a live match card, in each theme. It is the kit's glow colour,
+ * much stronger, but never so strong that the text on it gets hard to read: pale kits come out
+ * fainter. A kit with no glow in a theme moves in grey, so both sides of a live card move.
+ */
+export function liveGlow(colour: string): { light: string; dark: string } {
+  const glow = kitGlow(colour);
+  return {
+    light: withLiveAlpha(
+      glow.light ?? light.chartBarMuted,
+      light.bgCardRaisedEnd,
+      light.textPrimary,
+      LIVE_GLOW_MAX.light,
+    ),
+    dark: withLiveAlpha(
+      glow.dark ?? dark.textSecondary,
+      dark.bgCardRaisedStart,
+      dark.textPrimary,
+      LIVE_GLOW_MAX.dark,
+    ),
+  };
+}

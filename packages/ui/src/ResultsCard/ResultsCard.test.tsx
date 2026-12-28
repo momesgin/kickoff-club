@@ -25,6 +25,20 @@ describe('ResultsCard', () => {
     expect(screen.queryByText('7 backed Arsenal, 3 Chelsea')).toBeNull();
   });
 
+  it('moves the kit colours behind the card only while the match is live', () => {
+    const { container, rerender } = render(<ResultsCard {...base} />);
+    const card = () => container.querySelector<HTMLElement>('article');
+    const delay = () => card()?.style.getPropertyValue('--live-glow-delay');
+    for (const status of ['sealed', 'upcoming', 'final', 'corrected'] as const) {
+      rerender(<ResultsCard {...base} status={status} />);
+      expect(card()?.className).not.toMatch(/kitGlowLive/);
+      expect(delay()).toBe('');
+    }
+    rerender(<ResultsCard {...base} status="live" />);
+    expect(card()?.className).toMatch(/kitGlowLive/);
+    expect(delay()).toMatch(/^-\d+s$/);
+  });
+
   it('shows each uploaded logo big and faded behind its side, and none for a shirt (#552)', () => {
     const { container, rerender } = render(<ResultsCard {...base} />);
     expect(container.querySelectorAll('[aria-hidden="true"] > img')).toHaveLength(0);
@@ -153,6 +167,20 @@ describe('ResultsCard', () => {
     expect(screen.getByText('Sun 14 Dec')).toBeTruthy();
     expect(markOf('Arsenal')?.className).toMatch(/picked/);
     expect(screen.queryByText('FT')).toBeNull();
+  });
+
+  it('gives only a live card logos that can wave, with the still logo until they do', () => {
+    const logos = {
+      home: { ...base.home, logo: '/logos/arsenal.png' },
+      away: { ...base.away, logo: '/logos/chelsea.png' },
+    };
+    const { container, rerender } = render(<ResultsCard {...base} {...logos} />);
+    expect(container.querySelectorAll('canvas')).toHaveLength(0);
+    rerender(<ResultsCard {...base} {...logos} status="live" />);
+    expect(container.querySelectorAll('canvas')).toHaveLength(2);
+    const still = [...container.querySelectorAll('[aria-hidden="true"] > img')];
+    expect(still).toHaveLength(2);
+    for (const image of still) expect(image.className).not.toMatch(/hiddenLogo/);
   });
 
   it('is a button that opens the picks only when given onSelect', () => {

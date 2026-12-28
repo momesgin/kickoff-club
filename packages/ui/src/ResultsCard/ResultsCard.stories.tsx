@@ -1,9 +1,40 @@
-import { expect, fn, userEvent } from 'storybook/test';
+import { expect, fn, userEvent, waitFor } from 'storybook/test';
 
 import { sampleLogo } from '../shared/sample-logos.ts';
 import { ResultsCard } from './ResultsCard.tsx';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
+
+/**
+ * What a waving logo's canvas shows: how much of it is drawn on, how many of its corners are, and
+ * how much of its middle is white. A whole sample logo is round, with white letters in the middle.
+ */
+const look = (canvas: HTMLCanvasElement) => {
+  const { width: size } = canvas;
+  const pixels = canvas.getContext('2d')?.getImageData(0, 0, size, size).data ?? [];
+  const part = (left: number, top: number, side: number, test: (at: number) => boolean) => {
+    let count = 0;
+    for (let y = top; y < top + side; y += 1) {
+      for (let x = left; x < left + side; x += 1) if (test((y * size + x) * 4)) count += 1;
+    }
+    return count / (side * side);
+  };
+  const drawn = (at: number) => (pixels[at + 3] ?? 0) > 20;
+  const white = (at: number) => drawn(at) && Math.min(...pixels.slice(at, at + 3)) > 200;
+  const edge = Math.floor(size / 12);
+  const corners = [
+    [0, 0],
+    [size - edge, 0],
+    [0, size - edge],
+    [size - edge, size - edge],
+  ] as const;
+  const third = Math.floor(size / 3);
+  return {
+    drawn: part(0, 0, size, drawn),
+    corners: corners.filter(([x, y]) => part(x, y, edge, drawn) > 0.1).length,
+    letters: part(third, third, third, white),
+  };
+};
 
 const meta = {
   title: 'Results/ResultsCard',
@@ -59,6 +90,43 @@ export const YourScoreResult: Story = {
 
 export const Live: Story = {
   args: { status: 'live', score: { home: 1, away: 1 }, minute: "67'", outcome: undefined },
+};
+
+/** Several live cards at once: the kit colours move and the logos wave, not in step. */
+export const LiveTogether: Story = {
+  args: { status: 'live', score: { home: 1, away: 1 }, outcome: undefined },
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 'var(--space-12)' }}>
+      <ResultsCard
+        {...args}
+        home={{ name: 'Blues', colour: '#0057b8', logo: sampleLogo('#0057b8', 'BL') }}
+        away={{ name: 'Reds', colour: '#db0007', logo: sampleLogo('#db0007', 'RE') }}
+        yourScore={{ home: 1, away: 2 }}
+        yourPick="away"
+      />
+      <ResultsCard
+        {...args}
+        home={{ name: 'Newcastle', colour: '#241f20' }}
+        away={{ name: 'Fulham', colour: '#ffffff' }}
+      />
+      <ResultsCard
+        {...args}
+        home={{ name: 'Golds', colour: '#fdb913', logo: sampleLogo('#fdb913', 'GO') }}
+        away={{ name: 'Navies', colour: '#034694', logo: sampleLogo('#034694', 'NA') }}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const cloths = [...canvasElement.querySelectorAll('canvas')];
+    await expect(cloths).toHaveLength(4);
+    for (const cloth of cloths) {
+      await waitFor(() => expect(cloth).toBeVisible());
+      await waitFor(() => expect(look(cloth).drawn).toBeGreaterThan(0.5));
+      // The whole logo, not a part of it made bigger.
+      await expect(look(cloth).corners).toBe(0);
+      await expect(look(cloth).letters).toBeGreaterThan(0.05);
+    }
+  },
 };
 
 /** Before kickoff nothing about anyone's picks shows, not even the split. */
