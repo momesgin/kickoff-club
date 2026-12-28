@@ -64,3 +64,40 @@ export const Stress: Story = {
   },
   globals: { viewport: { value: 'narrow' } },
 };
+
+/** A page 25% taller than the box around it, which stands in for the part of it on screen. */
+const pageInAShortBox = (contentHeight: string): Story => ({
+  args: { active: 'leagues' },
+  decorators: [
+    (Story) => (
+      <div data-testid="box" style={{ blockSize: '80dvh', overflowY: 'auto' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', minBlockSize: '100dvh' }}>
+          <main style={{ flex: '1 0 auto', blockSize: contentHeight }}>Your leagues</main>
+          <div style={{ position: 'sticky', insetBlockEnd: 0 }}>
+            <Story />
+          </div>
+        </div>
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const box = canvas.getByTestId('box');
+    const bar = canvas.getByRole('navigation');
+    const gap = () =>
+      Math.abs(box.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom);
+
+    await expect(box.scrollHeight).toBeGreaterThan(box.clientHeight);
+    await expect(gap()).toBeLessThan(1);
+    box.scrollTop = box.scrollHeight;
+    await expect(gap()).toBeLessThan(1);
+  },
+});
+
+/**
+ * An installed iPhone app can open with less of the page on screen than its full height. The bar
+ * is at the foot of what shows, before and after a scroll, on a page with little on it.
+ */
+export const FootOfAShortPage: Story = pageInAShortBox('auto');
+
+/** The same on a page much taller than the screen. */
+export const FootOfATallPage: Story = pageInAShortBox('200dvh');
