@@ -3,7 +3,7 @@ import { planImport } from '@kickoff/import';
 import { parseStartingPoints } from '../pools/members.ts';
 import { parseReading } from './view.ts';
 
-import type { ImportContext, ImportPlayer, SaveImportInput } from '@kickoff/db';
+import type { ImportContext, ImportMode, ImportPlayer, SaveImportInput } from '@kickoff/db';
 import type { ImportPlan, PoolPlayer } from '@kickoff/import';
 
 /** What a name in the import becomes: a member, a new player who isn't on the app yet, or left out. */
@@ -57,11 +57,15 @@ export interface ReviewView {
 
 const plural = (n: number, one: string, many = `${one}s`) => `${String(n)} ${n === 1 ? one : many}`;
 
-/** The "Check the import" page: one row per name, with who it is and their starting points. */
+/**
+ * The "Check the import" page: one row per name, with who it is and their points. Once the league
+ * has started, only a table can be saved, as totals (#671): the app counts the picks itself.
+ */
 export const reviewView = (
   plan: ImportPlan,
   players: readonly PoolPlayer[],
   roundLabel: string,
+  mode: ImportMode = 'starting',
 ): ReviewView => {
   const memberOptions = [...players]
     .sort((a, b) => a.name.localeCompare(b.name, 'en-GB'))
@@ -122,11 +126,15 @@ export const reviewView = (
     })),
     notes,
     save:
-      plan.names.length > 0
-        ? `Save starting points for ${plural(plan.names.length, 'player')}`
+      plan.names.length > 0 && canSave(mode, plan)
+        ? `Save ${mode === 'totals' ? 'totals' : 'starting points'} for ${plural(plan.names.length, 'player')}`
         : null,
   };
 };
+
+/** Whether what was read can be saved: once a league has started, only a table can. */
+export const canSave = (mode: ImportMode, plan: ImportPlan): boolean =>
+  mode === 'starting' || (mode === 'totals' && plan.source === 'table');
 
 export type ResolvedPlayers =
   | { readonly ok: true; readonly players: SaveImportInput['players'] }

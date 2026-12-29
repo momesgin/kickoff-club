@@ -83,6 +83,17 @@ describe('reviewView', () => {
     expect(table.save).toBe('Save starting points for 1 player');
   });
 
+  it('saves a table as totals once a home/away league has started, and no picks grids (#671)', () => {
+    const table: ImportPlan = {
+      ...plan,
+      source: 'table',
+      names: [{ key: 'kim', written: 'Kim', suggestion: 'kim', points: 40, correct: null }],
+    };
+    expect(reviewView(table, players, 'Matchweek', 'totals').save).toBe('Save totals for 1 player');
+    expect(reviewView(plan, players, 'Matchweek', 'totals').save).toBeNull();
+    expect(reviewView(table, players, 'Matchweek', 'locked').save).toBeNull();
+  });
+
   it('has nothing to save without names', () => {
     expect(reviewView({ ...plan, names: [] }, players, 'Round').save).toBeNull();
   });

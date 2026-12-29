@@ -17,16 +17,21 @@ import type { SaveImportState } from '../actions.ts';
 export function ReviewForm({
   names,
   save,
+  totals,
   saveAction,
 }: {
   readonly names: readonly ReviewName[];
   readonly save: string;
+  /** The points are everyone's totals now, not their starting points (#671). */
+  readonly totals: boolean;
   readonly saveAction: (state: SaveImportState, form: FormData) => Promise<SaveImportState>;
 }) {
   const [state, action, pending] = useActionState(saveAction, null);
   return (
     <form action={action} className={manage.section}>
-      <h3 className={manage.overline}>Name → player and starting points</h3>
+      <h3 className={manage.overline}>
+        {totals ? 'Name → player and total' : 'Name → player and starting points'}
+      </h3>
       <ul className={manage.list}>
         {names.map((name) => (
           <li key={name.key} className={styles.nameRow}>
@@ -49,7 +54,7 @@ export function ReviewForm({
               ))}
             </select>
             <TextField
-              label={`Starting points for ${name.written}`}
+              label={`${totals ? 'Total' : 'Starting points'} for ${name.written}`}
               name={name.pointsField}
               type="number"
               inputMode="numeric"
@@ -63,9 +68,11 @@ export function ReviewForm({
         ))}
       </ul>
       <p className={manage.note}>
-        Starting points are each player’s total before this league starts on the app. Players who
-        haven’t joined yet get a row on the table. When they join, you can merge them in Manage ›
-        Members and they keep their points.
+        {totals
+          ? 'This becomes each player’s total now, with the points from their picks in the app included.'
+          : 'Starting points are each player’s total before this league starts on the app.'}{' '}
+        Players who haven’t joined yet get a row on the table. When they join, you can merge them in
+        Manage › Members and they keep their points.
       </p>
       {state !== null && (
         <Notice kind="danger" live>
