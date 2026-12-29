@@ -59,7 +59,7 @@ export const homeAwayNotes = (leagues: readonly HomeAwayLeague[]): string[] => {
   const groups = new Map<string, string[]>();
   for (const league of leagues) {
     const rule = [
-      `The right one is ${points(league.pointsPerCorrectPick)}, and a draw counts as Away.`,
+      `A right pick is ${points(league.pointsPerCorrectPick)}.`,
       league.missedPickPoints === 0 ? '' : `A missed pick is ${points(league.missedPickPoints)}.`,
     ]
       .filter(Boolean)
@@ -68,6 +68,6 @@ export const homeAwayNotes = (leagues: readonly HomeAwayLeague[]): string[] => {
   }
   return [...groups].map(
     ([rule, names]) =>
-      `${listNames(names)} ${names.length === 1 ? 'reads' : 'read'} Home or Away from your score. ${rule}`,
+      `${listNames(names)} ${names.length === 1 ? 'reads' : 'read'} Home or Away from your score. Home is the team on the left, and a draw counts as Away. ${rule}`,
   );
 };

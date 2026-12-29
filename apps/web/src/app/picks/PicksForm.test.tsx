@@ -538,7 +538,9 @@ describe('PicksForm', () => {
       );
 
       expect(
-        screen.getByText('Local League reads Home or Away from your score. A draw counts as Away.'),
+        screen.getByText(
+          'Local League reads Home or Away from your score. Home is the team on the left, and a draw counts as Away.',
+        ),
       ).toBeDefined();
       expect(screen.getByText('1 of 2 saved')).toBeDefined();
     });

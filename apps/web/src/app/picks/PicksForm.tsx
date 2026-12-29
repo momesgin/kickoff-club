@@ -333,7 +333,8 @@ export function PicksForm(props: PicksFormProps) {
               .join(' ')}
             icon="info"
           >
-            {tapNames} reads Home or Away from your score. A draw counts as Away.
+            {tapNames} reads Home or Away from your score. Home is the team on the left, and a draw
+            counts as Away.
           </Notice>
         )}
         <div className={styles.list}>
