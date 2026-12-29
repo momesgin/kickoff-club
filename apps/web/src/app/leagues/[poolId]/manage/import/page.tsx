@@ -16,36 +16,14 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Import old results' };
 
-const count = (value: string | string[] | undefined) =>
-  typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : null;
-
-/** "Saved starting points for 12 players. 2 of them aren't on the app yet." after a save. */
-const savedNote = (
-  players: string | string[] | undefined,
-  added: string | string[] | undefined,
-) => {
-  const saved = count(players);
-  if (saved === null) return null;
-  const newOnes = count(added) ?? 0;
-  const text = `Saved starting points for ${String(saved)} ${saved === 1 ? 'player' : 'players'}.`;
-  if (newOnes === 0) return text;
-  if (newOnes === saved)
-    return `${text} ${saved === 1 ? 'They aren’t' : 'None of them are'} on the app yet.`;
-  return `${text} ${String(newOnes)} of them ${newOnes === 1 ? 'isn’t' : 'aren’t'} on the app yet.`;
-};
-
 /**
  * Import old results (Penpot `phone / import-screenshots`): upload screenshots of the old sheet's
  * table or picks, or a CSV export of it (#45), and see each one read. The review turns them into
  * starting points (#444). Admin only, only with a Claude API key set, and only until the pool's
  * first counted round locks.
  */
-export default async function ImportPage({
-  params,
-  searchParams,
-}: PageProps<'/leagues/[poolId]/manage/import'>) {
+export default async function ImportPage({ params }: PageProps<'/leagues/[poolId]/manage/import'>) {
   const { poolId } = await params;
-  const { players, added } = await searchParams;
   const { user, loaded } = await loadImport(poolId);
   const { db } = database();
   const [saved, locked] = await Promise.all([
@@ -65,7 +43,6 @@ export default async function ImportPage({
     const kind = parseReading(row.reading)?.kind;
     return kind === 'picks_grid' || kind === 'standings';
   });
-  const done = savedNote(players, added);
 
   return (
     <ManageShell
@@ -77,14 +54,6 @@ export default async function ImportPage({
         to: 'Settings',
       }}
     >
-      {done && (
-        <Notice kind="info" icon="check" live>
-          {done}{' '}
-          <Link href={`/leagues/${poolId}/table`} className={manage.textLink}>
-            See the table
-          </Link>
-        </Notice>
-      )}
       <section className={manage.section} aria-labelledby="import">
         <h2 id="import" className={styles.heading}>
           Import old results
