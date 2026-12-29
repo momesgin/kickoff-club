@@ -27,6 +27,7 @@ import {
   resolvePlayers,
 } from '../../../../../lib/import/review.ts';
 import { csvSheetReader, importCaps, screenshotReader } from '../../../../../lib/import/server.ts';
+import { poolHref } from '../../../../../lib/pools/current.ts';
 import { isPoolFinished } from '../../../../../lib/pools/finished.ts';
 import { logActivity } from '../../../../../lib/pools/log-activity.ts';
 import { rescorePool } from '../../../../../lib/pools/rescore.ts';
@@ -166,7 +167,6 @@ export async function saveImportAction(
     });
   }
   revalidatePath(`/leagues/${poolId}`, 'layout');
-  redirect(
-    `/leagues/${poolId}/manage/import?players=${String(result.players)}&added=${String(result.playersAdded)}`,
-  );
+  // The table shows the new points, and lists the import under the admin's changes (#672).
+  redirect(poolHref(poolId, 'table'));
 }
