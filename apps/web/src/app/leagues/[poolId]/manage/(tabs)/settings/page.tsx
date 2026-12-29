@@ -232,7 +232,11 @@ export default async function SettingsPage({
             {/* Import has several steps of its own, so it keeps its own page. */}
             <SettingsLink
               label="Import old results"
-              hint="Starting points from your old table or picks"
+              hint={
+                settings.rulesLocked && settings.pickStyle === 'home_away'
+                  ? 'Update everyone’s points from your latest table'
+                  : 'Starting points from your old table or picks'
+              }
               value=""
               href={`/leagues/${poolId}/manage/import`}
             />

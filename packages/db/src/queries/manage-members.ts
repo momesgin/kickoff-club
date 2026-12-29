@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNotNull, isNull, ne, sql, sum } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql, sum } from 'drizzle-orm';
 
 import { rounds } from '../schema/competitions.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
@@ -121,6 +121,33 @@ export const setStartingPoints = (
     return { from: member.startingPoints, to: points };
   });
 
+/**
+ * The points the app counted from each member's picks so far, without their starting points.
+ * Added up from the rounds, not read from a total: a saved total can still hold the starting
+ * points from before the last change. A member with no scored round is left out.
+ */
+export const countedPoints = async (
+  db: Database,
+  poolId: string,
+  membershipIds: readonly string[],
+): Promise<ReadonlyMap<string, number>> => {
+  if (membershipIds.length === 0) return new Map();
+  const rows = await db
+    .select({
+      membershipId: roundStandings.membershipId,
+      points: sum(roundStandings.roundPoints).mapWith(Number),
+    })
+    .from(roundStandings)
+    .where(
+      and(
+        eq(roundStandings.poolId, poolId),
+        inArray(roundStandings.membershipId, [...membershipIds]),
+      ),
+    )
+    .groupBy(roundStandings.membershipId);
+  return new Map(rows.map((row) => [row.membershipId, row.points]));
+};
+
 /** What `setTotalPoints` did: the total before and after, or why nothing changed. */
 export type SetTotalPointsResult =
   | { readonly from: number; readonly to: number }
@@ -160,13 +187,7 @@ export const setTotalPoints = (
       .for('update', { of: memberships });
     if (!member) return 'not-member';
     if (member.pickStyle !== 'home_away') return 'not-open';
-    // Added up from the rounds, not read from a total: a saved total can still hold the starting
-    // points from before the last change.
-    const [scored] = await tx
-      .select({ points: sum(roundStandings.roundPoints).mapWith(Number) })
-      .from(roundStandings)
-      .where(and(eq(roundStandings.poolId, poolId), eq(roundStandings.membershipId, membershipId)));
-    const counted = scored?.points ?? 0;
+    const counted = (await countedPoints(tx, poolId, [membershipId])).get(membershipId) ?? 0;
     if (total < counted) return { counted };
     const startingPoints = total - counted;
     if (startingPoints !== member.startingPoints) {

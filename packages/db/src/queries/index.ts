@@ -46,7 +46,6 @@ export {
   addPlaceholder,
   deletePlaceholder,
   handOverAdmin,
-  isFirstRoundLocked,
   leavePool,
   listPoolMembers,
   mergePlaceholder,
@@ -222,6 +221,7 @@ export {
 export type { SeasonEndPool } from './season-end.ts';
 export {
   deleteImportReading,
+  findImportMode,
   findImportReading,
   findReadingByFingerprint,
   listImportReadings,
@@ -234,6 +234,7 @@ export {
 } from './imports.ts';
 export type {
   ImportContext,
+  ImportMode,
   ImportPlayer,
   ImportReading,
   MonthlySpend,

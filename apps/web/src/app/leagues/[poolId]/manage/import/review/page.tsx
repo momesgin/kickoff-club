@@ -18,7 +18,8 @@ export const metadata: Metadata = { title: 'Check the import' };
 /**
  * Check the import (Penpot `phone / import-review`): who each name is and their starting points
  * (#444), from a table or added up from picks grids. Saving sets the starting points, adds the
- * players who aren't on the app yet, and works the table out again.
+ * players who aren't on the app yet, and works the table out again. Once a home/away league has
+ * started, a table sets everyone's total instead (#671).
  */
 export default async function ReviewPage({
   params,
@@ -32,7 +33,7 @@ export default async function ReviewPage({
   ]);
   if (!context) notFound();
   const plan = poolPlan(context, readings);
-  const view = reviewView(plan, context.players, loaded.pool.roundLabel);
+  const view = reviewView(plan, context.players, loaded.pool.roundLabel, context.mode);
 
   return (
     <ManageShell
@@ -52,13 +53,13 @@ export default async function ReviewPage({
         </Notice>
       )}
 
-      {context.locked ? (
+      {context.mode === 'locked' ? (
         <Notice kind="info">
           {`Picks for this league’s first ${loaded.pool.roundLabel.toLocaleLowerCase('en-GB')} have closed, so the app counts the points from here. Old results and starting points are now locked.`}
         </Notice>
       ) : (
         <>
-          {plan.source === 'picks' && (
+          {plan.source === 'picks' && context.mode === 'starting' && (
             <section className={manage.section} aria-labelledby="rounds">
               <h3 id="rounds" className={manage.overline}>
                 {`${loaded.pool.roundLabel}s found`}
@@ -72,12 +73,15 @@ export default async function ReviewPage({
           )}
           {view.save === null ? (
             <p className={manage.note}>
-              No names found yet. Add a screenshot of your old table, or of the picks grids.
+              {context.mode === 'totals'
+                ? 'Add a screenshot of the latest table. This league has started, so the app counts the picks itself.'
+                : 'No names found yet. Add a screenshot of your old table, or of the picks grids.'}
             </p>
           ) : (
             <ReviewForm
               names={view.names}
               save={view.save}
+              totals={context.mode === 'totals'}
               saveAction={saveImportAction.bind(null, poolId)}
             />
           )}
