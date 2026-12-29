@@ -18,7 +18,7 @@ describe('homeAwayNotes', () => {
 
   it('explains home or away scoring, with what a draw means', () => {
     expect(homeAwayNotes([league('Brothers')])).toEqual([
-      'Brothers reads Home or Away from your score. The right one is 1 point, and a draw counts as Away.',
+      'Brothers reads Home or Away from your score. Home is the team on the left, and a draw counts as Away. A right pick is 1 point.',
     ]);
   });
 
@@ -28,8 +28,8 @@ describe('homeAwayNotes', () => {
 
   it('gives leagues that count the same one note (#546)', () => {
     expect(homeAwayNotes([league('Local'), league('Office'), league('Family', 2)])).toEqual([
-      'Local and Office read Home or Away from your score. The right one is 1 point, and a draw counts as Away.',
-      'Family reads Home or Away from your score. The right one is 2 points, and a draw counts as Away.',
+      'Local and Office read Home or Away from your score. Home is the team on the left, and a draw counts as Away. A right pick is 1 point.',
+      'Family reads Home or Away from your score. Home is the team on the left, and a draw counts as Away. A right pick is 2 points.',
     ]);
   });
 });
