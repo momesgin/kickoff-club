@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { sampleGrid, sampleTable } from './testing.ts';
-import { parseReading, readingDetail, readingRow } from './view.ts';
+import { parseReading, readingDetail, readingNotes, readingRow } from './view.ts';
 
 describe('readingRow', () => {
   it('sums up a clean grid and a clean table', () => {
@@ -41,7 +41,7 @@ describe('readingRow', () => {
     });
   });
 
-  it('asks for a check when the reading disagrees with itself', () => {
+  it('says a grid is read even when it disagrees with itself (#675)', () => {
     const grid = sampleGrid();
     const jo = grid.picks[2];
     if (!jo) throw new Error('sample has three players');
@@ -53,8 +53,8 @@ describe('readingRow', () => {
       ],
     };
     expect(readingRow('a', misread)).toMatchObject({
-      detail: '3 players · 2 things to check',
-      status: 'check',
+      detail: '3 players',
+      status: 'read',
     });
   });
 
@@ -63,6 +63,43 @@ describe('readingRow', () => {
       'Not a league screenshot',
     );
     expect(readingRow('a', parseReading({ kind: 'nonsense' }))).toMatchObject({ status: 'check' });
+  });
+});
+
+describe('readingNotes', () => {
+  const unsorted = () => {
+    const table = sampleTable();
+    return {
+      ...table,
+      standings: [...table.standings].reverse(),
+      doubts: ['The last row is cut.'],
+    };
+  };
+
+  it('gives what may be read wrong in a table, then what the reader wasn’t sure of (#675)', () => {
+    expect(readingNotes([unsorted()], 'table')).toEqual([
+      'The table isn’t sorted by points.',
+      'The last row is cut.',
+    ]);
+    expect(readingNotes([sampleTable()], 'table')).toEqual([]);
+  });
+
+  it('names the reading when there are more, and skips the ones the import doesn’t use', () => {
+    expect(readingNotes([unsorted(), sampleTable(), sampleGrid(), null], 'table')).toEqual([
+      'Table · 2 players: The table isn’t sorted by points.',
+      'Table · 2 players: The last row is cut.',
+    ]);
+    expect(readingNotes([unsorted()], 'picks')).toEqual([]);
+    expect(readingNotes([unsorted()], 'none')).toEqual([]);
+  });
+
+  it('leaves out unreadable picks, which the import counts itself', () => {
+    const grid = sampleGrid();
+    const picks = grid.picks.map((row) => ({
+      ...row,
+      cells: row.cells.map(() => ({ pick: 'unreadable' as const, highlighted: false })),
+    }));
+    expect(readingNotes([{ ...grid, picks }], 'picks')).toEqual([]);
   });
 });
 
