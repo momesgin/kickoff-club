@@ -110,11 +110,28 @@ describe('membersView', () => {
     ).not.toContain('starting-points');
   });
 
+  it('lets the admin and co-admins change totals for everyone still in, when the league allows it (#666)', () => {
+    const rows = membersView(
+      members.map((member) => ({ ...member, startingPoints: 1 })),
+      { userId: 'u-ka', role: 'co_admin' },
+      { totalPointsOpen: true },
+    );
+    expect(rows.map((row) => [row.name, row.actions.includes('total-points')])).toEqual([
+      ['Mo', true],
+      ['Kaveh', true],
+      ['Michael', true],
+      ['Ali F', true],
+      ['Lee', false],
+    ]);
+    expect(rows[3]).toMatchObject({ totalPoints: 40, countedPoints: 39 });
+    expect(rows.flatMap((row) => row.actions)).not.toContain('starting-points');
+  });
+
   it('offers nothing once the season is over and the league is read-only (#412)', () => {
     const rows = membersView(
       members,
       { userId: 'u-mo', role: 'admin' },
-      { readOnly: true, startingPointsOpen: true },
+      { readOnly: true, startingPointsOpen: true, totalPointsOpen: true },
     );
     expect(rows.flatMap((row) => row.actions)).toEqual([]);
     expect(rows[1]?.meta).toBe('83 pts');

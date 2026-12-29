@@ -54,12 +54,14 @@ export {
   renamePlaceholder,
   setCoAdmin,
   setStartingPoints,
+  setTotalPoints,
 } from './manage-members.ts';
 export type {
   AddPlaceholderResult,
   LeavePoolResult,
   PoolMember,
   SetStartingPointsResult,
+  SetTotalPointsResult,
 } from './manage-members.ts';
 export { hasMatchOn, listRoundMatches } from './matches.ts';
 export type { LiveWindow, RoundMatch } from './matches.ts';

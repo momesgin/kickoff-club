@@ -12,6 +12,7 @@ import {
   renamePlaceholderAction,
   runMemberAction,
   setStartingPointsAction,
+  setTotalPointsAction,
 } from './actions.ts';
 
 import type { MemberAction, MemberView } from '../../../../../../lib/pools/members.ts';
@@ -24,6 +25,10 @@ const options: Record<
   'starting-points': {
     label: 'Set starting points',
     description: 'Their points from before the app. Added to their total on the table.',
+  },
+  'total-points': {
+    label: 'Change points',
+    description: 'Set their total on the table. Later matchweeks add to it.',
   },
   'make-co-admin': {
     label: 'Make co-admin',
@@ -67,7 +72,8 @@ type Step =
   | { readonly kind: 'merge' }
   | { readonly kind: 'merge-confirm'; readonly into: MemberView }
   | { readonly kind: 'rename' }
-  | { readonly kind: 'starting-points' };
+  | { readonly kind: 'starting-points' }
+  | { readonly kind: 'total-points' };
 
 const confirmNote = (action: MemberAction, member: MemberView) => {
   const { name } = member;
@@ -83,14 +89,14 @@ export function MembersList({
   poolId,
   members,
   canAddPlaceholder = false,
-  startingPointsNote = null,
+  pointsNote = null,
 }: {
   readonly poolId: string;
   readonly members: readonly MemberView[];
   /** The admin can add a player who isn't on the app yet, until the first round locks (#443). */
   readonly canAddPlaceholder?: boolean;
-  /** Says how starting points work while they can still change. */
-  readonly startingPointsNote?: string | null;
+  /** Says how points can change, while they can. */
+  readonly pointsNote?: string | null;
 }) {
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<MemberView | null>(null);
@@ -161,7 +167,12 @@ export function MembersList({
               description={options[action].description}
               kind={options[action].danger ? 'danger' : 'default'}
               onClick={() => {
-                if (action === 'merge' || action === 'rename' || action === 'starting-points')
+                if (
+                  action === 'merge' ||
+                  action === 'rename' ||
+                  action === 'starting-points' ||
+                  action === 'total-points'
+                )
                   setStep({ kind: action });
                 else if (options[action].confirm) setStep({ kind: 'confirm', action });
                 else finish(() => runMemberAction(poolId, open.membershipId, action));
@@ -250,6 +261,16 @@ export function MembersList({
             onBack={back}
           />
         )}
+
+        {open && step.kind === 'total-points' && (
+          <TotalPointsForm
+            key={open.membershipId}
+            poolId={poolId}
+            member={open}
+            onDone={close}
+            onBack={back}
+          />
+        )}
       </Sheet>
 
       {canAddPlaceholder && (
@@ -284,7 +305,7 @@ export function MembersList({
           </Button>
         </>
       )}
-      {startingPointsNote !== null && <p className={styles.note}>{startingPointsNote}</p>}
+      {pointsNote !== null && <p className={styles.note}>{pointsNote}</p>}
     </>
   );
 }
@@ -330,6 +351,53 @@ function StartingPointsForm({
         defaultValue={member.startingPoints}
         required
         hint="Their total before the first round on the app. Everyone sees this change on the Table."
+        error={errorOf(state)}
+        focusOnMount
+      />
+      <Button type="submit" kind="secondary" fullWidth loading={pending}>
+        Save
+      </Button>
+      <Button kind="outline" fullWidth disabled={pending} onClick={onBack}>
+        Back
+      </Button>
+    </form>
+  );
+}
+
+function TotalPointsForm({
+  poolId,
+  member,
+  onDone,
+  onBack,
+}: {
+  readonly poolId: string;
+  readonly member: MemberView;
+  readonly onDone: () => void;
+  readonly onBack: () => void;
+}) {
+  const [state, action, pending] = useActionState(
+    setTotalPointsAction.bind(null, poolId, member.membershipId),
+    null,
+  );
+  useDoneEffect(state, onDone);
+
+  return (
+    <form action={action} className={styles.confirm}>
+      <TextField
+        label="Total points"
+        name="points"
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={maxStartingPoints}
+        step={1}
+        defaultValue={member.totalPoints}
+        required
+        hint={`${
+          member.countedPoints > 0
+            ? `Includes ${String(member.countedPoints)} from their picks in the app. `
+            : ''
+        }Everyone sees this change on the Table.`}
         error={errorOf(state)}
         focusOnMount
       />

@@ -33,6 +33,7 @@ export interface MemberInput {
 /** Things the viewer may do to a member, shown in that member's ⋮ sheet. */
 export type MemberAction =
   | 'starting-points'
+  | 'total-points'
   | 'make-co-admin'
   | 'remove-co-admin'
   | 'make-admin'
@@ -50,6 +51,9 @@ export interface MemberView {
   /** The sheet's subtitle: "Player · 83 pts · joined 1 Dec". */
   readonly summary: string;
   readonly startingPoints: number;
+  /** Their total now, and how much of it the app counted from their picks. */
+  readonly totalPoints: number;
+  readonly countedPoints: number;
   readonly actions: readonly MemberAction[];
 }
 
@@ -62,7 +66,8 @@ const roleName = { admin: 'Admin', co_admin: 'Co-admin', player: 'Player' } as c
  * may do. The admin can change roles, hand over the pool and remove anyone but themselves; a
  * co-admin can remove players. Placeholders (players not on the app yet) are the admin's alone:
  * merge into a player who joined, rename or delete. Until the first counted round locks, the admin and co-admins
- * can set anyone's starting points, their own included (#443). Otherwise people who left have no
+ * can set anyone's starting points, their own included (#443). After that, in a
+ * home/away league, they can still set anyone's total (#666). Otherwise people who left have no
  * actions. Once the season is over the pool is read-only, so nobody has any (#412).
  */
 export const membersView = (
@@ -71,7 +76,12 @@ export const membersView = (
   {
     readOnly = false,
     startingPointsOpen = false,
-  }: { readonly readOnly?: boolean; readonly startingPointsOpen?: boolean } = {},
+    totalPointsOpen = false,
+  }: {
+    readonly readOnly?: boolean;
+    readonly startingPointsOpen?: boolean;
+    readonly totalPointsOpen?: boolean;
+  } = {},
 ): readonly MemberView[] =>
   members.map((member) => {
     const you = member.userId === viewer.userId;
@@ -101,6 +111,7 @@ export const membersView = (
 
     const actions: MemberAction[] = [];
     if (!readOnly && startingPointsOpen && !left) actions.push('starting-points');
+    if (!readOnly && totalPointsOpen && !left) actions.push('total-points');
     const admin = viewer.role === 'admin' && !readOnly;
     if (!readOnly && !you && !placeholder && !left && member.role !== 'admin') {
       if (admin) {
@@ -118,6 +129,8 @@ export const membersView = (
       you,
       summary,
       startingPoints: member.startingPoints,
+      totalPoints: member.totalPoints,
+      countedPoints: member.totalPoints - member.startingPoints,
       actions,
     };
   });

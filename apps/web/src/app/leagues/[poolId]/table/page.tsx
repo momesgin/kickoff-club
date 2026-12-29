@@ -296,8 +296,7 @@ export default async function TablePage({
                   ))}
                 </dl>
                 <p className={styles.small}>
-                  Points from before the league moved to the app, set by the admin. They are part of
-                  every total.
+                  Points from outside the app, set by the admin. They are part of every total.
                 </p>
               </section>
             )}
