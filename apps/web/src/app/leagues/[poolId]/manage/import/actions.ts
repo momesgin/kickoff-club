@@ -2,7 +2,7 @@
 
 import {
   deleteImportReading,
-  isFirstRoundLocked,
+  findImportMode,
   listImportReadings,
   listPlayerPools,
   loadImportContext,
@@ -19,6 +19,7 @@ import { readCsv } from '../../../../../lib/import/csv.ts';
 import { MAX_IMAGE_BYTES } from '../../../../../lib/import/image.ts';
 import { readScreenshot } from '../../../../../lib/import/read.ts';
 import {
+  canSave,
   nameField,
   parseChoice,
   pointsField,
@@ -51,7 +52,7 @@ const lockedMessage =
 export async function readScreenshotAction(poolId: string, form: FormData): Promise<ReadOutcome> {
   const user = await adminOf(poolId);
   if (!user) return { status: 'error', message: 'Only the admin can import results.' };
-  if (await isFirstRoundLocked(database().db, poolId)) {
+  if ((await findImportMode(database().db, poolId)) === 'locked') {
     return { status: 'error', message: lockedMessage };
   }
   const reader = screenshotReader();
@@ -78,7 +79,7 @@ export async function readScreenshotAction(poolId: string, form: FormData): Prom
 export async function readCsvAction(poolId: string, form: FormData): Promise<CsvOutcome> {
   const user = await adminOf(poolId);
   if (!user) return { status: 'error', message: 'Only the admin can import results.' };
-  if (await isFirstRoundLocked(database().db, poolId)) {
+  if ((await findImportMode(database().db, poolId)) === 'locked') {
     return { status: 'error', message: lockedMessage };
   }
   const reader = csvSheetReader();
@@ -103,6 +104,9 @@ export async function readCsvAction(poolId: string, form: FormData): Promise<Csv
   return outcome;
 }
 
+const tableOnlyMessage =
+  'This league has started, so only a table can be imported. The app counts the picks itself.';
+
 /** Deletes one reading from the import (the money spent on it stays counted). */
 export async function removeReadingAction(poolId: string, readingId: string): Promise<void> {
   if (z.uuid().safeParse(readingId).success && (await adminOf(poolId))) {
@@ -115,8 +119,8 @@ export async function removeReadingAction(poolId: string, readingId: string): Pr
 export type SaveImportState = { readonly error: string } | null;
 
 /**
- * Saves starting points from the import, with the admin's player and points for each name, then
- * works the table out again. The plan is made again here from the saved readings: only the
+ * Saves starting points from the import, or totals once a home/away league has started (#671),
+ * with the admin's player and points for each name, then works the table out again. The plan is made again here from the saved readings: only the
  * choices and points come from the form. A problem comes back to the form, so nothing typed is
  * lost.
  */
@@ -133,7 +137,9 @@ export async function saveImportAction(
     listImportReadings(db, poolId),
   ]);
   if (!context) return { error: 'This league can’t take an import.' };
+  if (context.mode === 'locked') return { error: lockedMessage };
   const plan = poolPlan(context, readings);
+  if (!canSave(context.mode, plan)) return { error: tableOnlyMessage };
   const resolved = resolvePlayers(
     plan,
     context.players,
@@ -143,12 +149,20 @@ export async function saveImportAction(
   if (!resolved.ok) return { error: resolved.error };
   const result = await saveImport(db, { poolId, players: resolved.players, now: new Date() });
   if (result.status === 'locked') return { error: lockedMessage };
+  if (result.status === 'too-low') {
+    const name = context.players.find((p) => p.membershipId === result.membershipId)?.name;
+    const counted = String(result.counted);
+    return {
+      error: `${name ?? 'One player'} has ${counted} from their picks in the app, so use ${counted} or more.`,
+    };
+  }
   if (result.players > 0) {
     await rescorePool(db, poolId);
     await logActivity(poolId, admin.id, {
       kind: 'import_saved',
       players: result.players,
       playersAdded: result.playersAdded,
+      ...(result.totals && { total: true as const }),
     });
   }
   revalidatePath(`/leagues/${poolId}`, 'layout');

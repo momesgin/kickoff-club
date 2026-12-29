@@ -8,7 +8,7 @@ import { matches, results } from '../schema/matches.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
 import { teams } from '../schema/teams.ts';
 import { users } from '../schema/users.ts';
-import { isFirstRoundLocked } from './manage-members.ts';
+import { countedPoints, isFirstRoundLocked } from './manage-members.ts';
 
 import type { Database } from '../database.ts';
 import type { Side } from '@kickoff/core';
@@ -179,6 +179,22 @@ export const deleteImportReading = async (
   return deleted.length > 0;
 };
 
+/**
+ * What an import can still change. `starting`: everyone's starting points, until the league's
+ * first counted round locks. `totals`: after that, in a home/away league, whose players may still
+ * pick outside the app: everyone's total, from a table (#671). `locked`: nothing.
+ */
+export type ImportMode = 'starting' | 'totals' | 'locked';
+
+export const findImportMode = async (db: Database, poolId: string): Promise<ImportMode> => {
+  if (!(await isFirstRoundLocked(db, poolId))) return 'starting';
+  const [rules] = await db
+    .select({ pickStyle: poolRules.pickStyle })
+    .from(poolRules)
+    .where(eq(poolRules.poolId, poolId));
+  return rules?.pickStyle === 'home_away' ? 'totals' : 'locked';
+};
+
 export interface ImportContext {
   readonly teams: readonly {
     readonly id: string;
@@ -205,8 +221,7 @@ export interface ImportContext {
     readonly pointsPerCorrectPick: number;
     readonly missedPickPoints: number;
   };
-  /** The first counted round has locked: starting points can't change, so nothing can be saved. */
-  readonly locked: boolean;
+  readonly mode: ImportMode;
 }
 
 /** The pool's first counting round number, season and scoring rules. */
@@ -241,7 +256,7 @@ export const loadImportContext = async (
   const homeTeams = alias(teams, 'home_team');
   const awayTeams = alias(teams, 'away_team');
 
-  const [matchRows, playerRows, locked] = await Promise.all([
+  const [matchRows, playerRows, mode] = await Promise.all([
     db
       .select({
         id: matches.id,
@@ -278,7 +293,7 @@ export const loadImportContext = async (
       .from(memberships)
       .leftJoin(users, eq(users.id, memberships.userId))
       .where(and(eq(memberships.poolId, poolId), eq(memberships.status, 'active'))),
-    isFirstRoundLocked(db, poolId),
+    findImportMode(db, poolId),
   ]);
 
   const teamRows = new Map(
@@ -308,11 +323,11 @@ export const loadImportContext = async (
       pointsPerCorrectPick: pool.pointsPerCorrectPick,
       missedPickPoints: pool.missedPickPoints,
     },
-    locked,
+    mode,
   };
 };
 
-/** Who gets starting points from an import: a pool member, or a new placeholder by name. */
+/** Who gets points from an import: a pool member, or a new placeholder by name. */
 export type ImportPlayer = { readonly membershipId: string } | { readonly newName: string };
 
 export interface SaveImportInput {
@@ -327,7 +342,11 @@ export type SaveImportResult =
       /** Members whose starting points were set, placeholders added included. */
       readonly players: number;
       readonly playersAdded: number;
+      /** The points were totals, not starting points: the first counted round had locked. */
+      readonly totals: boolean;
     }
+  /** A member's total is less than the app counted from their picks. Nothing was saved. */
+  | { readonly status: 'too-low'; readonly membershipId: string; readonly counted: number }
   /** The first counted round has locked, so starting points can't change any more. */
   | { readonly status: 'locked' };
 
@@ -338,7 +357,9 @@ const MAX_PLACEHOLDER = 30;
  * Saves an import in one transaction (#444): starting points for members of this pool, and new
  * placeholders with their starting points. Checked again here, whatever the caller sent: only
  * active members of this pool, whole points of 0 or more, and nothing once the first counted
- * round has locked. If a member is sent twice, the last one counts. The pool's draft readings
+ * round has locked. In a home/away league that has started, the points are totals instead (#671):
+ * what the app counted from a member's picks is taken off first, so it isn't added twice. If a
+ * member is sent twice, the last one counts. The pool's draft readings
  * are deleted at the end: they've done their job. Database triggers mark the pool for scoring.
  */
 export const saveImport = async (
@@ -346,7 +367,8 @@ export const saveImport = async (
   { poolId, players: planned, now }: SaveImportInput,
 ): Promise<SaveImportResult> =>
   db.transaction(async (tx) => {
-    if (await isFirstRoundLocked(tx, poolId)) return { status: 'locked' } as const;
+    const mode = await findImportMode(tx, poolId);
+    if (mode === 'locked') return { status: 'locked' } as const;
     const valid = planned.filter(({ points }) => Number.isInteger(points) && points >= 0);
 
     const memberIds = [
@@ -377,10 +399,23 @@ export const saveImport = async (
         pointsFor.set(player.membershipId, points);
       }
     }
-    for (const [membershipId, startingPoints] of pointsFor) {
+    const counted =
+      mode === 'totals'
+        ? await countedPoints(tx, poolId, [...pointsFor.keys()])
+        : new Map<string, number>();
+    for (const [membershipId, points] of pointsFor) {
+      const fromPicks = counted.get(membershipId) ?? 0;
+      if (points < fromPicks) {
+        return { status: 'too-low', membershipId, counted: fromPicks } as const;
+      }
+    }
+    for (const [membershipId, points] of pointsFor) {
       await tx
         .update(memberships)
-        .set({ startingPoints, updatedAt: now })
+        .set({
+          startingPoints: points - (counted.get(membershipId) ?? 0),
+          updatedAt: now,
+        })
         .where(eq(memberships.id, membershipId));
     }
 
@@ -410,5 +445,6 @@ export const saveImport = async (
       status: 'saved',
       players: pointsFor.size + added.length,
       playersAdded: added.length,
+      totals: mode === 'totals',
     } as const;
   });

@@ -5,6 +5,7 @@ import { rounds } from '../schema/competitions.ts';
 import { importReadings } from '../schema/imports.ts';
 import { matches, results } from '../schema/matches.ts';
 import { memberships, poolRules } from '../schema/pools.ts';
+import { roundStandings } from '../schema/standings.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
   deleteImportReading,
@@ -143,7 +144,7 @@ describe('import queries', () => {
     const { pool, played, open, you, imported, home } = await seasonWithTwoRounds();
     const context = await loadImportContext(connection.db, pool.id);
     expect(context?.firstRound).toBe(2);
-    expect(context?.locked).toBe(false);
+    expect(context?.mode).toBe('starting');
     expect(context?.scoring).toEqual({ pointsPerCorrectPick: 3, missedPickPoints: 1 });
     expect(context?.matches).toContainEqual({
       id: played.id,
@@ -204,7 +205,12 @@ describe('import queries', () => {
         { player: { newName: '   ' }, points: 3 },
       ],
     });
-    expect(result).toEqual({ status: 'saved', players: 3, playersAdded: 1 });
+    expect(result).toEqual({
+      status: 'saved',
+      players: 3,
+      playersAdded: 1,
+      totals: false,
+    });
 
     const rows = await db
       .select({
@@ -228,12 +234,13 @@ describe('import queries', () => {
     ).toEqual([]);
   });
 
-  it('saves nothing once the first counted round has locked', async () => {
+  it('saves nothing in a score league once the first counted round has locked', async () => {
     const { db } = connection;
     const { pool, you, second } = await seasonWithTwoRounds();
     await db.update(rounds).set({ lockedAt: now }).where(eq(rounds.id, second.id));
+    await db.update(poolRules).set({ pickStyle: 'score' }).where(eq(poolRules.poolId, pool.id));
 
-    expect((await loadImportContext(db, pool.id))?.locked).toBe(true);
+    expect((await loadImportContext(db, pool.id))?.mode).toBe('locked');
     expect(
       await saveImport(db, {
         poolId: pool.id,
@@ -249,5 +256,55 @@ describe('import queries', () => {
       .from(memberships)
       .where(eq(memberships.poolId, pool.id));
     expect(rows.map((row) => row.startingPoints)).toEqual([0, 0]);
+  });
+
+  it('saves totals in a home/away league that has started, counting the app’s points once (#671)', async () => {
+    const { db } = connection;
+    const { pool, you, imported, second } = await seasonWithTwoRounds();
+    await db.update(rounds).set({ lockedAt: now }).where(eq(rounds.id, second.id));
+    await db.insert(roundStandings).values({
+      poolId: pool.id,
+      roundId: second.id,
+      membershipId: you.id,
+      roundPoints: 6,
+      correct: 2,
+      wrong: 0,
+      missed: 0,
+      totalPoints: 6,
+      rank: 1,
+    });
+    const save = (yours: number, kims: number) =>
+      saveImport(db, {
+        poolId: pool.id,
+        now,
+        players: [
+          { player: { membershipId: imported.id }, points: kims },
+          { player: { membershipId: you.id }, points: yours },
+        ],
+      });
+    const starting = async () => {
+      const rows = await db
+        .select({ id: memberships.id, startingPoints: memberships.startingPoints })
+        .from(memberships)
+        .where(eq(memberships.poolId, pool.id));
+      return [you.id, imported.id].map((id) => rows.find((row) => row.id === id)?.startingPoints);
+    };
+
+    expect((await loadImportContext(db, pool.id))?.mode).toBe('totals');
+    expect(await save(90, 80)).toEqual({
+      status: 'saved',
+      players: 2,
+      playersAdded: 0,
+      totals: true,
+    });
+    expect(await starting()).toEqual([84, 80]);
+
+    // A newer table replaces the older one.
+    await save(95, 82);
+    expect(await starting()).toEqual([89, 82]);
+
+    // Less than the app counted: nobody changes.
+    expect(await save(5, 99)).toEqual({ status: 'too-low', membershipId: you.id, counted: 6 });
+    expect(await starting()).toEqual([89, 82]);
   });
 });

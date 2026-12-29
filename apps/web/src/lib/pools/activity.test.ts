@@ -57,6 +57,10 @@ describe('activitySentence (#44)', () => {
       'Mo imported starting points for 1 player.',
     ],
     [
+      { kind: 'import_saved', players: 10, playersAdded: 0, total: true },
+      'Mo imported new totals for 10 players.',
+    ],
+    [
       { kind: 'starting_points_set', name: 'Sara K', from: 0, to: 42 },
       'Mo changed Sara K’s starting points from 0 to 42.',
     ],

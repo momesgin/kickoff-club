@@ -31,6 +31,8 @@ export const activityDetailsSchema = z.discriminatedUnion('kind', [
     kind: z.literal('import_saved'),
     players: z.int().min(1),
     playersAdded: z.int().min(0),
+    // The table gave totals: imported after the league's first round locked (#671).
+    total: z.literal(true).optional(),
   }),
   z.object({
     kind: z.literal('starting_points_set'),

@@ -1,4 +1,4 @@
-import { isFirstRoundLocked, listImportReadings } from '@kickoff/db';
+import { findImportMode, listImportReadings } from '@kickoff/db';
 import { buttonClassName, FileRow, Notice } from '@kickoff/ui';
 import Link from 'next/link';
 
@@ -38,7 +38,8 @@ const savedNote = (
  * Import old results (Penpot `phone / import-screenshots`): upload screenshots of the old sheet's
  * table or picks, or a CSV export of it (#45), and see each one read. The review turns them into
  * starting points (#444). Admin only, only with a Claude API key set, and only until the pool's
- * first counted round locks.
+ * first counted round locks. After that, a home/away league can still import tables, as totals
+ * (#671).
  */
 export default async function ImportPage({
   params,
@@ -48,9 +49,9 @@ export default async function ImportPage({
   const { players, added } = await searchParams;
   const { user, loaded } = await loadImport(poolId);
   const { db } = database();
-  const [saved, locked] = await Promise.all([
+  const [saved, mode] = await Promise.all([
     listImportReadings(db, poolId),
-    isFirstRoundLocked(db, poolId),
+    findImportMode(db, poolId),
   ]);
   // Newest first, as they were added.
   const rows = saved
@@ -89,15 +90,16 @@ export default async function ImportPage({
         <h2 id="import" className={styles.heading}>
           Import old results
         </h2>
-        {locked ? (
+        {mode === 'locked' ? (
           <Notice kind="info">
             {`Picks for this league’s first ${loaded.pool.roundLabel.toLocaleLowerCase('en-GB')} have closed, so the app counts the points from here. Old results and starting points are now locked.`}
           </Notice>
         ) : (
           <>
             <p className={manage.note}>
-              Add your old table, or the picks grids for the rounds before this league starts on the
-              app. They become starting points.
+              {mode === 'totals'
+                ? 'Add the latest table. Each player’s total becomes what the table says, and later results add to it. Use a table that counts every finished match.'
+                : 'Add your old table, or the picks grids for the rounds before this league starts on the app. They become starting points.'}
             </p>
             <Uploader
               readImage={readScreenshotAction.bind(null, poolId)}
@@ -127,7 +129,7 @@ export default async function ImportPage({
               </li>
             ))}
           </ul>
-          {usable && !locked && (
+          {usable && mode !== 'locked' && (
             <Link
               href={`/leagues/${poolId}/manage/import/review`}
               className={buttonClassName({ kind: 'secondary', fullWidth: true })}
