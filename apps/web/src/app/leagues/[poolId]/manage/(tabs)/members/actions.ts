@@ -12,6 +12,7 @@ import {
   renamePlaceholder,
   setCoAdmin,
   setStartingPoints,
+  setTotalPoints,
 } from '@kickoff/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -217,6 +218,54 @@ export async function setStartingPointsAction(
   if (name && result.from !== result.to) {
     await logActivity(poolId, viewer.user.id, { kind: 'starting_points_set', name, ...result });
   }
+  return { done: true };
+}
+
+/**
+ * Sets a player's or placeholder's total at any time in a home/away league (#666), and works the
+ * table out again. Admins and co-admins both may. Bound to the pool and row; reads `points`.
+ */
+export async function setTotalPointsAction(
+  poolId: string,
+  membershipId: string,
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const viewer = await roleIn(poolId);
+  if (!viewer) return { error: 'Only the admin and co-admins can change points.' };
+  if (await isPoolFinished(poolId)) return { error: finishedMessage };
+  const points = parseStartingPoints(form.get('points'));
+  if (!points.ok) return { error: points.error };
+  const { db } = database();
+  const name = await findMemberName(db, poolId, membershipId);
+  const result = await setTotalPoints(db, {
+    poolId,
+    membershipId,
+    total: points.value,
+    now: new Date(),
+  });
+  if (result === 'not-open') return { error: 'Points can’t be changed in this league.' };
+  if (result === 'not-member') {
+    revalidatePath(membersPath(poolId));
+    return { error: 'That player has changed in the meantime.' };
+  }
+  if ('counted' in result) {
+    return {
+      error: `They have ${String(result.counted)} from their picks in the app, so use ${String(result.counted)} or more.`,
+    };
+  }
+  if (result.from !== result.to) {
+    await rescorePool(db, poolId);
+    if (name) {
+      await logActivity(poolId, viewer.user.id, {
+        kind: 'starting_points_set',
+        name,
+        ...result,
+        total: true,
+      });
+    }
+  }
+  revalidatePath(membersPath(poolId));
   return { done: true };
 }
 

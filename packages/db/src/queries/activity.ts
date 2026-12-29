@@ -37,6 +37,8 @@ export const activityDetailsSchema = z.discriminatedUnion('kind', [
     name,
     from: z.int().min(0),
     to: z.int().min(0),
+    // The numbers are totals: changed after the league's first round locked (#666).
+    total: z.literal(true).optional(),
   }),
   z.object({ kind: z.literal('placeholder_added'), name, points: z.int().min(0) }),
 ]);

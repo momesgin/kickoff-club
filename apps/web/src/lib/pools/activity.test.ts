@@ -61,6 +61,10 @@ describe('activitySentence (#44)', () => {
       'Mo changed Sara K’s starting points from 0 to 42.',
     ],
     [
+      { kind: 'starting_points_set', name: 'Sara K', from: 80, to: 95, total: true },
+      'Mo changed Sara K’s total from 80 to 95.',
+    ],
+    [
       { kind: 'placeholder_added', name: 'Reza', points: 31 },
       'Mo added Reza, who isn’t on the app yet, with 31 starting points.',
     ],

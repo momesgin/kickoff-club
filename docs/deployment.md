@@ -188,7 +188,8 @@ role or rule that's already there.
 each player's points so far (#505). The admin must have signed in once. Every other player is a
 name with starting points; when they join, the admin merges them into that name in the league's
 members screen and their points carry over. The league counts from the first round still open
-for picks, and the admin can change starting points in the app until that round locks.
+for picks, and the admin can change starting points in the app until that round locks. After that, **Change points** in the members
+screen sets anyone's total at any time, for players who still pick outside the app.
 
 1. Copy `packages/db/seed/league.example.json` to `packages/db/seed/league.json` and fill it in.
 2. Run it:

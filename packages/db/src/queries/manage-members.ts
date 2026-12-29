@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, ne, sql, sum } from 'drizzle-orm';
 
 import { rounds } from '../schema/competitions.ts';
 import { memberships, poolRules, pools } from '../schema/pools.ts';
@@ -119,6 +119,63 @@ export const setStartingPoints = (
         .where(eq(memberships.id, membershipId));
     }
     return { from: member.startingPoints, to: points };
+  });
+
+/** What `setTotalPoints` did: the total before and after, or why nothing changed. */
+export type SetTotalPointsResult =
+  | { readonly from: number; readonly to: number }
+  /** The app has counted more than that already, from the player's picks. */
+  | { readonly counted: number }
+  | 'not-open'
+  | 'not-member';
+
+/**
+ * Sets what an active player's or placeholder's total should be now (#666), at any time, for a
+ * home/away league: some of its players still pick outside the app. The change goes into their
+ * starting points, so what the app counted from their picks stays, and later rounds add to the
+ * new total. Admins and co-admins may (callers check). Refused in a score league, where every
+ * point comes from the app once it starts. A database trigger marks the pool to be scored again.
+ */
+export const setTotalPoints = (
+  db: Database,
+  {
+    poolId,
+    membershipId,
+    total,
+    now,
+  }: { poolId: string; membershipId: string; total: number; now: Date },
+): Promise<SetTotalPointsResult> =>
+  db.transaction(async (tx) => {
+    const [member] = await tx
+      .select({ startingPoints: memberships.startingPoints, pickStyle: poolRules.pickStyle })
+      .from(memberships)
+      .innerJoin(poolRules, eq(poolRules.poolId, memberships.poolId))
+      .where(
+        and(
+          eq(memberships.id, membershipId),
+          eq(memberships.poolId, poolId),
+          eq(memberships.status, 'active'),
+        ),
+      )
+      .for('update', { of: memberships });
+    if (!member) return 'not-member';
+    if (member.pickStyle !== 'home_away') return 'not-open';
+    // Added up from the rounds, not read from a total: a saved total can still hold the starting
+    // points from before the last change.
+    const [scored] = await tx
+      .select({ points: sum(roundStandings.roundPoints).mapWith(Number) })
+      .from(roundStandings)
+      .where(and(eq(roundStandings.poolId, poolId), eq(roundStandings.membershipId, membershipId)));
+    const counted = scored?.points ?? 0;
+    if (total < counted) return { counted };
+    const startingPoints = total - counted;
+    if (startingPoints !== member.startingPoints) {
+      await tx
+        .update(memberships)
+        .set({ startingPoints, updatedAt: now })
+        .where(eq(memberships.id, membershipId));
+    }
+    return { from: member.startingPoints + counted, to: total };
   });
 
 /** What `addPlaceholder` did: the new row's id, or why nothing was added. */

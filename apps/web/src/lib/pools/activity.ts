@@ -51,7 +51,7 @@ const what = (details: ActivityDetails): string => {
       return `imported starting points for ${count(details.players, 'player')}${added}.`;
     }
     case 'starting_points_set':
-      return `changed ${details.name}’s starting points from ${String(details.from)} to ${String(details.to)}.`;
+      return `changed ${details.name}’s ${details.total ? 'total' : 'starting points'} from ${String(details.from)} to ${String(details.to)}.`;
     case 'placeholder_added':
       return `added ${details.name}, who isn’t on the app yet, with ${count(details.points, 'starting point')}.`;
   }

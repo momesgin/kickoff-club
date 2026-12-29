@@ -20,7 +20,8 @@ export const metadata: Metadata = { title: 'Members' };
 /**
  * Manage › Members (Penpot `phone / manage-members`): join requests, then everyone in the pool,
  * with a button to add players. Until the first counted round locks, the admin can also add a
- * player who isn't on the app yet, and starting points can be set (#443). Once the season is over
+ * player who isn't on the app yet, and starting points can be set (#443). After that, a home/away
+ * league can still change anyone's total (#666). Once the season is over
  * the pool is read-only: requests can only be declined, and nobody can be added or changed (#412).
  */
 export default async function MembersPage({
@@ -39,10 +40,13 @@ export default async function MembersPage({
   ]);
   // Starting points (#443) can change until the first counted round locks, like the rules.
   const startingPointsOpen = settings !== null && !settings.rulesLocked && !finished;
+  // A home/away league has players who still pick outside the app, so totals stay open (#666).
+  const totalPointsOpen =
+    settings !== null && settings.rulesLocked && settings.pickStyle === 'home_away' && !finished;
   const rows = membersView(
     members,
     { userId: user.id, role: pool.role },
-    { readOnly: finished, startingPointsOpen },
+    { readOnly: finished, startingPointsOpen, totalPointsOpen },
   );
   const firstNumber = settings?.firstRound ?? null;
   const firstRound = firstNumber === null ? null : `${pool.roundLabel} ${String(firstNumber)}`;
@@ -131,10 +135,12 @@ export default async function MembersPage({
           poolId={pool.poolId}
           members={rows}
           canAddPlaceholder={startingPointsOpen && pool.role === 'admin'}
-          startingPointsNote={
+          pointsNote={
             startingPointsOpen
               ? `If your league started before the app, give each player their points so far with Set starting points. You can change them until ${firstRound ?? 'the first round'} kicks off.`
-              : null
+              : totalPointsOpen
+                ? 'Change points sets a player’s total at any time, for example for someone who still picks outside the app. Everyone sees each change on the Table.'
+                : null
           }
         />
       </section>

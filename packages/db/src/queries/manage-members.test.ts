@@ -17,6 +17,7 @@ import {
   renamePlaceholder,
   setCoAdmin,
   setStartingPoints,
+  setTotalPoints,
 } from './manage-members.ts';
 
 import type { DatabaseConnection } from '../database.ts';
@@ -336,6 +337,84 @@ describe('manage members queries', () => {
           now,
         }),
       ).toEqual({ from: 0, to: 12 });
+    });
+
+    describe('setting a total after the league has started (#666)', () => {
+      const started = async () => {
+        const context = await setup();
+        const { pool, round, rows } = context;
+        await connection.db.update(rounds).set({ lockedAt: now }).where(eq(rounds.id, round.id));
+        await connection.db.insert(roundStandings).values({
+          poolId: pool.id,
+          roundId: round.id,
+          membershipId: rows.kim.id,
+          roundPoints: 6,
+          correct: 6,
+          wrong: 4,
+          missed: 0,
+          totalPoints: 6,
+          rank: 1,
+        });
+        const set = (membershipId: string, total: number) =>
+          setTotalPoints(connection.db, { poolId: pool.id, membershipId, total, now });
+        return { ...context, set };
+      };
+
+      it('keeps what the app counted and puts the rest in the starting points', async () => {
+        const { rows, set } = await started();
+
+        expect(await set(rows.kim.id, 90)).toEqual({ from: 6, to: 90 });
+        expect(await startingOf(rows.kim.id)).toBe(84);
+        // Again before the table is worked out: the old saved total isn't used.
+        expect(await set(rows.kim.id, 91)).toEqual({ from: 90, to: 91 });
+        expect(await startingOf(rows.kim.id)).toBe(85);
+        // Someone who isn't on the app: all of it.
+        expect(await set(rows.imported.id, 80)).toEqual({ from: 0, to: 80 });
+        expect(await startingOf(rows.imported.id)).toBe(80);
+      });
+
+      it('marks the league to be scored again', async () => {
+        const { pool, rows, set } = await started();
+        await connection.db
+          .update(pools)
+          .set({ rescoreFromRound: null })
+          .where(eq(pools.id, pool.id));
+
+        await set(rows.imported.id, 80);
+        const [marked] = await connection.db
+          .select({ from: pools.rescoreFromRound })
+          .from(pools)
+          .where(eq(pools.id, pool.id));
+        expect(marked?.from).toBe(1);
+      });
+
+      it('refuses less than the app counted, and changes nothing', async () => {
+        const { rows, set } = await started();
+
+        expect(await set(rows.kim.id, 5)).toEqual({ counted: 6 });
+        expect(await startingOf(rows.kim.id)).toBe(0);
+        expect(await set(rows.kim.id, 6)).toEqual({ from: 6, to: 6 });
+      });
+
+      it('refuses score leagues, people who left and people in another league', async () => {
+        const { pool, rows, set } = await started();
+        const other = await setup();
+        expect(await set(other.rows.kim.id, 10)).toBe('not-member');
+        await removeMember(connection.db, {
+          poolId: pool.id,
+          membershipId: rows.lee.id,
+          by: 'admin',
+          now,
+        });
+        expect(await set(rows.lee.id, 10)).toBe('not-member');
+
+        await connection.db
+          .update(poolRules)
+          .set({ pickStyle: 'score' })
+          .where(eq(poolRules.poolId, pool.id));
+        expect(await set(rows.imported.id, 10)).toBe('not-open');
+        expect(await startingOf(rows.imported.id)).toBe(0);
+      });
     });
 
     it('adds a placeholder with a name and starting points', async () => {
