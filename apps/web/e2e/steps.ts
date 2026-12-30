@@ -221,7 +221,7 @@ export const findAndJoinLeague = async ({ page, tap, type, pause }: Scene) => {
   await openLeagues({ page, tap });
   await pause(1500);
 
-  await tap(page.getByRole('link', { name: 'Search leagues' }));
+  await tap(page.getByRole('link', { name: 'Find a league' }));
   await expect(page.getByRole('list', { name: 'Public leagues you can join' })).toBeVisible();
   await pause(1500);
 

@@ -100,6 +100,95 @@
   }
 }
 
+/* Phones with leagues: Create, Join and Find as round buttons under the title, so a long list never
+   pushes them down. The header is dark in both themes, so they use its colours. */
+.quickActions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+  margin-block-start: var(--space-4);
+}
+
+.quickAction {
+  display: grid;
+  gap: var(--space-6);
+  justify-items: center;
+  color: var(--color-text-on-header);
+  font: var(--text-small);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--text-small-letter-spacing);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.quickAction:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-accent-brand);
+  outline-offset: var(--space-2);
+}
+
+.quickAction:active {
+  opacity: var(--opacity-pressed);
+}
+
+.quickCircle {
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--space-40) + var(--space-12));
+  block-size: calc(var(--space-40) + var(--space-12));
+  color: var(--color-accent-brand);
+  background: var(--color-bg-header-end);
+  border-radius: var(--radius-full);
+}
+
+/* The one whose field is open below. */
+.quickAction[aria-expanded='true'] {
+  color: var(--color-accent-brand);
+}
+
+.quickAction[aria-expanded='true'] > .quickCircle {
+  color: var(--color-action-primary-text);
+  background: var(--color-action-primary-bg);
+}
+
+/* What Join or Find opens: on the page, right under the header. */
+.quickPanel {
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: var(--space-16) var(--space-16) 0;
+}
+
+/* The invite field with its button beside it. An error under the field leaves the button where it
+   is. */
+.joinRow {
+  display: flex;
+  gap: var(--space-8);
+  align-items: flex-start;
+}
+
+.joinField {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+@media (width >= 48rem) {
+  .quickActions,
+  .quickPanel {
+    display: none;
+  }
+}
+
+@media (width < 48rem) {
+  .main.withPools .search {
+    display: none;
+  }
+
+  .main > .actionsBelow {
+    display: none;
+  }
+}
+
 /* No pools yet: How it works sits under the empty state on phones and beside it on wide screens (#161). */
 .columns {
   display: flex;
@@ -277,7 +366,7 @@
   }
 }
 
-/* Create a league and Join with a link or code: at the foot of the list on phones. */
+/* Create a league and Join with a link or code, at the foot of the page. */
 .actions {
   display: grid;
   gap: var(--space-12);

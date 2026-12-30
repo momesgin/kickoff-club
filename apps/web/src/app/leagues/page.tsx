@@ -31,6 +31,7 @@ import { yourPools } from '../../lib/pools/view.ts';
 import { MainHeader } from '../_pool/MainHeader.tsx';
 import { HowItWorks } from './HowItWorks.tsx';
 import { JoinWithCode } from './JoinWithCode.tsx';
+import { LeagueActions } from './LeagueActions.tsx';
 import { LeagueSearch } from './LeagueSearch.tsx';
 import { PoolList } from './PoolList.tsx';
 import styles from './pools.module.css';
@@ -254,7 +255,8 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
           </p>
         </section>
       )}
-      {/* With leagues, wide screens show these beside the title instead (#556). */}
+      {/* With leagues, phones show these in the header (LeagueActions) and wide screens beside the
+          title (#556). */}
       <div className={[styles.actions, hasPools && styles.actionsBelow].filter(Boolean).join(' ')}>
         <Link href="/leagues/new" className={buttonClassName({ fullWidth: true })}>
           <Icon name="plus" />
@@ -280,23 +282,33 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
           linkAs={AppLink}
         />
       )}
-      <div className={[styles.band, headerBandClassName('phone')].join(' ')}>
-        <div className={[styles.bandInner, hasPools ? styles.withPools : styles.wide].join(' ')}>
+      {hasPools ? (
+        <LeagueActions
+          joinOpen={join !== undefined}
+          searching={searching}
+          query={query}
+          show={show}
+        >
           <h1 className={styles.title}>Your leagues</h1>
-          <p className={styles.lede} dir="auto">
-            {hasPools ? 'Pick a league, or start a new one.' : `Welcome, ${user.name}.`}
-          </p>
-          {hasPools && (
-            <div className={styles.bandActions}>
-              <JoinWithCode open={join !== undefined} fullWidth={false} />
-              <Link href="/leagues/new" className={buttonClassName()}>
-                <Icon name="plus" />
-                Create a league
-              </Link>
-            </div>
-          )}
+          <p className={styles.lede}>Pick a league, or start a new one.</p>
+          <div className={styles.bandActions}>
+            <JoinWithCode open={join !== undefined} fullWidth={false} />
+            <Link href="/leagues/new" className={buttonClassName()}>
+              <Icon name="plus" />
+              Create a league
+            </Link>
+          </div>
+        </LeagueActions>
+      ) : (
+        <div className={[styles.band, headerBandClassName('phone')].join(' ')}>
+          <div className={[styles.bandInner, styles.wide].join(' ')}>
+            <h1 className={styles.title}>Your leagues</h1>
+            <p className={styles.lede} dir="auto">
+              {`Welcome, ${user.name}.`}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
       {hasPools ? (
         main
       ) : (

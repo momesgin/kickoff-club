@@ -30,13 +30,24 @@ const searchHref = (query: string, show: LeagueFilter) =>
 /** How long typing pauses before the list follows it. */
 const TYPING_PAUSE_MS = 300;
 
+interface LeagueSearchFormProps extends Pick<LeagueSearchProps, 'query' | 'show'> {
+  readonly focusOnMount?: boolean;
+  /** Adds a close button beside the field that calls this. */
+  readonly onClose?: () => void;
+  readonly className?: string;
+}
+
 /**
- * Search and filters on the Leagues page (#530). On phones they stay hidden behind a search
- * button until it is pressed; on wide screens there is room, so they always show. It is a plain
- * form, so without JavaScript pressing Enter loads the page with the results.
+ * The search field with its filters. It is a plain form, so without JavaScript pressing Enter
+ * loads the page with the results.
  */
-export function LeagueSearch({ open: openAtStart, query, show }: LeagueSearchProps) {
-  const [open, setOpen] = useState(openAtStart);
+export function LeagueSearchForm({
+  query,
+  show,
+  focusOnMount = false,
+  onClose,
+  className,
+}: LeagueSearchFormProps) {
   const router = useRouter();
   const textRef = useRef(query);
   const filterRef = useRef(show);
@@ -53,6 +64,72 @@ export function LeagueSearch({ open: openAtStart, query, show }: LeagueSearchPro
     clearTimeout(typingRef.current);
     router.replace(searchHref(textRef.current, filterRef.current), { scroll: false });
   };
+
+  return (
+    <form
+      role="search"
+      action="/leagues"
+      className={[styles.searchForm, className].filter(Boolean).join(' ')}
+      onSubmit={(event) => {
+        event.preventDefault();
+        follow();
+      }}
+    >
+      <div className={styles.searchRow}>
+        <TextField
+          type="search"
+          name="q"
+          label="Search leagues"
+          hideLabel
+          placeholder="Search leagues"
+          defaultValue={query}
+          autoComplete="off"
+          enterKeyHint="search"
+          maxLength={40}
+          focusOnMount={focusOnMount}
+          className={styles.searchField}
+          onChange={(event) => {
+            textRef.current = event.currentTarget.value;
+            clearTimeout(typingRef.current);
+            typingRef.current = setTimeout(follow, TYPING_PAUSE_MS);
+          }}
+        />
+        {onClose && (
+          <Link
+            href="/leagues"
+            scroll={false}
+            className={styles.searchToggle}
+            aria-label="Close search"
+            onClick={() => {
+              clearTimeout(typingRef.current);
+              onClose();
+            }}
+          >
+            <Icon name="close" className={styles.searchIcon} />
+          </Link>
+        )}
+      </div>
+      <FilterChips
+        legend="Show leagues"
+        name="show"
+        options={FILTERS}
+        defaultValue={show}
+        onChange={(value) => {
+          filterRef.current = value;
+          follow();
+        }}
+      />
+    </form>
+  );
+}
+
+/**
+ * Search and filters on the Leagues page (#530). On wide screens there is room, so they always
+ * show. On phones, a player with no leagues opens them with the search button here; with leagues,
+ * Find in the header does it (LeagueActions).
+ */
+export function LeagueSearch({ open: openAtStart, query, show }: LeagueSearchProps) {
+  const [open, setOpen] = useState(openAtStart);
 
   return (
     <div className={styles.search}>
@@ -72,58 +149,15 @@ export function LeagueSearch({ open: openAtStart, query, show }: LeagueSearchPro
           </Link>
         </div>
       )}
-      <form
-        role="search"
-        action="/leagues"
-        className={[styles.searchForm, !open && styles.searchClosed].filter(Boolean).join(' ')}
-        onSubmit={(event) => {
-          event.preventDefault();
-          follow();
+      <LeagueSearchForm
+        query={query}
+        show={show}
+        focusOnMount={open && !openAtStart}
+        className={open ? undefined : styles.searchClosed}
+        onClose={() => {
+          setOpen(false);
         }}
-      >
-        <div className={styles.searchRow}>
-          <TextField
-            type="search"
-            name="q"
-            label="Search leagues"
-            hideLabel
-            placeholder="Search leagues"
-            defaultValue={query}
-            autoComplete="off"
-            enterKeyHint="search"
-            maxLength={40}
-            focusOnMount={open && !openAtStart}
-            className={styles.searchField}
-            onChange={(event) => {
-              textRef.current = event.currentTarget.value;
-              clearTimeout(typingRef.current);
-              typingRef.current = setTimeout(follow, TYPING_PAUSE_MS);
-            }}
-          />
-          <Link
-            href="/leagues"
-            scroll={false}
-            className={styles.searchToggle}
-            aria-label="Close search"
-            onClick={() => {
-              clearTimeout(typingRef.current);
-              setOpen(false);
-            }}
-          >
-            <Icon name="close" className={styles.searchIcon} />
-          </Link>
-        </div>
-        <FilterChips
-          legend="Show leagues"
-          name="show"
-          options={FILTERS}
-          defaultValue={show}
-          onChange={(value) => {
-            filterRef.current = value;
-            follow();
-          }}
-        />
-      </form>
+      />
     </div>
   );
 }

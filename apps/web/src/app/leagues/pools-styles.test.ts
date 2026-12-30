@@ -22,3 +22,10 @@ describe('Leagues header with the invite form open', () => {
     expect(header).toContain('align-items: start;');
   });
 });
+
+describe('Leagues on phones, with leagues', () => {
+  it('shows Create, Join and Find in the header only, not at the foot or above the list', () => {
+    expect(rule('.main > .actionsBelow')).toContain('display: none;');
+    expect(rule('.main.withPools .search')).toContain('display: none;');
+  });
+});
