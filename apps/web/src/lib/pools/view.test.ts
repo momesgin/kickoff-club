@@ -40,7 +40,7 @@ describe('yourPools', () => {
         name: 'Sunday Picks',
         meta: '12 players',
         href: '/leagues/sunday/table',
-        leaveHref: '/leagues/sunday/leave',
+        menu: expect.any(Array) as unknown,
         admin: true,
         access: 'private',
         stats: { place: '1st', points: 87, picks: '6 of 10 picked' },
@@ -49,7 +49,7 @@ describe('yourPools', () => {
         name: 'Work league',
         meta: '8 players',
         href: '/leagues/work/table',
-        leaveHref: '/leagues/work/leave',
+        menu: expect.any(Array) as unknown,
         admin: false,
         access: 'private',
         stats: { place: '=3rd', points: 64, picks: 'All 10 picks in' },
@@ -118,7 +118,7 @@ describe('yourPools', () => {
         name: 'Work league',
         meta: '8 players',
         href: '/leagues/work/table',
-        leaveHref: '/leagues/work/leave',
+        menu: expect.any(Array) as unknown,
         admin: false,
         access: 'private',
         stats: { place: '=3rd', points: 64 },
@@ -209,12 +209,46 @@ describe('yourPools', () => {
     expect(names(view).slice(view.shown)).toEqual(['Home', 'Z', 'Y']);
   });
 
-  it('gives a league like EPL no Leave link until its season ends (#450)', () => {
+  describe('the menu of a league (#681)', () => {
     const epl: PoolOverview = { ...work, poolId: 'epl', poolName: 'EPL', kind: 'competition' };
-    expect(yourPools([epl]).publicRows[0]).not.toHaveProperty('leaveHref');
-    expect(yourPools([{ ...epl, finished: true }]).finished[0]).toHaveProperty(
-      'leaveHref',
-      '/leagues/epl/leave',
-    );
+    const menu = (overview: PoolOverview) => {
+      const { rows, publicRows, finished } = yourPools([overview]);
+      return [...rows, ...publicRows, ...finished][0]?.menu;
+    };
+    const labels = (overview: PoolOverview) => menu(overview)?.map((item) => item.label);
+
+    it('has the league’s tabs and Leave league for a player', () => {
+      expect(menu(work)).toEqual([
+        { label: 'Table', href: '/leagues/work/table' },
+        { label: 'Picks', href: '/leagues/work/everyone' },
+        { label: 'Leave league', href: '/leagues/work/leave', danger: true },
+      ]);
+    });
+
+    it('adds Invite players and Manage for admins and co-admins', () => {
+      const all = ['Table', 'Picks', 'Invite players', 'Manage', 'Leave league'];
+      expect(labels(sunday)).toEqual(all);
+      expect(labels({ ...sunday, role: 'co_admin' })).toEqual(all);
+      expect(
+        menu(sunday)
+          ?.slice(2, 4)
+          .map((item) => item.href),
+      ).toEqual(['/leagues/sunday/invite', '/leagues/sunday/manage/matchweek']);
+    });
+
+    it('has no invites in a league like EPL, and no way to leave until its season ends (#450)', () => {
+      expect(labels(epl)).toEqual(['Table', 'Picks']);
+      expect(labels({ ...epl, role: 'admin' })).toEqual(['Table', 'Picks', 'Manage']);
+      expect(labels({ ...epl, finished: true })).toEqual(['Table', 'Picks', 'Leave league']);
+    });
+
+    it('has no invites once the season is over (#412)', () => {
+      expect(labels({ ...sunday, finished: true })).toEqual([
+        'Table',
+        'Picks',
+        'Manage',
+        'Leave league',
+      ]);
+    });
   });
 });
