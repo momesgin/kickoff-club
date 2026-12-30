@@ -9,8 +9,8 @@ import { JoinRow } from './JoinWithCode.tsx';
 import { LeagueSearchForm } from './LeagueSearch.tsx';
 import styles from './pools.module.css';
 
-import type { ReactNode } from 'react';
 import type { LeagueFilter } from './LeagueSearch.tsx';
+import type { ReactNode } from 'react';
 
 interface LeagueActionsProps {
   /** Join is open from the start, as when a broken invite or an old /join link sends the player here. */
