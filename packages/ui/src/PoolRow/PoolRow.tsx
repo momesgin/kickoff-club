@@ -7,7 +7,7 @@ import styles from './PoolRow.module.css';
 
 import type { PoolLogoProps } from '../PoolLogo/PoolLogo.tsx';
 import type { LinkComponent } from '../shared/link.tsx';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 export interface PoolRowProps {
   name: string;
@@ -31,6 +31,10 @@ export interface PoolRowProps {
    * pools). The row's name and meta stay one link.
    */
   onOptions?: () => void;
+  /** Whether that menu is open, so screen readers hear "expanded". */
+  optionsOpen?: boolean;
+  /** The ⋮ button, for anchoring the menu to it on wide screens. */
+  optionsRef?: Ref<HTMLButtonElement>;
   /**
    * More under the name and meta, the card's full width, e.g. the player's place and points in
    * the league grid on wide screens (#556). It is part of the row's link, when it has one.
@@ -53,6 +57,8 @@ export function PoolRow({
   action,
   logo,
   onOptions,
+  optionsOpen,
+  optionsRef,
   footer,
   linkAs: Link = PlainLink,
   className,
@@ -119,9 +125,11 @@ export function PoolRow({
         {content}
       </Link>
       <button
+        ref={optionsRef}
         type="button"
         className={styles.options}
         aria-haspopup="dialog"
+        aria-expanded={optionsOpen}
         aria-label={`Options for ${name}`}
         onClick={onOptions}
       >

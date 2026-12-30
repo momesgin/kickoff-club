@@ -138,7 +138,10 @@
 @media (width >= 48rem) {
   .anchored {
     position-area: block-end span-inline-end;
-    position-try-fallbacks: flip-block, flip-inline;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
     inset: auto;
     inline-size: auto;
     min-inline-size: calc(var(--space-64) * 5);

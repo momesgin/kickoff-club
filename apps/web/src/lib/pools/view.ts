@@ -35,16 +35,21 @@ export interface PoolOverview {
   };
 }
 
-/**
- * A row of Your pools, with where its menu's Leave pool goes (#438). None for a league like EPL
- * whose season is still on (#450).
- */
+/** A line of a league's ⋮ menu: a page to go to. */
+export interface PoolMenuItem {
+  readonly label: string;
+  readonly href: string;
+  /** Shown in red, last in the menu. */
+  readonly danger?: true;
+}
+
+/** A row of Your pools, with its ⋮ menu (#438, #681). */
 export type PoolListRow = Omit<
   PoolRowProps,
   'linkAs' | 'className' | 'onOptions' | 'action' | 'footer'
 > & {
   readonly href: string;
-  readonly leaveHref?: string;
+  readonly menu: readonly PoolMenuItem[];
   /** What the card shows under the name on wide screens (#556). */
   readonly stats?: PoolStats;
 };
@@ -90,7 +95,28 @@ const isAdmin = (pool: PoolOverview) => pool.role !== 'player';
 const accessOf = (pool: PoolOverview): 'private' | 'public' =>
   pool.kind === 'competition' || pool.visibility === 'public' ? 'public' : 'private';
 
-const leaveHref = (poolId: string) => `/leagues/${poolId}/leave`;
+/**
+ * The league's ⋮ menu (#681): its tabs, inviting players for admins, and leaving. Everyone is in a
+ * league like EPL, so nobody is invited to it, and it can be left only once its season is over
+ * (#450). A finished league takes no new players (#412).
+ */
+const menuOf = (pool: PoolOverview): readonly PoolMenuItem[] => {
+  const own = pool.kind === 'competition';
+  const page = (path: string) => `/leagues/${pool.poolId}/${path}`;
+  return [
+    { label: 'Table', href: poolHref(pool.poolId, 'table') },
+    { label: 'Picks', href: poolHref(pool.poolId, 'everyone') },
+    ...(isAdmin(pool)
+      ? [
+          ...(own || pool.finished ? [] : [{ label: 'Invite players', href: page('invite') }]),
+          { label: 'Manage', href: page('manage/matchweek') },
+        ]
+      : []),
+    ...(own && !pool.finished
+      ? []
+      : [{ label: 'Leave league', href: page('leave'), danger: true } as const]),
+  ];
+};
 
 /** The deadline of the round the player still owes picks for, if any. */
 const owedBy = ({ round }: PoolOverview) =>
@@ -123,10 +149,7 @@ const rowFor = (pool: PoolOverview): YourPoolsView['rows'][number] => ({
   name: pool.poolName,
   meta: players(pool.playerCount),
   href: poolHref(pool.poolId),
-  // A league like EPL can be left only once its season is over (#450).
-  ...((pool.kind !== 'competition' || pool.finished === true) && {
-    leaveHref: leaveHref(pool.poolId),
-  }),
+  menu: menuOf(pool),
   admin: isAdmin(pool),
   access: accessOf(pool),
   ...(pool.logo && { logo: pool.logo }),

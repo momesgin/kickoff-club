@@ -215,6 +215,39 @@ export const MatchOptionsDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
 };
 
+/**
+ * A ⋮ button in the bottom right corner of the window: the dropdown opens above it and to the
+ * left, so all of it shows (#681).
+ */
+export const DropdownInCorner: Story = {
+  args: { ...MemberActions.args, anchored: true },
+  globals: { viewport: { value: 'desktop' } },
+  decorators: [
+    (Story) => (
+      <div
+        style={{
+          position: 'fixed',
+          insetBlockEnd: 'var(--space-16)',
+          insetInlineEnd: 'var(--space-16)',
+        }}
+      >
+        <Story />
+      </div>
+    ),
+  ],
+  play: async () => {
+    const sheet = within(document.body).getByRole('dialog', { name: 'Kaveh' });
+    const trigger = within(document.body).getByText('Kaveh options');
+    await waitFor(async () => {
+      const box = sheet.getBoundingClientRect();
+      await expect(box.left).toBeGreaterThanOrEqual(0);
+      await expect(box.top).toBeGreaterThanOrEqual(0);
+      await expect(box.right).toBeLessThanOrEqual(window.innerWidth);
+      await expect(box.bottom).toBeLessThanOrEqual(trigger.getBoundingClientRect().top);
+    });
+  },
+};
+
 /** Desktop, not tied to one button: a dialog in the middle of the screen. */
 export const CentredDesktop: Story = {
   args: {
