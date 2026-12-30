@@ -76,7 +76,7 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
     return (
       <div className={styles.screen}>
         {header}
-        <main className={styles.main}>
+        <main className={[styles.main, styles.ownPicks].join(' ')}>
           <PageTitle title="Results" subtitle={resultsSubtitle} />
           <EmptyState
             className={styles.empty}
@@ -149,7 +149,7 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
   return (
     <div className={styles.screen}>
       {header}
-      <main className={styles.main}>
+      <main className={[styles.main, styles.ownPicks].join(' ')}>
         <PageTitle title="Results" subtitle={resultsSubtitle} />
         <div className={styles.roundSwitcher}>
           <RoundSwitcher
