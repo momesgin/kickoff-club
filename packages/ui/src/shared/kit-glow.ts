@@ -2,13 +2,22 @@ import { kitGlow, liveGlow } from '../Shirt/kit-contrast.ts';
 
 import type { CSSProperties } from 'react';
 
+interface GlowTeam {
+  colour: string;
+  logo?: string;
+}
+
+const teamGlow = ({ colour, logo }: GlowTeam) =>
+  logo ? { light: undefined, dark: undefined } : kitGlow(colour);
+
 /**
  * The custom properties for a raised card's kit glow (`raised-card.module.css`): the home and
- * away glow colour in each theme. A kit with no glow in a theme gets no property there.
+ * away glow colour in each theme. Only a team that shows the default shirt glows, not one with an
+ * uploaded logo. A kit with no glow in a theme gets no property there.
  */
-export function kitGlowStyle(homeColour: string, awayColour: string): CSSProperties {
-  const home = kitGlow(homeColour);
-  const away = kitGlow(awayColour);
+export function kitGlowStyle(homeTeam: GlowTeam, awayTeam: GlowTeam): CSSProperties {
+  const home = teamGlow(homeTeam);
+  const away = teamGlow(awayTeam);
   const entries: [string, string | undefined][] = [
     ['--kit-glow-home-light', home.light],
     ['--kit-glow-home-dark', home.dark],
@@ -25,8 +34,8 @@ export function liveStart(homeColour: string, awayColour: string): number {
 
 /**
  * The custom properties for a live card's moving glow (`kitGlowLive` in `raised-card.module.css`):
- * the same colours, stronger, and where in the motion the card starts, so several live cards on
- * a page don't move in step.
+ * both kit colours, stronger, with or without a logo, and where in the motion the card starts, so
+ * several live cards on a page don't move in step.
  */
 export function liveGlowStyle(homeColour: string, awayColour: string): CSSProperties {
   const home = liveGlow(homeColour);

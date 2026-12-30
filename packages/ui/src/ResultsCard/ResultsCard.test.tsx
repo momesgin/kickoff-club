@@ -56,6 +56,20 @@ describe('ResultsCard', () => {
     ]);
   });
 
+  it('glows only for a team with the default shirt, but keeps both colours while live', () => {
+    const home = { ...base.home, logo: '/logos/arsenal.png' };
+    const { container, rerender } = render(<ResultsCard {...base} home={home} />);
+    const glow = (side: 'home' | 'away') =>
+      container
+        .querySelector<HTMLElement>('article')
+        ?.style.getPropertyValue(`--kit-glow-${side}-light`);
+    expect(glow('home')).toBe('');
+    expect(glow('away')).toBe('#034694');
+    rerender(<ResultsCard {...base} home={home} status="live" />);
+    expect(glow('home')).toMatch(/^#db0007/);
+    expect(glow('away')).toMatch(/^#034694/);
+  });
+
   it('shows the score you typed and what it earned (#469)', () => {
     const { rerender } = render(
       <ResultsCard
