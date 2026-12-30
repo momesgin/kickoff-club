@@ -57,7 +57,7 @@ describe('LeagueActions', () => {
     render(actions());
     fireEvent.click(button(FIND));
     expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Search leagues' }));
-    expect(replace).toHaveBeenLastCalledWith('/leagues?search=1', { scroll: false });
+    expect(replace).not.toHaveBeenCalled();
 
     fireEvent.click(button(FIND));
     expect(screen.queryByRole('searchbox')).toBeNull();

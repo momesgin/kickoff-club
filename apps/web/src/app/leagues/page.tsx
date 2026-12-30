@@ -53,7 +53,7 @@ const players = (count: number) => `${String(count)} ${count === 1 ? 'player' : 
  * of the same size, those still owing picks first, each with where they stand, their points and
  * the picks still owed (#446). With many pools only the first few show (#414). Pools whose season is
  * over show under them as Finished, with the same limit (#412). The logo in the pool header comes
- * here. Search and filters narrow the list and find public leagues to join (#530).
+ * here. Public leagues to join come last. Search and filters narrow both (#530).
  */
 export default async function YourPoolsPage({ searchParams }: PageProps<'/leagues'>) {
   const user = await requireUser();
@@ -63,8 +63,8 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
   const searching = q !== undefined || showParam !== undefined || search !== undefined;
   const named = (name: string) =>
     query === '' || name.toLocaleLowerCase().includes(query.toLocaleLowerCase());
-  // Public leagues you're not in show only once the search is open, and not under Private.
-  const findPublic = searching && show !== 'private';
+  // Public leagues you're not in always show, except under Private.
+  const showPublic = show !== 'private';
   const { db } = database();
   const now = new Date();
   const [pools, summaries, places, allPending, publicPools] = await Promise.all([
@@ -72,7 +72,7 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
     listPoolSummaries(db, user.id),
     listMyPlaces(db, user.id),
     listMyPendingPools(db, user.id),
-    !findPublic
+    !showPublic
       ? []
       : searchPublicPools(db, { userId: user.id, query, today: now.toISOString().slice(0, 10) }),
   ]);
@@ -238,8 +238,20 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
           />
         </section>
       )}
-      {findPublic && (
-        <section className={styles.section} aria-labelledby="public-results">
+      {/* With leagues, phones show these in the header (LeagueActions) and wide screens beside the
+          title (#556). */}
+      <div className={[styles.actions, hasPools && styles.actionsBelow].filter(Boolean).join(' ')}>
+        <Link href="/leagues/new" className={buttonClassName({ fullWidth: true })}>
+          <Icon name="plus" />
+          Create a league
+        </Link>
+        <JoinWithCode open={join !== undefined} />
+      </div>
+      {showPublic && (searching || results.length > 0) && (
+        <section
+          className={[styles.section, styles.publicLeagues].join(' ')}
+          aria-labelledby="public-results"
+        >
           <h2 id="public-results" className={styles.overline}>
             {results.length === 0
               ? query === ''
@@ -250,20 +262,13 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
                 : `${String(results.length)} public ${results.length === 1 ? 'league' : 'leagues'} to join`}
           </h2>
           {results.length > 0 && <PublicResults results={results} />}
-          <p className={styles.note}>
-            Private leagues don’t show in search. They need an invite link or code.
-          </p>
+          {searching && (
+            <p className={styles.note}>
+              Private leagues don’t show in search. They need an invite link or code.
+            </p>
+          )}
         </section>
       )}
-      {/* With leagues, phones show these in the header (LeagueActions) and wide screens beside the
-          title (#556). */}
-      <div className={[styles.actions, hasPools && styles.actionsBelow].filter(Boolean).join(' ')}>
-        <Link href="/leagues/new" className={buttonClassName({ fullWidth: true })}>
-          <Icon name="plus" />
-          Create a league
-        </Link>
-        <JoinWithCode open={join !== undefined} />
-      </div>
       <p className={styles.note}>
         Anyone can create a league. You’ll be its admin, and you play like everyone else.
       </p>

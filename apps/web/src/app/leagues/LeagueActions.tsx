@@ -51,7 +51,7 @@ export function LeagueActions({ joinOpen, searching, query, show, children }: Le
 
   const toggleFind = () => {
     setOpen(open === 'find' ? null : 'find');
-    router.replace(open === 'find' ? '/leagues' : '/leagues?search=1', { scroll: false });
+    if (open === 'find') router.replace('/leagues', { scroll: false });
   };
 
   return (

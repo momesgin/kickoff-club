@@ -63,6 +63,11 @@
   gap: var(--space-8);
 }
 
+/* Room above, so its title doesn't read as part of the player's own leagues. */
+.publicLeagues {
+  margin-block-start: var(--space-12);
+}
+
 .list {
   display: grid;
   gap: var(--space-12);
