@@ -66,7 +66,8 @@ function PoolStatsLine({ stats }: { readonly stats: PoolStats }) {
 
 /**
  * One of the player's leagues, with its ⋮ menu: the bottom sheet on phones, and a dropdown under
- * the button on wide screens, like the info button on My picks (#681).
+ * the button on wide screens, like the info button on My picks (#681). The dropdown doesn't show
+ * the league's name, since the card beside it does.
  */
 function LeagueRow({ row }: { readonly row: PoolListRow }) {
   const [open, setOpen] = useState(false);
@@ -90,6 +91,7 @@ function LeagueRow({ row }: { readonly row: PoolListRow }) {
         }}
         title={row.name}
         anchorRef={buttonRef}
+        hideTitleWhenAnchored
       >
         <SheetItem href={row.href} linkAs={AppLink}>
           Open league

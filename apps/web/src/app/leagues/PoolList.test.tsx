@@ -123,6 +123,10 @@ describe('PoolList', () => {
     const menu = screen.getByRole('dialog', { name: 'Bravo' });
     expect(menu.className).toMatch(/anchored/u);
     expect(menu.className).not.toMatch(/centred/u);
+    // The card beside it already says which league, so the name is only read, not shown.
+    expect(within(menu).getByRole('heading', { name: 'Bravo' }).parentElement?.className).toMatch(
+      /titleHidden/u,
+    );
     const names = ['Alpha', 'Bravo'].map((name) =>
       screen
         .getByRole('button', { name: `Options for ${name}`, hidden: true })
