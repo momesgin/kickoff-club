@@ -4,8 +4,8 @@ import path from 'node:path';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { ResultsMatches } from './ResultsMatches.tsx';
 import styles from './results.module.css';
+import { ResultsMatches } from './ResultsMatches.tsx';
 
 import type { ReactNode } from 'react';
 
