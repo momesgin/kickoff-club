@@ -12,7 +12,7 @@ import type { Route } from 'next';
 export type LeagueFilter = 'all' | 'private' | 'public';
 
 interface LeagueSearchProps {
-  /** Open from the start: the page was loaded with a search or a filter. */
+  /** Whether the page has a search or a filter. */
   readonly open: boolean;
   readonly query: string;
   readonly show: LeagueFilter;
@@ -130,6 +130,16 @@ export function LeagueSearchForm({
  */
 export function LeagueSearch({ open: openAtStart, query, show }: LeagueSearchProps) {
   const [open, setOpen] = useState(openAtStart);
+  const [wasOpen, setWasOpen] = useState(openAtStart);
+  const [visit, setVisit] = useState(0);
+
+  // The page follows the search. Starting one keeps the same field, so the cursor stays in it.
+  // Leaving it, as from the Leagues tab, starts again with an empty field.
+  if (wasOpen !== openAtStart) {
+    setWasOpen(openAtStart);
+    setOpen(openAtStart);
+    if (!openAtStart) setVisit(visit + 1);
+  }
 
   return (
     <div className={styles.search}>
@@ -150,6 +160,7 @@ export function LeagueSearch({ open: openAtStart, query, show }: LeagueSearchPro
         </div>
       )}
       <LeagueSearchForm
+        key={visit}
         query={query}
         show={show}
         focusOnMount={open && !openAtStart}

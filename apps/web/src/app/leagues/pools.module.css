@@ -465,11 +465,6 @@
     grid-template-rows: 1fr;
   }
 
-  /* Beside a taller card, the name and Join stay at the top, in line with that card's name. */
-  .main.withPools .joinable > :first-child {
-    align-items: flex-start;
-  }
-
   .actionsBelow {
     display: none;
   }

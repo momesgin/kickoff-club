@@ -206,12 +206,7 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
           You left the league. Your points stay on its table.
         </Notice>
       )}
-      <LeagueSearch
-        key={searching ? 'open' : 'closed'}
-        open={searching}
-        query={query}
-        show={show}
-      />
+      <LeagueSearch open={searching} query={query} show={show} />
       {narrowed && !listed && view.finished.length === 0 && (
         <p className={styles.note}>
           {query === '' ? `No ${show} leagues.` : `No leagues match “${query}”.`}

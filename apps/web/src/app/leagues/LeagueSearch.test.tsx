@@ -28,6 +28,20 @@ describe('LeagueSearch', () => {
     );
   });
 
+  it('keeps the cursor in the field when the first results arrive, and empties it after', () => {
+    const { rerender } = render(<LeagueSearch open={false} query="" show="all" />);
+    const field = screen.getByRole<HTMLInputElement>('searchbox');
+    field.focus();
+    fireEvent.change(field, { target: { value: 'sun' } });
+
+    rerender(<LeagueSearch open query="sun" show="all" />);
+    expect(document.activeElement).toBe(field);
+    expect(screen.getByRole('searchbox')).toBe(field);
+
+    rerender(<LeagueSearch open={false} query="" show="all" />);
+    expect(screen.getByRole('searchbox')).toHaveProperty('value', '');
+  });
+
   it('filters by All, Private and Public (#530)', () => {
     render(<LeagueSearch open query="" show="all" />);
     expect(screen.getAllByRole('radio').map((radio) => radio.getAttribute('value'))).toEqual([

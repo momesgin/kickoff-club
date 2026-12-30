@@ -1,6 +1,10 @@
 /* Penpot list / pool-row: 12/16 padding on a raised card, like the match cards (#503): a soft
    gradient, a shadow and a thin light edge along the top. */
 .poolRow {
+  flex-wrap: wrap;
+
+  /* In a card stretched to match a taller one beside it, the name stays at the top. */
+  align-content: flex-start;
   padding-block: var(--space-12);
   color: var(--color-text-primary);
   text-decoration: none;
@@ -127,9 +131,7 @@
 /* With a footer (#556): the name row, then the footer across the card's full width. No gap
    between the two lines, so a footer that shows nothing (as on phones) adds no height. */
 .withFooter {
-  flex-wrap: wrap;
   row-gap: 0;
-  align-content: flex-start;
 }
 
 .footer {

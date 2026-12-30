@@ -9,8 +9,8 @@ import styles from './pools.module.css';
 import { PublicLeagueRow } from './PublicLeagueRow.tsx';
 
 import type { PoolListRow, PoolStats, YourPoolsView } from '../../lib/pools/view.ts';
-import type { Route } from 'next';
 import type { PublicLeague } from './PublicLeagueRow.tsx';
+import type { Route } from 'next';
 
 export interface PendingLeague {
   readonly poolId: string;
@@ -73,9 +73,9 @@ function PoolStatsLine({ stats }: { readonly stats: PoolStats }) {
 export function PoolList({
   rows,
   shown,
-  pending = [],
-  publicRows = [],
-  joinable = [],
+  pending,
+  publicRows,
+  joinable,
   open: openAtStart = false,
   label = 'Leagues',
   allHref = '/leagues?all=1',
@@ -126,7 +126,7 @@ export function PoolList({
             </Link>
           </li>
         )}
-        {pending.map((league) => (
+        {pending?.map((league) => (
           <li key={league.poolId}>
             <PoolRow
               name={league.name}
@@ -136,8 +136,8 @@ export function PoolList({
             />
           </li>
         ))}
-        {publicRows.map(mine)}
-        {joinable.map((league) => (
+        {publicRows?.map(mine)}
+        {joinable?.map((league) => (
           <li key={league.poolId}>
             <PublicLeagueRow league={league} />
           </li>
