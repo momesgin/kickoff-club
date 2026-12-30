@@ -60,12 +60,14 @@ export interface PoolStats {
 
 export interface YourPoolsView {
   /**
-   * Every pool as a one-line row: those still owing picks (soonest deadline first), then the rest
-   * in the order given (A to Z).
+   * Private leagues as one-line rows: those still owing picks (soonest deadline first), then the
+   * rest in the order given (A to Z).
    */
   readonly rows: readonly PoolListRow[];
   /** How many rows show before "Show all": all of them, or the first few when there are many. */
   readonly shown: number;
+  /** Public leagues, listed after the private ones: Kickoff Club's own, like EPL, come first. */
+  readonly publicRows: YourPoolsView['rows'];
   /** Pools whose season is over (#412), in the order given (A to Z). */
   readonly finished: YourPoolsView['rows'];
   /** How many finished rows show before "Show all", by the same rule as the rows above. */
@@ -93,6 +95,12 @@ const leaveHref = (poolId: string) => `/leagues/${poolId}/leave`;
 /** The deadline of the round the player still owes picks for, if any. */
 const owedBy = ({ round }: PoolOverview) =>
   round?.window.state === 'open' && round.picked < round.total ? round.window.deadline : undefined;
+
+/** Leagues still owing picks first, soonest deadline first, then the rest in the order given. */
+const owingFirst = (pools: readonly PoolOverview[]): PoolOverview[] => {
+  const time = (pool: PoolOverview) => owedBy(pool)?.getTime() ?? Infinity;
+  return pools.toSorted((a, b) => (time(a) === time(b) ? 0 : time(a) - time(b)));
+};
 
 /** The card's place, points and picks on wide screens (#556), or nothing to show. */
 const statsOf = (pool: PoolOverview): PoolStats | undefined => {
@@ -127,25 +135,23 @@ const rowFor = (pool: PoolOverview): YourPoolsView['rows'][number] => ({
 
 /**
  * The Leagues page: every league as a small row of the same size, so no league looks more
- * important than the others, with its player count under the name. Leagues that still owe
- * picks come first. With many leagues only those and the first few show (#414). Leagues whose
- * season is over go to a list of their own (#412).
+ * important than the others, with its player count under the name. Private leagues come first,
+ * then Kickoff Club's own, then other public ones (#677). In each group, leagues that still owe
+ * picks come first. With many private leagues only those and the first few show (#414). Leagues
+ * whose season is over go to a list of their own (#412).
  */
 export const yourPools = (overviews: readonly PoolOverview[]): YourPoolsView => {
-  const pools = overviews.filter((pool) => !pool.finished);
-  const owing = pools
-    .flatMap((pool) => {
-      const deadline = owedBy(pool);
-      return deadline ? [{ pool, deadline }] : [];
-    })
-    .sort((a, b) => a.deadline.getTime() - b.deadline.getTime())
-    .map(({ pool }) => pool);
-  const rest = pools.filter((pool) => !owing.includes(pool));
-  const ordered = [...owing, ...rest];
+  const current = overviews.filter((pool) => !pool.finished);
+  const privates = owingFirst(current.filter((pool) => accessOf(pool) === 'private'));
+  const publics = current.filter((pool) => accessOf(pool) === 'public');
   const finished = overviews.filter((pool) => pool.finished).map(rowFor);
   return {
-    rows: ordered.map(rowFor),
-    shown: shownOf(ordered.length, ordered.length - rest.length),
+    rows: privates.map(rowFor),
+    shown: shownOf(privates.length, privates.filter((pool) => owedBy(pool)).length),
+    publicRows: [
+      ...owingFirst(publics.filter((pool) => pool.kind === 'competition')),
+      ...owingFirst(publics.filter((pool) => pool.kind !== 'competition')),
+    ].map(rowFor),
     finished,
     finishedShown: shownOf(finished.length),
   };

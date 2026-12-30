@@ -6,14 +6,28 @@ import { useEffect, useRef, useState } from 'react';
 
 import { AppLink } from '../../lib/nav.tsx';
 import styles from './pools.module.css';
+import { PublicLeagueRow } from './PublicLeagueRow.tsx';
 
 import type { PoolListRow, PoolStats, YourPoolsView } from '../../lib/pools/view.ts';
+import type { PublicLeague } from './PublicLeagueRow.tsx';
 import type { Route } from 'next';
+
+export interface PendingLeague {
+  readonly poolId: string;
+  readonly name: string;
+  readonly href: string;
+}
 
 interface PoolListProps {
   readonly rows: YourPoolsView['rows'];
-  /** How many rows show before "Show all". */
+  /** How many of those rows show before "Show all". */
   readonly shown: number;
+  /** Private leagues whose admin hasn't let the player in yet. */
+  readonly pending?: readonly PendingLeague[];
+  /** The player's public leagues, which always show. */
+  readonly publicRows?: YourPoolsView['rows'];
+  /** Public leagues the player isn't in, each with a Join button. */
+  readonly joinable?: readonly PublicLeague[];
   /** Every row from the start, as when the page is opened with `?all`. */
   readonly open?: boolean;
   /** The list's name for screen readers. */
@@ -51,17 +65,21 @@ function PoolStatsLine({ stats }: { readonly stats: PoolStats }) {
 }
 
 /**
- * The player's pools on Your pools. With many pools only the first few show, with a button for
- * the rest (#414). Without JavaScript the button loads the page with every pool showing. Each row
- * has a menu with Open pool and Leave pool (#438).
+ * The leagues on the Leagues page as one list: private ones, then public ones, with those to join
+ * last (#677). With many private leagues only the first few show, with a button for the rest
+ * (#414). Without JavaScript the button loads the page with every league showing. Each of the
+ * player's leagues has a menu with Open league and Leave league (#438).
  */
 export function PoolList({
   rows,
   shown,
+  pending,
+  publicRows,
+  joinable,
   open: openAtStart = false,
-  label = 'Your leagues',
+  label = 'Leagues',
   allHref = '/leagues?all=1',
-  noun = 'leagues',
+  noun = 'private leagues',
 }: PoolListProps) {
   const [open, setOpen] = useState(openAtStart);
   const [menu, setMenu] = useState<PoolListRow | null>(null);
@@ -76,35 +94,55 @@ export function PoolList({
     listRef.current?.children[shown]?.querySelector('a')?.focus();
   }, [open, shown]);
 
+  const mine = (row: PoolListRow) => (
+    <li key={row.href}>
+      <PoolRow
+        {...forRow(row)}
+        linkAs={AppLink}
+        onOptions={() => {
+          setMenu(row);
+        }}
+      />
+    </li>
+  );
+
   return (
     <>
       <ul ref={listRef} className={styles.list} aria-label={label}>
-        {visible.map((row) => (
-          <li key={row.href}>
-            <PoolRow
-              {...forRow(row)}
-              linkAs={AppLink}
-              onOptions={() => {
-                setMenu(row);
+        {visible.map(mine)}
+        {visible.length < rows.length && (
+          <li className={styles.showAll}>
+            <Link
+              href={allHref}
+              scroll={false}
+              className={buttonClassName({ kind: 'outline', fullWidth: true })}
+              onClick={(event) => {
+                event.preventDefault();
+                pressedRef.current = true;
+                setOpen(true);
               }}
+            >
+              {`Show all ${String(rows.length)} ${noun}`}
+            </Link>
+          </li>
+        )}
+        {pending?.map((league) => (
+          <li key={league.poolId}>
+            <PoolRow
+              name={league.name}
+              meta="Pending · waiting for the admin to approve"
+              href={league.href}
+              linkAs={AppLink}
             />
           </li>
         ))}
+        {publicRows?.map(mine)}
+        {joinable?.map((league) => (
+          <li key={league.poolId}>
+            <PublicLeagueRow league={league} />
+          </li>
+        ))}
       </ul>
-      {visible.length < rows.length && (
-        <Link
-          href={allHref}
-          scroll={false}
-          className={buttonClassName({ kind: 'outline', fullWidth: true })}
-          onClick={(event) => {
-            event.preventDefault();
-            pressedRef.current = true;
-            setOpen(true);
-          }}
-        >
-          {`Show all ${String(rows.length)} ${noun}`}
-        </Link>
-      )}
       <Sheet
         open={menu !== null}
         onClose={() => {

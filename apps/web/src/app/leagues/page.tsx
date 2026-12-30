@@ -7,7 +7,6 @@ import {
   listPlayerPools,
   listPoolSummaries,
   listRoundMatches,
-  PUBLIC_SEARCH_LIMIT,
   searchPublicPools,
 } from '@kickoff/db';
 import {
@@ -18,7 +17,6 @@ import {
   headerBandClassName,
   Icon,
   Notice,
-  PoolRow,
 } from '@kickoff/ui';
 import Link from 'next/link';
 
@@ -31,10 +29,10 @@ import { yourPools } from '../../lib/pools/view.ts';
 import { MainHeader } from '../_pool/MainHeader.tsx';
 import { HowItWorks } from './HowItWorks.tsx';
 import { JoinWithCode } from './JoinWithCode.tsx';
+import { LeagueActions } from './LeagueActions.tsx';
 import { LeagueSearch } from './LeagueSearch.tsx';
 import { PoolList } from './PoolList.tsx';
 import styles from './pools.module.css';
-import { PublicResults } from './PublicResults.tsx';
 
 import type { PoolOverview } from '../../lib/pools/view.ts';
 import type { LeagueFilter } from './LeagueSearch.tsx';
@@ -48,11 +46,12 @@ const filterOf = (value: unknown): LeagueFilter =>
 const players = (count: number) => `${String(count)} ${count === 1 ? 'player' : 'players'}`;
 
 /**
- * Your pools, the Leagues tab (Penpot `phone / your-pools`): every league the player is in, as rows
- * of the same size, those still owing picks first, each with where they stand, their points and
- * the picks still owed (#446). With many pools only the first few show (#414). Pools whose season is
- * over show under them as Finished, with the same limit (#412). The logo in the pool header comes
- * here. Search and filters narrow the list and find public leagues to join (#530).
+ * The Leagues tab (Penpot `phone / your-pools`): every league as rows of the same size in one
+ * list. The player's private leagues come first, then Kickoff Club's own, like EPL, then other
+ * public ones, with those they can join last (#677). Wide screens also show where they stand and
+ * the picks still owed (#556). With many private leagues only the first few show (#414). Leagues
+ * whose season is over show under them as Finished, with the same limit (#412). Search and filters
+ * narrow both lists (#530).
  */
 export default async function YourPoolsPage({ searchParams }: PageProps<'/leagues'>) {
   const user = await requireUser();
@@ -62,8 +61,8 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
   const searching = q !== undefined || showParam !== undefined || search !== undefined;
   const named = (name: string) =>
     query === '' || name.toLocaleLowerCase().includes(query.toLocaleLowerCase());
-  // Public leagues you're not in show only once the search is open, and not under Private.
-  const findPublic = searching && show !== 'private';
+  // Public leagues you're not in always show, except under Private.
+  const showPublic = show !== 'private';
   const { db } = database();
   const now = new Date();
   const [pools, summaries, places, allPending, publicPools] = await Promise.all([
@@ -71,7 +70,7 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
     listPoolSummaries(db, user.id),
     listMyPlaces(db, user.id),
     listMyPendingPools(db, user.id),
-    !findPublic
+    !showPublic
       ? []
       : searchPublicPools(db, { userId: user.id, query, today: now.toISOString().slice(0, 10) }),
   ]);
@@ -137,7 +136,8 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
     };
   });
   const everything = yourPools(overviews.filter((overview) => overview !== undefined));
-  const hasPools = everything.rows.length > 0 || everything.finished.length > 0;
+  const hasPools =
+    everything.rows.length + everything.publicRows.length + everything.finished.length > 0;
   const inLeague = pools.length > 0;
 
   // The player's own leagues that the search and filter leave showing. A league still waiting for
@@ -147,22 +147,50 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
   const view = {
     ...everything,
     rows: everything.rows.filter(kept),
+    publicRows: everything.publicRows.filter(kept),
     finished: everything.finished.filter(kept),
   };
-  const pending = show === 'public' ? [] : allPending.filter((row) => named(row.poolName));
-  const noneOfMine =
-    searching &&
-    show !== 'public' &&
-    (query !== '' || show !== 'all') &&
-    hasPools &&
-    view.rows.length + view.finished.length + pending.length === 0;
-  const openAll = all !== undefined || query !== '';
-  const results = publicPools.map((pool) => ({
+  const pending =
+    show === 'public'
+      ? []
+      : allPending
+          .filter((row) => named(row.poolName))
+          .map((row) => ({
+            poolId: row.poolId,
+            name: row.poolName,
+            href: `/join/${row.inviteCode}`,
+          }));
+  const joinable = publicPools.map((pool) => ({
     poolId: pool.poolId,
     name: pool.poolName,
     meta: players(pool.playerCount),
     logo: poolLogo(pool),
   }));
+  const listed = view.rows.length + pending.length + view.publicRows.length + joinable.length > 0;
+  const narrowed = query !== '' || show !== 'all';
+  const openAll = all !== undefined || query !== '';
+
+  const list = listed && (
+    <PoolList
+      rows={view.rows}
+      shown={view.shown}
+      pending={pending}
+      publicRows={view.publicRows}
+      joinable={joinable}
+      open={openAll}
+    />
+  );
+  // With leagues, phones show these in the header (LeagueActions) and wide screens beside the
+  // title (#556).
+  const actions = (
+    <div className={[styles.actions, hasPools && styles.actionsBelow].filter(Boolean).join(' ')}>
+      <Link href="/leagues/new" className={buttonClassName({ fullWidth: true })}>
+        <Icon name="plus" />
+        Create a league
+      </Link>
+      <JoinWithCode open={join !== undefined} />
+    </div>
+  );
 
   const main = (
     <main className={[styles.main, hasPools && styles.withPools].filter(Boolean).join(' ')}>
@@ -178,49 +206,29 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
           You left the league. Your points stay on its table.
         </Notice>
       )}
-      <LeagueSearch
-        key={searching ? 'open' : 'closed'}
-        open={searching}
-        query={query}
-        show={show}
-      />
-      {noneOfMine && (
+      <LeagueSearch open={searching} query={query} show={show} />
+      {narrowed && !listed && view.finished.length === 0 && (
         <p className={styles.note}>
-          {query === ''
-            ? 'None of your leagues are private.'
-            : `None of your leagues match “${query}”.`}
+          {query === '' ? `No ${show} leagues.` : `No leagues match “${query}”.`}
         </p>
       )}
-      {view.rows.length > 0 &&
-        (view.finished.length > 0 ? (
-          <section className={styles.section} aria-labelledby="this-season">
-            <h2 id="this-season" className={styles.overline}>
-              This season
-            </h2>
-            <PoolList rows={view.rows} shown={view.shown} open={openAll} />
-          </section>
-        ) : (
-          <PoolList rows={view.rows} shown={view.shown} open={openAll} />
-        ))}
-      {!hasPools && allPending.length === 0 && !searching && (
+      {!hasPools && allPending.length === 0 && !narrowed && (
         <EmptyState
           heading="You’re not in a league yet"
           body="Ask a friend for their league’s invite link, or start your own and invite them."
         />
       )}
-      {pending.length > 0 && (
-        <ul className={styles.list} aria-label="Waiting to join">
-          {pending.map((row) => (
-            <li key={row.poolId}>
-              <PoolRow
-                name={row.poolName}
-                meta="Pending · waiting for the admin to approve"
-                href={`/join/${row.inviteCode}`}
-                linkAs={AppLink}
-              />
-            </li>
-          ))}
-        </ul>
+      {/* Without leagues, Create and Join come first, so the public leagues don't push them down. */}
+      {!hasPools && actions}
+      {listed && view.finished.length > 0 ? (
+        <section className={styles.section} aria-labelledby="this-season">
+          <h2 id="this-season" className={styles.overline}>
+            This season
+          </h2>
+          {list}
+        </section>
+      ) : (
+        list
       )}
       {view.finished.length > 0 && (
         <section className={styles.section} aria-labelledby="finished">
@@ -237,34 +245,7 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
           />
         </section>
       )}
-      {findPublic && (
-        <section className={styles.section} aria-labelledby="public-results">
-          <h2 id="public-results" className={styles.overline}>
-            {results.length === 0
-              ? query === ''
-                ? 'No public leagues to join yet'
-                : `No public leagues to join match “${query}”`
-              : results.length === PUBLIC_SEARCH_LIMIT
-                ? `The ${String(results.length)} biggest public leagues to join`
-                : `${String(results.length)} public ${results.length === 1 ? 'league' : 'leagues'} to join`}
-          </h2>
-          {results.length > 0 && <PublicResults results={results} />}
-          <p className={styles.note}>
-            Private leagues don’t show in search. They need an invite link or code.
-          </p>
-        </section>
-      )}
-      {/* With leagues, wide screens show these beside the title instead (#556). */}
-      <div className={[styles.actions, hasPools && styles.actionsBelow].filter(Boolean).join(' ')}>
-        <Link href="/leagues/new" className={buttonClassName({ fullWidth: true })}>
-          <Icon name="plus" />
-          Create a league
-        </Link>
-        <JoinWithCode open={join !== undefined} />
-      </div>
-      <p className={styles.note}>
-        Anyone can create a league. You’ll be its admin, and you play like everyone else.
-      </p>
+      {hasPools && actions}
     </main>
   );
 
@@ -280,23 +261,33 @@ export default async function YourPoolsPage({ searchParams }: PageProps<'/league
           linkAs={AppLink}
         />
       )}
-      <div className={[styles.band, headerBandClassName('phone')].join(' ')}>
-        <div className={[styles.bandInner, hasPools ? styles.withPools : styles.wide].join(' ')}>
+      {hasPools ? (
+        <LeagueActions
+          joinOpen={join !== undefined}
+          searching={searching}
+          query={query}
+          show={show}
+        >
           <h1 className={styles.title}>Your leagues</h1>
-          <p className={styles.lede} dir="auto">
-            {hasPools ? 'Pick a league, or start a new one.' : `Welcome, ${user.name}.`}
-          </p>
-          {hasPools && (
-            <div className={styles.bandActions}>
-              <JoinWithCode open={join !== undefined} fullWidth={false} />
-              <Link href="/leagues/new" className={buttonClassName()}>
-                <Icon name="plus" />
-                Create a league
-              </Link>
-            </div>
-          )}
+          <p className={styles.lede}>Pick a league, or start a new one.</p>
+          <div className={styles.bandActions}>
+            <JoinWithCode open={join !== undefined} fullWidth={false} />
+            <Link href="/leagues/new" className={buttonClassName()}>
+              <Icon name="plus" />
+              Create a league
+            </Link>
+          </div>
+        </LeagueActions>
+      ) : (
+        <div className={[styles.band, headerBandClassName('phone')].join(' ')}>
+          <div className={[styles.bandInner, styles.wide].join(' ')}>
+            <h1 className={styles.title}>Your leagues</h1>
+            <p className={styles.lede} dir="auto">
+              {`Welcome, ${user.name}.`}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
       {hasPools ? (
         main
       ) : (
