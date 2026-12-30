@@ -12,9 +12,10 @@ import type { ReactNode } from 'react';
 const css = readFileSync(path.join(import.meta.dirname, 'results.module.css'), 'utf8');
 
 /** The rules for wide screens, with the class names the page has in tests. */
-const wideCss = (css.split('@media (width >= 48rem) {')[1] ?? '')
-  .replace(/\}\s*$/, '')
-  .replaceAll(/\.([a-zA-Z]+)/g, (_, name: string) => `.${styles[name] ?? name}`);
+const wideCss = (css.split('@media (width >= 48rem) {')[1]?.split('\n}\n')[0] ?? '').replaceAll(
+  /\.([a-zA-Z]+)/g,
+  (_, name: string) => `.${styles[name] ?? name}`,
+);
 
 /** What the last rule for an element sets. jsdom doesn't compute lengths made of variables. */
 const declared = (element: Element, property: string) =>
