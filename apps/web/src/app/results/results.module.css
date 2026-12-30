@@ -60,6 +60,7 @@
 
 .noPicksText {
   margin: 0;
+  color: var(--color-text-secondary);
   font: var(--text-body-strong);
   letter-spacing: var(--text-body-strong-letter-spacing);
 }
