@@ -203,12 +203,12 @@ export function MatchRow({
     );
   };
 
-  // A team that shows a shirt glows faintly in its kit colour on its side (#482, #501).
+  // Each team glows faintly in its kit colour on its side, weaker with a logo (#482, #501).
   const card = {
     className: [styles.scoreOnly, raised.raisedCard, raised.kitGlow].join(' '),
     style: kitGlowStyle(toggle.home, toggle.away),
   };
-  // A team with an uploaded logo shows it big and faded behind its side instead (#552).
+  // A team with an uploaded logo also shows it big and faded behind its side (#552).
   const logos = <KitLogos home={toggle.home.logo} away={toggle.away.logo} />;
 
   // Only a row whose glass came off says what a tap does, and that the saved pick still counts.

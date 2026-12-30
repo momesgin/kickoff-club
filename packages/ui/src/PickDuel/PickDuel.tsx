@@ -33,7 +33,7 @@ const badgeKind = { exact: 'brand', result: 'success', wrong: 'neutral' } as con
 /**
  * One match where you and another player picked differently (#597): the teams and the score, then
  * your pick on the left and theirs on the right, each with its points. Raised, with each team's
- * kit colour or logo behind its side, like the cards on Results.
+ * kit colour and logo behind its side, like the cards on Results.
  */
 export function PickDuel({
   home,

@@ -42,7 +42,7 @@ describe('PickDuel', () => {
     expect(screen.queryByText(/point/u)).toBeNull();
   });
 
-  it('gives the kit glow only to a team with the default shirt, not one with a logo', () => {
+  it('gives a team with a logo a weaker kit glow than one with the default shirt', () => {
     render(
       <PickDuel
         {...teams}
@@ -54,8 +54,9 @@ describe('PickDuel', () => {
       />,
     );
     const { style } = screen.getByRole('article');
-    expect(style.getPropertyValue('--kit-glow-home-light')).toBe('');
-    expect(style.getPropertyValue('--kit-glow-away-light')).toBe('#034694');
+    expect(style.getPropertyValue('--kit-glow-home-light')).toBe('#e30613');
+    expect(style.getPropertyValue('--glow-home-opacity')).toBe('var(--opacity-kit-glow-logo)');
+    expect(style.getPropertyValue('--glow-away-opacity')).toBe('');
   });
 
   it('shows a wrong pick as 0', () => {
