@@ -1123,30 +1123,20 @@ describe('noPicksNote', () => {
   const open = round(18, 'sealed', '2027-01-02T12:30:00Z');
   const input = {
     round: past,
-    rounds: [past, open],
     picked: 0,
     joinedAt: at('2026-12-01T09:00:00Z'),
     roundLabel: 'matchweek',
   };
 
   it('says the player made no picks', () => {
-    expect(noPicksNote(input)).toEqual({
-      text: 'You made no picks this matchweek.',
-      canPick: true,
-    });
-    expect(noPicksNote({ ...input, joinedAt: null })?.text).toBe(
-      'You made no picks this matchweek.',
-    );
+    expect(noPicksNote(input)).toBe('You made no picks this matchweek.');
+    expect(noPicksNote({ ...input, joinedAt: null })).toBe('You made no picks this matchweek.');
   });
 
   it('says the player joined after its deadline', () => {
-    expect(noPicksNote({ ...input, joinedAt: at('2026-12-27T09:00:00Z') })?.text).toBe(
+    expect(noPicksNote({ ...input, joinedAt: at('2026-12-27T09:00:00Z') })).toBe(
       'You joined after this matchweek.',
     );
-  });
-
-  it('only sends the player to My picks while a round is open', () => {
-    expect(noPicksNote({ ...input, rounds: [past] })?.canPick).toBe(false);
   });
 
   it('says nothing about a round with picks, or one still open', () => {
