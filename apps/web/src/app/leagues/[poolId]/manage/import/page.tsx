@@ -39,7 +39,6 @@ export default async function ImportPage({ params }: PageProps<'/leagues/[poolId
       }),
     )
     .reverse();
-  const toCheck = rows.filter((row) => row.status === 'check').length;
   const usable = saved.some((row) => {
     const kind = parseReading(row.reading)?.kind;
     return kind === 'picks_grid' || kind === 'standings';
@@ -80,12 +79,9 @@ export default async function ImportPage({ params }: PageProps<'/leagues/[poolId
 
       {rows.length > 0 && (
         <section className={manage.section} aria-labelledby="read">
-          <div className={manage.sectionHead}>
-            <h2 id="read" className={manage.overline}>
-              {rows.length === 1 ? '1 item' : `${String(rows.length)} items`}
-            </h2>
-            {toCheck > 0 && <span className={manage.note}>{String(toCheck)} to check</span>}
-          </div>
+          <h2 id="read" className={manage.overline}>
+            {rows.length === 1 ? '1 item' : `${String(rows.length)} items`}
+          </h2>
           <ul className={manage.list}>
             {rows.map((row) => (
               <li key={row.id}>

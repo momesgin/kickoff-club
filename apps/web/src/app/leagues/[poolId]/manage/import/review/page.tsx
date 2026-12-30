@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 
 import { database } from '../../../../../../lib/db.ts';
 import { poolPlan, reviewView } from '../../../../../../lib/import/review.ts';
+import { parseReading, readingNotes } from '../../../../../../lib/import/view.ts';
 import manage from '../../manage.module.css';
 import { ManageShell } from '../../ManageShell.tsx';
 import { saveImportAction } from '../actions.ts';
@@ -16,10 +17,11 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = { title: 'Check the import' };
 
 /**
- * Check the import (Penpot `phone / import-review`): who each name is and their starting points
- * (#444), from a table or added up from picks grids. Saving sets the starting points, adds the
- * players who aren't on the app yet, and works the table out again. Once a home/away league has
- * started, a table sets everyone's total instead (#671).
+ * Check the import (Penpot `phone / import-review`): the one check before saving (#675). It shows
+ * what may be read wrong, who each name is and their starting points (#444), from a table or added
+ * up from picks grids. Saving sets the starting points, adds the players who aren't on the app yet,
+ * and works the table out again. Once a home/away league has started, a table sets everyone's
+ * total instead (#671).
  */
 export default async function ReviewPage({
   params,
@@ -34,6 +36,13 @@ export default async function ReviewPage({
   if (!context) notFound();
   const plan = poolPlan(context, readings);
   const view = reviewView(plan, context.players, loaded.pool.roundLabel, context.mode);
+  const notes = [
+    ...readingNotes(
+      readings.map((row) => parseReading(row.reading)),
+      view.save === null ? 'none' : plan.source,
+    ),
+    ...view.notes,
+  ];
 
   return (
     <ManageShell
@@ -43,10 +52,10 @@ export default async function ReviewPage({
     >
       <h2 className={styles.heading}>Check the import</h2>
 
-      {view.notes.length > 0 && (
+      {notes.length > 0 && (
         <Notice kind="warning">
           <ul className={styles.notes}>
-            {view.notes.map((note) => (
+            {notes.map((note) => (
               <li key={note}>{note}</li>
             ))}
           </ul>

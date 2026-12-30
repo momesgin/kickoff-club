@@ -15,7 +15,7 @@ import styles from '../import.module.css';
 import type { GridView, TableView } from '../../../../../../lib/import/view.ts';
 import type { Metadata } from 'next';
 
-export const metadata: Metadata = { title: 'Check what was read' };
+export const metadata: Metadata = { title: 'What was read' };
 
 function Grid({ data }: { readonly data: GridView }) {
   return (
@@ -114,7 +114,7 @@ export default async function ReadingPage({
       user={user}
       {...loaded}
       back={{
-        title: fromCsv ? 'Check a picks grid' : 'Check a screenshot',
+        title: 'What was read',
         href: `/leagues/${poolId}/manage/import`,
         to: 'Import',
       }}

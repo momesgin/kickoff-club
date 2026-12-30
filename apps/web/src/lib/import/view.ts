@@ -18,12 +18,10 @@ export const parseReading = (stored: unknown): Screenshot | null => {
   return parsed.success ? parsed.data : null;
 };
 
-const toCheck = (issues: readonly ReadingIssue[]) =>
-  issues.length > 0 ? [count(issues.length, 'thing', 'things') + ' to check'] : [];
-
 /**
  * What a reading turned out to be, in a line or two. The matchweek isn't known yet: that comes
- * from matching the teams to the fixtures, when the import is reviewed as a whole.
+ * from matching the teams to the fixtures, when the import is reviewed as a whole. Anything that
+ * may be read wrong shows there too (#675), so only a file that can't be used says to check it.
  */
 export const readingRow = (
   id: string,
@@ -38,8 +36,6 @@ export const readingRow = (
       status: 'check',
     };
   }
-  const issues = checkReading(screenshot);
-  const status = issues.length > 0 ? 'check' : 'read';
   if (screenshot.kind === 'picks_grid') {
     return {
       id,
@@ -47,9 +43,8 @@ export const readingRow = (
       detail: [
         ...(fromCsv ? ['From a CSV file'] : []),
         count(screenshot.picks.length, 'player'),
-        ...toCheck(issues),
       ].join(' · '),
-      status,
+      status: 'read',
     };
   }
   const first = screenshot.standings[0];
@@ -59,8 +54,8 @@ export const readingRow = (
   return {
     id,
     title: `Table · ${count(screenshot.standings.length, 'player')}`,
-    detail: [...(fromCsv ? ['From a CSV file'] : []), ...games, ...toCheck(issues)].join(' · '),
-    status,
+    detail: [...(fromCsv ? ['From a CSV file'] : []), ...games].join(' · '),
+    status: 'read',
   };
 };
 
@@ -120,7 +115,28 @@ const notesOf = (issues: readonly ReadingIssue[], doubts: readonly string[]) =>
     text,
   }));
 
-/** The review page for one reading: what was read, with the rows and cells to look at marked. */
+/**
+ * What may be read wrong in the readings an import uses, for the "Check the import" page (#675):
+ * the tables, or the picks grids when there is no table. Each note names its reading when there
+ * is more than one. Unreadable picks are left out: that page counts them itself.
+ */
+export const readingNotes = (
+  screenshots: readonly (Screenshot | null)[],
+  source: 'table' | 'picks' | 'none',
+): readonly string[] => {
+  const kind = source === 'table' ? 'standings' : 'picks_grid';
+  const used = screenshots.flatMap((screenshot) =>
+    screenshot?.kind === kind && source !== 'none' ? [screenshot] : [],
+  );
+  const notes = used.flatMap((screenshot) => {
+    const prefix = used.length > 1 ? `${readingRow('', screenshot).title}: ` : '';
+    const issues = checkReading(screenshot).filter((issue) => issue.code !== 'unreadable-cell');
+    return notesOf(issues, screenshot.doubts).map((note) => prefix + note.text);
+  });
+  return [...new Set(notes)];
+};
+
+/** What was read from one file, with the rows and cells to look at marked. */
 export const readingDetail = (
   id: string,
   screenshot: Screenshot | null,
