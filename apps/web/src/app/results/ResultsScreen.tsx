@@ -122,7 +122,6 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
 
   const noPicks = noPicksNote({
     round,
-    rounds,
     picked: mine.length,
     joinedAt,
     roundLabel: first.roundLabel.toLowerCase(),
@@ -173,7 +172,7 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
         <div className={styles.columns}>
           {(noPicks !== undefined || summary !== undefined || notes.length > 0) && (
             <div className={styles.leagues}>
-              {noPicks && <NoPicks note={noPicks} />}
+              {noPicks && <NoPicks text={noPicks} />}
               {summary && (
                 <RoundPoints summary={summary} roundLabel={first.roundLabel.toLowerCase()} />
               )}
