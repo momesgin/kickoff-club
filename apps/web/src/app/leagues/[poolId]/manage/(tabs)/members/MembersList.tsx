@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, MemberRow, Notice, OptionItem, Sheet, TextField } from '@kickoff/ui';
-import { useActionState, useEffect, useState, useTransition } from 'react';
+import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
 
 import { maxNameLength } from '../../../../../../lib/auth/session.ts';
 import { maxStartingPoints } from '../../../../../../lib/pools/members.ts';
@@ -84,6 +84,173 @@ const confirmNote = (action: MemberAction, member: MemberView) => {
   return `${name} leaves the league. Their past points stay on the table.`;
 };
 
+/**
+ * One member, with the ⋮ sheet for what the viewer may do: from the bottom on phones, and a
+ * dropdown under the button on wide screens, like a league's menu (#681).
+ */
+function MemberItem({
+  poolId,
+  member,
+  joined,
+  onWork,
+}: {
+  readonly poolId: string;
+  readonly member: MemberView;
+  /** Who an imported row can merge into. */
+  readonly joined: readonly MemberView[];
+  /** Called with whether a change worked, and with true when one starts. */
+  readonly onWork: (worked: boolean) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  // None until the sheet first opens, so a long list doesn't draw a closed sheet for everyone.
+  // It starts again on opening, not on closing, so the sheet keeps its content as it leaves.
+  const [step, setStep] = useState<Step>();
+  const [pending, startTransition] = useTransition();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  const close = () => {
+    setOpen(false);
+  };
+  const finish = (work: () => Promise<boolean>) => {
+    onWork(true);
+    startTransition(async () => {
+      onWork(await work());
+      close();
+    });
+  };
+  const back = () => {
+    setStep({ kind: 'options' });
+  };
+
+  return (
+    <>
+      <MemberRow
+        name={member.name}
+        meta={member.meta}
+        kind={member.kind}
+        you={member.you}
+        {...(member.actions.length > 0 && {
+          optionsRef: buttonRef,
+          optionsOpen: open,
+          onOptions: () => {
+            setStep({ kind: 'options' });
+            setOpen(true);
+          },
+        })}
+      />
+      {step !== undefined && (
+        <Sheet
+          open={open}
+          onClose={close}
+          title={member.name}
+          subtitle={
+            step.kind === 'merge' ? `Who is ${member.name} on this league now?` : member.summary
+          }
+          variant="options"
+          anchorRef={buttonRef}
+          // The row beside the options says who it is; the steps after them say it again.
+          hideTitleWhenAnchored={step.kind === 'options'}
+        >
+          {step.kind === 'options' &&
+            member.actions.map((action) => (
+              <OptionItem
+                key={action}
+                label={options[action].label}
+                description={options[action].description}
+                kind={options[action].danger ? 'danger' : 'default'}
+                onClick={() => {
+                  if (
+                    action === 'merge' ||
+                    action === 'rename' ||
+                    action === 'starting-points' ||
+                    action === 'total-points'
+                  )
+                    setStep({ kind: action });
+                  else if (options[action].confirm) setStep({ kind: 'confirm', action });
+                  else finish(() => runMemberAction(poolId, member.membershipId, action));
+                }}
+              />
+            ))}
+
+          {step.kind === 'confirm' && (
+            <div className={styles.confirm}>
+              <p className={styles.note}>{confirmNote(step.action, member)}</p>
+              <Button
+                kind="secondary"
+                fullWidth
+                loading={pending}
+                onClick={() => {
+                  finish(() => runMemberAction(poolId, member.membershipId, step.action));
+                }}
+              >
+                {`${options[step.action].confirm ?? ''} ${member.name}`.trim()}
+              </Button>
+              <Button kind="outline" fullWidth disabled={pending} onClick={back}>
+                Back
+              </Button>
+            </div>
+          )}
+
+          {step.kind === 'merge' && (
+            <>
+              {joined.map((into) => (
+                <OptionItem
+                  key={into.membershipId}
+                  label={into.you ? `${into.name} (you)` : into.name}
+                  description={into.meta}
+                  onClick={() => {
+                    setStep({ kind: 'merge-confirm', into });
+                  }}
+                />
+              ))}
+              <div className={styles.confirm}>
+                <Button kind="outline" fullWidth onClick={back}>
+                  Back
+                </Button>
+              </div>
+            </>
+          )}
+
+          {step.kind === 'merge-confirm' && (
+            <div className={styles.confirm}>
+              <p className={styles.note}>
+                {`${member.startingPoints > 0 ? `${member.name}’s ${String(member.startingPoints)} starting points move to ${step.into.name}, and the table is worked out again.` : `${step.into.name} keeps their own starting points.`} ${member.name}’s row goes.`}
+              </p>
+              <Button
+                kind="secondary"
+                fullWidth
+                loading={pending}
+                onClick={() => {
+                  finish(() =>
+                    mergePlaceholderAction(poolId, member.membershipId, step.into.membershipId),
+                  );
+                }}
+              >
+                {`Merge into ${step.into.name}`}
+              </Button>
+              <Button kind="outline" fullWidth disabled={pending} onClick={back}>
+                Back
+              </Button>
+            </div>
+          )}
+
+          {step.kind === 'rename' && (
+            <RenameForm poolId={poolId} member={member} onDone={close} onBack={back} />
+          )}
+
+          {step.kind === 'starting-points' && (
+            <StartingPointsForm poolId={poolId} member={member} onDone={close} onBack={back} />
+          )}
+
+          {step.kind === 'total-points' && (
+            <TotalPointsForm poolId={poolId} member={member} onDone={close} onBack={back} />
+          )}
+        </Sheet>
+      )}
+    </>
+  );
+}
+
 /** The members with a ⋮ sheet each for what the viewer may do (Penpot `phone / manage-member-menu`). */
 export function MembersList({
   poolId,
@@ -99,33 +266,12 @@ export function MembersList({
   readonly pointsNote?: string | null;
 }) {
   const [adding, setAdding] = useState(false);
-  const [open, setOpen] = useState<MemberView | null>(null);
-  const [step, setStep] = useState<Step>({ kind: 'options' });
   const [failed, setFailed] = useState(false);
-  const [pending, startTransition] = useTransition();
 
   // Imported rows merge into someone who signed up and still plays, the admin included.
   const joined = members.filter(
     (member) => member.kind !== 'placeholder' && member.kind !== 'left',
   );
-
-  const close = () => {
-    setOpen(null);
-    setStep({ kind: 'options' });
-  };
-  const finish = (work: () => Promise<boolean>) => {
-    setFailed(false);
-    startTransition(async () => {
-      setFailed(!(await work()));
-      close();
-    });
-  };
-  const back = () => {
-    setStep({ kind: 'options' });
-  };
-
-  let subtitle = open?.summary ?? '';
-  if (open && step.kind === 'merge') subtitle = `Who is ${open.name} on this league now?`;
 
   return (
     <>
@@ -137,141 +283,17 @@ export function MembersList({
       <ul className={styles.list} aria-label="Players">
         {members.map((member) => (
           <li key={member.membershipId}>
-            <MemberRow
-              name={member.name}
-              meta={member.meta}
-              kind={member.kind}
-              you={member.you}
-              {...(member.actions.length > 0 && {
-                onOptions: () => {
-                  setOpen(member);
-                },
-              })}
+            <MemberItem
+              poolId={poolId}
+              member={member}
+              joined={joined}
+              onWork={(worked) => {
+                setFailed(!worked);
+              }}
             />
           </li>
         ))}
       </ul>
-      <Sheet
-        open={open !== null}
-        onClose={close}
-        title={open?.name ?? ''}
-        subtitle={subtitle}
-        variant="options"
-      >
-        {open &&
-          step.kind === 'options' &&
-          open.actions.map((action) => (
-            <OptionItem
-              key={action}
-              label={options[action].label}
-              description={options[action].description}
-              kind={options[action].danger ? 'danger' : 'default'}
-              onClick={() => {
-                if (
-                  action === 'merge' ||
-                  action === 'rename' ||
-                  action === 'starting-points' ||
-                  action === 'total-points'
-                )
-                  setStep({ kind: action });
-                else if (options[action].confirm) setStep({ kind: 'confirm', action });
-                else finish(() => runMemberAction(poolId, open.membershipId, action));
-              }}
-            />
-          ))}
-
-        {open && step.kind === 'confirm' && (
-          <div className={styles.confirm}>
-            <p className={styles.note}>{confirmNote(step.action, open)}</p>
-            <Button
-              kind="secondary"
-              fullWidth
-              loading={pending}
-              onClick={() => {
-                finish(() => runMemberAction(poolId, open.membershipId, step.action));
-              }}
-            >
-              {`${options[step.action].confirm ?? ''} ${open.name}`.trim()}
-            </Button>
-            <Button kind="outline" fullWidth disabled={pending} onClick={back}>
-              Back
-            </Button>
-          </div>
-        )}
-
-        {open && step.kind === 'merge' && (
-          <>
-            {joined.map((member) => (
-              <OptionItem
-                key={member.membershipId}
-                label={member.you ? `${member.name} (you)` : member.name}
-                description={member.meta}
-                onClick={() => {
-                  setStep({ kind: 'merge-confirm', into: member });
-                }}
-              />
-            ))}
-            <div className={styles.confirm}>
-              <Button kind="outline" fullWidth onClick={back}>
-                Back
-              </Button>
-            </div>
-          </>
-        )}
-
-        {open && step.kind === 'merge-confirm' && (
-          <div className={styles.confirm}>
-            <p className={styles.note}>
-              {`${open.startingPoints > 0 ? `${open.name}’s ${String(open.startingPoints)} starting points move to ${step.into.name}, and the table is worked out again.` : `${step.into.name} keeps their own starting points.`} ${open.name}’s row goes.`}
-            </p>
-            <Button
-              kind="secondary"
-              fullWidth
-              loading={pending}
-              onClick={() => {
-                finish(() =>
-                  mergePlaceholderAction(poolId, open.membershipId, step.into.membershipId),
-                );
-              }}
-            >
-              {`Merge into ${step.into.name}`}
-            </Button>
-            <Button kind="outline" fullWidth disabled={pending} onClick={back}>
-              Back
-            </Button>
-          </div>
-        )}
-
-        {open && step.kind === 'rename' && (
-          <RenameForm
-            key={open.membershipId}
-            poolId={poolId}
-            member={open}
-            onDone={close}
-            onBack={back}
-          />
-        )}
-
-        {open && step.kind === 'starting-points' && (
-          <StartingPointsForm
-            key={open.membershipId}
-            poolId={poolId}
-            member={open}
-            onDone={close}
-            onBack={back}
-          />
-        )}
-
-        {open && step.kind === 'total-points' && (
-          <TotalPointsForm
-            key={open.membershipId}
-            poolId={poolId}
-            member={open}
-            onDone={close}
-            onBack={back}
-          />
-        )}
-      </Sheet>
 
       {canAddPlaceholder && (
         <>

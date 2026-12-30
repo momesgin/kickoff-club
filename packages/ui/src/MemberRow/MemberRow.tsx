@@ -4,6 +4,8 @@ import { Icon } from '../Icon/Icon.tsx';
 import row from '../shared/row.module.css';
 import styles from './MemberRow.module.css';
 
+import type { Ref } from 'react';
+
 /**
  * The Penpot `Kind`. `placeholder` is a player imported from the old spreadsheet who hasn't
  * joined yet; `left` keeps their past points.
@@ -19,6 +21,10 @@ export interface MemberRowProps {
   you?: boolean;
   /** Opens the member's options sheet. Leave out to show no ⋮ button (players see no menu). */
   onOptions?: () => void;
+  /** Whether that sheet is open, so screen readers hear "expanded". */
+  optionsOpen?: boolean;
+  /** The ⋮ button, for anchoring the sheet to it on wide screens. */
+  optionsRef?: Ref<HTMLButtonElement>;
   className?: string;
 }
 
@@ -35,6 +41,8 @@ export function MemberRow({
   kind = 'player',
   you = false,
   onOptions,
+  optionsOpen,
+  optionsRef,
   className,
 }: MemberRowProps) {
   const badge = badges[kind];
@@ -56,10 +64,12 @@ export function MemberRow({
       )}
       {onOptions && (
         <button
+          ref={optionsRef}
           type="button"
           className={styles.options}
           onClick={onOptions}
           aria-haspopup="dialog"
+          aria-expanded={optionsOpen}
           aria-label={`Options for ${name}`}
         >
           <Icon name="more-vertical" />
