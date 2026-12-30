@@ -175,7 +175,6 @@ export function ResultsCard({
         .join(' ')}
       style={(live ? liveGlowStyle : kitGlowStyle)(home, away)}
     >
-      {live && <span className={raised.liveGlow} aria-hidden="true" />}
       <KitLogos
         home={home.logo}
         away={away.logo}
