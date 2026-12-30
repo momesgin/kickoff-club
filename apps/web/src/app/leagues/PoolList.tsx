@@ -38,7 +38,7 @@ interface PoolListProps {
   readonly noun?: string;
 }
 
-const forRow = ({ leaveHref: _leaveHref, stats, ...row }: PoolListRow) => ({
+const forRow = ({ menu: _menu, stats, ...row }: PoolListRow) => ({
   ...row,
   ...(stats && { footer: <PoolStatsLine stats={stats} /> }),
 });
@@ -93,14 +93,16 @@ function LeagueRow({ row }: { readonly row: PoolListRow }) {
         anchorRef={buttonRef}
         hideTitleWhenAnchored
       >
-        <SheetItem href={row.href} linkAs={AppLink}>
-          Open league
-        </SheetItem>
-        {row.leaveHref !== undefined && (
-          <SheetItem href={row.leaveHref} linkAs={AppLink} kind="danger">
-            Leave league
+        {row.menu.map((item) => (
+          <SheetItem
+            key={item.href}
+            href={item.href}
+            linkAs={AppLink}
+            {...(item.danger && { kind: 'danger' })}
+          >
+            {item.label}
           </SheetItem>
-        )}
+        ))}
       </Sheet>
     </>
   );
@@ -110,7 +112,7 @@ function LeagueRow({ row }: { readonly row: PoolListRow }) {
  * The leagues on the Leagues page as one list: private ones, then public ones, with those to join
  * last (#677). With many private leagues only the first few show, with a button for the rest
  * (#414). Without JavaScript the button loads the page with every league showing. Each of the
- * player's leagues has a menu with Open league and Leave league (#438).
+ * player's leagues has a menu (#438).
  */
 export function PoolList({
   rows,

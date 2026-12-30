@@ -32,7 +32,10 @@ const rows = [
   name,
   meta: '2 players',
   href: `/leagues/${name.toLowerCase()}/picks`,
-  leaveHref: `/leagues/${name.toLowerCase()}/leave`,
+  menu: [
+    { label: 'Table', href: `/leagues/${name.toLowerCase()}/table` },
+    { label: 'Leave league', href: `/leagues/${name.toLowerCase()}/leave`, danger: true as const },
+  ],
 }));
 
 const items = (list = 'Leagues') =>
@@ -75,7 +78,7 @@ describe('PoolList', () => {
         rows={rows}
         shown={6}
         pending={[{ poolId: 'p', name: 'Waiting', href: '/join/abc' }]}
-        publicRows={[{ name: 'EPL', meta: '40 players', href: '/leagues/epl/table' }]}
+        publicRows={[{ name: 'EPL', meta: '40 players', href: '/leagues/epl/table', menu: [] }]}
         joinable={[{ poolId: 'q', name: 'Late Crew', meta: '8 players' }]}
       />,
     );
@@ -100,17 +103,16 @@ describe('PoolList', () => {
     expect(button.getAttribute('href')).toBe('/leagues?finished=1');
   });
 
-  it("opens a league's menu with Open league and Leave league (#438)", () => {
+  it("opens a league's menu with its links (#438)", () => {
     render(<PoolList rows={rows.slice(0, 2)} shown={2} />);
     fireEvent.click(screen.getByRole('button', { name: 'Options for Bravo' }));
 
     const menu = screen.getByRole('dialog', { name: 'Bravo' });
-    expect(within(menu).getByRole('link', { name: 'Open league' }).getAttribute('href')).toBe(
-      '/leagues/bravo/picks',
-    );
-    expect(within(menu).getByRole('link', { name: 'Leave league' }).getAttribute('href')).toBe(
-      '/leagues/bravo/leave',
-    );
+    const links = within(menu).getAllByRole('link');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Table', '/leagues/bravo/table'],
+      ['Leave league', '/leagues/bravo/leave'],
+    ]);
   });
 
   it("opens the menu at that league's own button on wide screens (#681)", () => {
@@ -138,15 +140,5 @@ describe('PoolList', () => {
     fireEvent.keyDown(menu, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(button.getAttribute('aria-expanded')).toBe('false');
-  });
-
-  it('has no Leave league in the menu of a league like EPL (#450)', () => {
-    const epl = { name: 'EPL', meta: '2 players', href: '/leagues/epl/table' };
-    render(<PoolList rows={[epl]} shown={1} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Options for EPL' }));
-
-    const menu = screen.getByRole('dialog', { name: 'EPL' });
-    expect(within(menu).getByRole('link', { name: 'Open league' })).toBeTruthy();
-    expect(within(menu).queryByRole('link', { name: 'Leave league' })).toBeNull();
   });
 });
