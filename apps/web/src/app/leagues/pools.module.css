@@ -172,6 +172,11 @@
   min-inline-size: 0;
 }
 
+/* As tall as the field beside it. */
+.joinRow > button {
+  min-block-size: calc(var(--space-24) * 2);
+}
+
 @media (width >= 48rem) {
   .quickActions,
   .quickPanel {
