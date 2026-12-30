@@ -56,7 +56,7 @@ describe('ResultsCard', () => {
     ]);
   });
 
-  it('gives a team with a logo a weaker glow than one with a shirt, also while live', () => {
+  it('gives a team with a logo a weaker glow than one with a shirt, the same while live', () => {
     const home = { ...base.home, logo: '/logos/arsenal.png' };
     const { container, rerender } = render(<ResultsCard {...base} home={home} />);
     const style = (name: string) =>
@@ -65,8 +65,8 @@ describe('ResultsCard', () => {
     expect(style('--glow-home-opacity')).toBe('var(--opacity-kit-glow-logo)');
     expect(style('--glow-away-opacity')).toBe('');
     rerender(<ResultsCard {...base} home={home} status="live" />);
-    expect(style('--kit-glow-home-light')).toMatch(/^#db0007/);
-    expect(style('--glow-home-opacity')).toBe('var(--opacity-live-glow-logo)');
+    expect(style('--kit-glow-home-light')).toBe('#db0007');
+    expect(style('--glow-home-opacity')).toBe('var(--opacity-kit-glow-logo)');
     expect(style('--glow-away-opacity')).toBe('');
   });
 

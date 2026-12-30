@@ -1,4 +1,4 @@
-import { kitGlow, liveGlow } from '../Shirt/kit-contrast.ts';
+import { kitGlow } from '../Shirt/kit-contrast.ts';
 
 import type { CSSProperties } from 'react';
 
@@ -8,12 +8,7 @@ interface GlowTeam {
 }
 
 /** The weaker glow of a team with an uploaded logo. A team with a shirt gets no property. */
-function logoGlow(home: GlowTeam, away: GlowTeam, opacity: string): Record<string, string> {
-  return {
-    ...(home.logo && { '--glow-home-opacity': opacity }),
-    ...(away.logo && { '--glow-away-opacity': opacity }),
-  };
-}
+const LOGO_GLOW = 'var(--opacity-kit-glow-logo)';
 
 /**
  * The custom properties for a raised card's kit glow (`raised-card.module.css`): the home and
@@ -31,8 +26,9 @@ export function kitGlowStyle(homeTeam: GlowTeam, awayTeam: GlowTeam): CSSPropert
   ].filter((entry): entry is [string, string] => entry[1] !== undefined);
   return {
     ...Object.fromEntries(entries),
-    ...logoGlow(homeTeam, awayTeam, 'var(--opacity-kit-glow-logo)'),
-  };
+    ...(homeTeam.logo && { '--glow-home-opacity': LOGO_GLOW }),
+    ...(awayTeam.logo && { '--glow-away-opacity': LOGO_GLOW }),
+  } as CSSProperties;
 }
 
 /** The second in its motion a live card starts at, from its two kit colours. */
@@ -41,19 +37,13 @@ export function liveStart(homeColour: string, awayColour: string): number {
 }
 
 /**
- * The custom properties for a live card's moving glow (`kitGlowLive` in `raised-card.module.css`):
- * the same colours, stronger, again weaker for a team with a logo, and where in the motion the card
- * starts, so several live cards on a page don't move in step.
+ * The custom properties for a live card (`kitGlowLive` in `raised-card.module.css`): the same glow
+ * as any card, and where in the motion it starts, so several live cards on a page don't move in
+ * step.
  */
 export function liveGlowStyle(homeTeam: GlowTeam, awayTeam: GlowTeam): CSSProperties {
-  const home = liveGlow(homeTeam.colour);
-  const away = liveGlow(awayTeam.colour);
   return {
-    '--kit-glow-home-light': home.light,
-    '--kit-glow-home-dark': home.dark,
-    '--kit-glow-away-light': away.light,
-    '--kit-glow-away-dark': away.dark,
-    ...logoGlow(homeTeam, awayTeam, 'var(--opacity-live-glow-logo)'),
+    ...kitGlowStyle(homeTeam, awayTeam),
     '--live-glow-delay': `-${String(liveStart(homeTeam.colour, awayTeam.colour))}s`,
   } as CSSProperties;
 }
