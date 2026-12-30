@@ -113,6 +113,29 @@ describe('PoolList', () => {
     );
   });
 
+  it("opens the menu at that league's own button on wide screens (#681)", () => {
+    render(<PoolList rows={rows.slice(0, 2)} shown={2} />);
+    const button = screen.getByRole('button', { name: 'Options for Bravo' });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+
+    const menu = screen.getByRole('dialog', { name: 'Bravo' });
+    expect(menu.className).toMatch(/anchored/u);
+    expect(menu.className).not.toMatch(/centred/u);
+    const names = ['Alpha', 'Bravo'].map((name) =>
+      screen
+        .getByRole('button', { name: `Options for ${name}`, hidden: true })
+        .style.getPropertyValue('anchor-name'),
+    );
+    expect(names[1]).toMatch(/^--sheet-/u);
+    expect(names[0]).not.toBe(names[1]);
+
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('has no Leave league in the menu of a league like EPL (#450)', () => {
     const epl = { name: 'EPL', meta: '2 players', href: '/leagues/epl/table' };
     render(<PoolList rows={[epl]} shown={1} />);

@@ -65,6 +65,46 @@ function PoolStatsLine({ stats }: { readonly stats: PoolStats }) {
 }
 
 /**
+ * One of the player's leagues, with its ⋮ menu: the bottom sheet on phones, and a dropdown under
+ * the button on wide screens, like the info button on My picks (#681).
+ */
+function LeagueRow({ row }: { readonly row: PoolListRow }) {
+  const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  return (
+    <>
+      <PoolRow
+        {...forRow(row)}
+        linkAs={AppLink}
+        optionsRef={buttonRef}
+        optionsOpen={open}
+        onOptions={() => {
+          setOpen(true);
+        }}
+      />
+      <Sheet
+        open={open}
+        onClose={() => {
+          setOpen(false);
+        }}
+        title={row.name}
+        anchorRef={buttonRef}
+      >
+        <SheetItem href={row.href} linkAs={AppLink}>
+          Open league
+        </SheetItem>
+        {row.leaveHref !== undefined && (
+          <SheetItem href={row.leaveHref} linkAs={AppLink} kind="danger">
+            Leave league
+          </SheetItem>
+        )}
+      </Sheet>
+    </>
+  );
+}
+
+/**
  * The leagues on the Leagues page as one list: private ones, then public ones, with those to join
  * last (#677). With many private leagues only the first few show, with a button for the rest
  * (#414). Without JavaScript the button loads the page with every league showing. Each of the
@@ -82,7 +122,6 @@ export function PoolList({
   noun = 'private leagues',
 }: PoolListProps) {
   const [open, setOpen] = useState(openAtStart);
-  const [menu, setMenu] = useState<PoolListRow | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const pressedRef = useRef(false);
   const visible = open ? rows : rows.slice(0, shown);
@@ -96,73 +135,45 @@ export function PoolList({
 
   const mine = (row: PoolListRow) => (
     <li key={row.href}>
-      <PoolRow
-        {...forRow(row)}
-        linkAs={AppLink}
-        onOptions={() => {
-          setMenu(row);
-        }}
-      />
+      <LeagueRow row={row} />
     </li>
   );
 
   return (
-    <>
-      <ul ref={listRef} className={styles.list} aria-label={label}>
-        {visible.map(mine)}
-        {visible.length < rows.length && (
-          <li className={styles.showAll}>
-            <Link
-              href={allHref}
-              scroll={false}
-              className={buttonClassName({ kind: 'outline', fullWidth: true })}
-              onClick={(event) => {
-                event.preventDefault();
-                pressedRef.current = true;
-                setOpen(true);
-              }}
-            >
-              {`Show all ${String(rows.length)} ${noun}`}
-            </Link>
-          </li>
-        )}
-        {pending?.map((league) => (
-          <li key={league.poolId}>
-            <PoolRow
-              name={league.name}
-              meta="Pending · waiting for the admin to approve"
-              href={league.href}
-              linkAs={AppLink}
-            />
-          </li>
-        ))}
-        {publicRows?.map(mine)}
-        {joinable?.map((league) => (
-          <li key={league.poolId}>
-            <PublicLeagueRow league={league} />
-          </li>
-        ))}
-      </ul>
-      <Sheet
-        open={menu !== null}
-        onClose={() => {
-          setMenu(null);
-        }}
-        title={menu?.name ?? ''}
-      >
-        {menu && (
-          <>
-            <SheetItem href={menu.href} linkAs={AppLink}>
-              Open league
-            </SheetItem>
-            {menu.leaveHref !== undefined && (
-              <SheetItem href={menu.leaveHref} linkAs={AppLink} kind="danger">
-                Leave league
-              </SheetItem>
-            )}
-          </>
-        )}
-      </Sheet>
-    </>
+    <ul ref={listRef} className={styles.list} aria-label={label}>
+      {visible.map(mine)}
+      {visible.length < rows.length && (
+        <li className={styles.showAll}>
+          <Link
+            href={allHref}
+            scroll={false}
+            className={buttonClassName({ kind: 'outline', fullWidth: true })}
+            onClick={(event) => {
+              event.preventDefault();
+              pressedRef.current = true;
+              setOpen(true);
+            }}
+          >
+            {`Show all ${String(rows.length)} ${noun}`}
+          </Link>
+        </li>
+      )}
+      {pending?.map((league) => (
+        <li key={league.poolId}>
+          <PoolRow
+            name={league.name}
+            meta="Pending · waiting for the admin to approve"
+            href={league.href}
+            linkAs={AppLink}
+          />
+        </li>
+      ))}
+      {publicRows?.map(mine)}
+      {joinable?.map((league) => (
+        <li key={league.poolId}>
+          <PublicLeagueRow league={league} />
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PoolRow } from './PoolRow.tsx';
@@ -73,6 +74,17 @@ describe('PoolRow', () => {
 
     fireEvent.click(button);
     expect(onOptions).toHaveBeenCalledOnce();
+  });
+
+  it('says whether the menu is open and hands over its button, to anchor the menu to (#681)', () => {
+    const ref = createRef<HTMLButtonElement>();
+    const row = { name: 'Sunday', meta: '', href: '#', onOptions: vi.fn(), optionsRef: ref };
+    const { rerender } = render(<PoolRow {...row} optionsOpen={false} />);
+    const button = screen.getByRole('button', { name: 'Options for Sunday' });
+    expect(ref.current).toBe(button);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    rerender(<PoolRow {...row} optionsOpen />);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('shows a footer under the name, inside the link when there is no menu (#556)', () => {
