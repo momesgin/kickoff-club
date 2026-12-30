@@ -32,8 +32,8 @@ const badgeKind = { exact: 'brand', result: 'success', wrong: 'neutral' } as con
 
 /**
  * One match where you and another player picked differently (#597): the teams and the score, then
- * your pick on the left and theirs on the right, each with its points. Raised, with the teams'
- * kit colours, like the cards on Results.
+ * your pick on the left and theirs on the right, each with its points. Raised, with each team's
+ * kit colour or logo behind its side, like the cards on Results.
  */
 export function PickDuel({
   home,
@@ -65,7 +65,7 @@ export function PickDuel({
       className={[styles.card, raised.raisedCard, raised.kitGlow, raised.scaledTeams, className]
         .filter(Boolean)
         .join(' ')}
-      style={kitGlowStyle(home.colour, away.colour)}
+      style={kitGlowStyle(home, away)}
     >
       <KitLogos home={home.logo} away={away.logo} />
       <div className={styles.match}>
