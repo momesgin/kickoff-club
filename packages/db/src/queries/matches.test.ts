@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 
 import { results } from '../schema/matches.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
-import { hasMatchOn, listRoundMatches } from './matches.ts';
+import { hasMatchOn, hasOverdueMatch, listRoundMatches } from './matches.ts';
 
 import type { DatabaseConnection } from '../database.ts';
 
@@ -111,4 +111,37 @@ describe('hasMatchOn', () => {
     await make.match({ roundId: round.id, kickoffAt: hoursAgo(1), status: 'cancelled' });
     expect(await hasMatchOn(connection.db, now, window)).toBe(false);
   });
+});
+
+describe('hasOverdueMatch', () => {
+  const now = new Date('2026-12-30T23:30:00Z');
+  let connection: DatabaseConnection;
+  let make: ReturnType<typeof fixtures>;
+
+  beforeEach(async () => {
+    connection = await createTestDatabase();
+    make = fixtures(connection.db);
+  });
+
+  afterEach(async () => {
+    await connection.close();
+  });
+
+  it.each([
+    { minutesAgo: 195, status: 'live', overdue: true },
+    { minutesAgo: 195, status: 'scheduled', overdue: true },
+    { minutesAgo: 195, status: 'finished', overdue: false },
+    { minutesAgo: 195, status: 'postponed', overdue: false },
+    { minutesAgo: 104, status: 'live', overdue: false },
+    { minutesAgo: 13 * 60, status: 'live', overdue: false },
+  ] as const)(
+    'is $overdue for a $status match $minutesAgo minutes after kickoff',
+    async ({ minutesAgo, status, overdue }) => {
+      const round = await make.round();
+      const kickoffAt = new Date(now.getTime() - minutesAgo * 60_000);
+      await make.match({ roundId: round.id, kickoffAt, status });
+
+      expect(await hasOverdueMatch(connection.db, now, { stuckHours: 12 })).toBe(overdue);
+    },
+  );
 });
