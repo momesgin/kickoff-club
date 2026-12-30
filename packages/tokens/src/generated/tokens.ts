@@ -200,8 +200,10 @@ export const opacity = {
   pressed: 0.85,
   disabled: 0.4,
   'kit-glow': 0.16,
+  'kit-glow-logo': 0.06,
   'kit-logo': 0.09,
   'live-glow': 0.6,
+  'live-glow-logo': 0.225,
   'kit-logo-live': 0.24,
   pattern: 0.0315,
 } as const;

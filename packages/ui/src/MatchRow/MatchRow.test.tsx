@@ -213,7 +213,7 @@ describe('MatchRow', () => {
     expect(faded[0]?.getAttribute('alt')).toBe('');
   });
 
-  it('gives the kit glow only to a team with the default shirt, not one with a logo', () => {
+  it('gives a team with a logo a weaker kit glow than one with the default shirt', () => {
     render(
       <MatchRow
         home={{ name: 'Arsenal', colour: '#db0007', logo: '/logos/arsenal.png' }}
@@ -224,10 +224,10 @@ describe('MatchRow', () => {
       />,
     );
     const card = screen.getByRole('group', { name: 'Arsenal vs Wolves' });
-    expect(card.style.getPropertyValue('--kit-glow-home-light')).toBe('');
-    expect(card.style.getPropertyValue('--kit-glow-home-dark')).toBe('');
+    expect(card.style.getPropertyValue('--kit-glow-home-light')).toBe('#db0007');
+    expect(card.style.getPropertyValue('--glow-home-opacity')).toBe('var(--opacity-kit-glow-logo)');
     expect(card.style.getPropertyValue('--kit-glow-away-light')).toBe('#fdb913');
-    expect(card.style.getPropertyValue('--kit-glow-away-dark')).toBe('#fdb913');
+    expect(card.style.getPropertyValue('--glow-away-opacity')).toBe('');
   });
 
   it('keeps the faded logos out of the empty card’s button name (#552)', () => {

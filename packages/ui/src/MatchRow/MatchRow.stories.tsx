@@ -172,8 +172,8 @@ export const ScoreOnlyKits: Story = {
 };
 
 /**
- * A team with an uploaded logo shows it big and faded behind its side, in place of the kit glow
- * (#552). A team with a shirt keeps the glow, as on the second card's home side.
+ * A team with an uploaded logo shows it big and faded behind its side, under a weaker kit glow
+ * (#552). A team with a shirt has the full glow, as on the second card's home side.
  */
 export const ScoreOnlyLogos: Story = {
   args: { taps: false, score: { home: 2, away: 1 }, onScoreChange: fn(), onClear: fn() },
