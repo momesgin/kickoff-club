@@ -768,39 +768,27 @@ export const tapLeagueNotes = (
       };
     });
 
-/** Why a past round on Results has no picks of the player's (#593). */
-export interface NoPicksNote {
-  readonly text: string;
-  /** Whether a round is open, so the note can send the player to My picks. */
-  readonly canPick: boolean;
-}
-
 /**
- * The note in place of the points box when the player has no picks in a round past its deadline.
- * None while the round is open, or when they picked at least one match.
+ * The note in place of the points box when the player has no picks in a round past its deadline
+ * (#593). None while the round is open, or when they picked at least one match.
  */
 export const noPicksNote = ({
   round,
-  rounds,
   picked,
   joinedAt,
   roundLabel,
 }: {
   round: RoundSummary;
-  rounds: readonly RoundSummary[];
   /** How many of the round's matches the player picked, opened or not. */
   picked: number;
   /** When they first joined a league of the season. */
   joinedAt: Date | null;
   /** "matchweek", for "this matchweek". */
   roundLabel: string;
-}): NoPicksNote | undefined => {
+}): string | undefined => {
   if (round.state === 'sealed' || picked > 0) return undefined;
   const joinedLate = joinedAt !== null && joinedAt.getTime() > round.deadline.getTime();
-  return {
-    text: joinedLate
-      ? `You joined after this ${roundLabel}.`
-      : `You made no picks this ${roundLabel}.`,
-    canPick: rounds.some((candidate) => candidate.state === 'sealed'),
-  };
+  return joinedLate
+    ? `You joined after this ${roundLabel}.`
+    : `You made no picks this ${roundLabel}.`;
 };

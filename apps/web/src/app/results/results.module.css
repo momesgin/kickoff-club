@@ -52,9 +52,6 @@
 
 /* In place of the points, for a round without your picks (#593). */
 .noPicks {
-  display: grid;
-  gap: var(--space-8);
-  justify-items: start;
   padding: var(--space-16);
   background: var(--color-bg-surface);
   border: var(--border-width-thin) solid var(--color-border-default);
@@ -65,12 +62,6 @@
   margin: 0;
   font: var(--text-body-strong);
   letter-spacing: var(--text-body-strong-letter-spacing);
-}
-
-.noPicksLink {
-  color: var(--color-text-primary);
-  font: var(--text-small);
-  letter-spacing: var(--text-small-letter-spacing);
 }
 
 /* The points cards and the home or away notes, above your picks; beside them on wide screens. */
