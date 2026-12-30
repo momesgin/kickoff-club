@@ -19,8 +19,9 @@
   isolation: isolate;
 }
 
-/* Each team's kit colour glows faintly on its side. The colours come from kitGlowStyle(), one
-   for each theme; a missing one means no glow. The theme selectors mirror tokens.css. */
+/* The kit colour of a team that shows a shirt glows faintly on its side. The colours come from
+   kitGlowStyle(), one for each theme; a missing one means no glow, as for a team with a logo. The
+   theme selectors mirror tokens.css. */
 .kitGlow {
   --glow-home: var(--kit-glow-home-light, transparent);
   --glow-away: var(--kit-glow-away-light, transparent);
@@ -85,8 +86,8 @@
   font-size: var(--team-name);
 }
 
-/* A team's uploaded logo, big and faded behind its side of the card, under the kit glow
-   (#552). It leans away from the middle, runs off the outer edge and fades out before the
+/* A team's uploaded logo, big and faded behind its side of the card, in place of the
+   kit glow (#552). It leans away from the middle, runs off the outer edge and fades out before the
    score. On a tall card, like everyone's picks, it stays behind the score at the top instead of
    sliding down behind the names. A card can set `--kit-logo-size` for a bigger one. Teams that
    show a shirt get none. Home stays on the left on right-to-left pages. */

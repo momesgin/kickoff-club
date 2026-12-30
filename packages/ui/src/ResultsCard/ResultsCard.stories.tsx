@@ -236,14 +236,14 @@ export const Kits: Story = {
   ),
 };
 
-/** Uploaded logos show big and faded behind each side, under the kit glow (#552). */
+/** Uploaded logos show big and faded behind each side, in place of the kit glow (#552). */
 export const Logos: Story = {
   args: {
     home: { name: 'Reds', colour: '#db0007', logo: sampleLogo('#db0007', 'R') },
     away: { name: 'Blues', colour: '#034694', logo: sampleLogo('#034694', 'B') },
   },
   play: async ({ canvas }) => {
-    // The logos and the glow run past the card's edges. Scrolling something in the card into view
+    // The logos run past the card's edges. Scrolling something in the card into view
     // must not scroll the card's contents up inside it.
     const card = canvas.getByRole('article');
     card.scrollTop = 100;
