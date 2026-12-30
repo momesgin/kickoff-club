@@ -96,7 +96,7 @@ function splitSentence(
 /**
  * One match on the Results page (Penpot `results / results-card`): teams and score, then how the
  * pool split, and the score the viewer typed with its points (#469). It is a raised card with
- * each team's kit colour glowing on its side, or its uploaded logo there instead, like My picks
+ * each team's kit colour glowing on its side, weaker behind an uploaded logo, like My picks
  * (#501, #552). The team you picked (or the score, for a draw) is in the picked colour, then green
  * with a tick or red with a cross at full time. Picks stay sealed until kickoff. While the match is
  * live, both kit colours move behind the score and uploaded logos wave like flags.
@@ -173,7 +173,7 @@ export function ResultsCard({
       ]
         .filter(Boolean)
         .join(' ')}
-      style={live ? liveGlowStyle(home.colour, away.colour) : kitGlowStyle(home, away)}
+      style={(live ? liveGlowStyle : kitGlowStyle)(home, away)}
     >
       {live && <span className={raised.liveGlow} aria-hidden="true" />}
       <KitLogos
