@@ -76,7 +76,9 @@ describe('yourPools', () => {
     const epl: PoolOverview = { ...work, poolId: 'epl', poolName: 'EPL', kind: 'competition' };
     const open: PoolOverview = { ...sunday, poolId: 'open', visibility: 'public' };
     const view = yourPools([epl, open, work]);
-    expect(Object.fromEntries(view.rows.map((row) => [row.href, row.access]))).toEqual({
+    expect(
+      Object.fromEntries([...view.rows, ...view.publicRows].map((row) => [row.href, row.access])),
+    ).toEqual({
       '/leagues/epl/table': 'public',
       '/leagues/open/table': 'public',
       '/leagues/work/table': 'private',
@@ -145,6 +147,7 @@ describe('yourPools', () => {
     expect(yourPools([])).toEqual({
       rows: [],
       shown: 0,
+      publicRows: [],
       finished: [],
       finishedShown: 0,
     });
@@ -169,6 +172,17 @@ describe('yourPools', () => {
   it('puts the leagues that owe picks first, soonest deadline first', () => {
     const view = yourPools([pool('Alpha'), owing('Bravo', 30), pool('Charlie'), owing('Delta', 2)]);
     expect(names(view)).toEqual(['Delta', 'Bravo', 'Alpha', 'Charlie']);
+  });
+
+  it("lists private leagues first, then Kickoff Club's own, then other public ones (#677)", () => {
+    const view = yourPools([
+      { ...owing('Apples', 2), visibility: 'public' },
+      pool('EPL', { kind: 'competition' }),
+      pool('Family'),
+      owing('Work', 30),
+    ]);
+    expect(names(view)).toEqual(['Work', 'Family']);
+    expect(view.publicRows.map((row) => row.name)).toEqual(['EPL', 'Apples']);
   });
 
   it('shows every league when there are 8 or fewer', () => {
@@ -197,7 +211,7 @@ describe('yourPools', () => {
 
   it('gives a league like EPL no Leave link until its season ends (#450)', () => {
     const epl: PoolOverview = { ...work, poolId: 'epl', poolName: 'EPL', kind: 'competition' };
-    expect(yourPools([epl]).rows[0]).not.toHaveProperty('leaveHref');
+    expect(yourPools([epl]).publicRows[0]).not.toHaveProperty('leaveHref');
     expect(yourPools([{ ...epl, finished: true }]).finished[0]).toHaveProperty(
       'leaveHref',
       '/leagues/epl/leave',

@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { PoolList } from './PoolList.tsx';
+
+vi.mock('./actions.ts', () => ({ joinPublicLeagueAction: vi.fn() }));
 
 // jsdom has <dialog> but not showModal/close; these only toggle `open`.
 beforeAll(() => {
@@ -33,22 +35,26 @@ const rows = [
   leaveHref: `/leagues/${name.toLowerCase()}/leave`,
 }));
 
-const pools = () => within(screen.getByRole('list', { name: 'Your leagues' })).getAllByRole('link');
+const items = (list = 'Leagues') =>
+  within(screen.getByRole('list', { name: list }))
+    .getAllByRole('listitem')
+    .map((item) => item.textContent);
+const pools = (list?: string) => items(list).filter((text) => !text.startsWith('Show all'));
 
 describe('PoolList', () => {
   it('shows the first few leagues and a button for the rest', () => {
     render(<PoolList rows={rows} shown={6} />);
     expect(pools()).toHaveLength(6);
-    const button = screen.getByRole('link', { name: 'Show all 9 leagues' });
+    const button = screen.getByRole('link', { name: 'Show all 9 private leagues' });
     expect(button.getAttribute('href')).toBe('/leagues?all=1');
   });
 
   it('shows every league when the button is pressed, with focus on the first new one', () => {
     render(<PoolList rows={rows} shown={6} />);
-    fireEvent.click(screen.getByRole('link', { name: 'Show all 9 leagues' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Show all 9 private leagues' }));
     expect(pools()).toHaveLength(9);
     expect(document.activeElement?.textContent).toContain('Golf');
-    expect(screen.queryByRole('link', { name: 'Show all 9 leagues' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Show all 9 private leagues' })).toBeNull();
   });
 
   it('starts with every league when the page is opened that way', () => {
@@ -63,6 +69,22 @@ describe('PoolList', () => {
     expect(screen.queryByRole('link', { name: /Show all/u })).toBeNull();
   });
 
+  it('lists private leagues first, then pending, your public ones and those to join (#677)', () => {
+    render(
+      <PoolList
+        rows={rows}
+        shown={6}
+        pending={[{ poolId: 'p', name: 'Waiting', href: '/join/abc' }]}
+        publicRows={[{ name: 'EPL', meta: '40 players', href: '/leagues/epl/table' }]}
+        joinable={[{ poolId: 'q', name: 'Late Crew', meta: '8 players' }]}
+      />,
+    );
+    const last = items().slice(5);
+    const order = ['Foxtrot', 'Show all 9 private leagues', 'Waiting', 'EPL', 'Late Crew'];
+    expect(last).toEqual(order.map((name) => expect.stringContaining(name) as string));
+    expect(screen.getByRole('button', { name: 'Join Late Crew' })).toBeTruthy();
+  });
+
   it('names its list and button for the finished leagues (#412)', () => {
     render(
       <PoolList
@@ -73,8 +95,7 @@ describe('PoolList', () => {
         noun="finished leagues"
       />,
     );
-    const finished = within(screen.getByRole('list', { name: 'Finished leagues' }));
-    expect(finished.getAllByRole('link')).toHaveLength(6);
+    expect(pools('Finished leagues')).toHaveLength(6);
     const button = screen.getByRole('link', { name: 'Show all 9 finished leagues' });
     expect(button.getAttribute('href')).toBe('/leagues?finished=1');
   });

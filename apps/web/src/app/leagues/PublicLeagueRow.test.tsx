@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { PublicResults } from './PublicResults.tsx';
+import { PublicLeagueRow } from './PublicLeagueRow.tsx';
 
 const action = vi.hoisted(() => vi.fn());
 vi.mock('./actions.ts', () => ({ joinPublicLeagueAction: action }));
@@ -11,22 +11,19 @@ afterEach(() => {
   action.mockReset();
 });
 
-const results = [
-  { poolId: 'p1', name: 'Sunday League', meta: '18 players' },
-  { poolId: 'p2', name: 'Sunnyside FC', meta: '7 players' },
-];
+const league = { poolId: 'p2', name: 'Sunnyside FC', meta: '7 players' };
 
-describe('PublicResults', () => {
-  it('shows each public league with a badge and a Join button, and no link (#530)', () => {
-    render(<PublicResults results={results} />);
-    expect(screen.getAllByText('Public')).toHaveLength(2);
-    expect(screen.getByRole('button', { name: 'Join Sunday League' })).toBeTruthy();
+describe('PublicLeagueRow', () => {
+  it('shows the league with a badge and a Join button, and no link (#530)', () => {
+    render(<PublicLeagueRow league={league} />);
+    expect(screen.getByText('Public')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Join Sunnyside FC' })).toBeTruthy();
     expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('joins the league pressed, and says why when it can’t', async () => {
+  it('joins the league, and says why when it can’t', async () => {
     action.mockResolvedValue({ status: 'closed' });
-    render(<PublicResults results={results} />);
+    render(<PublicLeagueRow league={league} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Join Sunnyside FC' }));
 

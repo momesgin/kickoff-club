@@ -63,9 +63,11 @@
   gap: var(--space-8);
 }
 
-/* Room above, so its title doesn't read as part of the player's own leagues. */
-.publicLeagues {
-  margin-block-start: var(--space-12);
+/* A public league to join, with its message under it when joining fails. */
+.joinable {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
 }
 
 .list {
@@ -448,6 +450,10 @@
   .main.withPools .list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-16);
+  }
+
+  .main.withPools .list > .showAll {
+    grid-column: 1 / -1;
   }
 
   /* Each card fills its cell, so the cards in a row are the same height. */
