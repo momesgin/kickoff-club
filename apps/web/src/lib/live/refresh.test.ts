@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { schema } from '@kickoff/db';
+import { listRoundMatches, schema } from '@kickoff/db';
 import { createTestDatabase, fixtures } from '@kickoff/db/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -83,6 +83,42 @@ describe('refreshLiveScores', () => {
 
     expect(outcome).toBe('updated');
     expect(afterScores).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves the final score hours after full time when nothing saved it before (#700)', async () => {
+    const kickoffAt = later(-3.5 * 3600);
+    const round = await make.round();
+    await make.match({
+      roundId: round.id,
+      kickoffAt,
+      externalId: 'villa-liverpool',
+      status: 'live',
+    });
+    const { provider, matchesBetween } = fakeProvider();
+    matchesBetween.mockResolvedValue([
+      {
+        externalId: 'villa-liverpool',
+        round: round.number,
+        kickoffAt,
+        status: 'finished',
+        homeTeamExternalId: '58',
+        awayTeamExternalId: '64',
+        homeTeamCode: 'AVL',
+        awayTeamCode: 'LIV',
+        score: { home: 2, away: 5 },
+        clock: null,
+      },
+    ]);
+
+    await refreshLiveScores({
+      db: connection.db,
+      provider,
+      now,
+      afterScores: () => Promise.resolve(),
+    });
+
+    const [match] = await listRoundMatches(connection.db, round.id);
+    expect(match).toMatchObject({ status: 'finished', result: { homeScore: 2, awayScore: 5 } });
   });
 
   it('updates once a minute at most while a match is on', async () => {

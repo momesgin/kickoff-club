@@ -40,7 +40,7 @@ export const refreshLiveScores = async ({
   if (!on && !(await hasRoundToLock(db, now))) return 'no-match';
   if (!(await consumeRequestLimit(db, LIVE_LIMIT_KEY, LIVE_LIMIT, now))) return 'limited';
   for (const competition of Object.values(COMPETITIONS)) {
-    await syncLiveScores(provider, db, competition, now);
+    await syncLiveScores(provider, db, competition, now, { evenIfOver: true });
   }
   await afterScores();
   return 'updated';

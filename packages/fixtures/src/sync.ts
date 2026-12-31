@@ -89,17 +89,21 @@ export interface LiveSyncResult {
  * (one request) and only touches the database while a match is on. The free database sleeps after
  * 5 idle minutes and has a monthly compute allowance, so a run every 5 minutes that queried it
  * would keep it awake all week and use the allowance up.
+ *
+ * Pass `evenIfOver` when our own data already says a match is on. The provider may have finished
+ * it hours ago, so by its data none is on, and the final score would never be saved (#700).
  */
 export const syncLiveScores = async (
   provider: FixturesProvider,
   db: Database,
   competition: CompetitionConfig,
   now: Date,
+  { evenIfOver = false }: { readonly evenIfOver?: boolean } = {},
 ): Promise<LiveSyncResult> => {
   const { from, to } = pollDays(now);
   const matches = await provider.matchesBetween(competition.code, from, to);
   const on = matchesOn(matches, now);
-  if (on.length === 0) {
+  if (on.length === 0 && !evenIfOver) {
     return { competition: competition.name, matchesOn: 0, changes: [], unknown: [] };
   }
   const saved = await saveMatchUpdates(db, matches);
