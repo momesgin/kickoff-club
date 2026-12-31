@@ -148,6 +148,18 @@ const openLeagues = async ({ page, tap }: Pick<Scene, 'page' | 'tap'>) => {
 };
 
 /**
+ * On a league's Picks tab: goes to last week, past its deadline, if the tab opened on the open week.
+ * It does that from two days before the deadline, or once every match is picked.
+ */
+const showLastWeek = async (page: AppPage, tap: Scene['tap']) => {
+  const picks = page.getByRole('list', { name: /^Picks in /u }).first();
+  const sealed = page.getByText('Picks are sealed until kickoff.');
+  await expect(picks.or(sealed)).toBeVisible();
+  if (await sealed.isVisible()) await tap(page.getByRole('link', { name: /^Previous: /u }));
+  await expect(picks).toBeVisible();
+};
+
+/**
  * Last week, past its deadline: everyone's picks in a small league under each match, then in EPL
  * the most picked scores and all of them in a sheet.
  */
@@ -159,7 +171,7 @@ export const seeEveryonesPicks = async (scene: Scene) => {
   await pause(1200);
   await tap(leagueTab(page, 'Picks'));
   await page.waitForURL(/\/everyone/u);
-  await expect(page.getByRole('list', { name: /^Picks in /u }).first()).toBeVisible();
+  await showLastWeek(page, tap);
   await pause(1500);
   await scroll(600);
   await pause(1500);
@@ -187,7 +199,7 @@ export const openEveryonesPicks = async ({ page }: Scene) => {
   await page.waitForURL(/\/table$/u);
   await leagueTab(page, 'Picks').click();
   await page.waitForURL(/\/everyone/u);
-  await expect(page.getByRole('list', { name: /^Picks in /u }).first()).toBeVisible();
+  await showLastWeek(page, (link) => link.click());
 };
 
 /** Results matchweek by matchweek, then a league's table. */
