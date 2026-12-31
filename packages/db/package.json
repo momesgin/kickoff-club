@@ -29,7 +29,7 @@
     "time:scoring": "node src/scripts/time-scoring.ts"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite": "0.6.4",
     "@kickoff/config": "workspace:*",
     "@types/pg": "8.23.1",
     "drizzle-kit": "0.31.11"
