@@ -3,7 +3,7 @@ import { schema } from '@kickoff/db';
 import { createTestDatabase, fixtures } from '@kickoff/db/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { refreshLiveScores } from './refresh.ts';
+import { refreshForPage, refreshLiveScores } from './refresh.ts';
 
 import type { DatabaseConnection } from '@kickoff/db';
 import type { FixturesProvider } from '@kickoff/fixtures';
@@ -111,5 +111,58 @@ describe('refreshLiveScores', () => {
 
     expect(outcomes.sort()).toEqual(['limited', 'updated']);
     expect(matchesBetween).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('refreshForPage', () => {
+  const setup = (overdue: () => Promise<boolean>) => {
+    const events: string[] = [];
+    const queued: (() => Promise<void>)[] = [];
+    let finish: () => void = vi.fn();
+    const finished = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const update = vi.fn(async () => {
+      await finished;
+      events.push('updated');
+    });
+    const page = refreshForPage({
+      overdue,
+      update,
+      afterPage: (work) => queued.push(work),
+      waitMs: 20,
+    }).then(() => events.push('page'));
+    return { events, queued, update, page, finish };
+  };
+
+  it('waits for the update when a match should be over', async () => {
+    const { events, update, page, finish } = setup(() => Promise.resolve(true));
+    finish();
+    await page;
+
+    expect(events).toEqual(['updated', 'page']);
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops waiting for a slow update, which still finishes after the page', async () => {
+    const { events, queued, update, page, finish } = setup(() => Promise.resolve(true));
+    await page;
+    expect(events).toEqual(['page']);
+
+    finish();
+    await Promise.all(queued.map((work) => work()));
+    expect(events).toEqual(['page', 'updated']);
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['no match is overdue', () => Promise.resolve(false)],
+    ['the check fails', () => Promise.reject(new Error('no database'))],
+  ])('leaves the update for after the page when %s', async (_, overdue) => {
+    const { queued, update, page } = setup(overdue);
+    await page;
+
+    expect(update).not.toHaveBeenCalled();
+    expect(queued).toEqual([update]);
   });
 });

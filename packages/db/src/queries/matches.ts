@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte, notInArray, or, ne } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lte, notInArray, or, ne } from 'drizzle-orm';
 import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { matches, results } from '../schema/matches.ts';
@@ -82,6 +82,33 @@ export const hasMatchOn = async (
         gte(matches.kickoffAt, stuck),
         notInArray(matches.status, ['postponed', 'cancelled']),
         or(gte(matches.kickoffAt, settled), ne(matches.status, 'finished')),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+};
+
+/** After kickoff, the soonest a match can be over: two halves and the break. */
+const SHORTEST_MATCH_MINUTES = 105;
+
+/**
+ * Whether a match that should be over by now isn't finished in our data. That happens when nobody
+ * had the app open at full time, so nothing saved it. One kicked off over `stuckHours` ago is left
+ * out: no update asks about it any more.
+ */
+export const hasOverdueMatch = async (
+  db: Database,
+  now: Date,
+  { stuckHours }: Pick<LiveWindow, 'stuckHours'>,
+): Promise<boolean> => {
+  const [row] = await db
+    .select({ id: matches.id })
+    .from(matches)
+    .where(
+      and(
+        lte(matches.kickoffAt, new Date(now.getTime() - SHORTEST_MATCH_MINUTES * 60_000)),
+        gte(matches.kickoffAt, new Date(now.getTime() - stuckHours * HOUR)),
+        inArray(matches.status, ['scheduled', 'live']),
       ),
     )
     .limit(1);

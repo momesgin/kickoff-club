@@ -45,3 +45,42 @@ export const refreshLiveScores = async ({
   await afterScores();
   return 'updated';
 };
+
+/** The longest a page waits for the scores of matches that should be over. */
+export const LONGEST_WAIT_MS = 4000;
+
+export interface RefreshForPageDeps {
+  /** Whether our data still has a match on that should be over (`hasOverdueMatch`). */
+  readonly overdue: () => Promise<boolean>;
+  /** Brings the scores up to date. Never rejects. */
+  readonly update: () => Promise<void>;
+  /** Runs work after the page is sent, and keeps the server up until it's done. */
+  readonly afterPage: (work: () => Promise<void>) => void;
+  readonly waitMs?: number;
+}
+
+/**
+ * Updates scores after the page is sent, so nobody waits for the provider, except when a match
+ * should be over but isn't finished in our data. The page would then call it live, so it waits for
+ * the update, up to `waitMs`. A slower update still finishes after the page.
+ */
+export const refreshForPage = async ({
+  overdue,
+  update,
+  afterPage,
+  waitMs = LONGEST_WAIT_MS,
+}: RefreshForPageDeps): Promise<void> => {
+  // If the check fails, the page goes ahead as if nothing was overdue.
+  if (!(await overdue().catch(() => false))) {
+    afterPage(update);
+    return;
+  }
+  const updating = update();
+  afterPage(() => updating);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const waited = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, waitMs);
+  });
+  await Promise.race([updating, waited]);
+  clearTimeout(timer);
+};

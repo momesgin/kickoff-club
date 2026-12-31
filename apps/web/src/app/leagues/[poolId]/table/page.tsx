@@ -21,7 +21,7 @@ import { Badge, BottomNav, EmptyState, Pager, SeasonTable } from '@kickoff/ui';
 
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
-import { scheduleLiveRefresh } from '../../../../lib/live/index.ts';
+import { refreshScoresForPage } from '../../../../lib/live/index.ts';
 import { AppLink, mainTabs } from '../../../../lib/nav.tsx';
 import { pageLabel, pagerLinks, parsePage } from '../../../../lib/paging.ts';
 import { pointChangeKinds, pointChanges } from '../../../../lib/pools/activity.ts';
@@ -59,8 +59,9 @@ export default async function TablePage({
   searchParams,
 }: PageProps<'/leagues/[poolId]/table'>) {
   const user = await requireUser();
-  // While a match is on, brings scores up to date after this page is sent (once a minute at most).
-  scheduleLiveRefresh();
+  // Brings scores up to date while a match is on, once a minute at most. The page only waits for it
+  // when a match should be over but isn’t finished in our data.
+  await refreshScoresForPage();
   const { db } = database();
   const now = new Date();
   const { pool } = await loadPool(user.id, (await params).poolId);

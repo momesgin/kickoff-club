@@ -136,7 +136,9 @@ GitHub doesn't promise to run scheduled workflows on time, and often skips them.
 updates scores itself: add `FOOTBALL_DATA_API_KEY` in **Vercel › Settings › Environment
 Variables** (Production). Then, while a match is on, opening the Results, My picks or Table page
 brings the scores up to date, at most once a minute for everyone together, after the page is
-sent. The same update also locks rounds at their deadline and opens their picks, but never sends
+sent. The page waits for the update (4 seconds at most) only when a match should be over but isn't
+finished in the database, so the first visitor after full time doesn't see it as live. The same
+update also locks rounds at their deadline and opens their picks, but never sends
 emails: those stay with the workflow. Without the key, only the workflow updates scores.
 
 GitHub pauses scheduled workflows in a repository with no activity for 60 days; re-enable it
