@@ -3,6 +3,7 @@
 import { Divider, MatchPicks, PickList, ResultsCard, Sheet } from '@kickoff/ui';
 import { useState } from 'react';
 
+import { kickoffHeading } from '../../lib/picks/heading.ts';
 import styles from './results.module.css';
 
 import type { MatchPicksView, ResultGroup } from '../../lib/results/view.ts';
@@ -53,9 +54,9 @@ export function ResultsMatches({
 
   return (
     <>
-      {groups.map((group) => (
+      {groups.map((group, index) => (
         <section key={group.label} className={styles.group}>
-          <Divider as="h3" label={group.label} />
+          <Divider as="h3" label={kickoffHeading(group.label, groups[index - 1]?.label)} />
           {group.cards.map(({ id, ...props }) => {
             const picks = sheets?.[id];
             const list = lists?.[id];

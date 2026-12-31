@@ -156,7 +156,7 @@ describe('PicksForm', () => {
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Matchweek 15');
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       'Sat 13 Dec · 12:30',
-      'Sat 13 Dec · 15:00',
+      '15:00',
     ]);
     expect(screen.getByText('0 of 2 saved')).toBeDefined();
     // The tracker sits at the top, above the first kickoff time.

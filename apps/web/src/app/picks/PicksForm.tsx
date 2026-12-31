@@ -4,6 +4,7 @@ import { tapForScore } from '@kickoff/core';
 import { Button, Divider, MatchRow, Notice, SubmitBar } from '@kickoff/ui';
 import { Fragment } from 'react';
 
+import { kickoffHeading } from '../../lib/picks/heading.ts';
 import { fullScore } from '../../lib/picks/local-copy.ts';
 import { InstallBanner } from '../_install/InstallBanner.tsx';
 import { DeadlineCard } from '../_pool/DeadlineCard.tsx';
@@ -338,9 +339,9 @@ export function PicksForm(props: PicksFormProps) {
           </Notice>
         )}
         <div className={styles.list}>
-          {groups.map((group) => (
+          {groups.map((group, index) => (
             <Fragment key={group.label}>
-              <Divider label={group.label} as="h3" />
+              <Divider label={kickoffHeading(group.label, groups[index - 1]?.label)} as="h3" />
               {group.matches.map((match) => {
                 const info = noteFor(match.id, match.status);
                 const cover = info && 'cover' in info ? info.cover : undefined;

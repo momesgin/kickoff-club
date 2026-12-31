@@ -31,7 +31,7 @@ const kickoffs: { label: string; fixtures: Fixture[] }[] = [
     ],
   },
   {
-    label: 'Sat 13 Dec · 15:00',
+    label: '15:00',
     fixtures: [
       {
         id: 'ars-wol',
