@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { POST } from './route.ts';
 
-const secrets = vi.hoisted(() => ({
+const secrets = vi.hoisted((): { JOBS_SECRET: string; REMINDERS_SECRET: string | undefined } => ({
   JOBS_SECRET: 'j'.repeat(40),
-  REMINDERS_SECRET: 'r'.repeat(40) as string | undefined,
+  REMINDERS_SECRET: 'r'.repeat(40),
 }));
 vi.mock('../../../../env.ts', () => ({
   env: () => ({ ...secrets, appUrl: 'https://kickoff.test' }),
