@@ -30,9 +30,9 @@ import { TeamLogos } from './logos/TeamLogos.tsx';
 import { SettingsLink } from './SettingsLink.tsx';
 import { VisibilityForm } from './VisibilityForm.tsx';
 
+import type { WhoCanJoin } from './actions.ts';
 import type { PoolTeam } from '@kickoff/db';
 import type { Metadata } from 'next';
-import type { WhoCanJoin } from './actions.ts';
 
 export const metadata: Metadata = { title: 'League settings' };
 
