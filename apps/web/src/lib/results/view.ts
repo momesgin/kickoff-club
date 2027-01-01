@@ -34,7 +34,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const REARRANGED_AFTER = 7 * DAY;
 /** Only kickoffs are stored, so a match counts as over two hours after its kickoff. */
 const MATCH_LENGTH = 2 * 60 * 60 * 1000;
-/** How long before its deadline the next round takes over a league's Picks tab. */
+/** How long before its deadline the next round takes over Results and a league's Picks tab. */
 const DEADLINE_CLOSE = 2 * DAY;
 
 /** A round on the Results page: where it stands, for the title badge and the round list. */
@@ -99,11 +99,8 @@ export const summariseRounds = (
     return [{ id: round.id, number: round.number, state: 'ongoing', deadline, nextKickoff }];
   });
 
-/**
- * The round to show at /results: the latest one past its deadline, so the results people want
- * are one tap away. Before the season's first deadline, the first round.
- */
-export const defaultRound = (rounds: readonly RoundSummary[]): RoundSummary | undefined =>
+/** The latest round past its deadline. Before the season's first deadline, the first round. */
+const latestRound = (rounds: readonly RoundSummary[]): RoundSummary | undefined =>
   rounds.findLast((round) => round.state !== 'sealed') ?? rounds[0];
 
 /** The round players can pick now, as on My picks: the open one with the earliest deadline. */
@@ -113,22 +110,35 @@ export const currentOpenRound = (rounds: readonly RoundSummary[]): RoundSummary 
     .toSorted((a, b) => a.deadline.getTime() - b.deadline.getTime())[0];
 
 /**
- * The round a league's Picks tab opens on (#613): the latest one past its deadline while it has
- * matches to play and for a day after the last one, then the open round, to see who is in. The
- * open round comes as soon as the last match is done when its deadline is close, or for a player
- * with every pick saved for it.
+ * The round to show at /results: the latest one past its deadline, then the open round from two
+ * days before its own deadline (#721). A round with matches still to play stays until they are
+ * done.
+ */
+export const resultsRound = (
+  rounds: readonly RoundSummary[],
+  now: Date,
+): RoundSummary | undefined => {
+  const latest = latestRound(rounds);
+  const open = currentOpenRound(rounds);
+  if (latest?.state !== 'final' || open === undefined) return latest;
+  return now.getTime() >= open.deadline.getTime() - DEADLINE_CLOSE ? open : latest;
+};
+
+/**
+ * The round a league's Picks tab opens on (#613): the same as Results, but the open round also
+ * comes a day after the last match, to see who is in, or as soon as the last match is done for a
+ * player with every pick saved for it.
  */
 export const picksTabRound = (
   rounds: readonly RoundSummary[],
   { now, allPicked }: { now: Date; allPicked: boolean },
 ): RoundSummary | undefined => {
-  const latest = defaultRound(rounds);
+  const latest = latestRound(rounds);
   const open = currentOpenRound(rounds);
   if (latest?.state !== 'final' || open === undefined) return latest;
   const ended = latest.endedAt ?? latest.deadline;
   const dayPassed = now.getTime() >= ended.getTime() + DAY;
-  const deadlineClose = now.getTime() >= open.deadline.getTime() - DEADLINE_CLOSE;
-  return allPicked || dayPassed || deadlineClose ? open : latest;
+  return allPicked || dayPassed ? open : resultsRound(rounds, now);
 };
 
 interface TeamRow {

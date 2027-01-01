@@ -92,6 +92,11 @@ export const recordTour = (
     await tap(mainTab(app, 'Results'));
     await app.waitForURL(/\/results/u);
     await pause(1500);
+    // From two days before the deadline, Results opens on the open week, with nothing scored yet.
+    if (await app.getByText('Picks are sealed until kickoff.').isVisible()) {
+      await tap(app.getByRole('link', { name: /^Previous: /u }));
+      await pause(1500);
+    }
     await scene.scroll(400);
     await pause(1500);
 

@@ -7,7 +7,7 @@ import {
   listSeasonRounds,
   listTeamLogoVersions,
 } from '@kickoff/db';
-import { BottomNav, EmptyState, PoolRow } from '@kickoff/ui';
+import { BottomNav, EmptyState, Notice, PoolRow } from '@kickoff/ui';
 import { notFound, redirect } from 'next/navigation';
 
 import { requireUser } from '../../lib/auth/server.ts';
@@ -18,9 +18,9 @@ import { leagueOf, resultsHref } from '../../lib/pools/current.ts';
 import { loadPlayerSeason } from '../../lib/pools/server.ts';
 import { withTeamLogos } from '../../lib/pools/team-logos.ts';
 import {
-  defaultRound,
   noPicksNote,
   resultCards,
+  resultsRound,
   roundDetail,
   roundPoints,
   summariseRounds,
@@ -45,7 +45,8 @@ const resultsSubtitle = 'See how your picks did, matchweek by matchweek.';
  * round's points from their score picks, the same in every score league, and a note for each home
  * or away league, which counts differently (#495). A round without the player's picks says why
  * instead (#593). How everyone picked lives in each league.
- * `roundNumber` comes from /results/<number>; without it, the latest round past its deadline.
+ * `roundNumber` comes from /results/<number>; without it, `resultsRound` chooses between the
+ * latest results and the open round. Before the deadline, it says once that picks are sealed.
  */
 export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
   const user = await requireUser();
@@ -69,7 +70,7 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
   const rounds = summariseRounds(seasonRounds, now);
   const round =
     roundNumber === undefined
-      ? defaultRound(rounds)
+      ? resultsRound(rounds, now)
       : rounds.find((candidate) => candidate.number === roundNumber);
   if (roundNumber !== undefined && round === undefined) notFound();
 
@@ -199,9 +200,12 @@ export async function ResultsScreen({ roundNumber }: { roundNumber?: number }) {
           )}
           <section
             className={styles.results}
-            {...(noPicks ? { 'aria-label': 'Matches' } : { 'aria-labelledby': 'your-picks' })}
+            {...(sealed || noPicks
+              ? { 'aria-label': 'Matches' }
+              : { 'aria-labelledby': 'your-picks' })}
           >
-            {!noPicks && (
+            {sealed && <Notice kind="info">Picks are sealed until kickoff.</Notice>}
+            {!sealed && !noPicks && (
               <h2 id="your-picks" className={styles.overline}>
                 Your picks
               </h2>

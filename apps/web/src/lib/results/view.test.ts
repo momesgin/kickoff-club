@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   currentOpenRound,
-  defaultRound,
   everyonesPicks,
   liveMinute,
   matchPickLists,
@@ -11,6 +10,7 @@ import {
   noPicksNote,
   picksTabRound,
   resultCards,
+  resultsRound,
   roundDetail,
   roundPoints,
   roundStats,
@@ -130,23 +130,45 @@ describe('summariseRounds', () => {
   });
 });
 
-describe('defaultRound', () => {
-  const summary = (number: number, state: RoundSummary['state']): RoundSummary => ({
+describe('resultsRound', () => {
+  const round = (number: number, state: RoundSummary['state'], deadline: string): RoundSummary => ({
     id: `r${String(number)}`,
     number,
     state,
-    deadline: now,
+    deadline: at(deadline),
+  });
+  // Matchweek 18, 19 and 20 of 2026/27.
+  const open = (time: string, eighteen: RoundSummary['state'] = 'final') =>
+    resultsRound(
+      [
+        round(18, eighteen, '2026-12-29T20:30:00Z'),
+        round(19, 'sealed', '2027-01-01T21:00:00Z'),
+        round(20, 'sealed', '2027-01-05T20:30:00Z'),
+      ],
+      at(time),
+    )?.number;
+
+  it('moves to the open round two days before its deadline, not earlier', () => {
+    expect(open('2026-12-30T20:59:00Z')).toBe(18);
+    expect(open('2026-12-30T21:00:00Z')).toBe(19);
   });
 
-  it('shows the latest round past its deadline', () => {
-    expect(
-      defaultRound([summary(1, 'final'), summary(2, 'live'), summary(3, 'sealed')])?.number,
-    ).toBe(2);
+  it('stays while the last round has a match on or still to come', () => {
+    expect(open('2027-01-01T12:00:00Z', 'live')).toBe(18);
+    expect(open('2027-01-01T12:00:00Z', 'ongoing')).toBe(18);
+  });
+
+  it('keeps the last round when no round is open', () => {
+    expect(resultsRound([round(38, 'final', '2027-05-30T15:00:00Z')], now)?.number).toBe(38);
   });
 
   it('shows the first round before the season starts', () => {
-    expect(defaultRound([summary(1, 'sealed'), summary(2, 'sealed')])?.number).toBe(1);
-    expect(defaultRound([])).toBeUndefined();
+    const rounds = [
+      round(1, 'sealed', '2027-08-14T15:00:00Z'),
+      round(2, 'sealed', '2027-08-21T15:00:00Z'),
+    ];
+    expect(resultsRound(rounds, now)?.number).toBe(1);
+    expect(resultsRound([], now)).toBeUndefined();
   });
 });
 
