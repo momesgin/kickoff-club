@@ -54,7 +54,8 @@ export function EmailOptions({
             defaultValue={emails.reminderTime ?? DEFAULT_REMINDER_TIME}
             step={60}
             required
-            onBlur={(event) => {
+            // Not on blur: closing the tab or the app would lose the new time (#728).
+            onChange={(event) => {
               const reminderTime = event.currentTarget.value;
               if (/^\d{2}:\d{2}$/u.test(reminderTime) && reminderTime !== emails.reminderTime)
                 onChange({ reminderTime });

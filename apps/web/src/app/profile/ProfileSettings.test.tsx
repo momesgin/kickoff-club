@@ -62,7 +62,7 @@ describe('ProfileSettings', () => {
   });
 
   // A custom reminder time (#146).
-  it('starts a custom reminder at 18:00 and saves a new time', async () => {
+  it('starts a custom reminder at 18:00 and saves a new time as soon as it is set (#728)', async () => {
     render(<ProfileSettings theme="system" emails={emails} />);
     expect(screen.queryByLabelText('Reminder time')).toBeNull();
 
@@ -70,7 +70,6 @@ describe('ProfileSettings', () => {
     const time = screen.getByLabelText<HTMLInputElement>('Reminder time');
     expect(time.value).toBe('18:00');
     fireEvent.change(time, { target: { value: '09:30' } });
-    fireEvent.blur(time);
 
     await waitFor(() => {
       expect(actions.saveEmailPreferences).toHaveBeenCalledTimes(2);
@@ -80,6 +79,10 @@ describe('ProfileSettings', () => {
       reminderTime: '18:00',
     });
     expect(actions.saveEmailPreferences).toHaveBeenNthCalledWith(2, { reminderTime: '09:30' });
+
+    // A cleared field is not a time.
+    fireEvent.change(time, { target: { value: '' } });
+    expect(actions.saveEmailPreferences).toHaveBeenCalledTimes(2);
   });
 
   it('shows a saved custom time and keeps it when switching back to custom', () => {

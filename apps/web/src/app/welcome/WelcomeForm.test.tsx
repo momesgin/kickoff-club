@@ -69,7 +69,7 @@ describe('WelcomeForm (#715)', () => {
     expect(JSON.parse(form.get('emails') as string)).toEqual({
       receiptEmails: true,
       reminder: 'custom',
-      reminderTime: '18:00',
+      reminderTime: '09:30',
       revealAlerts: true,
     });
     expect(form.get('reminderTime')).toBe('09:30');
