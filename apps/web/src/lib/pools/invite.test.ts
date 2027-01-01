@@ -35,6 +35,7 @@ const invite: PoolInvite = {
   logoVersion: null,
   seasonOver: false,
   isPublic: false,
+  needsApproval: true,
 };
 
 describe('invite text', () => {

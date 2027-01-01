@@ -31,8 +31,8 @@ export const metadata: Metadata = {
 /**
  * A pool's invite link. Signed out, it is the landing page with who invited you and to what;
  * signing in comes back here (see `kc-invite`). Signed in, it shows the pool and its rules with
- * "Ask to join", or the request waiting for the admin (Penpot `phone / join`, `join-waiting`). Wide
- * screens show all of it as one card in the middle of the page (#707).
+ * "Join league" or "Ask to join", or the request waiting for the admin (Penpot `phone / join`,
+ * `join-waiting`). Wide screens show all of it as one card in the middle of the page (#707).
  */
 export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
   const [{ code }, user] = await Promise.all([params, getCurrentUser()]);
@@ -87,9 +87,9 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
                   players. Ask {approver(state.invite)} about the next season.
                 </Notice>
               )}
-              {(state.kind === 'invited' || state.kind === 'public') && (
+              {(state.kind === 'invited' || state.kind === 'public' || state.kind === 'link') && (
                 <div className={styles.phoneOnly}>
-                  <Notice kind="info" icon={state.kind === 'invited' ? 'check' : 'globe'}>
+                  <Notice kind="info" icon={state.kind === 'public' ? 'globe' : 'check'}>
                     {joinNote[state.kind]}
                   </Notice>
                 </div>
@@ -120,7 +120,7 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
             ) : (
               <AskToJoin
                 code={code}
-                invited={state.kind !== 'open'}
+                atOnce={state.kind !== 'open'}
                 note={
                   state.kind === 'open'
                     ? `You’re in once ${approver(state.invite)} approves.`
@@ -139,6 +139,7 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
 const joinNote = {
   invited: 'You were invited by email, so you’re in as soon as you join.',
   public: 'This league is public, so you’re in as soon as you join.',
+  link: 'You’re in as soon as you join.',
 };
 
 function PoolPreview({ invite, code }: { readonly invite: PoolInvite; readonly code: string }) {

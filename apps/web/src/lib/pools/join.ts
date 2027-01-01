@@ -25,6 +25,9 @@ export type JoinState =
   | { readonly kind: 'invited'; readonly invite: PoolInvite }
   /** A public league: anyone joins at once (#529). */
   | { readonly kind: 'public'; readonly invite: PoolInvite }
+  /** The invite link lets new players in at once (#713). */
+  | { readonly kind: 'link'; readonly invite: PoolInvite }
+  /** The admin approves: the league asks for it, or this person was in or declined before. */
   | { readonly kind: 'open'; readonly invite: PoolInvite };
 
 export const loadJoinState = async (code: string, userId: string): Promise<JoinState> => {
@@ -40,6 +43,7 @@ export const loadJoinState = async (code: string, userId: string): Promise<JoinS
   if (emailInvite !== undefined) return { kind: 'invited', invite };
   if (invite.isPublic) return { kind: 'public', invite };
   if (status === 'pending') return { kind: 'pending', invite };
+  if (status === undefined && !invite.needsApproval) return { kind: 'link', invite };
   return { kind: 'open', invite };
 };
 
@@ -51,9 +55,7 @@ export const unansweredInvite = async (userId: string): Promise<string | undefin
   const code = (await cookies()).get(inviteCookie)?.value;
   if (code === undefined) return undefined;
   const state = await loadJoinState(code, userId);
-  return state.kind === 'open' || state.kind === 'invited' || state.kind === 'public'
-    ? code
-    : undefined;
+  return ['open', 'invited', 'public', 'link'].includes(state.kind) ? code : undefined;
 };
 
 /**

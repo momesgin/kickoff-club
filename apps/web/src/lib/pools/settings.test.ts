@@ -8,6 +8,7 @@ const settings: PoolSettings = {
   name: 'Sunday Picks',
   prizeNote: null,
   visibility: 'private',
+  joinApproval: false,
   competitionName: 'Premier League',
   competitionSlug: 'premier-league',
   seasonName: '2026/27',

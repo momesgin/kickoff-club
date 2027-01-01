@@ -51,6 +51,7 @@ describe('findPoolInvite', () => {
       logoVersion: null,
       seasonOver: false,
       isPublic: false,
+      needsApproval: false,
     });
   });
 

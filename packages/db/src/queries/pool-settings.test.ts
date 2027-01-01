@@ -40,6 +40,7 @@ describe('pool settings queries', () => {
       name: 'Friday Five-a-side',
       prizeNote: null,
       visibility: 'private',
+      joinApproval: false,
       competitionName: 'Test League',
       competitionSlug: expect.any(String) as string,
       seasonName: '2026/27',
@@ -86,7 +87,15 @@ describe('pool settings queries', () => {
       await updatePoolDetails(connection.db, { poolId: pool.id, now, visibility: 'public' }),
     ).toBe(true);
     expect((await findPoolSettings(connection.db, pool.id))?.visibility).toBe('public');
-    await updatePoolDetails(connection.db, { poolId: pool.id, now, visibility: 'private' });
-    expect((await findPoolSettings(connection.db, pool.id))?.visibility).toBe('private');
+    await updatePoolDetails(connection.db, {
+      poolId: pool.id,
+      now,
+      visibility: 'private',
+      joinApproval: true,
+    });
+    expect(await findPoolSettings(connection.db, pool.id)).toMatchObject({
+      visibility: 'private',
+      joinApproval: true,
+    });
   });
 });

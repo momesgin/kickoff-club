@@ -33,6 +33,7 @@ describe('sendEmailInvites', () => {
       roundLabel: 'Matchweek',
       seasonOver: false,
       isPublic: false,
+      needsApproval: true,
     });
     db.consumeRequestLimit.mockResolvedValue(true);
     db.addEmailInvites.mockResolvedValue({

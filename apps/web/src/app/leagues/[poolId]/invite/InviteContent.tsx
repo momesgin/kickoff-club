@@ -1,4 +1,4 @@
-import { findInviteCode, listEmailInvites } from '@kickoff/db';
+import { findInviteCode, findJoinMode, listEmailInvites } from '@kickoff/db';
 import { Button, Icon } from '@kickoff/ui';
 import { headers } from 'next/headers';
 import Image from 'next/image';
@@ -11,6 +11,15 @@ import { cancelInviteAction } from './actions.ts';
 import { EmailInviteForm } from './EmailInviteForm.tsx';
 import styles from './invite.module.css';
 import { WhatsAppButton } from './WhatsAppButton.tsx';
+
+import type { JoinMode } from '@kickoff/db';
+
+const linkNotes: Record<JoinMode, string> = {
+  link: 'Anyone with the link joins at once, so share it only with people you want in. The admin can turn on approval in Settings.',
+  approval:
+    'Anyone with the link can ask to join. You approve each request, so a forwarded link can’t let strangers in.',
+  public: 'This league is public, so anyone can join at once, with or without the link.',
+};
 
 /**
  * The ways to invite players: the league's link, its QR code, and email. On the Invite players
@@ -27,12 +36,13 @@ export async function InviteContent({
   readonly popup?: boolean;
 }) {
   const { db } = database();
-  const [code, emailInvites, requestHeaders] = await Promise.all([
+  const [code, joinMode, emailInvites, requestHeaders] = await Promise.all([
     findInviteCode(db, poolId),
+    findJoinMode(db, poolId),
     listEmailInvites(db, poolId),
     headers(),
   ]);
-  if (code === undefined) return null;
+  if (code === undefined || joinMode === undefined) return null;
   const qrHref = `/leagues/${poolId}/invite/qr.svg`;
   const link = inviteUrl(env().appUrl, code);
   const phone = isPhoneBrowser(requestHeaders.get('user-agent') ?? '');
@@ -72,10 +82,7 @@ export async function InviteContent({
             </a>
           </div>
         </div>
-        <p className={styles.note}>
-          Anyone with the link can ask to join. You approve each request, so a forwarded link can’t
-          let strangers in.
-        </p>
+        <p className={styles.note}>{linkNotes[joinMode]}</p>
       </section>
 
       <section className={styles.section} aria-labelledby="by-email">

@@ -1,0 +1,1 @@
+ALTER TABLE "pools" ADD COLUMN "join_approval" boolean DEFAULT false NOT NULL;

@@ -8,7 +8,7 @@ import { isPoolSeasonFinished, isSeasonFinished } from './season-end.ts';
 import type { Database } from '../database.ts';
 
 export type JoinRequestResult =
-  /** Invited by email, or the league is public: in straight away, no approval needed. */
+  /** In straight away: the league needs no approval, or an admin invited them by email. */
   | { readonly status: 'joined'; readonly poolId: string }
   /** A pending request now waits for the admin. */
   | { readonly status: 'requested'; readonly poolId: string }
@@ -24,7 +24,9 @@ export type JoinRequestResult =
  * Asks to join the pool behind an invite code. Creates a pending membership, or turns a past one
  * (the player left) back into a request. Safe to repeat: a second ask changes nothing. Someone the
  * admin invited by email (to their verified address) joins at once, and the invite is used up.
- * Anyone joins a public league at once (#529).
+ * Anyone joins a public league at once (#529), and a private one too unless its admin approves
+ * players (#713). Someone who was in or asked before still needs the admin's yes in a private
+ * league, so a removed player can't walk back in with the link.
  */
 export const requestToJoin = (
   db: Database,
@@ -32,7 +34,12 @@ export const requestToJoin = (
 ): Promise<JoinRequestResult> =>
   db.transaction(async (tx) => {
     const [pool] = await tx
-      .select({ id: pools.id, seasonId: pools.seasonId, visibility: pools.visibility })
+      .select({
+        id: pools.id,
+        seasonId: pools.seasonId,
+        visibility: pools.visibility,
+        joinApproval: pools.joinApproval,
+      })
       .from(pools)
       // A competition league keeps an invite code but is never joined with it (#450).
       .where(and(eq(pools.inviteCode, inviteCode), eq(pools.kind, 'private')));
@@ -46,7 +53,10 @@ export const requestToJoin = (
     if (await isSeasonFinished(tx, pool.seasonId)) return { status: 'closed', poolId: pool.id };
 
     const emailInviteId = await findEmailInviteFor(tx, pool.id, userId);
-    const atOnce = emailInviteId !== undefined || pool.visibility === 'public';
+    const atOnce =
+      emailInviteId !== undefined ||
+      pool.visibility === 'public' ||
+      (!pool.joinApproval && existing === undefined);
     if (existing?.status === 'pending' && !atOnce) {
       return { status: 'pending', poolId: pool.id };
     }
@@ -170,4 +180,18 @@ export const findInviteCode = async (db: Database, poolId: string) => {
     .from(pools)
     .where(and(eq(pools.id, poolId), eq(pools.kind, 'private')));
   return row?.inviteCode;
+};
+
+/** How new players get in: anyone at once, anyone with the invite at once, or after approval. */
+export type JoinMode = 'public' | 'link' | 'approval';
+
+/** How new players join a league someone made, to say so next to its invite link (#713). */
+export const findJoinMode = async (db: Database, poolId: string): Promise<JoinMode | undefined> => {
+  const [row] = await db
+    .select({ visibility: pools.visibility, joinApproval: pools.joinApproval })
+    .from(pools)
+    .where(and(eq(pools.id, poolId), eq(pools.kind, 'private')));
+  if (!row) return undefined;
+  if (row.visibility === 'public') return 'public';
+  return row.joinApproval ? 'approval' : 'link';
 };
