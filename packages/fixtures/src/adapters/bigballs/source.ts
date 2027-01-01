@@ -103,7 +103,7 @@ const responseSchema = z.object({ data: z.array(z.unknown()) });
 const toLiveScore = (entry: unknown, status: 'live' | 'finished'): LiveScore[] => {
   const match = matchSchema.safeParse(entry);
   // The status filter is the API's; check it, so an old or odd entry never gives a score.
-  if (!match.success || match.data.status !== status || match.data.score === null) return [];
+  if (!match.success || match.data.status !== status) return [];
   return [
     {
       kickoffAt: new Date(match.data.kickoff_utc),
