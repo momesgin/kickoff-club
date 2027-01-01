@@ -99,6 +99,7 @@ describe('round progress queries', () => {
         { membershipId: rows.admin.id, name: 'Admin', picked: 0 },
         { membershipId: rows.lee.id, name: 'Lee', picked: 1 },
       ],
+      pickedAll: [rows.kim.id],
     });
   });
 
@@ -107,7 +108,7 @@ describe('round progress queries', () => {
 
     expect(
       await loadRoundTurnout(connection.db, { poolId: pool.id, roundId: round.id, listUpTo: 3 }),
-    ).toEqual({ total: 2, players: 3, complete: 1, stillToPick: null });
+    ).toEqual({ total: 2, players: 3, complete: 1, stillToPick: null, pickedAll: null });
   });
 
   it('says whether a player has picked every match that can be picked', async () => {

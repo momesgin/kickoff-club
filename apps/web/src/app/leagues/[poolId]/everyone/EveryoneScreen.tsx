@@ -77,14 +77,14 @@ export async function EveryoneScreen({
   await refreshScoresForPage();
   const { db } = database();
   const now = new Date();
-  const { pool } = await loadPool(user.id, poolId);
+  const { pool, pools } = await loadPool(user.id, poolId);
   const league = leagueOf(pool);
   const roundHref = (number: number) => poolHref(pool.poolId, 'everyone', `/${String(number)}`);
 
   const header = (
     <>
       <MainHeader user={{ name: user.name }} active="leagues" bandBelow="phone" />
-      <LeagueBand league={league} active="everyone" />
+      <LeagueBand league={league} active="everyone" leagues={pools} />
     </>
   );
 

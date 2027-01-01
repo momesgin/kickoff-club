@@ -68,6 +68,14 @@ export { FormBars } from './FormBars/FormBars.tsx';
 export type { FormBarsProps } from './FormBars/FormBars.tsx';
 export { SeasonTable } from './SeasonTable/SeasonTable.tsx';
 export type { SeasonTableProps, StandingRow } from './SeasonTable/SeasonTable.tsx';
+export { TablePicks } from './TablePicks/TablePicks.tsx';
+export type {
+  TablePick,
+  TablePicksMatch,
+  TablePicksProps,
+  TablePicksRow,
+  TablePicksTeam,
+} from './TablePicks/TablePicks.tsx';
 export { AppHeader, headerBandClassName, WIDE_FROM } from './AppHeader/AppHeader.tsx';
 export type {
   AppHeaderProps,

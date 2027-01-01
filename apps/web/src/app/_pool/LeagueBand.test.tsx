@@ -45,4 +45,52 @@ describe('LeagueBand', () => {
     const row = screen.getByRole('heading', { name: 'Sunday Picks' }).parentElement;
     expect(row?.textContent).toBe('Sunday PicksLiveupdated now');
   });
+
+  describe('from 68.75rem (#723)', () => {
+    const leagues = [
+      { poolId: 'sunday', poolName: 'Sunday Picks' },
+      { poolId: 'epl', poolName: 'EPL - 2nd Half' },
+    ];
+
+    it('offers a menu of your leagues beside the name', () => {
+      render(<LeagueBand league={league} active="table" leagues={leagues} />);
+      expect(screen.getByRole('button', { name: 'Your leagues' })).toBeTruthy();
+      // Phones and narrower screens still get the way back to Leagues.
+      expect(screen.getByRole('link', { name: 'Leagues' }).getAttribute('href')).toBe('/leagues');
+    });
+
+    it('gives admins Invite and Manage at the end of the row, and players neither', () => {
+      const { unmount } = render(<LeagueBand league={league} active="table" leagues={leagues} />);
+      expect(screen.queryByRole('link', { name: 'Invite' })).toBeNull();
+      unmount();
+
+      render(
+        <LeagueBand
+          league={{ ...league, admin: true }}
+          active="table"
+          leagues={leagues}
+          wideTabs={false}
+        />,
+      );
+      expect(screen.getByRole('link', { name: 'Invite' }).getAttribute('href')).toBe(
+        '/leagues/sunday/manage/members?invite=1',
+      );
+      const manage = screen.getAllByRole('link', { name: 'Manage' });
+      expect(manage.map((link) => link.getAttribute('href'))).toContain(
+        '/leagues/sunday/manage/matchweek',
+      );
+    });
+
+    it('says how many play, the pick style and your role under the name', () => {
+      render(
+        <LeagueBand
+          league={league}
+          active="table"
+          leagues={leagues}
+          meta="10 players · Home or Away picks · You are admin"
+        />,
+      );
+      expect(screen.getByText('10 players · Home or Away picks · You are admin')).toBeTruthy();
+    });
+  });
 });

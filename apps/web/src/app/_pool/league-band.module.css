@@ -138,3 +138,65 @@
     max-inline-size: calc(var(--space-64) * 6);
   }
 }
+
+/* From 68.75rem (#723): the league's menu takes the back link's place, with Invite and Manage at
+   the end of the row and a line about the league under its name. The Table page also drops the
+   tabs there, since its picks sit beside the table. */
+.fromSide {
+  display: none;
+}
+
+.menuButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--size-tap);
+  block-size: var(--size-tap);
+  padding: 0;
+  color: var(--color-text-secondary);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.menuButton:hover {
+  color: var(--color-text-primary);
+  background: var(--color-bg-sunken);
+}
+
+.actions {
+  gap: var(--space-8);
+  margin-inline-start: auto;
+}
+
+/* The aside gives the buttons the end of the row. */
+.aside + .actions {
+  margin-inline-start: var(--space-16);
+}
+
+.meta {
+  margin: 0;
+  padding-inline-start: calc(var(--space-32) + var(--space-12));
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+}
+
+@media (width >= 68.75rem) {
+  .fromSide {
+    display: inline-flex;
+  }
+
+  .meta.fromSide {
+    display: block;
+  }
+
+  .backUntilSide,
+  .tabsUntilSide {
+    display: none;
+  }
+
+  .wide.side {
+    max-width: 77.5rem;
+  }
+}

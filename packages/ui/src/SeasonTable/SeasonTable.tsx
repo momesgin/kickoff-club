@@ -54,6 +54,11 @@ export interface SeasonTableProps {
    * when the player is not among `rows` (a page of a big table, #449).
    */
   aroundYou?: readonly StandingRow[];
+  /**
+   * Fixed row heights, the same as `TablePicks`, so a round's picks beside the table line up with
+   * its rows (#723).
+   */
+  aligned?: boolean;
   linkAs?: LinkComponent;
   className?: string;
 }
@@ -81,6 +86,7 @@ export function SeasonTable({
   compact = false,
   maxPerWeek,
   aroundYou = noRows,
+  aligned = false,
   linkAs: Link = PlainLink,
   className,
 }: SeasonTableProps) {
@@ -160,7 +166,11 @@ export function SeasonTable({
 
   return (
     <div className={[styles.card, className].filter(Boolean).join(' ')}>
-      <table className={[styles.table, compact && styles.compact].filter(Boolean).join(' ')}>
+      <table
+        className={[styles.table, compact && styles.compact, aligned && styles.aligned]
+          .filter(Boolean)
+          .join(' ')}
+      >
         <caption className={a11y.visuallyHidden}>{caption}</caption>
         <thead>
           <tr>

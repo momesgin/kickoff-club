@@ -39,7 +39,13 @@ const roleIn = async (poolId: string) => {
   return pool && pool.role !== 'player' ? { user, role: pool.role } : null;
 };
 
-const membersPath = (poolId: string) => `/leagues/${poolId}/manage/members`;
+/**
+ * Redraws the whole league, not only Members: a change here can move the table, and from 68.75rem
+ * the table is on screen behind the Manage popup (#723).
+ */
+const refreshLeague = (poolId: string) => {
+  revalidatePath(`/leagues/${poolId}`, 'layout');
+};
 
 /** Approves or declines a join request. Admins and co-admins both may. */
 export async function answerRequestAction(
@@ -59,7 +65,7 @@ export async function answerRequestAction(
       approved: approve,
     });
   }
-  revalidatePath(membersPath(poolId));
+  refreshLeague(poolId);
 }
 
 const memberActions = z.enum([
@@ -120,7 +126,7 @@ export async function runMemberAction(
             : { kind: 'co_admin_changed', name, coAdmin: action === 'make-co-admin' },
     );
   }
-  revalidatePath(membersPath(poolId));
+  refreshLeague(poolId);
   return done;
 }
 
@@ -147,7 +153,7 @@ export async function mergePlaceholderAction(
       await logActivity(poolId, viewer.user.id, { kind: 'placeholder_merged', from, into });
     }
   }
-  revalidatePath(membersPath(poolId));
+  refreshLeague(poolId);
   return merged;
 }
 
@@ -182,7 +188,7 @@ export async function renamePlaceholderAction(
       to: name.value,
     });
   }
-  revalidatePath(membersPath(poolId));
+  refreshLeague(poolId);
   return done ? { done: true } : { error: 'That player has changed in the meantime.' };
 }
 
@@ -212,7 +218,7 @@ export async function setStartingPointsAction(
     points: points.value,
     now: new Date(),
   });
-  revalidatePath(membersPath(poolId));
+  refreshLeague(poolId);
   if (result === 'locked') return { error: lockedMessage };
   if (result === 'not-member') return { error: 'That player has changed in the meantime.' };
   if (name && result.from !== result.to) {
@@ -246,7 +252,7 @@ export async function setTotalPointsAction(
   });
   if (result === 'not-open') return { error: 'Points can’t be changed in this league.' };
   if (result === 'not-member') {
-    revalidatePath(membersPath(poolId));
+    refreshLeague(poolId);
     return { error: 'That player has changed in the meantime.' };
   }
   if ('counted' in result) {
@@ -265,7 +271,7 @@ export async function setTotalPointsAction(
       });
     }
   }
-  revalidatePath(membersPath(poolId));
+  refreshLeague(poolId);
   return { done: true };
 }
 
@@ -292,7 +298,7 @@ export async function addPlaceholderAction(
     points: points.value,
     now: new Date(),
   });
-  revalidatePath(membersPath(poolId));
+  refreshLeague(poolId);
   if (result === 'locked') return { error: lockedMessage };
   if (result === 'no-pool') return { error: 'This league no longer exists.' };
   await logActivity(poolId, viewer.user.id, {
