@@ -6,6 +6,7 @@ import {
   createBigBallsSource,
   createFootballDataClient,
   createFootballDataProvider,
+  savedMatches,
   STUCK_HOURS,
   withLiveScores,
 } from '@kickoff/fixtures';
@@ -20,14 +21,26 @@ import { refreshForPage, refreshLiveScores } from './refresh.ts';
 const updateLiveScores = async (): Promise<void> => {
   try {
     const { FOOTBALL_DATA_API_KEY, BIGBALLS_API_KEY } = env();
+    const { db } = database();
     const footballData = FOOTBALL_DATA_API_KEY
-      ? createFootballDataProvider(createFootballDataClient({ apiKey: FOOTBALL_DATA_API_KEY }))
+      ? createFootballDataProvider(
+          // No retries: the next page load tries again within a minute, and Big Balls shouldn't
+          // have to wait for football-data.org.
+          createFootballDataClient({ apiKey: FOOTBALL_DATA_API_KEY, maxRetries: 0 }),
+        )
       : undefined;
-    // With a Big Balls key too, live scores come from Big Balls and football-data.org is the
-    // backup (#603).
+    // With a Big Balls key too, Big Balls says which matches are live and their scores, and
+    // football-data.org is the backup (#603, #737).
     const provider =
       footballData && BIGBALLS_API_KEY
         ? withLiveScores(footballData, createBigBallsSource({ apiKey: BIGBALLS_API_KEY }), {
+            saved: savedMatches(db),
+            onProviderError: (error) => {
+              console.warn(
+                'football-data.org failed, using our saved matches',
+                error instanceof Error ? error.message : error,
+              );
+            },
             onError: (error) => {
               console.warn(
                 'Big Balls failed, using football-data.org',
@@ -36,7 +49,6 @@ const updateLiveScores = async (): Promise<void> => {
             },
           })
         : footballData;
-    const { db } = database();
     const now = new Date();
     await refreshLiveScores({
       db,

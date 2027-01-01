@@ -43,7 +43,10 @@ export interface RoundSummary {
   readonly number: number;
   readonly state: RoundState;
   readonly deadline: Date;
-  /** While the round is `ongoing`: the next kickoff, when the page starts checking for Live. */
+  /**
+   * When the page starts checking for Live: the deadline of a `sealed` round, the next kickoff of
+   * an `ongoing` one.
+   */
   readonly nextKickoff?: Date;
   /** Once the round is `final`: about when its last match ended, moved matches left out. */
   readonly endedAt?: Date;
@@ -69,7 +72,9 @@ export const summariseRounds = (
     if (window.state === 'empty') return [];
     const deadline = window.deadline;
     if (window.state === 'open') {
-      return [{ id: round.id, number: round.number, state: 'sealed', deadline }];
+      return [
+        { id: round.id, number: round.number, state: 'sealed', deadline, nextKickoff: deadline },
+      ];
     }
     if (round.matches.some((match) => match.status === 'live')) {
       return [{ id: round.id, number: round.number, state: 'live', deadline }];

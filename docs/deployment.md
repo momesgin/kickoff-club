@@ -167,9 +167,9 @@ from the Actions tab if that happens.
 
 football-data.org's free plan sends delayed scores. In a test on Dec 27, 2026, Big Balls Sports
 Data's free plan showed both goals of a match about 5 to 6 minutes earlier (#603). With a Big
-Balls key, live scores come from Big Balls, and football-data.org still gives fixtures,
-matchweeks, kickoff times, full time and the final score. Scoring always uses football-data.org's
-final score.
+Balls key, a match turns live as soon as either of them says so, and live scores come from Big
+Balls. football-data.org still gives fixtures, matchweeks, kickoff times, full time and the final
+score. Scoring always uses football-data.org's final score.
 
 1. Get a free key at [bigballsdata.com](https://bigballsdata.com/signup).
 2. Add it as `BIGBALLS_API_KEY` in the GitHub `production` environment's secrets, and in
@@ -177,7 +177,8 @@ final score.
 
 While Big Balls gives a match's score, no match minute is shown: football-data.org's minute is
 behind that score, and Big Balls sends none. When Big Balls fails or doesn't have a match, the app
-uses football-data.org's score and minute, as without the key. The free plan allows 1,000
+uses football-data.org's score and minute, as without the key. When football-data.org fails,
+opening a page still brings in live scores from Big Balls. The free plan allows 1,000
 requests a day (2,000 if you sign up with GitHub). The app asks once a minute at most while a
 match is on, plus the workflow every 5 minutes: about 70 an hour, so a full Saturday stays under
 the limit. Big Balls' terms allow showing its data in the app, but not passing its raw data on
@@ -258,9 +259,12 @@ one of them, run the command again.**
 
 ### 9. Deadline reminders
 
-The scheduled **Deadline reminders** workflow (`.github/workflows/reminders.yml`) asks the app
-every hour to email players who still have picks to make. The app does the sending, so
-GitHub only needs a shared secret and the app's address.
+A timer on Cloudflare asks the app every hour to email players who still have picks to make. The
+scheduled **Deadline reminders** workflow (`.github/workflows/reminders.yml`) asks too, as a
+backup, because GitHub often starts scheduled workflows hours late. The app does the sending, and
+each player gets at most one reminder per round, whoever asks.
+
+First, the secret for the GitHub workflows:
 
 1. Generate a secret: `openssl rand -base64 32`.
 2. In Vercel, **Settings › Environment Variables**, add `JOBS_SECRET` with that value for
@@ -269,6 +273,24 @@ GitHub only needs a shared secret and the app's address.
    and the variable `APP_URL` with the production address, e.g. `https://kickoff-club.vercel.app`.
 4. Run it once by hand: **Actions › Deadline reminders › Run workflow**. It answers
    `{"sent":0,"failed":0}` when nobody is due. A 404 means the secret doesn't match.
+
+Then the timer. It has a secret of its own, which opens only the reminders endpoint:
+
+1. Generate another secret: `openssl rand -base64 32`.
+2. In Vercel, add `REMINDERS_SECRET` with that value for **Production** only, then redeploy.
+3. In Cloudflare, open **Workers & Pages** and choose **Create application › Create Worker**. Name
+   it `kickoff-reminders` and choose **Deploy**.
+4. Choose **Edit code**, replace everything with
+   [`infra/reminders-timer/worker.js`](../infra/reminders-timer/worker.js), set `APP_URL` at the
+   top to your address, and choose **Deploy**.
+5. In the Worker's **Settings › Variables and Secrets**, choose **Add**. Set the type to
+   **Secret**, the name to `REMINDERS_SECRET` and the value from step 1, then choose **Deploy**.
+6. In **Settings › Triggers › Cron Triggers**, add `1 * * * *`: one minute past every hour.
+7. After the next full hour, open the Worker's **Observability** page. It shows
+   `Reminders: {"sent":0,"failed":0}` when nobody is due. An error says what to fix.
+
+Cloudflare can take up to 15 minutes to start a new timer, and up to 30 to list its first runs under
+**Settings › Trigger Events › View events**.
 
 The **reveal job** (`/api/jobs/reveal`) uses the same secret and address. It has no schedule of
 its own: the Live scores workflow calls it while matches are on, and the Sync fixtures workflow
@@ -486,7 +508,8 @@ members. **A drill ends here:** go to [Clean up](#5-clean-up).
 ### 3. Restore it into a new production database
 
 1. Stop the jobs that write: in **Actions**, open **Live scores**, **Sync fixtures** and
-   **Deadline reminders**, and choose **… › Disable workflow** in each.
+   **Deadline reminders**, and choose **… › Disable workflow** in each. In Cloudflare, delete the
+   Cron Trigger of the `kickoff-reminders` Worker.
 2. Create a new Neon database as in [step 2](#2-neon-database), but don't connect it yet. Copy its
    direct connection string (no `-pooler`), and restore into it:
 
@@ -503,7 +526,7 @@ members. **A drill ends here:** go to [Clean up](#5-clean-up).
 2. **GitHub:** in the `production` environment, change the secrets `DATABASE_URL` and
    `DATABASE_URL_UNPOOLED`.
 3. Run **Actions › Deploy › Run workflow**, and check the live app as in part 2.
-4. Enable the three workflows again and run **Sync fixtures** by hand.
+4. Enable the three workflows again, add the Cron Trigger back, and run **Sync fixtures** by hand.
 5. Delete again any account that was deleted after the copy was made: the copy brought it back. See
    [Deleting one account](#deleting-one-account).
 6. Run **Back up database** by hand. Keep the old database until you are sure you don't need it.
