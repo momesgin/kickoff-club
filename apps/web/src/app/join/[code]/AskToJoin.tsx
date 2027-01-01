@@ -15,10 +15,19 @@ const messages: Record<NonNullable<AskToJoinState>['status'], string> = {
 };
 
 /**
- * The button at the bottom of the invite page: "Ask to join", or "Join pool" for someone the
- * admin invited by email.
+ * The button at the bottom of the invite page, or of its card on wide screens: "Ask to join", or
+ * "Join league" for someone the admin invited by email and in a public league.
  */
-export function AskToJoin({ code, invited }: { readonly code: string; readonly invited: boolean }) {
+export function AskToJoin({
+  code,
+  invited,
+  note,
+}: {
+  readonly code: string;
+  readonly invited: boolean;
+  /** What happens after the press, under the button on wide screens. */
+  readonly note: string;
+}) {
   const [error, setError] = useState<AskToJoinState>(null);
   const [pending, startTransition] = useTransition();
 
@@ -41,6 +50,7 @@ export function AskToJoin({ code, invited }: { readonly code: string; readonly i
       >
         {invited ? 'Join league' : 'Ask to join'}
       </Button>
+      <p className={[styles.meta, styles.wideOnly].join(' ')}>{note}</p>
     </div>
   );
 }
