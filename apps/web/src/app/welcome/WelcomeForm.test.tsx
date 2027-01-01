@@ -62,17 +62,17 @@ describe('WelcomeForm (#715)', () => {
     inZone('America/Vancouver');
     fireEvent.click(screen.getByRole('switch', { name: /Reveal alert/u }));
     fireEvent.click(screen.getByRole('radio', { name: 'Custom' }));
-    fireEvent.change(screen.getByLabelText('Reminder time'), { target: { value: '09:30' } });
+    fireEvent.change(screen.getByLabelText('Reminder time'), { target: { value: '09:00' } });
 
     const form = await submitted();
 
     expect(JSON.parse(form.get('emails') as string)).toEqual({
       receiptEmails: true,
       reminder: 'custom',
-      reminderTime: '09:30',
+      reminderTime: '09:00',
       revealAlerts: true,
     });
-    expect(form.get('reminderTime')).toBe('09:30');
+    expect(form.get('reminderTime')).toBe('09:00');
   });
 
   it('has the player choose when the browser hides its time zone', () => {

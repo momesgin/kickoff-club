@@ -38,8 +38,27 @@ describe('custom reminder time (#146)', () => {
     );
     // Exactly at the deadline is too late, so it is the day before.
     expect(customReminderAt(deadline, london('12:30'))?.toISOString()).toBe(
-      '2026-12-12T12:30:00.000Z',
+      '2026-12-12T12:00:00.000Z',
     );
+    // An hour after the deadline is the day before too.
+    expect(customReminderAt(deadline, london('13:00'))?.toISOString()).toBe(
+      '2026-12-12T13:00:00.000Z',
+    );
+  });
+
+  it('never falls between the last hourly run and the deadline (#728)', () => {
+    // Runs a minute past every UTC hour. 12:15 was possible before the list of whole hours.
+    const lastRun = new Date('2026-12-13T12:01:00Z');
+    expect(reminderDue('custom', deadline, lastRun, london('12:15'))).toBe(true);
+    expect(reminderDue('custom', deadline, new Date('2026-12-13T11:01:00Z'), london('12:15'))).toBe(
+      false,
+    );
+
+    // 17:00 in India is 11:30 UTC. For a 12:00 UTC deadline, only the 11:01 run is in time.
+    const noon = new Date('2026-12-13T12:00:00Z');
+    const india = { time: '17:00', timeZone: 'Asia/Kolkata' };
+    expect(reminderDue('custom', noon, new Date('2026-12-13T11:01:00Z'), india)).toBe(true);
+    expect(reminderDue('custom', noon, new Date('2026-12-13T10:01:00Z'), india)).toBe(false);
   });
 
   it('reads the time in the player’s own zone', () => {

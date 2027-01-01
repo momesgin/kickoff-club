@@ -1,4 +1,52 @@
 /* The custom reminder's time, under the Deadline reminder choices (#146). */
 .customTime {
+  display: grid;
+  gap: var(--space-6);
   padding: var(--space-0) var(--space-16) var(--space-16);
+}
+
+.label {
+  color: var(--color-text-primary);
+  font: var(--text-body-strong);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+}
+
+/* The select draws its own chevron, because iOS Safari drops the border of a native one (#283). */
+.selectWrap {
+  position: relative;
+}
+
+.select {
+  appearance: none;
+  width: 100%;
+  min-height: var(--size-tap);
+  padding: var(--space-12) var(--space-16);
+  padding-inline-end: calc(var(--space-16) + var(--size-icon) + var(--space-8));
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-strong);
+  color: var(--color-text-primary);
+
+  /* 16px: iOS Safari zooms the page into any field with smaller text (#156). */
+  font: var(--text-input);
+}
+
+.select:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--border-width-ring) var(--color-focus-ring);
+}
+
+.selectIcon {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: var(--space-16);
+  color: var(--color-text-secondary);
+  pointer-events: none;
+  transform: translateY(-50%);
 }

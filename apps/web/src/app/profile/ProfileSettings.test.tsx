@@ -62,14 +62,15 @@ describe('ProfileSettings', () => {
   });
 
   // A custom reminder time (#146).
-  it('starts a custom reminder at 18:00 and saves a new time as soon as it is set (#728)', async () => {
+  it('starts a custom reminder at 18:00 and saves a new hour as soon as it is chosen (#728)', async () => {
     render(<ProfileSettings theme="system" emails={emails} />);
     expect(screen.queryByLabelText('Reminder time')).toBeNull();
 
     fireEvent.click(screen.getByRole('radio', { name: 'Custom' }));
-    const time = screen.getByLabelText<HTMLInputElement>('Reminder time');
+    const time = screen.getByLabelText<HTMLSelectElement>('Reminder time');
     expect(time.value).toBe('18:00');
-    fireEvent.change(time, { target: { value: '09:30' } });
+    expect(time.options).toHaveLength(24);
+    fireEvent.change(time, { target: { value: '09:00' } });
 
     await waitFor(() => {
       expect(actions.saveEmailPreferences).toHaveBeenCalledTimes(2);
@@ -78,21 +79,17 @@ describe('ProfileSettings', () => {
       reminder: 'custom',
       reminderTime: '18:00',
     });
-    expect(actions.saveEmailPreferences).toHaveBeenNthCalledWith(2, { reminderTime: '09:30' });
-
-    // A cleared field is not a time.
-    fireEvent.change(time, { target: { value: '' } });
-    expect(actions.saveEmailPreferences).toHaveBeenCalledTimes(2);
+    expect(actions.saveEmailPreferences).toHaveBeenNthCalledWith(2, { reminderTime: '09:00' });
   });
 
-  it('shows a saved custom time and keeps it when switching back to custom', () => {
+  it('shows a saved custom time and keeps it when switching back to custom, as a whole hour (#728)', () => {
     render(
       <ProfileSettings
         theme="system"
         emails={{ ...emails, reminder: 'custom', reminderTime: '07:15' }}
       />,
     );
-    expect(screen.getByLabelText<HTMLInputElement>('Reminder time').value).toBe('07:15');
+    expect(screen.getByLabelText<HTMLSelectElement>('Reminder time').value).toBe('07:00');
   });
 
   it('puts a switch back and says so when saving fails', async () => {
