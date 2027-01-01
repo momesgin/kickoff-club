@@ -37,6 +37,8 @@ export interface PoolInvite {
   readonly seasonOver: boolean;
   /** Anyone can join at once, with no wait for the admin (#529). */
   readonly isPublic: boolean;
+  /** The admin approves each new player (#713). Off, the link lets them in at once. */
+  readonly needsApproval: boolean;
 }
 
 /**
@@ -53,6 +55,7 @@ export const findPoolInvite = async (
       seasonId: pools.seasonId,
       poolName: pools.name,
       visibility: pools.visibility,
+      joinApproval: pools.joinApproval,
       prizeNote: pools.prizeNote,
       competitionName: competitions.name,
       competitionSlug: competitions.slug,
@@ -103,6 +106,7 @@ export const findPoolInvite = async (
     logoVersion: pool.logoUpdatedAt === null ? null : String(pool.logoUpdatedAt.getTime()),
     seasonOver,
     isPublic: pool.visibility === 'public',
+    needsApproval: pool.visibility === 'private' && pool.joinApproval,
   };
 };
 

@@ -15,16 +15,16 @@ const messages: Record<NonNullable<AskToJoinState>['status'], string> = {
 };
 
 /**
- * The button at the bottom of the invite page, or of its card on wide screens: "Ask to join", or
- * "Join league" for someone the admin invited by email and in a public league.
+ * The button at the bottom of the invite page, or of its card on wide screens: "Join league"
+ * when it lets them in at once, or "Ask to join" when the admin approves first.
  */
 export function AskToJoin({
   code,
-  invited,
+  atOnce,
   note,
 }: {
   readonly code: string;
-  readonly invited: boolean;
+  readonly atOnce: boolean;
   /** What happens after the press, under the button on wide screens. */
   readonly note: string;
 }) {
@@ -48,7 +48,7 @@ export function AskToJoin({
           });
         }}
       >
-        {invited ? 'Join league' : 'Ask to join'}
+        {atOnce ? 'Join league' : 'Ask to join'}
       </Button>
       <p className={[styles.meta, styles.wideOnly].join(' ')}>{note}</p>
     </div>

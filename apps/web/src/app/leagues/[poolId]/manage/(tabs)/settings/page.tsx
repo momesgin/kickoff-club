@@ -30,6 +30,7 @@ import { TeamLogos } from './logos/TeamLogos.tsx';
 import { SettingsLink } from './SettingsLink.tsx';
 import { VisibilityForm } from './VisibilityForm.tsx';
 
+import type { WhoCanJoin } from './actions.ts';
 import type { PoolTeam } from '@kickoff/db';
 import type { Metadata } from 'next';
 
@@ -37,6 +38,12 @@ export const metadata: Metadata = { title: 'League settings' };
 
 /** Rows in the same group close each other, so one setting is open at a time. */
 const GROUP = 'pool-settings';
+
+const joinHints: Record<WhoCanJoin, string> = {
+  private: 'Anyone with your invite, at once',
+  approval: 'With your invite, and you approve',
+  public: 'Anyone can find it and join',
+};
 
 /**
  * Manage › Settings (Penpot `phone / manage-settings`): the pool's details and its rules. Each
@@ -107,6 +114,8 @@ export default async function SettingsPage({
     }
     return team.logoVersion === null ? undefined : teamLogoUrl(poolId, team.id, team.logoVersion);
   };
+  const whoCanJoin: WhoCanJoin =
+    settings.visibility === 'private' && settings.joinApproval ? 'approval' : settings.visibility;
   const withLogo = teams.filter((team) => imageOf(team) !== undefined).length;
   const logo = poolLogo({ poolId, competitionSlug: settings.competitionSlug, logoVersion });
   const trophyLabel = defaultLogoLabel(settings.competitionSlug, settings.competitionName);
@@ -169,17 +178,10 @@ export default async function SettingsPage({
               id="who-can-join"
               group={GROUP}
               label="Who can join"
-              hint={
-                settings.visibility === 'public'
-                  ? 'Anyone can find it and join'
-                  : 'With your invite, and you approve'
-              }
-              value={settings.visibility === 'public' ? 'Public' : 'Private'}
+              hint={joinHints[whoCanJoin]}
+              value={whoCanJoin === 'public' ? 'Public' : 'Private'}
             >
-              <VisibilityForm
-                action={saveVisibility.bind(null, poolId)}
-                current={settings.visibility}
-              />
+              <VisibilityForm action={saveVisibility.bind(null, poolId)} current={whoCanJoin} />
             </SettingsDisclosure>
           )}
           <SettingsDisclosure

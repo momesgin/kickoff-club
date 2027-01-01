@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { memberships } from '../schema/pools.ts';
+import { memberships, pools } from '../schema/pools.ts';
 import { users } from '../schema/users.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
@@ -33,6 +33,7 @@ describe('email invite queries', () => {
     const round = await make.round();
     const admin = await make.user('Admin');
     const pool = await make.pool(round.seasonId, admin.id);
+    await connection.db.update(pools).set({ joinApproval: true }).where(eq(pools.id, pool.id));
     await make.membership({ poolId: pool.id, userId: admin.id, role: 'admin' });
     return { pool, admin };
   };

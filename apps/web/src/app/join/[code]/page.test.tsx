@@ -44,6 +44,12 @@ describe('The page an invite link opens', () => {
     expect(card.getByText('You’re in once Dana approves.')).toBeTruthy();
   });
 
+  it('lets a friend with the link join at once (#713)', async () => {
+    const card = await open({ kind: 'link', invite });
+    expect(card.getByRole('button', { name: 'Join league' })).toBeTruthy();
+    expect(card.getAllByText('You’re in as soon as you join.')).not.toHaveLength(0);
+  });
+
   it('says why there is nothing to wait for when the player joins right away', async () => {
     const card = await open({ kind: 'invited', invite });
     expect(card.getByRole('button', { name: 'Join league' })).toBeTruthy();

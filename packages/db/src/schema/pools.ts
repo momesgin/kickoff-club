@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   integer,
@@ -25,9 +26,9 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 export const poolKind = pgEnum('pool_kind', ['private', 'competition']);
 
 /**
- * Who can join a league someone made (#527). `private`: with the invite link or code, and the admin
- * approves. `public`: anyone can find it in search and join at once. A competition league (EPL)
- * keeps `private` here and is shown as public by its kind.
+ * Who can join a league someone made (#527). `private`: with the invite link or code, at once or
+ * after the admin approves (`join_approval`). `public`: anyone can find it in search and join at
+ * once. A competition league (EPL) keeps `private` here and is shown as public by its kind.
  */
 export const poolVisibility = pgEnum('pool_visibility', ['private', 'public']);
 
@@ -42,6 +43,11 @@ export const pools = pgTable(
     name: text('name').notNull(),
     kind: poolKind('kind').notNull().default('private'),
     visibility: poolVisibility('visibility').notNull().default('private'),
+    /**
+     * The admin approves each new player of a private league. Off, the invite link lets people in at
+     * once (#713). Someone who left, was removed or was declined always waits for approval.
+     */
+    joinApproval: boolean('join_approval').notNull().default(false),
     description: text('description'),
     prizeNote: text('prize_note'),
     /** Random code in the invite link. Rotating it cancels old links. */

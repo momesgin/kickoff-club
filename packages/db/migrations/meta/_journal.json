@@ -281,6 +281,13 @@
       "when": 1798764706361,
       "tag": "0039_armins_epl_from_matchweek_20",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798766099740,
+      "tag": "0040_join_approval",
+      "breakpoints": true
     }
   ]
 }

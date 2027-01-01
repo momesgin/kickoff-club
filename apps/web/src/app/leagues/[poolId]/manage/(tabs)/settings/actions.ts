@@ -67,10 +67,13 @@ export async function savePrizeNote(
   return saved(poolId);
 }
 
-const visibilitySchema = z.enum(['private', 'public']);
+const whoCanJoinSchema = z.enum(['private', 'approval', 'public']);
+
+/** `private` lets in anyone with the invite; `approval` is private too, and the admin approves. */
+export type WhoCanJoin = z.infer<typeof whoCanJoinSchema>;
 
 /**
- * Makes the league private or public (#531). Bound to the pool; reads `visibility`. Players
+ * Sets who can join the league (#531, #713). Bound to the pool; reads `visibility`. Players
  * already in stay in either way; EPL has no such setting.
  */
 export async function saveVisibility(
@@ -83,8 +86,13 @@ export async function saveVisibility(
     return { error: 'Only the admin can change who can join.' };
   }
   if (await isPoolFinished(poolId)) return { error: finishedMessage };
-  const visibility = visibilitySchema.safeParse(form.get('visibility'));
-  if (!visibility.success) return { error: 'Pick Private or Public.' };
-  await updatePoolDetails(database().db, { poolId, visibility: visibility.data, now: new Date() });
+  const choice = whoCanJoinSchema.safeParse(form.get('visibility'));
+  if (!choice.success) return { error: 'Pick who can join.' };
+  await updatePoolDetails(database().db, {
+    poolId,
+    visibility: choice.data === 'public' ? 'public' : 'private',
+    joinApproval: choice.data === 'approval',
+    now: new Date(),
+  });
   return saved(poolId);
 }

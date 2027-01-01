@@ -168,6 +168,8 @@ uses them.
   points. When that person joins, the admin merges it into theirs and the starting points move.
   Starting points lock with the rules, except in a home/away league: there the admin can set a
   player's total at any time, and the difference goes into their starting points.
+- **Joining.** The invite link or code lets new players in at once. With `pools.join_approval` on, the
+  admin approves each one. Someone who left, was removed or was declined always waits for approval.
 - **Email invites.** `pool_email_invites` holds an address an admin invited until it is used or
   cancelled. Signing in with that address, verified, joins the pool without approval.
 - **Sealed picks.** A pick arrives as timelock ciphertext. `side` stays null until the reveal at the

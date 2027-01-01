@@ -113,8 +113,10 @@ export function Landing({ googleEnabled, invite, inviteCode, inviteGone = false 
           <p className={styles.body}>
             {invite ? (
               <>
-                New here? Signing in creates your account. Then {approver(invite)} approves your
-                request and you&apos;re in.
+                New here? Signing in creates your account.{' '}
+                {invite.needsApproval
+                  ? `Then ${approver(invite)} approves your request and you’re in.`
+                  : 'Then press Join league and you’re in.'}
               </>
             ) : (
               'Picks for every matchweek with your friends. Sealed until kickoff, even from the admin.'

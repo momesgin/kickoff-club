@@ -69,7 +69,7 @@ describe('next season', () => {
     const pool = await make.pool(last.seasonId, mo.id);
     await db
       .update(pools)
-      .set({ description: 'Fridays at the pub', prizeNote: '£20 each' })
+      .set({ description: 'Fridays at the pub', prizeNote: '£20 each', joinApproval: true })
       .where(eq(pools.id, pool.id));
     await db
       .update(poolRules)
@@ -117,6 +117,7 @@ describe('next season', () => {
       name: pool.name,
       description: 'Fridays at the pub',
       prizeNote: '£20 each',
+      joinApproval: true,
       previousPoolId: pool.id,
       createdBy: mo.id,
     });

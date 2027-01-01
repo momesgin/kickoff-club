@@ -260,7 +260,8 @@ export function CreatePoolForm({
                   {
                     value: 'private',
                     label: 'Private',
-                    description: 'Join with your invite link or code. You approve each player.',
+                    description:
+                      'Anyone with your invite link or code joins at once. You can turn on approval later, in Settings.',
                     tile: <Icon name="lock" />,
                   },
                   {

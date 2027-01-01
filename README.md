@@ -32,8 +32,8 @@ The players, scores and badges are made up.
   read them early, not even the admin or the database. After the deadline everyone's picks show
   under each match, and big leagues show the most picked scores.
 - **Everyone's EPL:** every player is in it, with no sign-up step.
-- **Private and public leagues:** you join a private league with an invite link or code, and the
-  admin approves you. A public league shows in search, and anyone can join it at once. The Leagues
+- **Private and public leagues:** you join a private league with an invite link or code, at once or
+  after the admin approves you, which the admin chooses. A public league shows in search, and anyone can join it at once. The Leagues
   page has a search box and All, Private and Public filters.
 - **Home/Away leagues:** a league that played Home or Away before it moved here can keep that.
   Players still enter a score, and it counts as Home or Away. A draw counts as Away.
