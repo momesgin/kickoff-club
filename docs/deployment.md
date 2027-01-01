@@ -179,7 +179,7 @@ from your computer, so the member list (names and emails) never goes into the re
    ```
 
 3. Tell the players to sign in at the app's address with that email. Their first emailed code
-   confirms the address and asks for their name and time zone.
+   confirms the address and asks for their name.
 
 It's safe to run again: add a late player to the file and rerun. It never changes a name,
 role or rule that's already there.

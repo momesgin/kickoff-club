@@ -55,7 +55,10 @@ export default async function globalSetup() {
   const app = await startApp({ logFile: appLogPath });
   try {
     const browser = await chromium.launch();
-    const context = await browser.newContext({ baseURL: app.url });
+    const context = await browser.newContext({
+      baseURL: app.url,
+      timezoneId: player.timeZone,
+    });
     await signIn(context, app, player);
     await warmUp(context, app.url);
     await mkdir(dirname(storageStatePath), { recursive: true });

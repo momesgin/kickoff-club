@@ -27,11 +27,25 @@ export const parseName = (raw: FormDataEntryValue | null): Field<string> => {
   return { ok: true, value: name };
 };
 
+/**
+ * The same zone under the name this runtime lists it by. Browsers don't all use the same name for
+ * a zone: some say `Europe/Kyiv`, others `Europe/Kiev` (#715).
+ */
+const listedName = (zone: string): string => {
+  try {
+    return new Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions().timeZone;
+  } catch {
+    return zone;
+  }
+};
+
 /** An IANA time zone this runtime knows. */
-export const parseTimeZone = (raw: FormDataEntryValue | null): Field<string> =>
-  typeof raw === 'string' && timeZones.has(raw)
-    ? { ok: true, value: raw }
+export const parseTimeZone = (raw: FormDataEntryValue | null): Field<string> => {
+  const zone = typeof raw !== 'string' || timeZones.has(raw) ? raw : listedName(raw);
+  return typeof zone === 'string' && timeZones.has(zone)
+    ? { ok: true, value: zone }
     : { ok: false, error: 'Choose a time zone from the list.' };
+};
 
 /** Checks the welcome form. */
 export const validateWelcome = (form: FormData): WelcomeResult => {

@@ -35,6 +35,16 @@ describe('validateWelcome', () => {
     expect(errorsOf(form({ name: 'Mo', timeZone: 'Mars/Olympus' })).timeZone).toBeDefined();
   });
 
+  it('knows a zone by its old and its new name (#715)', () => {
+    const zoneOf = (timeZone: string) => {
+      const result = validateWelcome(form({ name: 'Mo', timeZone }));
+      return result.ok ? result.value.timeZone : undefined;
+    };
+    expect(zoneOf('Europe/Kyiv')).toBeDefined();
+    expect(zoneOf('Europe/Kyiv')).toBe(zoneOf('Europe/Kiev'));
+    expect(supportedTimeZones()).toContain(zoneOf('Asia/Kolkata'));
+  });
+
   it('treats missing fields as empty', () => {
     expect(validateWelcome(new FormData())).toMatchObject({ ok: false });
   });
