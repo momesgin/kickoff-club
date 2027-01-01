@@ -19,6 +19,7 @@ export type {
   ProviderSeason,
   ProviderTeam,
 } from './provider.ts';
+export { savedMatches } from './saved-matches.ts';
 export {
   formatLiveSummary,
   formatSyncSummary,
