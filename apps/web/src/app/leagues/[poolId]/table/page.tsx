@@ -41,6 +41,7 @@ import {
 import { LeagueBand } from '../../../_pool/LeagueBand.tsx';
 import { MainHeader } from '../../../_pool/MainHeader.tsx';
 import { LiveRefresh } from '../../../results/LiveRefresh.tsx';
+import { CompareLink, ComparePopup } from '../compare/[membershipId]/ComparePopup.tsx';
 import styles from './table.module.css';
 import { TableNote } from './TableNote.tsx';
 
@@ -140,7 +141,7 @@ export default async function TablePage({
       ? `Season table after ${roundName}`
       : 'Season table';
 
-  // Every name but your own opens the page that compares you with them (#597).
+  // Every name but your own opens the comparison of you with them (#597).
   const linked = (rows: readonly StandingRow[]) =>
     rows.map((row) =>
       row.you === true ? row : { ...row, href: compareHref(pool.poolId, row.id) },
@@ -164,70 +165,72 @@ export default async function TablePage({
 
         <div className={styles.columns}>
           <div className={styles.tableColumn}>
-            {beforeFirstRound.length > 0 ? (
-              <>
-                <SeasonTable
-                  className={styles.phoneOnly}
-                  rows={linked(beforeFirstRound)}
-                  linkAs={AppLink}
-                  caption="Starting points"
-                  maxPerWeek={maxPerWeek}
-                  compact
-                />
-                <SeasonTable
-                  className={styles.wideOnly}
-                  rows={linked(beforeFirstRound)}
-                  linkAs={AppLink}
-                  caption="Starting points"
-                  maxPerWeek={maxPerWeek}
-                  showGap
-                />
-                <p className={styles.note}>
-                  Starting points from before the league moved to the app, set by the admin. Every
-                  total begins from them, and the table moves once the first round’s picks open at
-                  kickoff.
-                </p>
-              </>
-            ) : table.rows.length === 0 ? (
-              <EmptyState
-                icon="clock"
-                heading="No table yet"
-                body={`The table fills in once ${pool.startsFromRound === null ? 'the first round' : `${pool.roundLabel} ${String(pool.startsFromRound)}`}’s picks open at kickoff.${starting.length > 0 ? ' Starting points are already set, and every total begins from them.' : ''}`}
-              />
-            ) : (
-              <>
-                <SeasonTable
-                  className={styles.phoneOnly}
-                  rows={linked(table.rows)}
-                  linkAs={AppLink}
-                  aroundYou={linked(table.aroundYou)}
-                  caption={caption}
-                  maxPerWeek={maxPerWeek}
-                  showCounts={scoreLeague}
-                  compact
-                />
-                <SeasonTable
-                  className={styles.wideOnly}
-                  rows={linked(table.rows)}
-                  linkAs={AppLink}
-                  aroundYou={linked(table.aroundYou)}
-                  caption={caption}
-                  maxPerWeek={maxPerWeek}
-                  showRound
-                  showGap
-                  showCounts={scoreLeague}
-                />
-                {pages > 1 && latestRound && (
-                  <Pager
-                    label={pageLabel(page, latestRound.players)}
-                    aria-label="Table pages"
-                    linkAs={AppLink}
-                    {...pagerLinks(poolHref(pool.poolId, 'table'), page, pages)}
+            <ComparePopup poolId={pool.poolId}>
+              {beforeFirstRound.length > 0 ? (
+                <>
+                  <SeasonTable
+                    className={styles.phoneOnly}
+                    rows={linked(beforeFirstRound)}
+                    linkAs={CompareLink}
+                    caption="Starting points"
+                    maxPerWeek={maxPerWeek}
+                    compact
                   />
-                )}
-                <TableNote scoreLeague={scoreLeague} />
-              </>
-            )}
+                  <SeasonTable
+                    className={styles.wideOnly}
+                    rows={linked(beforeFirstRound)}
+                    linkAs={CompareLink}
+                    caption="Starting points"
+                    maxPerWeek={maxPerWeek}
+                    showGap
+                  />
+                  <p className={styles.note}>
+                    Starting points from before the league moved to the app, set by the admin. Every
+                    total begins from them, and the table moves once the first round’s picks open at
+                    kickoff.
+                  </p>
+                </>
+              ) : table.rows.length === 0 ? (
+                <EmptyState
+                  icon="clock"
+                  heading="No table yet"
+                  body={`The table fills in once ${pool.startsFromRound === null ? 'the first round' : `${pool.roundLabel} ${String(pool.startsFromRound)}`}’s picks open at kickoff.${starting.length > 0 ? ' Starting points are already set, and every total begins from them.' : ''}`}
+                />
+              ) : (
+                <>
+                  <SeasonTable
+                    className={styles.phoneOnly}
+                    rows={linked(table.rows)}
+                    linkAs={CompareLink}
+                    aroundYou={linked(table.aroundYou)}
+                    caption={caption}
+                    maxPerWeek={maxPerWeek}
+                    showCounts={scoreLeague}
+                    compact
+                  />
+                  <SeasonTable
+                    className={styles.wideOnly}
+                    rows={linked(table.rows)}
+                    linkAs={CompareLink}
+                    aroundYou={linked(table.aroundYou)}
+                    caption={caption}
+                    maxPerWeek={maxPerWeek}
+                    showRound
+                    showGap
+                    showCounts={scoreLeague}
+                  />
+                  {pages > 1 && latestRound && (
+                    <Pager
+                      label={pageLabel(page, latestRound.players)}
+                      aria-label="Table pages"
+                      linkAs={AppLink}
+                      {...pagerLinks(poolHref(pool.poolId, 'table'), page, pages)}
+                    />
+                  )}
+                  <TableNote scoreLeague={scoreLeague} />
+                </>
+              )}
+            </ComparePopup>
             {changes.length > 0 && (
               <section className={styles.card} aria-labelledby="changes">
                 <h2 id="changes" className={styles.cardTitle}>
