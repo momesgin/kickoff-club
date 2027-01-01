@@ -1,10 +1,11 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { appActivity } from '../schema/app-activity.ts';
 import { oauthClients, oauthConsents } from '../schema/oauth.ts';
 import { pools } from '../schema/pools.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
-import { listAppActivity, recordAppActivity } from './app-activity.ts';
+import { countAppActivity, listAppActivity, recordAppActivity } from './app-activity.ts';
 import { disconnectApp } from './connected-apps.ts';
 
 import type { DatabaseConnection } from '../database.ts';
@@ -131,5 +132,27 @@ describe('connected apps’ activity (#48)', () => {
       now,
       days(-89),
     ]);
+  });
+
+  it('counts the last 90 days and the last 7, connects included, for this person only', async () => {
+    const { db } = connection;
+    const me = await make.user();
+    const other = await make.user();
+    expect(await countAppActivity(db, me.id, now)).toEqual({ total: 0, lastWeek: 0 });
+
+    const claude = await connect(me.id, 'Claude', days(-2));
+    await connect(me.id, 'Cursor', days(-200));
+    const theirs = await connect(other.id, 'Theirs', days(-1));
+    for (const at of [days(-100), days(-30), days(-8), days(-6), now]) {
+      // Inserted directly, as recording deletes what is older than 90 days.
+      await db
+        .insert(appActivity)
+        .values({ userId: me.id, clientId: claude, action: 'my_pools', at });
+    }
+    await recordAppActivity(db, { userId: other.id, clientId: theirs, action: 'my_pools', now });
+
+    const counts = await countAppActivity(db, me.id, now);
+    expect(counts).toEqual({ total: 5, lastWeek: 3 });
+    expect(counts.total).toBe((await listAppActivity(db, me.id, now)).length);
   });
 });

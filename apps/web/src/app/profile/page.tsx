@@ -1,8 +1,10 @@
-import { findProfile, listConnectedApps, listPlayerPools } from '@kickoff/db';
+import { countAppActivity, findProfile, listConnectedApps, listPlayerPools } from '@kickoff/db';
 import { Avatar, Button, Divider, SettingsDisclosure } from '@kickoff/ui';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
+import { env } from '../../env.ts';
+import { mcpResource } from '../../lib/auth/adapters/better-auth.ts';
 import { requireUser } from '../../lib/auth/server.ts';
 import { database } from '../../lib/db.ts';
 import { timeZoneCity, timeZoneOptions } from '../../lib/onboarding/time-zones.ts';
@@ -16,6 +18,7 @@ import { FOOTBALL_DATA_CREDIT } from '../_legal/details.ts';
 import { legalOwner } from '../_legal/owner.ts';
 import { signOut } from '../actions.ts';
 import { AboutRows } from './AboutRows.tsx';
+import { ConnectedApps } from './apps/ConnectedApps.tsx';
 import { NameForm } from './NameForm.tsx';
 import styles from './profile.module.css';
 import { ProfileSettings } from './ProfileSettings.tsx';
@@ -54,14 +57,17 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export default async function ProfilePage() {
+export default async function ProfilePage({ searchParams }: PageProps<'/profile'>) {
   const user = await requireUser();
   const { db } = database();
-  const [profile, cookieStore, pools, apps] = await Promise.all([
+  const now = new Date();
+  const [{ open }, profile, cookieStore, pools, apps, activity] = await Promise.all([
+    searchParams,
     findProfile(db, user.id),
     cookies(),
     listPlayerPools(db, user.id),
     listConnectedApps(db, user.id),
+    countAppActivity(db, user.id, now),
   ]);
   // The session outlived the account (deleted in another browser): start again.
   if (!profile) redirect('/sign-in');
@@ -131,12 +137,21 @@ export default async function ProfilePage() {
           </Section>
 
           <Section title="Your account">
-            <SettingsLink
+            <SettingsDisclosure
+              id="connected-apps"
               label="Connected apps"
               hint="AI apps that can read your Kickoff Club"
               value={connectedAppsValue(apps)}
-              href="/profile/apps"
-            />
+              defaultOpen={open === 'connected-apps'}
+            >
+              <ConnectedApps
+                apps={apps}
+                activity={activity}
+                address={mcpResource(env().appUrl)}
+                timeZone={user.timeZone}
+                now={now}
+              />
+            </SettingsDisclosure>
             <Divider />
             <SettingsLink
               label="Delete my account"
