@@ -1,20 +1,24 @@
 import Link from 'next/link';
 
-import { FOOTBALL_DATA_CREDIT, MINIMUM_AGE, OWNER } from '../_legal/details.ts';
-import { Contact, LegalPage, Section } from '../_legal/LegalPage.tsx';
+import { FOOTBALL_DATA_CREDIT, MINIMUM_AGE } from '../_legal/details.ts';
+import { Contact, LegalPage, MissingLegalPage, Section } from '../_legal/LegalPage.tsx';
+import { legalOwner } from '../_legal/owner.ts';
 
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: 'Terms of use' };
 
 export default function TermsPage() {
+  const owner = legalOwner();
+  if (!owner) return <MissingLegalPage title="Terms of use" what="terms of use" />;
+
   return (
     <LegalPage title="Terms of use" other={{ label: 'Privacy policy', href: '/privacy' }}>
       <p>
-        These are the rules for using Kickoff Club. The app is made and run by one person, {OWNER},
-        in British Columbia, Canada. In these terms, “I” means {OWNER}, and “you” means anyone who
-        uses the app. If you use the app, you agree to these terms. If you don’t agree, please don’t
-        use it.
+        These are the rules for using Kickoff Club. The app is made and run by one person,{' '}
+        {owner.name}, in British Columbia, Canada. In these terms, “I” means {owner.name}, and “you”
+        means anyone who uses the app. If you use the app, you agree to these terms. If you don’t
+        agree, please don’t use it.
       </p>
 
       <Section title="Who can use it">
@@ -77,7 +81,7 @@ export default function TermsPage() {
           I will tell you why. If you think that I made a mistake, write to me.
         </p>
         <p>
-          To report a rude name or another problem, write to <Contact />.
+          To report a rude name or another problem, write to <Contact email={owner.email} />.
         </p>
       </Section>
 
@@ -169,7 +173,7 @@ export default function TermsPage() {
 
       <Section title="Contact">
         <p>
-          {OWNER}, <Contact />.
+          {owner.name}, <Contact email={owner.email} />.
         </p>
       </Section>
     </LegalPage>

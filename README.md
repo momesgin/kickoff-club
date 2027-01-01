@@ -246,6 +246,13 @@ Development is done with [Claude Code](https://claude.com/claude-code), with eve
 by a human before it merges. Each change starts as a GitHub issue and lands as one small pull request
 with a Conventional Commit title.
 
+## Running your own copy
+
+[docs/deployment.md](docs/deployment.md) has the steps. The privacy policy and the terms in this
+repository are written for one person in British Columbia, Canada, so write your own before other
+people use your copy. Until you set `LEGAL_OWNER_NAME` and `LEGAL_CONTACT_EMAIL`, the app shows
+neither. See [Privacy policy and terms](docs/deployment.md#privacy-policy-and-terms).
+
 ## Football data
 
 Football data provided by the Football-Data.org API ([football-data.org](https://www.football-data.org)).

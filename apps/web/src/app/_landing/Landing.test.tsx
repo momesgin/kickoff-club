@@ -11,6 +11,9 @@ const auth = vi.hoisted(() => ({
   failureMessages: { unknown: 'Something went wrong. Please try again.' },
 }));
 vi.mock('../../lib/auth/client.ts', () => auth);
+vi.mock('../_legal/owner.ts', () => ({
+  legalOwner: () => ({ name: 'Jordan Example', email: 'jordan@example.com' }),
+}));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 // Outside Next.js a static image import is just its URL, which next/image can't size. A plain img
 // is enough to check what the page shows.

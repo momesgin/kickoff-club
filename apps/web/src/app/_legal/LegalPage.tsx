@@ -1,7 +1,7 @@
 import { AppHeader } from '@kickoff/ui';
 import Link from 'next/link';
 
-import { CONTACT_EMAIL, LAST_UPDATED } from './details.ts';
+import { LAST_UPDATED } from './details.ts';
 import styles from './legal.module.css';
 import { LegalBackLink } from './LegalBackLink.tsx';
 
@@ -31,6 +31,30 @@ export function LegalPage({ title, other, children }: LegalPageProps) {
   );
 }
 
+/**
+ * Instead of either page, when this copy of the app has no owner in its settings. Emails link to
+ * the policy, so the page still opens.
+ */
+export function MissingLegalPage({
+  title,
+  what,
+}: {
+  readonly title: string;
+  readonly what: string;
+}) {
+  return (
+    <div className={styles.screen}>
+      <AppHeader variant="back" title={title} backHref="/" linkAs={LegalBackLink} />
+      <main className={styles.main}>
+        <p>The person who runs this copy of Kickoff Club hasn’t added {what} yet.</p>
+        <p className={styles.muted}>
+          Is that you? See “Privacy policy and terms” in docs/deployment.md.
+        </p>
+      </main>
+    </div>
+  );
+}
+
 export function Section({
   title,
   children,
@@ -46,8 +70,8 @@ export function Section({
   );
 }
 
-export function Contact() {
-  return <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
+export function Contact({ email }: { readonly email: string }) {
+  return <a href={`mailto:${email}`}>{email}</a>;
 }
 
 interface Fact {
