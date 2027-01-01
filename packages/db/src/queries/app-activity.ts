@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt } from 'drizzle-orm';
+import { and, count, desc, eq, gt, gte, lt, sql } from 'drizzle-orm';
 
 import { appActivity } from '../schema/app-activity.ts';
 import { oauthClients, oauthConsents } from '../schema/oauth.ts';
@@ -9,6 +9,7 @@ import type { Database } from '../database.ts';
 /** How long a connected app's activity is kept (#48). */
 export const APP_ACTIVITY_DAYS = 90;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * DAY_MS;
 
 const oldest = (now: Date) => new Date(now.getTime() - APP_ACTIVITY_DAYS * DAY_MS);
 
@@ -92,4 +93,39 @@ export const listAppActivity = async (
     if (at) entries.push({ id, appName: appName(name), action: 'connected', poolName: null, at });
   }
   return entries.sort((a, b) => b.at.getTime() - a.at.getTime());
+};
+
+export interface AppActivityCounts {
+  /** Lines `listAppActivity` would return: the last 90 days. */
+  readonly total: number;
+  /** The ones from the last 7 days. */
+  readonly lastWeek: number;
+}
+
+/** Counts a person's activity without reading it, for the Activity row on Profile. */
+export const countAppActivity = async (
+  db: Database,
+  userId: string,
+  now: Date,
+): Promise<AppActivityCounts> => {
+  const since = oldest(now);
+  const weekAgo = new Date(now.getTime() - WEEK_MS);
+  const counts = (at: typeof appActivity.at | typeof oauthConsents.createdAt) => ({
+    total: count(),
+    lastWeek: sql`count(*) filter (where ${gt(at, weekAgo)})`.mapWith(Number),
+  });
+  const [[recorded], [connected]] = await Promise.all([
+    db
+      .select(counts(appActivity.at))
+      .from(appActivity)
+      .where(and(eq(appActivity.userId, userId), gte(appActivity.at, since))),
+    db
+      .select(counts(oauthConsents.createdAt))
+      .from(oauthConsents)
+      .where(and(eq(oauthConsents.userId, userId), gte(oauthConsents.createdAt, since))),
+  ]);
+  return {
+    total: (recorded?.total ?? 0) + (connected?.total ?? 0),
+    lastWeek: (recorded?.lastWeek ?? 0) + (connected?.lastWeek ?? 0),
+  };
 };

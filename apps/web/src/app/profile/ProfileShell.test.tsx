@@ -24,7 +24,7 @@ const renderShell = (topLevel?: boolean) =>
     <ProfileShell
       user={user}
       inLeague={false}
-      title="Connected apps"
+      title="Delete my account"
       backHref="/profile"
       backLabel="Back to Profile"
       topLevel={topLevel}

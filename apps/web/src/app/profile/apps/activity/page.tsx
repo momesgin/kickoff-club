@@ -3,6 +3,7 @@ import { ActivityItem, EmptyState } from '@kickoff/ui';
 
 import { database } from '../../../../lib/db.ts';
 import { appActivityDays } from '../../../../lib/profile/connected-apps.ts';
+import { connectedAppsHref } from '../../../../lib/routes/redirects.ts';
 import styles from '../../profile.module.css';
 import { ProfileShell } from '../../ProfileShell.tsx';
 import { loadSubpage } from '../../subpage.ts';
@@ -30,7 +31,7 @@ export default async function AppActivityPage() {
       user={user}
       inLeague={inLeague}
       title="Activity"
-      backHref="/profile/apps"
+      backHref={connectedAppsHref}
       backLabel="Back to Connected apps"
     >
       <div className={page.page}>
