@@ -26,10 +26,17 @@ jobs:
       # knocks on its door. Each player gets at most one reminder per round however often it runs.
       - name: Call the reminders endpoint
         run: |
-          curl --fail-with-body --silent --show-error --max-time 60 \
+          # A redirect means APP_URL is an old address: curl calls that a success, but nothing ran.
+          status=$(curl --fail-with-body --silent --show-error --max-time 60 \
             --request POST \
             --header "Authorization: Bearer $JOBS_SECRET" \
-            "$APP_URL/api/jobs/reminders"
+            --output response.txt --write-out '%{http_code}' \
+            "$APP_URL/api/jobs/reminders") || { cat response.txt; exit 1; }
+          cat response.txt
+          if [ "$status" != 200 ]; then
+            echo "::error::The app answered $status, not 200. Check the APP_URL variable."
+            exit 1
+          fi
         env:
           JOBS_SECRET: ${{ secrets.JOBS_SECRET }}
           APP_URL: ${{ vars.APP_URL }}
