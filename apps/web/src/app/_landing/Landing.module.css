@@ -11,12 +11,12 @@
   --landing-win-pad: var(--space-8);
 
   /* On phones the page fits the screen with no scrolling (#573): the space around the words
-     shrinks on short screens, and the app screens take whatever height is left. */
+     is small, and the app screens take whatever height is left. */
   display: flex;
   flex-direction: column;
   height: calc(100dvh - var(--safe-top));
-  padding: clamp(var(--space-16), 6dvh, var(--space-64)) var(--space-24)
-    calc(clamp(var(--space-16), 4dvh, var(--space-32)) + env(safe-area-inset-bottom));
+  padding: clamp(var(--space-16), 3dvh, var(--space-32)) var(--space-24)
+    calc(var(--space-8) + env(safe-area-inset-bottom));
   overflow-x: clip;
 }
 
@@ -189,6 +189,13 @@
   font: var(--text-caption);
 }
 
+/* On phones the two small lines sit close together, which leaves more height for the pictures. */
+@media (width < 64rem) {
+  .footnote + .footnote {
+    margin-block-start: calc(-1 * var(--space-8));
+  }
+}
+
 .footnote a {
   color: inherit;
   text-decoration: underline;
@@ -212,7 +219,7 @@
   flex: 0 1 auto;
   width: 100%;
   min-height: 0;
-  margin-block-start: clamp(var(--space-16), 4dvh, var(--space-32));
+  margin-block-start: var(--space-16);
 }
 
 .fan {
@@ -226,7 +233,7 @@
 /* Fades the bottom of the screens into the page, above the buttons. */
 .fan::after {
   position: absolute;
-  inset: 53% 0 0;
+  inset: 78% 0 0;
   background: linear-gradient(transparent, var(--color-bg-page) 75%);
   content: '';
 }
@@ -474,6 +481,9 @@
 
 .emailInput {
   flex: 1;
+
+  /* An input's own width would make the whole column wider than a small phone. */
+  width: 0;
   min-width: 0;
   height: 100%;
   padding: 0;
