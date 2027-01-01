@@ -24,13 +24,12 @@ export interface ResultsMatchesProps {
   readonly bigLeague?: number;
   /** A big league's most picked scores, by match id (#497). */
   readonly mostPicked?: Readonly<Record<string, readonly MostPickedScore[]>>;
-  /** Whether each sealed match says so. Off where the page says it once (#594). */
-  readonly sealedNote?: boolean;
 }
 
 /**
  * The round's result cards. Once picks are open, tapping a card shows who picked what in it, or,
- * on a league's Picks tab, each card lists how everyone picked it.
+ * on a league's Picks tab, each card lists how everyone picked it. Before the deadline, the page
+ * says once that picks are sealed (#594), so the cards don't.
  */
 export function ResultsMatches({
   groups,
@@ -39,7 +38,6 @@ export function ResultsMatches({
   listMode = 'scores',
   bigLeague,
   mostPicked,
-  sealedNote = true,
 }: ResultsMatchesProps) {
   const [open, setOpen] = useState(false);
   // Kept after closing, so the sheet keeps its content while it slides away.
@@ -87,7 +85,7 @@ export function ResultsMatches({
               <ResultsCard
                 key={id}
                 {...props}
-                sealedNote={sealedNote}
+                sealedNote={false}
                 {...(picks && {
                   onSelect: () => {
                     openSheet(id);

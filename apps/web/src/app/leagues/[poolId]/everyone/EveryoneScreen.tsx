@@ -264,7 +264,6 @@ export async function EveryoneScreen({
             )}
             <ResultsMatches
               groups={groups}
-              sealedNote={false}
               {...(everyone && {
                 sheets: matchPicksSheets(groups, everyone.players, pool.pickStyle),
                 lists: matchPickLists(groups, everyone.players, pool.pickStyle),
