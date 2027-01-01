@@ -2,7 +2,7 @@
 
 import { Button, EmptyState, Sheet } from '@kickoff/ui';
 import Link from 'next/link';
-import { createContext, use, useRef, useState } from 'react';
+import { createContext, use, useCallback, useRef, useState } from 'react';
 
 import { opensPopup } from '../../../../_shared/WideLink.tsx';
 import { compareAction } from './actions.ts';
@@ -64,23 +64,28 @@ export function ComparePopup({
   /** The latest request: an answer for a player clicked before is dropped. */
   const latestRef = useRef(0);
 
-  const load = async (next: Player) => {
-    latestRef.current += 1;
-    const request = latestRef.current;
-    setView('loading');
-    const answer = await compareAction(poolId, next.membershipId).catch(() => null);
-    if (request === latestRef.current) setView(answer ?? 'failed');
-  };
+  const load = useCallback(
+    async (next: Player) => {
+      latestRef.current += 1;
+      const request = latestRef.current;
+      setView('loading');
+      const answer = await compareAction(poolId, next.membershipId).catch(() => null);
+      if (request === latestRef.current) setView(answer ?? 'failed');
+    },
+    [poolId],
+  );
+  const openFor = useCallback(
+    (next: Player) => {
+      setPlayer(next);
+      setOpen(true);
+      void load(next);
+    },
+    [load],
+  );
 
   const small = view === 'failed' || (view !== 'loading' && view.shared === undefined);
   return (
-    <OpenCompareContext
-      value={(next) => {
-        setPlayer(next);
-        setOpen(true);
-        void load(next);
-      }}
-    >
+    <OpenCompareContext value={openFor}>
       {children}
       {player && (
         <Sheet
