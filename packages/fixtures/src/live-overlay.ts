@@ -6,37 +6,59 @@ import type { FixturesProvider, ProviderMatch } from './provider.ts';
 export interface LiveOverlayOptions {
   /** Told when the live scores source fails. The provider's own scores are used then. */
   readonly onError?: (error: unknown) => void;
+  /**
+   * Our own saved matches, used when the provider fails, so that the source can still say what is
+   * live. Without it, a failing provider fails the whole update.
+   */
+  readonly saved?: FixturesProvider['matchesBetween'];
+  /** Told when the provider fails and `saved` is used. */
+  readonly onProviderError?: (error: unknown) => void;
   readonly now?: () => Date;
 }
 
+/** After kickoff, the soonest the source can have finished a match the provider hasn't started. */
+const SOONEST_END_MS = 90 * 60_000;
+
 /**
- * The provider, with the scores of the matches it says are being played taken from a faster
- * source (#603). The provider still decides everything else: matchweeks, kickoff times, when a
- * match starts counting as live and when it is finished, so scoring always uses its final score.
+ * The provider, with live matches and their scores taken from a faster source (#603). A match is
+ * live as soon as either of them says so (#737): the provider can be late. The provider still
+ * decides everything else: matchweeks, kickoff times, postponements and when a match is finished,
+ * so scoring always uses its final score.
  *
  * While the source gives a match's score, the match has no clock: the provider's minute is behind
  * that score, and the source sends none. When the source fails or doesn't have the match, the
- * provider's own score and clock are used, as without it.
+ * provider's own status, score and clock are used, as without it.
  */
 export const withLiveScores = (
   provider: FixturesProvider,
   source: LiveScoresSource,
-  { onError, now = () => new Date() }: LiveOverlayOptions = {},
+  { onError, saved, onProviderError, now = () => new Date() }: LiveOverlayOptions = {},
 ): FixturesProvider => ({
   currentSeason: (competitionCode) => provider.currentSeason(competitionCode),
 
   async matchesBetween(competitionCode, from, to) {
-    const matches = await provider.matchesBetween(competitionCode, from, to);
-    const playing = matchesOn(matches, now()).filter((match) => match.status === 'live');
-    if (playing.length === 0) return matches;
+    let matches: readonly ProviderMatch[];
+    try {
+      matches = await provider.matchesBetween(competitionCode, from, to);
+    } catch (error) {
+      if (saved === undefined) throw error;
+      onProviderError?.(error);
+      matches = await saved(competitionCode, from, to);
+    }
+    const time = now();
+    const started = matchesOn(matches, time).filter((match) => match.status !== 'finished');
+    if (started.length === 0) return matches;
 
     const found = new Map<string, LiveScore>();
     try {
-      findAll(playing, await source.live(competitionCode), found);
+      findAll(started, await source.live(competitionCode), found);
       // A match the source has finished drops out of its live list a few minutes before the
-      // provider says full time. Its final score is newer than the provider's, so keep it.
-      if (playing.some((match) => !found.has(match.externalId))) {
-        findAll(playing, await source.finished(competitionCode), found);
+      // provider says full time. Its final score is newer than the provider's, so keep it. A
+      // match that kicks off late is in neither list, so don't ask about it every time.
+      const mayBeOver = (match: ProviderMatch) =>
+        match.status === 'live' || time.getTime() - match.kickoffAt.getTime() >= SOONEST_END_MS;
+      if (started.some((match) => !found.has(match.externalId) && mayBeOver(match))) {
+        findAll(started, await source.finished(competitionCode), found);
       }
     } catch (error) {
       onError?.(error);
@@ -45,7 +67,9 @@ export const withLiveScores = (
 
     return matches.map((match) => {
       const live = found.get(match.externalId);
-      return live === undefined ? match : { ...match, score: live.score, clock: null };
+      if (live === undefined) return match;
+      if (live.score === null) return { ...match, status: 'live' };
+      return { ...match, status: 'live', score: live.score, clock: null };
     });
   },
 });
