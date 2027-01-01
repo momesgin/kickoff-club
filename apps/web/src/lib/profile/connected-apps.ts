@@ -2,7 +2,7 @@ import { groupByDay } from '../activity-days.ts';
 import { updatedAgo } from '../table/view.ts';
 
 import type { Day } from '../activity-days.ts';
-import type { AppActivityEntry, ConnectedApp } from '@kickoff/db';
+import type { AppActivityCounts, AppActivityEntry, ConnectedApp } from '@kickoff/db';
 import type { IconName } from '@kickoff/ui';
 
 /** The profile row's value: "None", "Claude", "Claude, Cursor" or "Claude +2". */
@@ -69,10 +69,6 @@ export const appActivityDays = (
     ...when,
   }));
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
 /** The Activity row's value: "7 this week" or "None this week". */
-export const appActivityValue = (entries: readonly Pick<AppActivityEntry, 'at'>[], now: Date) => {
-  const count = entries.filter((entry) => entry.at.getTime() > now.getTime() - WEEK_MS).length;
-  return count === 0 ? 'None this week' : `${count.toLocaleString('en-GB')} this week`;
-};
+export const appActivityValue = ({ lastWeek }: Pick<AppActivityCounts, 'lastWeek'>): string =>
+  lastWeek === 0 ? 'None this week' : `${lastWeek.toLocaleString('en-GB')} this week`;

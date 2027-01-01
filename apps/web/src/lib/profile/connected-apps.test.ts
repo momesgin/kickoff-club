@@ -89,10 +89,8 @@ describe('appActivityDays', () => {
 });
 
 describe('appActivityValue', () => {
-  it('counts the last 7 days', () => {
-    const daysAgo = (n: number) => ({ at: new Date(now.getTime() - n * 24 * 60 * 60 * 1000) });
-    expect(appActivityValue([], now)).toBe('None this week');
-    expect(appActivityValue([daysAgo(0), daysAgo(6), daysAgo(8)], now)).toBe('2 this week');
-    expect(appActivityValue([daysAgo(8)], now)).toBe('None this week');
+  it('says how much happened in the last 7 days', () => {
+    expect(appActivityValue({ lastWeek: 0 })).toBe('None this week');
+    expect(appActivityValue({ lastWeek: 1234 })).toBe('1,234 this week');
   });
 });
