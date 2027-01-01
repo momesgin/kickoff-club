@@ -131,6 +131,7 @@ export const startNextSeason = (
         name: pool.name,
         description: pool.description,
         prizeNote: pool.prizeNote,
+        joinApproval: pool.joinApproval,
         inviteCode: newInviteCode(),
         createdBy: input.adminId,
         previousPoolId: pool.id,

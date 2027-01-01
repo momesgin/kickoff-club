@@ -108,6 +108,24 @@ describe('Sheet', () => {
     expect(dialog.className).not.toMatch(/centred/);
   });
 
+  it('has a cross that asks to close, only when wanted (#708)', () => {
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <Sheet open onClose={onClose} title="Invite players" size="medium" closeButton>
+        <p>link</p>
+      </Sheet>,
+    );
+    expect(screen.getByRole('dialog').className).toMatch(/medium/);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledOnce();
+    rerender(
+      <Sheet open onClose={onClose} title="Invite players">
+        <p>link</p>
+      </Sheet>,
+    );
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+  });
+
   it('names the trigger as its CSS anchor while mounted', () => {
     function Anchored() {
       const ref = useRef<HTMLButtonElement>(null);

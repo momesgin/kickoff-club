@@ -32,6 +32,18 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...base, GOOGLE_CLIENT_ID: 'id' })).toThrow(/both GOOGLE_CLIENT_ID/);
   });
 
+  it('takes the legal owner as a pair, or not at all (#717)', () => {
+    const owner = { LEGAL_OWNER_NAME: 'Jordan Example', LEGAL_CONTACT_EMAIL: 'jordan@example.com' };
+    expect(parseEnv({ ...base, ...owner })).toMatchObject(owner);
+    expect(parseEnv(base).LEGAL_OWNER_NAME).toBeUndefined();
+    expect(() => parseEnv({ ...base, LEGAL_OWNER_NAME: 'Jordan Example' })).toThrow(
+      /both LEGAL_OWNER_NAME/,
+    );
+    expect(() => parseEnv({ ...base, ...owner, LEGAL_CONTACT_EMAIL: 'jordan' })).toThrow(
+      /LEGAL_CONTACT_EMAIL/,
+    );
+  });
+
   it('requires a real email provider in production', () => {
     expect(() => parseEnv({ ...base, NODE_ENV: 'production' })).toThrow(/RESEND_API_KEY/);
     expect(

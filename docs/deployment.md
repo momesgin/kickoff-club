@@ -81,9 +81,28 @@ In **Settings › Environment Variables**. Mark secrets as sensitive.
 | `EMAIL_FROM`           | `Kickoff Club <hello@your-domain>` | same            |
 | `GOOGLE_CLIENT_ID`     | optional (step 5)                  | leave unset     |
 | `GOOGLE_CLIENT_SECRET` | optional (step 5)                  | leave unset     |
+| `LEGAL_OWNER_NAME`     | your name (see below)              | same            |
+| `LEGAL_CONTACT_EMAIL`  | your contact email (see below)     | same            |
 
 Leave `BETTER_AUTH_URL` unset: each deployment knows its own address. Set it only for a custom
 domain that isn't the project's main one.
+
+#### Privacy policy and terms
+
+`LEGAL_OWNER_NAME` and `LEGAL_CONTACT_EMAIL` are the name and email address that `/privacy` and
+`/terms` show. Anyone can read them there. Set both or neither: with only one, or with an address
+that isn't valid, every page of the app fails.
+
+**Write your own text before you set them.** The text in `apps/web/src/app/privacy/page.tsx` and
+`apps/web/src/app/terms/page.tsx` is for this project's own site. It says that one person in
+British Columbia, Canada runs the app, it uses the laws and courts of British Columbia, and it
+names the companies this site uses. If you run your own copy, change both pages so that they are
+true for you and for the law where you live, and change `LAST_UPDATED` in
+`apps/web/src/app/_legal/details.ts`.
+
+Without the two variables, `/privacy` and `/terms` only say that there is no policy or terms yet,
+and the sign-in pages and Profile don't link to them. Emails still link to `/privacy`. Add both
+before you let other people sign in.
 
 ### 4. Email (Resend)
 

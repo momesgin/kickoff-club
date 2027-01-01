@@ -13,6 +13,7 @@ import { parseTheme, themeCookie } from '../../lib/theme/theme.ts';
 import { appVersion } from '../../lib/version/server.ts';
 import { formatVersion } from '../../lib/version/version.ts';
 import { FOOTBALL_DATA_CREDIT } from '../_legal/details.ts';
+import { legalOwner } from '../_legal/owner.ts';
 import { signOut } from '../actions.ts';
 import { AboutRows } from './AboutRows.tsx';
 import { NameForm } from './NameForm.tsx';
@@ -145,9 +146,11 @@ export default async function ProfilePage() {
             />
           </Section>
 
-          <Section title="About">
-            <AboutRows />
-          </Section>
+          {legalOwner() && (
+            <Section title="About">
+              <AboutRows />
+            </Section>
+          )}
 
           <div className={styles.phoneOnly}>
             {signOutForm}

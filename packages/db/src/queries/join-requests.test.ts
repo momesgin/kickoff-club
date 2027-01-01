@@ -7,6 +7,7 @@ import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
   answerJoinRequest,
   findInviteCode,
+  findJoinMode,
   findMembershipStatus,
   isPoolAdmin,
   listJoinRequests,
@@ -31,10 +32,11 @@ describe('join request queries', () => {
     await connection.close();
   });
 
-  const setup = async () => {
+  const setup = async (joinApproval = true) => {
     const round = await make.round();
     const admin = await make.user('Admin');
     const pool = await make.pool(round.seasonId, admin.id);
+    await connection.db.update(pools).set({ joinApproval }).where(eq(pools.id, pool.id));
     await make.membership({ poolId: pool.id, userId: admin.id, role: 'admin' });
     return { pool, admin };
   };
@@ -78,6 +80,7 @@ describe('join request queries', () => {
     });
 
     await connection.db.update(pools).set({ visibility: 'public' }).where(eq(pools.id, pool.id));
+    expect(await findJoinMode(connection.db, pool.id)).toBe('public');
     expect(await requestToJoin(connection.db, ask)).toEqual({ status: 'joined', poolId: pool.id });
     expect(await statusOf(pool.id, sam.id)).toEqual({ status: 'active', leftAt: null });
 
@@ -85,6 +88,44 @@ describe('join request queries', () => {
     expect(
       await requestToJoin(connection.db, { inviteCode: pool.inviteCode, userId: kim.id, now }),
     ).toEqual({ status: 'joined', poolId: pool.id });
+  });
+
+  it('lets a new player in at once from the link, unless the admin approves players (#713)', async () => {
+    const { pool } = await setup(false);
+    const now = at('2026-12-10T12:00:00Z');
+    const ask = async (name: string) => {
+      const user = await make.user(name);
+      const input = { inviteCode: pool.inviteCode, userId: user.id, now };
+      return { input, result: await requestToJoin(connection.db, input) };
+    };
+    const joined = { status: 'joined', poolId: pool.id };
+    const requested = { status: 'requested', poolId: pool.id };
+    expect(await findJoinMode(connection.db, pool.id)).toBe('link');
+    const sam = await ask('Sam');
+    expect(sam.result).toEqual(joined);
+    expect(await statusOf(pool.id, sam.input.userId)).toEqual({ status: 'active', leftAt: null });
+
+    await connection.db.update(pools).set({ joinApproval: true }).where(eq(pools.id, pool.id));
+    expect(await findJoinMode(connection.db, pool.id)).toBe('approval');
+    const kim = await ask('Kim');
+    expect(kim.result).toEqual(requested);
+
+    // Turning approval off again doesn't answer for the admin.
+    await connection.db.update(pools).set({ joinApproval: false }).where(eq(pools.id, pool.id));
+    expect(await requestToJoin(connection.db, kim.input)).toEqual({
+      status: 'pending',
+      poolId: pool.id,
+    });
+  });
+
+  it('makes a removed player ask, also when the link lets others in at once (#713)', async () => {
+    const { pool } = await setup(false);
+    const ola = await make.user('Ola');
+    const now = at('2026-12-10T12:00:00Z');
+    await make.membership({ poolId: pool.id, userId: ola.id, status: 'left', leftAt: now });
+    expect(
+      await requestToJoin(connection.db, { inviteCode: pool.inviteCode, userId: ola.id, now }),
+    ).toEqual({ status: 'requested', poolId: pool.id });
   });
 
   it('tells members they are in and unknown codes apart', async () => {
@@ -204,6 +245,7 @@ describe('join request queries', () => {
     const round = await make.round();
     const admin = await make.user('Admin');
     const pool = await make.pool(round.seasonId, admin.id);
+    await connection.db.update(pools).set({ joinApproval: true }).where(eq(pools.id, pool.id));
     await make.membership({ poolId: pool.id, userId: admin.id, role: 'admin' });
     const [early, late, member] = [
       await make.user('Early'),

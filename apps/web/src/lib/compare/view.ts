@@ -59,6 +59,23 @@ export interface DuelView extends Pick<
   readonly id: string;
 }
 
+/** What the compare page and popup show: plain data, so a server action can send it. */
+export interface CompareView {
+  readonly theirName: string;
+  /** "Matchweek". */
+  readonly roundLabel: string;
+  /** Missing until a round that counts for both players is past its deadline. */
+  readonly shared?: {
+    readonly yourName: string;
+    /** How many rounds the numbers come from. */
+    readonly finished: number;
+    readonly totals: ReturnType<typeof headToHead>;
+    /** The number of the round the duels are from. */
+    readonly latest: number;
+    readonly duels: readonly DuelView[];
+  };
+}
+
 const goals = ({ home, away }: Score) => `${String(home)} – ${String(away)}`;
 
 /** The same score in a score league, the same side in a home/away one, or no pick from either. */

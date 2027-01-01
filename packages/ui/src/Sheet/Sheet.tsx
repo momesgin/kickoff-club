@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useId, useRef } from 'react';
 
+import { Icon } from '../Icon/Icon.tsx';
 import styles from './Sheet.module.css';
 
 import type { ReactNode, RefObject } from 'react';
@@ -31,6 +32,13 @@ export interface SheetProps {
    * #559) instead of a full-width sheet. `false` keeps the full-width sheet.
    */
   centred?: boolean;
+  /**
+   * How wide the dialog in the middle is. `small` (default) suits rows to choose from; `medium` a
+   * form, and `large` two columns. Those two have more room around them.
+   */
+  size?: 'small' | 'medium' | 'large';
+  /** A cross at the end of the title, for a dialog with no row or button that closes it. */
+  closeButton?: boolean;
   /** Hide the title on screen when the dropdown's context already says it (it is still read). */
   hideTitleWhenAnchored?: boolean;
   children: ReactNode;
@@ -52,6 +60,8 @@ export function Sheet({
   anchorRef,
   variant = 'list',
   centred = true,
+  size = 'small',
+  closeButton = false,
   hideTitleWhenAnchored = false,
   children,
   className,
@@ -130,10 +140,17 @@ export function Sheet({
     styles[variant],
     anchored && styles.anchored,
     centred && !anchored && styles.centred,
+    centred && !anchored && size !== 'small' && styles[size],
     className,
   ]
     .filter(Boolean)
     .join(' ');
+
+  const heading = (
+    <h2 id={titleId} className={styles.title} dir="auto">
+      {title}
+    </h2>
+  );
 
   return (
     <dialog
@@ -159,9 +176,16 @@ export function Sheet({
             .filter(Boolean)
             .join(' ')}
         >
-          <h2 id={titleId} className={styles.title} dir="auto">
-            {title}
-          </h2>
+          {closeButton ? (
+            <div className={styles.titleRow}>
+              {heading}
+              <button type="button" className={styles.close} aria-label="Close" onClick={onClose}>
+                <Icon name="close" />
+              </button>
+            </div>
+          ) : (
+            heading
+          )}
           {subtitle && (
             <p id={subtitleId} className={styles.subtitle}>
               {subtitle}

@@ -28,13 +28,14 @@ export type { PoolInvite } from './invites.ts';
 export {
   answerJoinRequest,
   findInviteCode,
+  findJoinMode,
   findMembershipStatus,
   isPoolAdmin,
   listJoinRequests,
   listMyPendingPools,
   requestToJoin,
 } from './join-requests.ts';
-export type { JoinRequest, JoinRequestResult } from './join-requests.ts';
+export type { JoinMode, JoinRequest, JoinRequestResult } from './join-requests.ts';
 export {
   addEmailInvites,
   cancelEmailInvite,

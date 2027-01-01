@@ -11,6 +11,9 @@ const auth = vi.hoisted(() => ({
   failureMessages: { unknown: 'Something went wrong. Please try again.' },
 }));
 vi.mock('../../lib/auth/client.ts', () => auth);
+vi.mock('../_legal/owner.ts', () => ({
+  legalOwner: () => ({ name: 'Jordan Example', email: 'jordan@example.com' }),
+}));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 // Outside Next.js a static image import is just its URL, which next/image can't size. A plain img
 // is enough to check what the page shows.
@@ -37,6 +40,7 @@ const invite: PoolInvite = {
   logoVersion: null,
   seasonOver: false,
   isPublic: false,
+  needsApproval: true,
 };
 
 afterEach(() => {
@@ -166,6 +170,12 @@ describe('Landing', () => {
     expect(within(card).getByText('8 players · Premier League · Score picks')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sign in. Pick. Join in.');
     expect(screen.getByText(/Then Dan P approves your request/u)).toBeTruthy();
+  });
+
+  it('has no approval to wait for when the link lets people in at once (#713)', () => {
+    render(<Landing googleEnabled invite={{ ...invite, needsApproval: false }} />);
+    expect(screen.getByText(/Then press Join league and you’re in/u)).toBeTruthy();
+    expect(screen.queryByText(/approves/u)).toBeNull();
   });
 
   it('shows the league’s uploaded logo through the invite code', () => {

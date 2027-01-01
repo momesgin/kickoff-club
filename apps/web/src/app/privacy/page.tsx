@@ -1,5 +1,6 @@
-import { MINIMUM_AGE, OWNER } from '../_legal/details.ts';
-import { Contact, Facts, LegalPage, Section } from '../_legal/LegalPage.tsx';
+import { MINIMUM_AGE } from '../_legal/details.ts';
+import { Contact, Facts, LegalPage, MissingLegalPage, Section } from '../_legal/LegalPage.tsx';
+import { legalOwner } from '../_legal/owner.ts';
 
 import type { Metadata } from 'next';
 
@@ -9,12 +10,15 @@ const UNTIL_DELETED = 'Until you delete your account';
 
 /** Every fact here was checked against the code. Change it in the same PR as the code (#643). */
 export default function PrivacyPage() {
+  const owner = legalOwner();
+  if (!owner) return <MissingLegalPage title="Privacy policy" what="a privacy policy" />;
+
   return (
     <LegalPage title="Privacy policy" other={{ label: 'Terms of use', href: '/terms' }}>
       <p>
         Kickoff Club is a free app for guessing football scores with other people. It is made and
-        run by one person, {OWNER}, in British Columbia, Canada. In this policy, “I” means {OWNER},
-        and “you” means anyone who uses the app.
+        run by one person, {owner.name}, in British Columbia, Canada. In this policy, “I” means{' '}
+        {owner.name}, and “you” means anyone who uses the app.
       </p>
 
       <Section title="What the app keeps, and why">
@@ -401,7 +405,8 @@ export default function PrivacyPage() {
 
       <Section title="Contact">
         <p>
-          {OWNER} is responsible for privacy at Kickoff Club. Write to <Contact />.
+          {owner.name} is responsible for privacy at Kickoff Club. Write to{' '}
+          <Contact email={owner.email} />.
         </p>
       </Section>
     </LegalPage>

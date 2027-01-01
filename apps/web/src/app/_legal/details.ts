@@ -1,6 +1,3 @@
-/** Who runs Kickoff Club, as the privacy policy and the terms say it. */
-export const OWNER = 'Mo Mesgin';
-export const CONTACT_EMAIL = 'mo.mesgin@gmail.com';
 export const MINIMUM_AGE = 13;
 
 /** The date at the top of both pages. Change it with every change to their text. */

@@ -1,4 +1,7 @@
 import { maxNameLength } from '../auth/session.ts';
+import { parseEmailChanges } from '../profile/preferences.ts';
+
+import type { EmailPreferences } from '@kickoff/db';
 
 export interface WelcomeInput {
   name: string;
@@ -27,11 +30,25 @@ export const parseName = (raw: FormDataEntryValue | null): Field<string> => {
   return { ok: true, value: name };
 };
 
+/**
+ * The same zone under the name this runtime lists it by. Browsers don't all use the same name for
+ * a zone: some say `Europe/Kyiv`, others `Europe/Kiev` (#715).
+ */
+const listedName = (zone: string): string => {
+  try {
+    return new Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions().timeZone;
+  } catch {
+    return zone;
+  }
+};
+
 /** An IANA time zone this runtime knows. */
-export const parseTimeZone = (raw: FormDataEntryValue | null): Field<string> =>
-  typeof raw === 'string' && timeZones.has(raw)
-    ? { ok: true, value: raw }
+export const parseTimeZone = (raw: FormDataEntryValue | null): Field<string> => {
+  const zone = typeof raw !== 'string' || timeZones.has(raw) ? raw : listedName(raw);
+  return typeof zone === 'string' && timeZones.has(zone)
+    ? { ok: true, value: zone }
     : { ok: false, error: 'Choose a time zone from the list.' };
+};
 
 /** Checks the welcome form. */
 export const validateWelcome = (form: FormData): WelcomeResult => {
@@ -45,4 +62,22 @@ export const validateWelcome = (form: FormData): WelcomeResult => {
   return name.ok && timeZone.ok
     ? { ok: true, value: { name: name.value, timeZone: timeZone.value } }
     : { ok: false, errors };
+};
+
+/**
+ * The email choices on the welcome form (#715), sent as JSON in `emails`. The reminder time has a
+ * field of its own. Anything that isn't a valid choice is left out, and the default stays.
+ */
+export const welcomeEmails = (form: FormData): Partial<EmailPreferences> => {
+  const emails = form.get('emails');
+  let chosen: unknown;
+  try {
+    chosen = typeof emails === 'string' ? JSON.parse(emails) : undefined;
+  } catch {
+    chosen = undefined;
+  }
+  return {
+    ...parseEmailChanges(chosen),
+    ...parseEmailChanges({ reminderTime: form.get('reminderTime') }),
+  };
 };
