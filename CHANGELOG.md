@@ -1,5 +1,53 @@
 # Changelog
 
+## [0.14.0](https://github.com/momesgin/kickoff-club/compare/v0.13.0...v0.14.0) (2027-01-01)
+
+
+### Features
+
+* **db:** remind players who are only in EPL and have never picked ([#733](https://github.com/momesgin/kickoff-club/issues/733)) ([420ac71](https://github.com/momesgin/kickoff-club/commit/420ac71174a883dba5f6ac0a75c416a9df98666c))
+* **infra:** call the reminders job every hour from Cloudflare ([#734](https://github.com/momesgin/kickoff-club/issues/734)) ([4f29106](https://github.com/momesgin/kickoff-club/commit/4f291065fdf48b05b9f2f63effe8b119a7aef357))
+* **ui:** bring back a weaker kit glow for teams with a logo ([#692](https://github.com/momesgin/kickoff-club/issues/692)) ([4328d43](https://github.com/momesgin/kickoff-club/commit/4328d43d9ed0dd22a0e9f842c022e88587bed6e1))
+* **ui:** give live cards the same glow and logos as other match cards ([#694](https://github.com/momesgin/kickoff-club/issues/694)) ([b74fdb1](https://github.com/momesgin/kickoff-club/commit/b74fdb1998bfd0adabe04d9614daca3288e09327))
+* **ui:** make the faded team logos on match cards stronger ([#695](https://github.com/momesgin/kickoff-club/issues/695)) ([a4f3c09](https://github.com/momesgin/kickoff-club/commit/a4f3c092ce3f98a3d02f8504d2d143e7cf4347a9))
+* **ui:** show the kit glow only for teams without a logo ([#688](https://github.com/momesgin/kickoff-club/issues/688)) ([aee77be](https://github.com/momesgin/kickoff-club/commit/aee77be65d144cdeddbb2a3a7846d32a529b6f02))
+* **web:** import a table at any time in a Home/Away league ([#673](https://github.com/momesgin/kickoff-club/issues/673)) ([7f9ebb4](https://github.com/momesgin/kickoff-club/commit/7f9ebb4e79379a220818f57939b919183a275f2d))
+* **web:** keep Create, Join and Find in view, and order all leagues in one list ([#678](https://github.com/momesgin/kickoff-club/issues/678)) ([090f084](https://github.com/momesgin/kickoff-club/commit/090f084b0e0b7c5c0eb5f4b938c2150cf659a624))
+* **web:** let friends join a league at once from an invite link ([#714](https://github.com/momesgin/kickoff-club/issues/714)) ([b18af45](https://github.com/momesgin/kickoff-club/commit/b18af45631110200f63599dabe7b3753a2398ad5))
+* **web:** let the admin change points at any time in a Home/Away league ([#667](https://github.com/momesgin/kickoff-club/issues/667)) ([9d399bd](https://github.com/momesgin/kickoff-club/commit/9d399bd9cbbda479d458e5a8b2a0a682d2a2b922))
+* **web:** one check for an import instead of two ([#676](https://github.com/momesgin/kickoff-club/issues/676)) ([e6651b5](https://github.com/momesgin/kickoff-club/commit/e6651b514af7f852d8362e59067d511791d03b71))
+* **web:** open Connected apps in place on Profile ([#742](https://github.com/momesgin/kickoff-club/issues/742)) ([d422f7a](https://github.com/momesgin/kickoff-club/commit/d422f7acaaafb623cbd699fe3d38ecd102acb6eb))
+* **web:** open Invite players as a popup on desktop ([#711](https://github.com/momesgin/kickoff-club/issues/711)) ([c79c9b1](https://github.com/momesgin/kickoff-club/commit/c79c9b1c7a2856d678208a71be851fa800bdce9c))
+* **web:** open Results on the next matchweek 2 days before its deadline ([#722](https://github.com/momesgin/kickoff-club/issues/722)) ([c43de4c](https://github.com/momesgin/kickoff-club/commit/c43de4cbe46763906e9363b14ca2957becb5ec40))
+* **web:** open the compare page as a popup on desktop ([#712](https://github.com/momesgin/kickoff-club/issues/712)) ([6cd3c6c](https://github.com/momesgin/kickoff-club/commit/6cd3c6c7cc35faa5e796f282aa6944ccd007ebcb))
+* **web:** open the table after saving an import ([#674](https://github.com/momesgin/kickoff-club/issues/674)) ([5bf81cc](https://github.com/momesgin/kickoff-club/commit/5bf81cc1f3f3a9ac54053f936ea6a045b794f0b7))
+* **web:** read the legal owner's name and email from settings ([#718](https://github.com/momesgin/kickoff-club/issues/718)) ([78a3990](https://github.com/momesgin/kickoff-club/commit/78a3990a8771975721d5ca001d0a6a4fb2b821dc))
+* **web:** say which team is at home in the Home/Away note ([#670](https://github.com/momesgin/kickoff-club/issues/670)) ([c24ca25](https://github.com/momesgin/kickoff-club/commit/c24ca25a365ae5aec239a0e2dbecd19f92951c2c))
+* **web:** set name, time zone, emails and reminders on a better welcome page ([#716](https://github.com/momesgin/kickoff-club/issues/716)) ([ad545df](https://github.com/momesgin/kickoff-club/commit/ad545dfc54b27428978229896fad3ae8a8c5c641))
+* **web:** show the date once per day above match cards ([#703](https://github.com/momesgin/kickoff-club/issues/703)) ([1ae3463](https://github.com/momesgin/kickoff-club/commit/1ae346312e422520d44c2771ca424930e85a6a05))
+* **web:** show the join page as one card on desktop ([#710](https://github.com/momesgin/kickoff-club/issues/710)) ([d5198b3](https://github.com/momesgin/kickoff-club/commit/d5198b30480c5496e6661398a3ec8c851a815d17))
+
+
+### Bug fixes
+
+* **db:** count Armin's EPL from Matchweek 20 ([#706](https://github.com/momesgin/kickoff-club/issues/706)) ([7f4067a](https://github.com/momesgin/kickoff-club/commit/7f4067aac35e0ccd1b273d649e6ad5ae8581e748))
+* show full time at once and keep live scores steady ([#744](https://github.com/momesgin/kickoff-club/issues/744)) ([3f67d8a](https://github.com/momesgin/kickoff-club/commit/3f67d8ada4841f79e3ef471f605c41e410fa3ff8))
+* **web:** choose the custom reminder time from whole hours ([#730](https://github.com/momesgin/kickoff-club/issues/730)) ([c4c654e](https://github.com/momesgin/kickoff-club/commit/c4c654e0f8931b1e7372cfab780c1d74689e884d))
+* **web:** give My picks and Results the same columns on wide screens ([#697](https://github.com/momesgin/kickoff-club/issues/697)) ([de15c2b](https://github.com/momesgin/kickoff-club/commit/de15c2bbb0ab1bbe594536287ab45f3449002c45))
+* **web:** keep the league header in place on Manage ([#691](https://github.com/momesgin/kickoff-club/issues/691)) ([dae4585](https://github.com/momesgin/kickoff-club/commit/dae45858d9abca4f55733028f42df609cc709637))
+* **web:** line up the name card with the Theme card on Profile ([#741](https://github.com/momesgin/kickoff-club/issues/741)) ([0fb407d](https://github.com/momesgin/kickoff-club/commit/0fb407dfc364a0eb4a1d82ddff319f58d7e14d31))
+* **web:** line up the right column with the first match card ([#684](https://github.com/momesgin/kickoff-club/issues/684)) ([f7fd9df](https://github.com/momesgin/kickoff-club/commit/f7fd9df3a04de08ef3de53e93474e9c4d78204f0))
+* **web:** open the league menu next to its 3 dots, with more actions in it ([#682](https://github.com/momesgin/kickoff-club/issues/682)) ([fd3fd16](https://github.com/momesgin/kickoff-club/commit/fd3fd16375384c901702f16fbd6a60b206c03272))
+* **web:** open the player menu in Members next to its 3 dots on wide screens ([#689](https://github.com/momesgin/kickoff-club/issues/689)) ([a85ec83](https://github.com/momesgin/kickoff-club/commit/a85ec83f67c2707087fed0bbad97816916a64884))
+* **web:** reload Results when the first match of a matchweek kicks off ([#736](https://github.com/momesgin/kickoff-club/issues/736)) ([9ca3d97](https://github.com/momesgin/kickoff-club/commit/9ca3d97687a0bc9bf7ce884f3cabb9353c1b401a))
+* **web:** remove the My picks link from a locked matchweek on Results ([#686](https://github.com/momesgin/kickoff-club/issues/686)) ([103f7ba](https://github.com/momesgin/kickoff-club/commit/103f7ba13e50c56db407eaac2f22d46099d2901b))
+* **web:** save final scores more than 3 hours after kickoff ([#701](https://github.com/momesgin/kickoff-club/issues/701)) ([185b268](https://github.com/momesgin/kickoff-club/commit/185b26837322f3756b03d90b95694bb3dc62a221))
+* **web:** show a match as live as soon as Big Balls says so ([#738](https://github.com/momesgin/kickoff-club/issues/738)) ([46bb7da](https://github.com/momesgin/kickoff-club/commit/46bb7dafa8a364930a87524390772a91a0b09f78))
+* **web:** show more of the app pictures on the phone landing page ([#726](https://github.com/momesgin/kickoff-club/issues/726)) ([cc1060a](https://github.com/momesgin/kickoff-club/commit/cc1060a39e96706cb4f91f341e27d90a93a58271))
+* **web:** soften the text of the no picks note on Results ([#693](https://github.com/momesgin/kickoff-club/issues/693)) ([0c3f807](https://github.com/momesgin/kickoff-club/commit/0c3f807f8e61b714c0d8cb3b0c9165350e195b50))
+* **web:** stop showing finished matches as live to the first visitor ([#698](https://github.com/momesgin/kickoff-club/issues/698)) ([3d7e43b](https://github.com/momesgin/kickoff-club/commit/3d7e43b84acc1dd19286261b290507feaaea6f9a))
+* **web:** update the date on the privacy policy and the terms ([#720](https://github.com/momesgin/kickoff-club/issues/720)) ([015f9f5](https://github.com/momesgin/kickoff-club/commit/015f9f58d449be9dd50399697c837c3330273ae5))
+
 ## [0.13.0](https://github.com/momesgin/kickoff-club/compare/v0.12.0...v0.13.0) (2026-12-28)
 
 
