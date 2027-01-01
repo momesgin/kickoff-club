@@ -38,4 +38,18 @@ describe('SettingsDisclosure', () => {
     expect(details?.getAttribute('name')).toBe('settings');
     expect(details?.id).toBe('prize');
   });
+
+  // A change saved inside an open row renders the page again (#739).
+  it('stays open when its value and content change', () => {
+    const row = (value: string) => (
+      <SettingsDisclosure label="Connected apps" value={value}>
+        <p>{value}</p>
+      </SettingsDisclosure>
+    );
+    const { container, rerender } = render(row('Claude'));
+    fireEvent.click(screen.getByText('Connected apps'));
+    rerender(row('None'));
+    expect(container.querySelector('details')?.open).toBe(true);
+    expect(screen.getAllByText('None')).toHaveLength(2);
+  });
 });
