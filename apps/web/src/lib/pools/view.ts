@@ -41,6 +41,8 @@ export interface PoolMenuItem {
   readonly href: string;
   /** Shown in red, last in the menu. */
   readonly danger?: true;
+  /** Invite players: a popup over Members on wide screens (#708). */
+  readonly invite?: true;
 }
 
 /** A row of Your pools, with its ⋮ menu (#438, #681). */
@@ -108,7 +110,9 @@ const menuOf = (pool: PoolOverview): readonly PoolMenuItem[] => {
     { label: 'Picks', href: poolHref(pool.poolId, 'everyone') },
     ...(isAdmin(pool)
       ? [
-          ...(own || pool.finished ? [] : [{ label: 'Invite players', href: page('invite') }]),
+          ...(own || pool.finished
+            ? []
+            : [{ label: 'Invite players', href: page('invite'), invite: true } as const]),
           { label: 'Manage', href: page('manage/matchweek') },
         ]
       : []),

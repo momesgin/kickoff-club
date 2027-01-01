@@ -16,6 +16,16 @@
   margin-inline: auto;
 }
 
+.content {
+  display: contents;
+}
+
+/* In the popup over Members (#708): no cards, a line between the link and the emails. */
+.popup {
+  display: grid;
+  gap: var(--space-20);
+}
+
 .card {
   display: grid;
   gap: var(--space-12);
@@ -186,4 +196,28 @@
 .invitedEmail {
   font: var(--text-body);
   overflow-wrap: anywhere;
+}
+
+.popup .card {
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+/* The popup's title and the fields' own labels say enough; these are still read out. */
+.popup .label,
+.popup .overline {
+  position: absolute;
+  inline-size: var(--border-width-thin);
+  block-size: var(--border-width-thin);
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.popup .section {
+  gap: var(--space-16);
+  padding-block-start: var(--space-20);
+  border-block-start: var(--border-width-thin) solid var(--color-border-default);
 }

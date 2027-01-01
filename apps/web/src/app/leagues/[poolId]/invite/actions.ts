@@ -19,6 +19,12 @@ const requireAdmin = async (poolId: string) => {
   return (await isPoolAdmin(database().db, poolId, user.id)) ? user : null;
 };
 
+/** The invites show on their own page, and in the popup over Members (#708). */
+const refreshInvites = (poolId: string) => {
+  revalidatePath(`/leagues/${poolId}/invite`);
+  revalidatePath(`/leagues/${poolId}/manage/members`);
+};
+
 export type SendInvitesState = {
   readonly ok: boolean;
   readonly message: string;
@@ -46,7 +52,7 @@ export async function sendInvitesAction(
   if (result.status === 'rate-limited') {
     return { ok: false, message: 'That’s the most invites for today. Try again tomorrow.', at };
   }
-  revalidatePath(`/leagues/${poolId}/invite`);
+  refreshInvites(poolId);
   return { ok: result.failed === 0, message: invitesSummary(result), at };
 }
 
@@ -54,5 +60,5 @@ export async function sendInvitesAction(
 export async function cancelInviteAction(poolId: string, inviteId: string): Promise<void> {
   if (!(await requireAdmin(poolId))) return;
   await cancelEmailInvite(database().db, { poolId, inviteId });
-  revalidatePath(`/leagues/${poolId}/invite`);
+  refreshInvites(poolId);
 }

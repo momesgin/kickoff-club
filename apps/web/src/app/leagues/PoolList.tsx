@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { AppLink } from '../../lib/nav.tsx';
+import { WideLink } from '../_shared/WideLink.tsx';
 import styles from './pools.module.css';
 import { PublicLeagueRow } from './PublicLeagueRow.tsx';
 
 import type { PoolListRow, PoolStats, YourPoolsView } from '../../lib/pools/view.ts';
 import type { PublicLeague } from './PublicLeagueRow.tsx';
+import type { LinkProps } from '@kickoff/ui';
 import type { Route } from 'next';
 
 export interface PendingLeague {
@@ -64,6 +66,11 @@ function PoolStatsLine({ stats }: { readonly stats: PoolStats }) {
   );
 }
 
+/** Invite players: its page on phones, and the popup over Members on wide screens (#708). */
+const InviteLink = ({ href, ...props }: LinkProps) => (
+  <WideLink {...props} href={href} wideHref={href.replace(/invite$/u, 'manage/members?invite=1')} />
+);
+
 /**
  * One of the player's leagues, with its ⋮ menu: the bottom sheet on phones, and a dropdown under
  * the button on wide screens, like the info button on My picks (#681). The dropdown doesn't show
@@ -97,7 +104,7 @@ function LeagueRow({ row }: { readonly row: PoolListRow }) {
           <SheetItem
             key={item.href}
             href={item.href}
-            linkAs={AppLink}
+            linkAs={item.invite ? InviteLink : AppLink}
             {...(item.danger && { kind: 'danger' })}
           >
             {item.label}

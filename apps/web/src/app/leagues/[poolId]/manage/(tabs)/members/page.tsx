@@ -1,6 +1,5 @@
 import { findPoolSettings, listJoinRequests, listPoolMembers } from '@kickoff/db';
-import { ActionRow, Button, buttonClassName, Icon } from '@kickoff/ui';
-import Link from 'next/link';
+import { ActionRow, Button } from '@kickoff/ui';
 import { notFound } from 'next/navigation';
 
 import { requireUser } from '../../../../../../lib/auth/server.ts';
@@ -9,11 +8,13 @@ import { isPoolFinished } from '../../../../../../lib/pools/finished.ts';
 import { maskEmail } from '../../../../../../lib/pools/invite.ts';
 import { membersView } from '../../../../../../lib/pools/members.ts';
 import { loadPool } from '../../../../../../lib/pools/server.ts';
+import { InviteContent } from '../../../invite/InviteContent.tsx';
+import { InvitePopup } from '../../../invite/InvitePopup.tsx';
 import styles from '../../manage.module.css';
 import { answerRequestAction } from './actions.ts';
 import { MembersList } from './MembersList.tsx';
 
-import type { Metadata } from 'next';
+import type { Metadata, Route } from 'next';
 
 export const metadata: Metadata = { title: 'Members' };
 
@@ -26,8 +27,9 @@ export const metadata: Metadata = { title: 'Members' };
  */
 export default async function MembersPage({
   params,
+  searchParams,
 }: PageProps<'/leagues/[poolId]/manage/members'>) {
-  const [{ poolId }, user] = await Promise.all([params, requireUser()]);
+  const [{ poolId }, { invite }, user] = await Promise.all([params, searchParams, requireUser()]);
   const { pool } = await loadPool(user.id, poolId);
   if (pool.role === 'player') notFound();
 
@@ -118,18 +120,15 @@ export default async function MembersPage({
         <h2 id="players" className={styles.overline}>
           {`${String(playing)} ${playing === 1 ? 'player' : 'players'}`}
         </h2>
-        {/* The way to add people, easy to find: the invite page has the link, QR code and email. */}
+        {/* The way to add people, easy to find: the link, the QR code and email. */}
         {!finished && (
-          <Link
-            href={`/leagues/${pool.poolId}/invite`}
-            className={[
-              buttonClassName({ kind: 'secondary', fullWidth: true }),
-              styles.addPlayers,
-            ].join(' ')}
+          <InvitePopup
+            href={`/leagues/${pool.poolId}/invite` as Route}
+            startOpen={invite !== undefined}
+            className={styles.addPlayers}
           >
-            <Icon name="plus" />
-            Add players
-          </Link>
+            <InviteContent poolId={pool.poolId} poolName={pool.poolName} popup />
+          </InvitePopup>
         )}
         <MembersList
           poolId={pool.poolId}
