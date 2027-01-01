@@ -13,9 +13,10 @@
   flex-direction: column;
 }
 
-.fields,
-.emails {
+.fields {
   display: grid;
+  flex: 1 1 auto;
+  gap: var(--space-24);
   align-content: start;
   width: 100%;
   max-width: 40rem;
@@ -23,14 +24,9 @@
   margin-inline: auto;
 }
 
-.fields {
-  gap: var(--space-24);
-}
-
-.emails {
-  flex: 1 1 auto;
+.settings {
+  display: grid;
   gap: var(--space-8);
-  padding-block-start: 0;
 }
 
 .sectionTitle {
@@ -56,14 +52,17 @@
   text-wrap: balance;
 }
 
-.avatar {
-  margin-block-end: var(--space-8);
+/* The circle shows the initials other players will see. */
+.name {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-16);
+  align-items: center;
 }
 
-/* Larger than in any list: it shows the initials other players will see. */
 .avatar > span {
-  inline-size: calc(var(--space-24) * 3);
-  block-size: calc(var(--space-24) * 3);
+  inline-size: calc(var(--space-32) * 2);
+  block-size: calc(var(--space-32) * 2);
   font: var(--text-title);
 }
 
@@ -80,14 +79,20 @@
   letter-spacing: var(--text-small-letter-spacing);
 }
 
-.field {
+.zone {
   display: grid;
-  gap: var(--space-6);
-  min-width: 0;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+}
+
+.zoneText {
+  display: grid;
+  gap: var(--space-2);
 }
 
 .label {
-  font: var(--text-body-strong);
+  font: var(--text-body);
+  letter-spacing: var(--text-body-letter-spacing);
 }
 
 .hint,
@@ -149,20 +154,17 @@
   border-block-start: var(--border-width-thin) solid var(--color-border-default);
 }
 
-/* Wide screens: one card in the middle of the page, like the join page (#707), in two columns. */
+/* Wide screens: one card in the middle of the page, like the join page (#707). */
 @media (width >= 48rem) {
   .main {
     padding: var(--space-24);
   }
 
   .form {
-    display: grid;
     flex: none;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr auto;
-    gap: var(--space-24) var(--space-32);
+    gap: var(--space-24);
     width: 100%;
-    max-width: calc(var(--space-40) * 22);
+    max-width: calc(var(--space-40) * 14);
     padding: var(--space-32);
     margin: auto;
     background: var(--color-bg-surface);
@@ -172,19 +174,13 @@
   }
 
   .fields,
-  .emails,
   .actions {
     max-width: none;
     padding: 0;
   }
 
-  .fields {
-    grid-row: 1 / 3;
-  }
-
   .actions {
     position: static;
-    grid-column: 2;
     background: none;
     border: 0;
   }
