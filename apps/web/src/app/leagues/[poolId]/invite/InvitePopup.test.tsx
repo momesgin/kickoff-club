@@ -3,6 +3,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { InvitePopup } from './InvitePopup.tsx';
 
+import type { Route } from 'next';
+
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 // jsdom has <dialog> but not showModal/close; these only toggle `open`.
@@ -25,7 +27,7 @@ afterEach(() => {
 const show = ({ wide = true, startOpen = false } = {}) => {
   vi.stubGlobal('matchMedia', () => ({ matches: wide }));
   render(
-    <InvitePopup href="/leagues/p/invite" startOpen={startOpen}>
+    <InvitePopup href={'/leagues/p/invite' as Route} startOpen={startOpen}>
       <p>The link</p>
     </InvitePopup>,
   );
