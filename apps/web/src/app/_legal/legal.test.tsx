@@ -1,12 +1,22 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import PrivacyPage from '../privacy/page.tsx';
 import TermsPage from '../terms/page.tsx';
 import { LegalNote } from './LegalNote.tsx';
 
+import type { LegalOwner } from './owner.ts';
+
 const router = vi.hoisted(() => ({ back: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
+
+const owner = { name: 'Jordan Example', email: 'jordan@example.com' };
+const legalOwner = vi.hoisted(() => vi.fn<() => LegalOwner | undefined>());
+vi.mock('./owner.ts', () => ({ legalOwner }));
+
+beforeEach(() => {
+  legalOwner.mockReturnValue(owner);
+});
 
 afterEach(() => {
   cleanup();
@@ -26,8 +36,8 @@ describe('the privacy policy and the terms (#643)', () => {
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(title);
     expect(text()).toMatch(/Last updated: [A-Z][a-z]+ \d{1,2}, \d{4}/u);
-    expect(text()).toContain('Mo Mesgin');
-    expect(hrefs()).toContain('mailto:mo.mesgin@gmail.com');
+    expect(text()).toContain(owner.name);
+    expect(hrefs()).toContain(`mailto:${owner.email}`);
     expect(hrefs()).toContain(other);
     // The drafts marked what the owner had to fill in with square brackets.
     expect(text()).not.toMatch(/[[\]]/u);
@@ -58,6 +68,30 @@ describe('the privacy policy and the terms (#643)', () => {
 
     expect(back.getAttribute('href')).toBe('/');
     expect(router.back).not.toHaveBeenCalled();
+  });
+});
+
+describe('without an owner in the settings (#717)', () => {
+  beforeEach(() => {
+    legalOwner.mockReturnValue(undefined);
+  });
+
+  it.each([
+    ['Privacy policy', PrivacyPage, 'a privacy policy'],
+    ['Terms of use', TermsPage, 'terms of use'],
+  ])('%s: says that there is none yet, and shows none of the text', (title, Page, what) => {
+    render(<Page />);
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(title);
+    expect(text()).toContain(`hasn’t added ${what} yet`);
+    expect(text()).not.toMatch(/British Columbia|Last updated/u);
+    expect(hrefs()).toEqual(['/']);
+  });
+
+  it('asks nobody to agree to terms that are missing', () => {
+    const { container } = render(<LegalNote />);
+
+    expect(container.innerHTML).toBe('');
   });
 });
 

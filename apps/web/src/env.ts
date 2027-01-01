@@ -29,6 +29,12 @@ const schema = z
     RESEND_API_KEY: optional,
     EMAIL_FROM: z.string().default('Kickoff Club <onboarding@resend.dev>'),
     /**
+     * Who runs this copy of the app: the name and contact address in the privacy policy and the
+     * terms. Without them, the app shows neither page's text (see `app/_legal/owner.ts`).
+     */
+    LEGAL_OWNER_NAME: optional,
+    LEGAL_CONTACT_EMAIL: optional.pipe(z.email().optional()),
+    /**
      * Shared with the scheduled GitHub workflows that call `/api/jobs/*`. Without it those
      * endpoints answer 404. Generate with `openssl rand -base64 32`.
      */
@@ -61,6 +67,13 @@ const schema = z
         code: 'custom',
         path: ['GOOGLE_CLIENT_SECRET'],
         message: 'set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither',
+      });
+    }
+    if (Boolean(env.LEGAL_OWNER_NAME) !== Boolean(env.LEGAL_CONTACT_EMAIL)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['LEGAL_CONTACT_EMAIL'],
+        message: 'set both LEGAL_OWNER_NAME and LEGAL_CONTACT_EMAIL, or neither',
       });
     }
     // In development, emails print to the terminal. Production must really send them.
