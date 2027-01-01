@@ -56,6 +56,22 @@ describe('summariseRounds', () => {
     expect(rounds[2]?.deadline).toEqual(at('2026-12-20T15:00:00Z'));
   });
 
+  it('starts checking for Live at the deadline of a round that is still sealed (#735)', () => {
+    const [summary] = summariseRounds(
+      [
+        round(
+          1,
+          ['scheduled', 'scheduled'],
+          ['2026-12-20T15:00:00Z', '2026-12-20T12:30:00Z'],
+          null,
+          at('2026-12-20T12:30:00Z'),
+        ),
+      ],
+      now,
+    );
+    expect(summary).toMatchObject({ state: 'sealed', nextKickoff: at('2026-12-20T12:30:00Z') });
+  });
+
   it('shuts a round at the deadline its picks are sealed to, though the first match is off (#641)', () => {
     const [summary] = summariseRounds(
       [
