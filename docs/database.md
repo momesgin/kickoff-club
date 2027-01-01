@@ -73,6 +73,7 @@ erDiagram
         uuid away_team_id FK
         timestamptz kickoff_at
         match_status status
+        boolean ended "live, over but not confirmed"
     }
     results {
         uuid match_id PK, FK

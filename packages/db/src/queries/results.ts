@@ -21,7 +21,7 @@ export const listSeasonRounds = async (
     number: number;
     lockedAt: Date | null;
     closesBy: Date | null;
-    matches: { kickoffAt: Date; status: MatchStatus }[];
+    matches: { kickoffAt: Date; status: MatchStatus; ended: boolean }[];
   }[]
 > => {
   const rows = await db
@@ -32,6 +32,7 @@ export const listSeasonRounds = async (
       closesBy: rounds.closesBy,
       kickoffAt: matches.kickoffAt,
       status: matches.status,
+      ended: matches.ended,
     })
     .from(rounds)
     .innerJoin(matches, eq(matches.roundId, rounds.id))
@@ -45,7 +46,7 @@ export const listSeasonRounds = async (
       number: number;
       lockedAt: Date | null;
       closesBy: Date | null;
-      matches: { kickoffAt: Date; status: MatchStatus }[];
+      matches: { kickoffAt: Date; status: MatchStatus; ended: boolean }[];
     }
   >();
   for (const row of rows) {
@@ -56,7 +57,7 @@ export const listSeasonRounds = async (
       closesBy: row.closesBy,
       matches: [],
     };
-    round.matches.push({ kickoffAt: row.kickoffAt, status: row.status });
+    round.matches.push({ kickoffAt: row.kickoffAt, status: row.status, ended: row.ended });
     byId.set(row.id, round);
   }
   return [...byId.values()];

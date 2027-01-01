@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { matches, results } from '../schema/matches.ts';
@@ -446,6 +446,115 @@ describe('saveMatchUpdates', () => {
       },
     ]);
     expect(await clockOf()).toEqual({ minute: null, addedMinutes: null, paused: false });
+  });
+
+  describe('with two feeds that disagree (#743)', () => {
+    const update = (overrides: Partial<MatchUpdate>): MatchUpdate => ({
+      externalId: '9002',
+      kickoffAt: secondKickoff,
+      status: 'live',
+      score: { home: 3, away: 1 },
+      ...overrides,
+    });
+    const save = (overrides: Partial<MatchUpdate>) =>
+      saveMatchUpdates(connection.db, [update(overrides)]);
+    const saved = async () => {
+      const [match] = await connection.db
+        .select({
+          id: matches.id,
+          status: matches.status,
+          ended: matches.ended,
+          home: results.homeScore,
+          away: results.awayScore,
+        })
+        .from(matches)
+        .leftJoin(results, eq(results.matchId, matches.id))
+        .where(eq(matches.externalId, '9002'));
+      return match;
+    };
+
+    beforeEach(async () => {
+      await connection.db
+        .update(matches)
+        .set({ status: 'scheduled', ended: false, kickoffAt: secondKickoff })
+        .where(eq(matches.externalId, '9002'));
+      const match = await saved();
+      await connection.db.delete(results).where(eq(results.matchId, match?.id ?? ''));
+      await save({});
+    });
+
+    it('marks a live match as over without finishing it, and reports it once', async () => {
+      const { changes } = await save({ ended: true });
+
+      expect(changes).toMatchObject([{ externalId: '9002', status: null, ended: true }]);
+      expect(await saved()).toMatchObject({ status: 'live', ended: true, home: 3, away: 1 });
+      expect((await save({ ended: true })).changes).toEqual([]);
+    });
+
+    it('keeps full time and its score while the provider is behind', async () => {
+      await save({ ended: true });
+      await save({ score: { home: 3, away: 0 } });
+      await save({ status: 'scheduled', score: null });
+
+      expect(await saved()).toMatchObject({ status: 'live', ended: true, home: 3, away: 1 });
+    });
+
+    it('takes full time back when the source says the match is on again', async () => {
+      await save({ ended: true });
+      const { changes } = await save({ ended: false });
+
+      expect(changes).toMatchObject([{ ended: false }]);
+      expect(await saved()).toMatchObject({ status: 'live', ended: false });
+    });
+
+    it('finishes with the provider’s final score, whatever the source said', async () => {
+      await save({ ended: true });
+      const { changes } = await save({ status: 'finished', score: { home: 3, away: 2 } });
+
+      expect(changes).toMatchObject([{ status: { from: 'live', to: 'finished' } }]);
+      expect(await saved()).toMatchObject({ status: 'finished', ended: false, home: 3, away: 2 });
+    });
+
+    it('finishes it in the season sync too', async () => {
+      await save({ ended: true });
+      const input = season();
+      await saveSeasonFixtures(connection.db, {
+        ...input,
+        matches: input.matches.map((match) =>
+          match.externalId === '9002'
+            ? { ...match, status: 'finished', score: { home: 3, away: 1 } }
+            : match,
+        ),
+      });
+
+      expect(await saved()).toMatchObject({ status: 'finished', ended: false });
+    });
+
+    it('doesn’t go back to an older score just after a goal', async () => {
+      await save({ score: { home: 2, away: 1 }, behind: true });
+      expect(await saved()).toMatchObject({ home: 3, away: 1 });
+
+      // The source itself can take a goal back.
+      await save({ score: { home: 2, away: 1 } });
+      expect(await saved()).toMatchObject({ home: 2, away: 1 });
+    });
+
+    it('takes the lower score once the provider has had time to catch up', async () => {
+      const match = await saved();
+      await connection.db
+        .update(results)
+        .set({ updatedAt: new Date(Date.now() - 11 * 60_000) })
+        .where(eq(results.matchId, match?.id ?? ''));
+      await save({ score: { home: 2, away: 1 }, behind: true });
+
+      expect(await saved()).toMatchObject({ home: 2, away: 1 });
+    });
+
+    it('takes a higher score from a provider that may be behind', async () => {
+      await save({ score: { home: 3, away: 2 }, behind: true });
+
+      expect(await saved()).toMatchObject({ home: 3, away: 2 });
+    });
   });
 
   it('does nothing with no updates', async () => {

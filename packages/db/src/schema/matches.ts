@@ -54,6 +54,11 @@ export const matches = pgTable(
     liveMinute: integer('live_minute'),
     liveAddedMinutes: integer('live_added_minutes'),
     livePaused: boolean('live_paused').notNull().default(false),
+    /**
+     * The faster live scores source says a `live` match is over, and the fixtures provider hasn't
+     * confirmed it yet (#743). Shown as full time, but never scored: that waits for `finished`.
+     */
+    ended: boolean('ended').notNull().default(false),
     ...timestamps,
   },
   (t) => [

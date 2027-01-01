@@ -295,6 +295,13 @@
       "when": 1798773656287,
       "tag": "0041_email_defaults_off",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798842600000,
+      "tag": "0042_match_ended",
+      "breakpoints": true
     }
   ]
 }

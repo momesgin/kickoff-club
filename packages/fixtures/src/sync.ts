@@ -174,11 +174,16 @@ const changesTable = (changes: readonly SyncChange[]): string[] => {
     const kickoff = change.kickoffAt
       ? `${utc(change.kickoffAt.from)} → ${utc(change.kickoffAt.to)}`
       : 'unchanged';
-    const status = change.status ? `${change.status.from} → ${change.status.to}` : 'unchanged';
+    const status = [
+      change.status && `${change.status.from} → ${change.status.to}`,
+      change.ended !== undefined && (change.ended ? 'over, not confirmed' : 'on again'),
+    ]
+      .filter(Boolean)
+      .join(', ');
     const score = change.score
       ? `${scoreText(change.score.from)} → ${scoreText(change.score.to)}`
       : 'unchanged';
-    return `| ${change.label} | ${String(change.round)} | ${kickoff} | ${status} | ${score} |`;
+    return `| ${change.label} | ${String(change.round)} | ${kickoff} | ${status || 'unchanged'} | ${score} |`;
   });
   return [
     '',

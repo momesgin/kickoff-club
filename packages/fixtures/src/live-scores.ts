@@ -14,12 +14,12 @@ export interface LiveScore {
 
 /**
  * A source of live scores that is faster than the fixtures provider but has no matchweeks or
- * clock, so it only says which of the provider's matches are live and their scores (#603, #737). Each provider is an
- * adapter in `adapters/` (ADR 0006).
+ * clock, so it only says which of the provider's matches are live or over, and their scores (#603,
+ * #737, #743). Each provider is an adapter in `adapters/` (ADR 0006).
  */
 export interface LiveScoresSource {
   /** The matches of a competition being played now, by the provider's competition code. */
   live(competitionCode: string): Promise<readonly LiveScore[]>;
-  /** The matches of a competition that have finished, for the minutes before the provider agrees. */
-  finished(competitionCode: string): Promise<readonly LiveScore[]>;
+  /** The matches of a competition that kicked off on a day (`YYYY-MM-DD`, UTC) and have finished. */
+  finished(competitionCode: string, day: string): Promise<readonly LiveScore[]>;
 }

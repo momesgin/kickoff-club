@@ -31,6 +31,7 @@ export const listRoundMatches = (db: Database, roundId: string) =>
       id: matches.id,
       kickoffAt: matches.kickoffAt,
       status: matches.status,
+      ended: matches.ended,
       home: teamColumns(homeTeams),
       away: teamColumns(awayTeams),
       result: {
@@ -70,6 +71,7 @@ export const listMatchesBetween = async (
       round: rounds.number,
       kickoffAt: matches.kickoffAt,
       status: matches.status,
+      ended: matches.ended,
       home: { externalId: homeTeams.externalId, code: homeTeams.code, name: homeTeams.name },
       away: { externalId: awayTeams.externalId, code: awayTeams.code, name: awayTeams.name },
       homeScore: results.homeScore,
@@ -154,8 +156,9 @@ const SHORTEST_MATCH_MINUTES = 105;
 
 /**
  * Whether a match that should be over by now isn't finished in our data. That happens when nobody
- * had the app open at full time, so nothing saved it. One kicked off over `stuckHours` ago is left
- * out: no update asks about it any more.
+ * had the app open at full time, so nothing saved it. One we already show as full time is left out:
+ * only the provider can finish it, and that can take hours (#743). So is one kicked off over
+ * `stuckHours` ago: no update asks about it any more.
  */
 export const hasOverdueMatch = async (
   db: Database,
@@ -170,6 +173,7 @@ export const hasOverdueMatch = async (
         lte(matches.kickoffAt, new Date(now.getTime() - SHORTEST_MATCH_MINUTES * 60_000)),
         gte(matches.kickoffAt, new Date(now.getTime() - stuckHours * HOUR)),
         inArray(matches.status, ['scheduled', 'live']),
+        eq(matches.ended, false),
       ),
     )
     .limit(1);

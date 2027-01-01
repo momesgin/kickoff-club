@@ -24,9 +24,13 @@ const updateLiveScores = async (): Promise<void> => {
     const { db } = database();
     const footballData = FOOTBALL_DATA_API_KEY
       ? createFootballDataProvider(
-          // No retries: the next page load tries again within a minute, and Big Balls shouldn't
-          // have to wait for football-data.org.
-          createFootballDataClient({ apiKey: FOOTBALL_DATA_API_KEY, maxRetries: 0 }),
+          // No retries and a short wait: the next page load tries again within a minute, and Big
+          // Balls shouldn't have to wait for football-data.org.
+          createFootballDataClient({
+            apiKey: FOOTBALL_DATA_API_KEY,
+            maxRetries: 0,
+            timeoutMs: 5000,
+          }),
         )
       : undefined;
     // With a Big Balls key too, Big Balls says which matches are live and their scores, and

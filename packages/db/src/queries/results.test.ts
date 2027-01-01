@@ -83,8 +83,8 @@ describe('results queries', () => {
         lockedAt: null,
         closesBy: null,
         matches: [
-          { kickoffAt: early.kickoffAt, status: 'finished' },
-          { kickoffAt: late.kickoffAt, status: 'scheduled' },
+          { kickoffAt: early.kickoffAt, status: 'finished', ended: false },
+          { kickoffAt: late.kickoffAt, status: 'scheduled', ended: false },
         ],
       },
       {
@@ -92,7 +92,7 @@ describe('results queries', () => {
         number: 2,
         lockedAt: at('2026-08-29T14:00:00Z'),
         closesBy: null,
-        matches: [{ kickoffAt: at('2026-08-29T14:00:00Z'), status: 'scheduled' }],
+        matches: [{ kickoffAt: at('2026-08-29T14:00:00Z'), status: 'scheduled', ended: false }],
       },
     ]);
   });

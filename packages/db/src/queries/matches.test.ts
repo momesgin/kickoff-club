@@ -107,6 +107,7 @@ describe('listMatchesBetween', () => {
         round: 19,
         kickoffAt,
         status: 'live',
+        ended: false,
         homeTeamExternalId: '341',
         awayTeamExternalId: '62',
         homeTeamCode: 'LEE',
@@ -199,4 +200,12 @@ describe('hasOverdueMatch', () => {
       expect(await hasOverdueMatch(connection.db, now, { stuckHours: 12 })).toBe(overdue);
     },
   );
+
+  it('doesn’t wait for a match already shown as full time (#743)', async () => {
+    const round = await make.round();
+    const kickoffAt = new Date(now.getTime() - 195 * 60_000);
+    await make.match({ roundId: round.id, kickoffAt, status: 'live', ended: true });
+
+    expect(await hasOverdueMatch(connection.db, now, { stuckHours: 12 })).toBe(false);
+  });
 });
