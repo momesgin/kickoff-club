@@ -41,6 +41,9 @@ describe('ProfileSettings', () => {
     expect(screen.getByRole<HTMLInputElement>('switch', { name: /Reveal alert/u }).checked).toBe(
       false,
     );
+    // The reminder comes first (#715).
+    const text = document.body.textContent;
+    expect(text.indexOf('Deadline reminder')).toBeLessThan(text.indexOf('Email me my picks'));
     // The recap email was never built, so its switch is gone (#600).
     expect(screen.queryByText(/recap/iu)).toBeNull();
   });
