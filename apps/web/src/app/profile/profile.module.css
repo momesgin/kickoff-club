@@ -224,7 +224,10 @@
     gap: var(--space-40);
   }
 
+  /* Level with the Theme card: one section title (--text-overline, 1.3 lines of 11px) and the gap
+     under it. */
   .side.wideOnly {
     display: grid;
+    margin-block-start: calc(var(--font-size-11) * 1.3 + var(--space-8));
   }
 }
