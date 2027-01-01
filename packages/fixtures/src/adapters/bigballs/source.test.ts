@@ -48,13 +48,20 @@ describe('createBigBallsSource', () => {
     expect(url instanceof URL ? url.searchParams.get('status') : url).toBe('finished');
   });
 
-  it('skips matches with another status, no score or an unexpected shape', async () => {
+  it('keeps a live match that has no score yet (#737)', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValue(answer([{ ...newcastle, score: null }]));
+
+    await expect(source(fetch).live('PL')).resolves.toMatchObject([{ score: null }]);
+  });
+
+  it('skips matches with another status or an unexpected shape', async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValue(
         answer([
           { ...newcastle, status: 'scheduled' },
-          { ...newcastle, score: null },
           { ...newcastle, score: { value: { home: 1, away: 2 } } },
           { ...newcastle, home: 'Newcastle United' },
           newcastle,

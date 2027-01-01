@@ -1,6 +1,7 @@
-import { and, asc, eq, gte, inArray, lte, notInArray, or, ne } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, lte, notInArray, or, ne } from 'drizzle-orm';
 import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 
+import { competitions, rounds, seasons } from '../schema/competitions.ts';
 import { matches, results } from '../schema/matches.ts';
 import { teams } from '../schema/teams.ts';
 
@@ -51,6 +52,66 @@ export const listRoundMatches = (db: Database, roundId: string) =>
     .orderBy(asc(matches.kickoffAt), asc(homeTeams.name));
 
 export type RoundMatch = Awaited<ReturnType<typeof listRoundMatches>>[number];
+
+/**
+ * A competition's matches that kick off between two times, both included, as the live score update
+ * needs them when the fixtures provider can't be reached (#737). `competitionCode` is the
+ * provider's. Matches the provider never sent are left out.
+ */
+export const listMatchesBetween = async (
+  db: Database,
+  competitionCode: string,
+  from: Date,
+  to: Date,
+) => {
+  const rows = await db
+    .select({
+      externalId: matches.externalId,
+      round: rounds.number,
+      kickoffAt: matches.kickoffAt,
+      status: matches.status,
+      home: { externalId: homeTeams.externalId, code: homeTeams.code, name: homeTeams.name },
+      away: { externalId: awayTeams.externalId, code: awayTeams.code, name: awayTeams.name },
+      homeScore: results.homeScore,
+      awayScore: results.awayScore,
+    })
+    .from(matches)
+    .innerJoin(rounds, eq(rounds.id, matches.roundId))
+    .innerJoin(seasons, eq(seasons.id, rounds.seasonId))
+    .innerJoin(competitions, eq(competitions.id, seasons.competitionId))
+    .innerJoin(homeTeams, eq(matches.homeTeamId, homeTeams.id))
+    .innerJoin(awayTeams, eq(matches.awayTeamId, awayTeams.id))
+    .leftJoin(results, eq(results.matchId, matches.id))
+    .where(
+      and(
+        eq(competitions.externalId, competitionCode),
+        isNotNull(matches.externalId),
+        gte(matches.kickoffAt, from),
+        lte(matches.kickoffAt, to),
+      ),
+    )
+    .orderBy(asc(matches.kickoffAt));
+  return rows.flatMap(({ externalId, home, away, homeScore, awayScore, ...row }) =>
+    externalId === null
+      ? []
+      : [
+          {
+            ...row,
+            externalId,
+            homeTeamExternalId: home.externalId ?? '',
+            awayTeamExternalId: away.externalId ?? '',
+            homeTeamCode: home.code,
+            awayTeamCode: away.code,
+            homeTeamName: home.name,
+            awayTeamName: away.name,
+            score:
+              homeScore === null || awayScore === null
+                ? null
+                : { home: homeScore, away: awayScore },
+          },
+        ],
+  );
+};
 
 export interface LiveWindow {
   /** How long after kickoff a match counts as on whatever its status. */

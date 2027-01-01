@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 
 import { results } from '../schema/matches.ts';
 import { createTestDatabase, fixtures } from '../testing/index.ts';
-import { hasMatchOn, hasOverdueMatch, listRoundMatches } from './matches.ts';
+import { hasMatchOn, hasOverdueMatch, listMatchesBetween, listRoundMatches } from './matches.ts';
 
 import type { DatabaseConnection } from '../database.ts';
 
@@ -61,6 +61,61 @@ describe('listRoundMatches', () => {
     await make.match({ roundId: other.id, kickoffAt: new Date() });
 
     await expect(listRoundMatches(connection.db, round.id)).resolves.toEqual([]);
+  });
+});
+
+describe('listMatchesBetween', () => {
+  const from = new Date('2027-01-01T00:00:00Z');
+  const to = new Date('2027-01-01T23:59:59.999Z');
+  let connection: DatabaseConnection;
+
+  beforeAll(async () => {
+    connection = await createTestDatabase();
+  });
+
+  afterAll(async () => {
+    await connection.close();
+  });
+
+  it('gives the competition’s matches in that time, with names and score', async () => {
+    const make = fixtures(connection.db);
+    const round = await make.round(19, { externalId: 'PL' });
+    const other = await make.round(19, { externalId: 'BL1' });
+    const leeds = await make.team({ name: 'Leeds United', code: 'LEE', externalId: '341' });
+    const everton = await make.team({ name: 'Everton', code: 'EVE', externalId: '62' });
+    const kickoffAt = new Date('2027-01-01T20:00:00Z');
+    const live = await make.match({
+      roundId: round.id,
+      kickoffAt,
+      status: 'live',
+      externalId: 'leeds-everton',
+      homeTeamId: leeds.id,
+      awayTeamId: everton.id,
+    });
+    await connection.db.insert(results).values({ matchId: live.id, homeScore: 1, awayScore: 0 });
+    await make.match({
+      roundId: round.id,
+      kickoffAt: new Date('2027-01-02T12:30:00Z'),
+      externalId: 'next-day',
+    });
+    await make.match({ roundId: other.id, kickoffAt, externalId: 'other-competition' });
+    await make.match({ roundId: round.id, kickoffAt });
+
+    await expect(listMatchesBetween(connection.db, 'PL', from, to)).resolves.toEqual([
+      {
+        externalId: 'leeds-everton',
+        round: 19,
+        kickoffAt,
+        status: 'live',
+        homeTeamExternalId: '341',
+        awayTeamExternalId: '62',
+        homeTeamCode: 'LEE',
+        awayTeamCode: 'EVE',
+        homeTeamName: 'Leeds United',
+        awayTeamName: 'Everton',
+        score: { home: 1, away: 0 },
+      },
+    ]);
   });
 });
 
