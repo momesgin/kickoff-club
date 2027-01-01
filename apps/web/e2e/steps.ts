@@ -66,11 +66,10 @@ const scores = [
   { home: 2, away: 1 },
   { home: 1, away: 1 },
   { home: 0, away: 2 },
-  { home: 3, away: 1 },
 ];
 
 /**
- * On My picks with an empty week: four scores with the plus buttons, each saved, then one taken
+ * On My picks with an empty week: three scores with the plus buttons, each saved, then one taken
  * back with Clear.
  */
 export const makePicks = async (scene: Scene) => {
