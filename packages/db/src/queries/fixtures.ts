@@ -31,7 +31,20 @@ export interface MatchUpdate {
   readonly score: MatchScore | null;
   /** The clock while it's live. Left out by syncs that don't track it; null when unknown. */
   readonly clock?: MatchClock | null;
+  /**
+   * For a live match: whether the live scores source says it's over (#743). Left out when nobody
+   * can say, which keeps what we have.
+   */
+  readonly ended?: boolean;
+  /**
+   * The score comes from the slower provider because the live scores source gave none, so it may be
+   * older than the one we have.
+   */
+  readonly behind?: boolean;
 }
+
+/** How long a newer score is kept over a lower one from a provider that may be behind. */
+const BEHIND_MS = 10 * 60_000;
 
 const NO_CLOCK: MatchClock = { minute: null, addedMinutes: null, paused: false };
 
@@ -74,6 +87,8 @@ export interface FixtureChange {
   readonly kickoffAt: { readonly from: Date; readonly to: Date } | null;
   readonly status: { readonly from: MatchStatus; readonly to: MatchStatus } | null;
   readonly score: { readonly from: MatchScore | null; readonly to: MatchScore | null } | null;
+  /** Set when the live scores source ended a live match, or took that back. */
+  readonly ended?: boolean;
 }
 
 export interface SaveFixturesResult {
@@ -191,6 +206,7 @@ export const saveSeasonFixtures = async (
             awayTeamId: values.awayTeamId,
             kickoffAt: values.kickoffAt,
             status: values.status,
+            ...(values.status !== 'live' && { ended: false }),
           },
         })
         .returning({ id: matches.id });
@@ -241,12 +257,13 @@ export const saveMatchUpdates = async (
       const reclocked = clock !== null && !sameClock(old.clock, clock);
       if (change === null && !reclocked) continue;
       if (change !== null) changes.push(change);
-      if (change?.kickoffAt || change?.status || reclocked) {
+      if (change?.kickoffAt || change?.status || change?.ended !== undefined || reclocked) {
         await tx
           .update(matches)
           .set({
             kickoffAt: update.kickoffAt,
             status: update.status,
+            ended: endedAfter(old, update),
             ...(clock !== null && {
               liveMinute: clock.minute,
               liveAddedMinutes: clock.addedMinutes,
@@ -268,7 +285,10 @@ interface CurrentMatch {
   readonly kickoffAt: Date;
   readonly status: MatchStatus;
   readonly score: MatchScore | null;
+  /** When the score last changed. */
+  readonly scoredAt: Date | null;
   readonly clock: MatchClock;
+  readonly ended: boolean;
 }
 
 /** The matches we already have, with their score, by external id. */
@@ -286,6 +306,8 @@ async function currentMatches(
       status: matches.status,
       homeScore: results.homeScore,
       awayScore: results.awayScore,
+      scoredAt: results.updatedAt,
+      ended: matches.ended,
       liveMinute: matches.liveMinute,
       liveAddedMinutes: matches.liveAddedMinutes,
       livePaused: matches.livePaused,
@@ -318,15 +340,23 @@ function compare(old: CurrentMatch, update: MatchUpdate, round: number): Fixture
   const moved = old.kickoffAt.getTime() !== update.kickoffAt.getTime();
   const restatused = old.status !== update.status;
   const rescored = !sameScore(old.score, update.score);
-  if (!moved && !restatused && !rescored) return null;
+  const ended = endedAfter(old, update);
+  // The provider finishing the match is a change of status, not the source taking full time back.
+  const reEnded = update.status === 'live' && old.ended !== ended;
+  if (!moved && !restatused && !rescored && !reEnded) return null;
   return {
     externalId: update.externalId,
     round,
     kickoffAt: moved ? { from: old.kickoffAt, to: update.kickoffAt } : null,
     status: restatused ? { from: old.status, to: update.status } : null,
     score: rescored ? { from: old.score, to: update.score } : null,
+    ...(reEnded && { ended }),
   };
 }
+
+/** Whether the match is over but not confirmed once the update is saved. Only a live one can be. */
+const endedAfter = (old: CurrentMatch, update: MatchUpdate): boolean =>
+  update.status === 'live' && (update.ended ?? old.ended);
 
 /** How far a match has got. Postponed and cancelled matches are off this line. */
 const PROGRESS: Partial<Record<MatchStatus, number>> = { scheduled: 0, live: 1, finished: 2 };
@@ -338,6 +368,9 @@ const PROGRESS: Partial<Record<MatchStatus, number>> = { scheduled: 0, live: 1, 
  * when its kickoff time moved too, which a real reschedule does. A postponement or cancellation
  * still goes through, and so does a score correction. A live or finished match also keeps its
  * score when the provider sends none.
+ *
+ * While the faster source gives no answer, a live match keeps the score that source gave at full
+ * time, and for {@link BEHIND_MS} a score higher than the provider's, which may be behind (#743).
  */
 function keepProgress<T extends MatchUpdate>(old: CurrentMatch, update: T): T {
   const moved = old.kickoffAt.getTime() !== update.kickoffAt.getTime();
@@ -350,8 +383,18 @@ function keepProgress<T extends MatchUpdate>(old: CurrentMatch, update: T): T {
   if (update.score === null && old.score !== null && now !== undefined && now > 0) {
     return { ...update, score: old.score };
   }
+  if (old.status === 'live' && update.status === 'live' && old.score !== null) {
+    const atFullTime = old.ended && update.ended === undefined;
+    const recent = old.scoredAt !== null && Date.now() - old.scoredAt.getTime() < BEHIND_MS;
+    if (atFullTime || (update.behind && recent && isLower(update.score, old.score))) {
+      return { ...update, score: old.score, clock: undefined };
+    }
+  }
   return update;
 }
+
+const isLower = (a: MatchScore | null, b: MatchScore) =>
+  a !== null && (a.home < b.home || a.away < b.away);
 
 const sameClock = (a: MatchClock, b: MatchClock) =>
   a.minute === b.minute && a.addedMinutes === b.addedMinutes && a.paused === b.paused;

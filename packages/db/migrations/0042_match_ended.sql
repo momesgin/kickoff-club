@@ -1,0 +1,1 @@
+ALTER TABLE "matches" ADD COLUMN "ended" boolean DEFAULT false NOT NULL;

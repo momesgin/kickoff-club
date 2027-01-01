@@ -14,10 +14,11 @@ import type { ReactNode } from 'react';
 
 /**
  * `sealed` before the round's deadline (nobody's picks show), `upcoming` after it for a match not
- * yet started (picks show, no score), `live` while playing, `final` at full time, `corrected` when
- * an admin fixed a wrong result from the data feed.
+ * yet started (picks show, no score), `live` while playing, `ended` at full time before the result is
+ * confirmed (no points yet), `final` once it is, `corrected` when an admin fixed a wrong result from
+ * the data feed.
  */
-export type ResultStatus = 'sealed' | 'upcoming' | 'live' | 'final' | 'corrected';
+export type ResultStatus = 'sealed' | 'upcoming' | 'live' | 'ended' | 'final' | 'corrected';
 
 /** What a typed score earned (#469): 3 for the exact score, 1 for the right result, 0 else. */
 export interface ScorePoints {

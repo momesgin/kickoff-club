@@ -30,6 +30,10 @@ export interface ProviderMatch {
   readonly score: Score | null;
   /** Where the clock is while the match is live; null otherwise or when the provider can't say. */
   readonly clock?: MatchClock | null;
+  /** A live match is over by the live scores source, and the provider hasn't confirmed it (#743). */
+  readonly ended?: boolean;
+  /** The live scores source gave no answer, so this live score may be older than the last one. */
+  readonly behind?: boolean;
 }
 
 /** A live match's clock. Minute 45 with 2 added minutes is shown as 45+2. */

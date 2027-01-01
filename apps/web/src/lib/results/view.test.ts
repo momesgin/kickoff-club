@@ -125,6 +125,23 @@ describe('summariseRounds', () => {
     });
   });
 
+  it('calls a round in progress while the result of a match that is over is not confirmed (#743)', () => {
+    const kickoffAt = at('2026-12-13T12:30:00Z');
+    const [summary] = summariseRounds(
+      [
+        {
+          ...round(1, ['finished'], ['2026-12-13T12:30:00Z']),
+          matches: [
+            { status: 'finished', kickoffAt },
+            { status: 'live', ended: true, kickoffAt },
+          ],
+        },
+      ],
+      now,
+    );
+    expect(summary).toMatchObject({ state: 'ongoing', nextKickoff: kickoffAt });
+  });
+
   it('calls a round final when only a rearranged match is left', () => {
     const [summary] = summariseRounds(
       [round(1, ['finished', 'scheduled'], ['2026-11-01T12:30:00Z', '2027-02-10T20:00:00Z'])],
@@ -461,6 +478,29 @@ describe('resultCards', () => {
       { status: 'upcoming', kickoff: { date: 'Mon 14 Dec', time: '16:30' }, yourPick: null },
       { status: 'upcoming', kickoff: { date: 'Postponed', time: '–' } },
     ]);
+  });
+
+  it('shows full time without points until the result is confirmed (#743)', () => {
+    const groups = resultCards(
+      input({
+        pickStyle: 'score',
+        matches: [
+          {
+            ...match('over', '2026-12-13T12:30:00Z', 'live', { homeScore: 3, awayScore: 1 }),
+            ended: true,
+          },
+        ],
+        myScores: new Map([['over', { home: 3, away: 1 }]]),
+      }),
+    );
+    const card = groups[0]?.cards[0];
+    expect(card).toMatchObject({
+      status: 'ended',
+      score: { home: 3, away: 1 },
+      yourScore: { home: 3, away: 1 },
+    });
+    expect(card).not.toHaveProperty('scorePoints');
+    expect(roundPoints(groups)).toBeUndefined();
   });
 
   it('shows the viewer’s typed score and its points in a score league (#469)', () => {

@@ -55,7 +55,7 @@ export interface RoundSummary {
 /**
  * Where each round stands at `now`: `sealed` until its deadline, `live` while the fixtures feed
  * says one of its matches is being played, `ongoing` while no match is on but some are still to
- * come that week, `final` once they are all done. Rounds with no match to play are left out.
+ * come that week or have a result to confirm, `final` once they are all done. Rounds with no match to play are left out.
  */
 export const summariseRounds = (
   rounds: readonly {
@@ -63,7 +63,7 @@ export const summariseRounds = (
     number: number;
     lockedAt: Date | null;
     closesBy: Date | null;
-    matches: readonly { kickoffAt: Date; status: MatchStatus }[];
+    matches: readonly { kickoffAt: Date; status: MatchStatus; ended?: boolean }[];
   }[],
   now: Date,
 ): RoundSummary[] =>
@@ -76,7 +76,7 @@ export const summariseRounds = (
         { id: round.id, number: round.number, state: 'sealed', deadline, nextKickoff: deadline },
       ];
     }
-    if (round.matches.some((match) => match.status === 'live')) {
+    if (round.matches.some((match) => match.status === 'live' && !match.ended)) {
       return [{ id: round.id, number: round.number, state: 'live', deadline }];
     }
     const kickoffs = (status: MatchStatus) =>
@@ -87,7 +87,8 @@ export const summariseRounds = (
             match.kickoffAt.getTime() < deadline.getTime() + REARRANGED_AFTER,
         )
         .map((match) => match.kickoffAt.getTime());
-    const toCome = kickoffs('scheduled');
+    // Any live match left here is over, and the page keeps reloading until its result is confirmed.
+    const toCome = [...kickoffs('scheduled'), ...kickoffs('live')];
     if (toCome.length === 0) {
       const played = kickoffs('finished');
       return [
@@ -158,6 +159,8 @@ export interface ResultMatch {
   readonly id: string;
   readonly kickoffAt: Date;
   readonly status: MatchStatus;
+  /** A live match is over, and its result isn't confirmed yet (#743). */
+  readonly ended?: boolean;
   readonly home: TeamRow;
   readonly away: TeamRow;
   readonly result: { readonly homeScore: number; readonly awayScore: number } | null;
@@ -266,6 +269,9 @@ const cardState = (
     return { status: 'upcoming', kickoff: { time: '–', date: note }, ...picks };
   }
   if (match.status === 'scheduled') return { status: 'upcoming', kickoff, ...picks };
+  if (match.status === 'live' && match.ended && score !== undefined) {
+    return { status: 'ended', score, ...picks };
+  }
   if (match.status === 'live' || score === undefined) {
     const minute = match.status === 'live' ? liveMinute(match) : undefined;
     return { status: 'live', score, ...(minute !== undefined && { minute }), ...picks };
@@ -615,7 +621,7 @@ export const matchPicksSheets = (
         ? card.minute === undefined
           ? 'Live'
           : `Live ${card.minute}`
-        : card.status === 'final' || card.status === 'corrected'
+        : card.status === 'ended' || card.status === 'final' || card.status === 'corrected'
           ? 'Full time'
           : kickoff === undefined || kickoff.time === '–'
             ? kickoff?.date

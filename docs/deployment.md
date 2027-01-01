@@ -155,8 +155,8 @@ GitHub doesn't promise to run scheduled workflows on time, and often skips them.
 updates scores itself: add `FOOTBALL_DATA_API_KEY` in **Vercel › Settings › Environment
 Variables** (Production). Then, while a match is on, opening the Results, My picks or Table page
 brings the scores up to date, at most once a minute for everyone together, after the page is
-sent. The page waits for the update (4 seconds at most) only when a match should be over but isn't
-finished in the database, so the first visitor after full time doesn't see it as live. The same
+sent. The page waits for the update (4 seconds at most) only when a match should be over but the
+database has it as being played, so the first visitor after full time doesn't see it as live. The same
 update also locks rounds at their deadline and opens their picks, but never sends
 emails: those stay with the workflow. Without the key, only the workflow updates scores.
 
@@ -168,8 +168,12 @@ from the Actions tab if that happens.
 football-data.org's free plan sends delayed scores. In a test on Dec 27, 2026, Big Balls Sports
 Data's free plan showed both goals of a match about 5 to 6 minutes earlier (#603). With a Big
 Balls key, a match turns live as soon as either of them says so, and live scores come from Big
-Balls. football-data.org still gives fixtures, matchweeks, kickoff times, full time and the final
-score. Scoring always uses football-data.org's final score.
+Balls. football-data.org still gives fixtures, matchweeks, kickoff times and the final score.
+Scoring always uses football-data.org's final score.
+
+football-data.org can also be late with full time: on Jan 1, 2027, by more than 20 minutes. So
+when Big Balls says a match is over, the app shows it as full time (FT) at once. Its points wait
+until football-data.org confirms the result.
 
 1. Get a free key at [bigballsdata.com](https://bigballsdata.com/signup).
 2. Add it as `BIGBALLS_API_KEY` in the GitHub `production` environment's secrets, and in
@@ -177,11 +181,12 @@ score. Scoring always uses football-data.org's final score.
 
 While Big Balls gives a match's score, no match minute is shown: football-data.org's minute is
 behind that score, and Big Balls sends none. When Big Balls fails or doesn't have a match, the app
-uses football-data.org's score and minute, as without the key. When football-data.org fails,
+uses football-data.org's score and minute, as without the key, but for 10 minutes after a goal it
+doesn't go back to a lower score. When football-data.org fails,
 opening a page still brings in live scores from Big Balls. The free plan allows 1,000
 requests a day (2,000 if you sign up with GitHub). The app asks once a minute at most while a
 match is on, plus the workflow every 5 minutes: about 70 an hour, so a full Saturday stays under
-the limit. Big Balls' terms allow showing its data in the app, but not passing its raw data on
+the limit. Once Big Balls has ended every match that is on, the app stops asking it. Big Balls' terms allow showing its data in the app, but not passing its raw data on
 through an API, file or feed.
 
 ### 8. Your league's pool

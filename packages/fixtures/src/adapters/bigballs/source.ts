@@ -24,6 +24,8 @@ export interface BigBallsSourceOptions {
   readonly sleep?: (ms: number) => Promise<void>;
 }
 
+type Status = 'live' | 'finished';
+
 /** Our competition codes (football-data.org's) to Big Balls' league names. */
 const LEAGUES: Readonly<Record<string, string>> = { PL: 'epl' };
 
@@ -41,12 +43,13 @@ export const createBigBallsSource = ({
   fetch: fetchImpl = fetch,
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 }: BigBallsSourceOptions): LiveScoresSource => {
-  const matches = async (competitionCode: string, status: 'live' | 'finished') => {
+  const matches = async (competitionCode: string, status: Status, day?: string) => {
     const league = LEAGUES[competitionCode];
     if (league === undefined) return [];
     const url = new URL(`${baseUrl}/matches`);
     url.searchParams.set('league', league);
     url.searchParams.set('status', status);
+    if (day !== undefined) url.searchParams.set('date', day);
     const body = await get(url);
     const parsed = responseSchema.safeParse(body);
     if (!parsed.success) {
@@ -82,7 +85,7 @@ export const createBigBallsSource = ({
 
   return {
     live: (competitionCode) => matches(competitionCode, 'live'),
-    finished: (competitionCode) => matches(competitionCode, 'finished'),
+    finished: (competitionCode, day) => matches(competitionCode, 'finished', day),
   };
 };
 
@@ -100,7 +103,7 @@ const matchSchema = z.object({
 
 const responseSchema = z.object({ data: z.array(z.unknown()) });
 
-const toLiveScore = (entry: unknown, status: 'live' | 'finished'): LiveScore[] => {
+const toLiveScore = (entry: unknown, status: Status): LiveScore[] => {
   const match = matchSchema.safeParse(entry);
   // The status filter is the API's; check it, so an old or odd entry never gives a score.
   if (!match.success || match.data.status !== status) return [];

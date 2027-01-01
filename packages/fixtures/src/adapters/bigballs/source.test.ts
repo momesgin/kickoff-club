@@ -38,14 +38,16 @@ describe('createBigBallsSource', () => {
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer secret');
   });
 
-  it('asks for finished matches the same way', async () => {
+  it('asks for the matches of a day that have finished', async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValue(answer([{ ...newcastle, status: 'finished' }]));
 
-    await expect(source(fetch).finished('PL')).resolves.toHaveLength(1);
+    await expect(source(fetch).finished('PL', '2026-12-26')).resolves.toHaveLength(1);
     const [url] = fetch.mock.calls[0] ?? [];
-    expect(url instanceof URL ? url.searchParams.get('status') : url).toBe('finished');
+    expect(url instanceof URL ? url.href : url).toBe(
+      'https://api.bigballsdata.com/v1/matches?league=epl&status=finished&date=2026-12-26',
+    );
   });
 
   it('keeps a live match that has no score yet (#737)', async () => {

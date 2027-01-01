@@ -112,6 +112,16 @@ export const Live: Story = {
   args: { status: 'live', score: { home: 1, away: 1 }, minute: "67'", outcome: undefined },
 };
 
+/** Full time, before the result is confirmed: no right or wrong, and no points yet. */
+export const Ended: Story = {
+  args: {
+    status: 'ended',
+    score: { home: 3, away: 1 },
+    outcome: undefined,
+    yourScore: { home: 2, away: 1 },
+  },
+};
+
 /** Several live cards at once: the kit colours move and the logos wave, not in step. */
 export const LiveTogether: Story = {
   args: { status: 'live', score: { home: 1, away: 1 }, outcome: undefined },
