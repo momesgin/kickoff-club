@@ -199,7 +199,7 @@
 /* Aligned (#723): fixed row heights, so the picks beside the table line up with its rows. The same
    three heights are in TablePicks.module.css: change them together. */
 .aligned thead tr {
-  block-size: calc(var(--size-tap) + var(--space-4));
+  block-size: calc(var(--size-tap) + var(--space-24));
 }
 
 .aligned tbody tr {

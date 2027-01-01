@@ -27,7 +27,7 @@ export interface LeagueBandProps {
   readonly width?: 'narrow' | 'wide' | 'manage' | 'side';
   /**
    * The player's leagues. From 68.75rem a menu of them sits beside the name, in place of the back
-   * link to Leagues, with Invite and Manage buttons for admins at the end of the row (#723).
+   * link to Leagues, with a Manage button for admins at the end of the row (#723).
    */
   readonly leagues?: readonly LeagueMenuItem[];
   /** A line under the name from 68.75rem: "10 players · Home or Away picks · You are admin". */
@@ -55,7 +55,6 @@ export function LeagueBand({
     width === 'wide' || width === 'side'
       ? [styles.wide, width === 'side' && styles.side].filter(Boolean).join(' ')
       : [styles.narrow, width === 'manage' && styles.manage].filter(Boolean).join(' ');
-  const manage = `/leagues/${league.poolId}/manage`;
   return (
     <>
       <div className={[styles.band, headerBandClassName('phone')].join(' ')}>
@@ -90,15 +89,10 @@ export function LeagueBand({
             {leagues !== undefined && league.admin && (
               <span className={[styles.actions, styles.fromSide].join(' ')}>
                 <AppLink
-                  href={`${manage}/members?invite=1` as Route}
+                  href={`/leagues/${league.poolId}/manage/matchweek` as Route}
                   className={buttonClassName({ kind: 'secondary' })}
                 >
-                  Invite
-                </AppLink>
-                <AppLink
-                  href={`${manage}/matchweek` as Route}
-                  className={buttonClassName({ kind: 'secondary' })}
-                >
+                  <Icon name="manage" />
                   Manage
                 </AppLink>
               </span>

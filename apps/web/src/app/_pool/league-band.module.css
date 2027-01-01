@@ -139,8 +139,8 @@
   }
 }
 
-/* From 68.75rem (#723): the league's menu takes the back link's place, with Invite and Manage at
-   the end of the row and a line about the league under its name. The Table page also drops the
+/* From 68.75rem (#723): the league's menu takes the back link's place, with Manage at the end of
+   the row and a line about the league under its name. The Table page also drops the
    tabs there, since its picks sit beside the table. */
 .fromSide {
   display: none;

@@ -292,8 +292,10 @@
     gap: var(--space-16) var(--space-32);
     width: calc(100% - var(--space-40) * 2);
     max-width: 62.5rem;
-    height: fit-content;
-    max-height: calc(100% - var(--space-40) * 2);
+
+    /* The same height on every tab, so switching tabs doesn't make the popup jump. */
+    height: calc(100% - var(--space-40) * 2);
+    grid-template-rows: auto 1fr;
     margin: auto;
     padding: var(--space-24);
     overflow-y: auto;
@@ -328,6 +330,25 @@
   .body.popup > .main {
     grid-row: 2;
     padding-block: 0;
+  }
+
+  /* A tab that opens with a section title: the menu starts level with the card under the title,
+     not with the title. */
+  .body.popup:has(> .main > .section:first-child > .overline:first-child) > .menu::before,
+  .body.popup:has(> .main > .section:first-child > .sectionHead:first-child) > .menu::before {
+    display: block;
+    margin-block-end: var(--space-8);
+    content: '';
+  }
+
+  .body.popup:has(> .main > .section:first-child > .overline:first-child) > .menu::before {
+    block-size: 1lh;
+    font: var(--text-overline);
+  }
+
+  .body.popup:has(> .main > .section:first-child > .sectionHead:first-child) > .menu::before {
+    block-size: 1lh;
+    font: var(--text-small);
   }
 }
 

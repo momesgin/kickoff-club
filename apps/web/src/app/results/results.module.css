@@ -50,6 +50,12 @@
   z-index: 1;
 }
 
+/* A league's Picks tab for admins: room under the last card, so it can scroll clear of the
+   assistant's floating button (#723). */
+.main.withAssistant {
+  padding-block-end: calc(var(--size-tap) + var(--space-12) + var(--space-24) * 2);
+}
+
 /* In place of the points, for a round without your picks (#593). */
 .noPicks {
   padding: var(--space-16);
@@ -185,5 +191,12 @@
 
   .ownPicks .roundSwitcher {
     max-width: 66.25rem;
+  }
+}
+
+/* Wide screens: more room, since the assistant's button sits higher there (#723). */
+@media (width >= 48rem) {
+  .main.withAssistant {
+    padding-block-end: calc(var(--size-tap) + var(--space-12) + var(--space-40) + var(--space-24));
   }
 }

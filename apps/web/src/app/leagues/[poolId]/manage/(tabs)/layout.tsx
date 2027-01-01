@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 
-import { assistantEnabled } from '../../../../../lib/assistant/server.ts';
+import { offersAssistant } from '../../../../../lib/assistant/server.ts';
 import { requireUser } from '../../../../../lib/auth/server.ts';
 import { isPoolFinished } from '../../../../../lib/pools/finished.ts';
 import { loadPool } from '../../../../../lib/pools/server.ts';
@@ -24,7 +24,7 @@ export default async function ManageTabsLayout({
     <ManageShell
       user={user}
       {...loaded}
-      assistant={assistantEnabled()}
+      assistant={offersAssistant(loaded.pool.role)}
       finished={finished}
       behind={<TableScreen poolId={loaded.pool.poolId} behind />}
     >

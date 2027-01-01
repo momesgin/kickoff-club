@@ -19,6 +19,7 @@ import {
 } from '@kickoff/db';
 import { Badge, BottomNav, EmptyState, Pager, SeasonTable } from '@kickoff/ui';
 
+import { offersAssistant } from '../../../../lib/assistant/server.ts';
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
 import { refreshScoresForPage } from '../../../../lib/live/index.ts';
@@ -42,6 +43,7 @@ import { LeagueBand } from '../../../_pool/LeagueBand.tsx';
 import { MainHeader } from '../../../_pool/MainHeader.tsx';
 import { LiveRefresh } from '../../../results/LiveRefresh.tsx';
 import { CompareLink, ComparePopup } from '../compare/[membershipId]/ComparePopup.tsx';
+import { AssistantButton } from '../manage/assistant/AssistantButton.tsx';
 import { PicksPanel } from './PicksPanel.tsx';
 import styles from './table.module.css';
 import { TableNote } from './TableNote.tsx';
@@ -153,6 +155,8 @@ export async function TableScreen({
       ? `Season table after ${roundName}`
       : 'Season table';
 
+  // Under the Manage popup the assistant is Manage's own.
+  const assistant = !behind && offersAssistant(pool.role);
   const tableHref = poolHref(pool.poolId, 'table');
   // The Picks panel's arrows keep the page of the table you are on.
   const roundHref = (number: number): Route =>
@@ -170,7 +174,7 @@ export async function TableScreen({
   return (
     <div className={styles.screen}>
       <MainHeader user={{ name: user.name }} active="leagues" bandBelow="phone" />
-      <main className={styles.main}>
+      <main className={[styles.main, assistant && styles.withAssistant].filter(Boolean).join(' ')}>
         <LeagueBand
           league={leagueOf(pool)}
           active="table"
@@ -378,7 +382,10 @@ export async function TableScreen({
           </aside>
         </div>
       </main>
-      <BottomNav className={styles.bottomNav} items={mainTabs} active="leagues" linkAs={AppLink} />
+      <div className={styles.bottomBar}>
+        {assistant && <AssistantButton poolId={pool.poolId} poolName={pool.poolName} />}
+        <BottomNav items={mainTabs} active="leagues" linkAs={AppLink} />
+      </div>
       {!behind &&
         (refresh.on ? (
           <LiveRefresh />

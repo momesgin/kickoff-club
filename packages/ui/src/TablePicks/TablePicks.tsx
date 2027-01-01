@@ -203,17 +203,18 @@ export function TablePicks({
               {matches.map((match) => (
                 <th key={match.id} scope="col" className={styles.matchCol}>
                   <span className={styles.match} aria-hidden="true">
+                    {/* Each team's logo, or its shirt, over its code, so a team reads without one. */}
                     <span className={styles.teams}>
-                      <Shirt
-                        className={styles.shirt}
-                        colour={match.home.colour}
-                        logo={match.home.logo}
-                      />
-                      <Shirt
-                        className={styles.shirt}
-                        colour={match.away.colour}
-                        logo={match.away.logo}
-                      />
+                      {(['home', 'away'] as const).map((side) => (
+                        <span key={side} className={styles.team}>
+                          <Shirt
+                            className={styles.shirt}
+                            colour={match[side].colour}
+                            logo={match[side].logo}
+                          />
+                          <span className={styles.code}>{match[side].code}</span>
+                        </span>
+                      ))}
                     </span>
                     <span className={styles.line}>{match.line}</span>
                   </span>

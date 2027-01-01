@@ -59,9 +59,11 @@ describe('LeagueBand', () => {
       expect(screen.getByRole('link', { name: 'Leagues' }).getAttribute('href')).toBe('/leagues');
     });
 
-    it('gives admins Invite and Manage at the end of the row, and players neither', () => {
-      const { unmount } = render(<LeagueBand league={league} active="table" leagues={leagues} />);
-      expect(screen.queryByRole('link', { name: 'Invite' })).toBeNull();
+    it('gives admins a Manage button at the end of the row, and players none', () => {
+      const { unmount } = render(
+        <LeagueBand league={league} active="table" leagues={leagues} wideTabs={false} />,
+      );
+      expect(screen.queryByRole('link', { name: 'Manage' })).toBeNull();
       unmount();
 
       render(
@@ -72,9 +74,8 @@ describe('LeagueBand', () => {
           wideTabs={false}
         />,
       );
-      expect(screen.getByRole('link', { name: 'Invite' }).getAttribute('href')).toBe(
-        '/leagues/sunday/manage/members?invite=1',
-      );
+      // Invite players is in Manage › Members.
+      expect(screen.queryByRole('link', { name: 'Invite' })).toBeNull();
       const manage = screen.getAllByRole('link', { name: 'Manage' });
       expect(manage.map((link) => link.getAttribute('href'))).toContain(
         '/leagues/sunday/manage/matchweek',

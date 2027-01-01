@@ -18,3 +18,10 @@ export const assistantModel = (): ModelAdapter | null => {
 
 /** Whether the assistant is offered at all. */
 export const assistantEnabled = (): boolean => Boolean(env().ANTHROPIC_API_KEY);
+
+/**
+ * Whether a league's pages offer the assistant to this member (#723): to admins and co-admins,
+ * whose tools the assistant has. To open it to every player, change this and the tools in ask.ts.
+ */
+export const offersAssistant = (role: 'admin' | 'co_admin' | 'player'): boolean =>
+  assistantEnabled() && role !== 'player';
