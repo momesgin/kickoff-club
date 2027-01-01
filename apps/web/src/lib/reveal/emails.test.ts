@@ -37,7 +37,7 @@ describe('sendRevealEmails', () => {
     await connection.close();
   });
 
-  /** A locked round of one match, with Sam's revealed pick and Sam in the round's table. */
+  /** A locked round of one match, with Sam's revealed pick and Sam in the round's table. Sam wants both emails. */
   const setUp = async (
     changes: { receiptEmails?: boolean; revealAlerts?: boolean } = {},
     pickStyle: PickStyle = 'home_away',
@@ -58,7 +58,11 @@ describe('sendRevealEmails', () => {
       awayTeamId: away.id,
     });
     const user = await make.user('Sam');
-    await updateEmailPreferences(connection.db, { userId: user.id, changes, now });
+    await updateEmailPreferences(connection.db, {
+      userId: user.id,
+      changes: { receiptEmails: true, revealAlerts: true, ...changes },
+      now,
+    });
     const pool = await make.pool(round.seasonId, user.id, pickStyle);
     const membership = await make.membership({ poolId: pool.id, userId: user.id });
     await connection.db.insert(schema.picks).values({

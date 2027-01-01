@@ -75,16 +75,16 @@ describe('profile settings', () => {
     await connection.close();
   });
 
-  it('starts with every email on and a reminder two hours before', async () => {
+  it('starts with a reminder two hours before and the other emails off (#715)', async () => {
     const user = await make.user('Sam');
 
     await expect(findProfile(connection.db, user.id)).resolves.toMatchObject({
       name: 'Sam',
       timeZone: 'UTC',
-      receiptEmails: true,
+      receiptEmails: false,
       reminder: 'two_hours',
       reminderTime: null,
-      revealAlerts: true,
+      revealAlerts: false,
     });
   });
 
@@ -93,15 +93,15 @@ describe('profile settings', () => {
 
     await updateEmailPreferences(connection.db, {
       userId: user.id,
-      changes: { receiptEmails: false, reminder: 'day_before' },
+      changes: { receiptEmails: true, reminder: 'day_before' },
       now,
     });
     await updateEmailPreferences(connection.db, { userId: user.id, changes: {}, now });
 
     await expect(findProfile(connection.db, user.id)).resolves.toMatchObject({
-      receiptEmails: false,
+      receiptEmails: true,
       reminder: 'day_before',
-      revealAlerts: true,
+      revealAlerts: false,
     });
   });
 

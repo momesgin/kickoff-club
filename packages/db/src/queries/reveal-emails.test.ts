@@ -34,6 +34,10 @@ describe('reveal email queries', () => {
     const round = await make.round(15);
     await connection.db.update(rounds).set({ lockedAt }).where(eq(rounds.id, round.id));
     const ana = await make.user('Ana');
+    await connection.db
+      .update(users)
+      .set({ receiptEmails: true, revealAlerts: true })
+      .where(eq(users.id, ana.id));
     const pool = await make.pool(round.seasonId, ana.id);
     const anaIn = await make.membership({ poolId: pool.id, userId: ana.id });
     await make.membership({ poolId: pool.id, userId: (await make.user('Ben')).id });

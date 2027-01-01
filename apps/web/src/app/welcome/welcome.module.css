@@ -1,0 +1,187 @@
+/* The first step after signing up: the player's name, time zone and emails (#715). */
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(var(--screen-height) - var(--safe-top));
+  color: var(--color-text-primary);
+}
+
+.main,
+.form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.fields {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--space-24);
+  align-content: start;
+  width: 100%;
+  max-width: 40rem;
+  padding: var(--space-24) var(--space-16);
+  margin-inline: auto;
+}
+
+.settings {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-overline);
+  letter-spacing: var(--text-overline-letter-spacing);
+  text-transform: var(--text-overline-text-transform);
+}
+
+.rows {
+  overflow: hidden;
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-8);
+  justify-items: center;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The circle shows the initials other players will see. */
+.name {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-16);
+  align-items: center;
+}
+
+.avatar > span {
+  inline-size: calc(var(--space-32) * 2);
+  block-size: calc(var(--space-32) * 2);
+  font: var(--text-title);
+}
+
+.title {
+  margin: 0;
+  font: var(--text-title);
+  letter-spacing: var(--text-title-letter-spacing);
+}
+
+.text {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+  letter-spacing: var(--text-small-letter-spacing);
+}
+
+.zone {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+}
+
+.zoneText {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.label {
+  font: var(--text-body);
+  letter-spacing: var(--text-body-letter-spacing);
+}
+
+.hint,
+.error {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+}
+
+.error {
+  color: var(--color-status-danger-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.selectWrap {
+  position: relative;
+}
+
+.select {
+  appearance: none;
+  width: 100%;
+  min-height: var(--size-tap);
+  padding: var(--space-12) var(--space-16);
+  padding-inline-end: calc(var(--space-16) + var(--size-icon) + var(--space-8));
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-border-strong);
+  color: var(--color-text-primary);
+  text-overflow: ellipsis;
+
+  /* 16px: iOS Safari zooms the page into any field with smaller text (#156). */
+  font: var(--text-input);
+}
+
+.select:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--border-width-ring) var(--color-focus-ring);
+}
+
+.selectIcon {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: var(--space-16);
+  color: var(--color-text-secondary);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+/* The button stays at the bottom of the screen, as on the other forms. */
+.actions {
+  position: sticky;
+  inset-block-end: 0;
+  width: 100%;
+  max-width: 40rem;
+  padding: var(--space-12) var(--space-16) var(--space-16);
+  margin-inline: auto;
+  background: var(--color-bg-page);
+  border-block-start: var(--border-width-thin) solid var(--color-border-default);
+}
+
+/* Wide screens: one card in the middle of the page, like the join page (#707). */
+@media (width >= 48rem) {
+  .main {
+    padding: var(--space-24);
+  }
+
+  .form {
+    flex: none;
+    gap: var(--space-24);
+    width: 100%;
+    max-width: calc(var(--space-40) * 14);
+    padding: var(--space-32);
+    margin: auto;
+    background: var(--color-bg-surface);
+    border: var(--border-width-thin) solid var(--color-border-default);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-overlay);
+  }
+
+  .fields,
+  .actions {
+    max-width: none;
+    padding: 0;
+  }
+
+  .actions {
+    position: static;
+    background: none;
+    border: 0;
+  }
+}
