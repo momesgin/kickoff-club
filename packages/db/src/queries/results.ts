@@ -445,6 +445,24 @@ export const findRoundBoardRow = async (
 };
 
 /**
+ * The round leaderboard rows of the players given, in no set order: the week's points for the rows
+ * a page of the season table shows (#723). Only those rows leave the database.
+ */
+export const listRoundBoardRowsOf = async (
+  db: Database,
+  poolId: string,
+  roundId: string,
+  membershipIds: readonly string[],
+): Promise<RoundBoardRow[]> => {
+  if (membershipIds.length === 0) return [];
+  const board = roundBoardRows(db, poolId, roundId);
+  return db
+    .select()
+    .from(board)
+    .where(inArray(board.membershipId, [...membershipIds]));
+};
+
+/**
  * Who leads each scored round of a pool, and how the viewer did, for the round list and stat
  * cards: up to two leaders per round (the viewer first, then by name) with `leaders`, how many
  * share the top, and `topCorrect`, the most correct picks among them; and the viewer's own row

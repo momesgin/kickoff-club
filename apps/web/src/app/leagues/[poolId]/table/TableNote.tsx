@@ -11,8 +11,14 @@ export function TableNote({ scoreLeague }: { scoreLeague: boolean }) {
         Last 5 shows each player’s points in their last five rounds.{' '}
       </span>
       Ties share the place.
-      {scoreLeague &&
-        ' Exact counts exact scores (3 points each). Result counts right results that weren’t the exact score (1 point each).'}
+      {scoreLeague && (
+        // From 68.75rem the table has no Exact or Result columns: the Picks panel is beside it.
+        <span className={styles.untilSide}>
+          {' '}
+          Exact counts exact scores (3 points each). Result counts right results that weren’t the
+          exact score (1 point each).
+        </span>
+      )}
     </p>
   );
 }

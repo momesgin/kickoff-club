@@ -267,3 +267,112 @@
     margin: 0;
   }
 }
+
+/* From 68.75rem (#723): Manage opens in a popup over the league's page, which the layout draws
+   behind it. Narrower screens keep Manage as its own page, with nothing drawn behind. */
+.behind,
+.popupHead {
+  display: none;
+}
+
+@media (width >= 68.75rem) {
+  .behind {
+    display: block;
+  }
+
+  .untilPopup {
+    display: none;
+  }
+
+  .body.popup {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    grid-template-columns: calc(var(--space-40) * 5) minmax(0, 1fr);
+    gap: var(--space-16) var(--space-32);
+    width: calc(100% - var(--space-40) * 2);
+    max-width: 62.5rem;
+
+    /* The same height on every tab, so switching tabs doesn't make the popup jump. */
+    height: calc(100% - var(--space-40) * 2);
+    grid-template-rows: auto 1fr;
+    margin: auto;
+    padding: var(--space-24);
+    overflow-y: auto;
+    color: var(--color-text-primary);
+    background: var(--color-bg-page);
+    border: var(--border-width-thin) solid var(--color-border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-overlay);
+  }
+
+  .body.popup::backdrop {
+    background: var(--color-bg-scrim);
+  }
+
+  .popupHead {
+    display: flex;
+    grid-row: 1;
+    grid-column: 1 / -1;
+    gap: var(--space-16);
+    align-items: center;
+    justify-content: space-between;
+    padding-block-end: var(--space-16);
+    border-block-end: var(--border-width-thin) solid var(--color-border-default);
+  }
+
+  .body.popup > .menu {
+    inset-block-start: 0;
+    grid-row: 2;
+    padding-block-start: 0;
+  }
+
+  .body.popup > .main {
+    grid-row: 2;
+    padding-block: 0;
+  }
+
+  /* A tab that opens with a section title: the menu starts level with the card under the title,
+     not with the title. */
+  .body.popup:has(> .main > .section:first-child > .overline:first-child) > .menu::before,
+  .body.popup:has(> .main > .section:first-child > .sectionHead:first-child) > .menu::before {
+    display: block;
+    margin-block-end: var(--space-8);
+    content: '';
+  }
+
+  .body.popup:has(> .main > .section:first-child > .overline:first-child) > .menu::before {
+    block-size: 1lh;
+    font: var(--text-overline);
+  }
+
+  .body.popup:has(> .main > .section:first-child > .sectionHead:first-child) > .menu::before {
+    block-size: 1lh;
+    font: var(--text-small);
+  }
+}
+
+.popupTitle {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font: var(--text-title);
+  letter-spacing: var(--text-title-letter-spacing);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--size-tap);
+  block-size: var(--size-tap);
+  color: var(--color-text-primary);
+  border-radius: var(--radius-full);
+}
+
+.close:hover {
+  background: var(--color-bg-sunken);
+}

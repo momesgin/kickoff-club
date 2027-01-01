@@ -1,0 +1,183 @@
+/* The same frame as SeasonTable's card, so the rows of the two line up (#723). */
+.card {
+  padding: var(--space-4);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+
+/* A round with many matches scrolls sideways inside the card, never the page. */
+.scroll {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+}
+
+.scroll:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.table th,
+.table td {
+  padding: var(--space-4) var(--space-2);
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* The same three heights as SeasonTable's `aligned`: change them together. */
+.table thead tr {
+  block-size: calc(var(--size-tap) + var(--space-24));
+}
+
+.table tbody tr {
+  block-size: calc(var(--size-tap) + var(--space-12));
+}
+
+.table .gapRow {
+  block-size: var(--size-tap);
+}
+
+.table .gapRow td {
+  padding: 0;
+  border-block-start: var(--border-width-thin) dashed var(--color-border-default);
+}
+
+/* Each row's header is the player's name, for screen readers only: the table beside shows it. */
+.table .nameCell {
+  inline-size: 0;
+  padding: 0;
+}
+
+.table .matchCol {
+  inline-size: calc(var(--space-64) - var(--space-4));
+}
+
+.table .weekCol {
+  inline-size: var(--space-40);
+  padding-inline-end: var(--space-12);
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  text-align: end;
+}
+
+.match {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.teams {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.team {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.code {
+  color: var(--color-text-secondary);
+  font: var(--text-overline);
+  letter-spacing: var(--text-overline-letter-spacing);
+}
+
+.shirt {
+  inline-size: var(--size-icon);
+  block-size: var(--size-icon);
+}
+
+.line {
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A pick: a small capsule with the team's code, or the score in a score league. */
+.pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--size-tap);
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-sunken);
+  font: var(--text-caption);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.right {
+  color: var(--color-status-success-text);
+  background: var(--color-status-success-bg);
+}
+
+/* An exact score, in a score league: the brand colour on top of the green. */
+.exact {
+  color: var(--color-accent-picked);
+}
+
+/* Muted by colour and without its capsule, so the text keeps its contrast. */
+.wrong {
+  color: var(--color-text-secondary);
+  background: none;
+  font-weight: var(--font-weight-regular);
+}
+
+.none {
+  color: var(--color-text-secondary);
+}
+
+.table .week {
+  padding-inline-end: var(--space-12);
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.table .status {
+  text-align: start;
+  padding-inline-start: var(--space-12);
+}
+
+.in {
+  display: inline-flex;
+  gap: var(--space-4);
+  align-items: center;
+  color: var(--color-status-success-text);
+  font: var(--text-body-strong);
+}
+
+.waiting {
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+}
+
+/* Your row: tinted like yours in the table beside it, rounded at its two ends. */
+.you > * {
+  background: var(--color-bg-you);
+}
+
+.you > :nth-child(2) {
+  border-start-start-radius: var(--radius-lg);
+  border-end-start-radius: var(--radius-lg);
+}
+
+.you > :last-child {
+  border-start-end-radius: var(--radius-lg);
+  border-end-end-radius: var(--radius-lg);
+}

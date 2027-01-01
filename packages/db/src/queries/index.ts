@@ -187,6 +187,7 @@ export {
   listMemberStandings,
   listMyRoundStandings,
   listRoundBoardPage,
+  listRoundBoardRowsOf,
   listRoundLeaders,
   listRoundPickSplits,
   listRoundPicks,

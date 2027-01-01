@@ -41,6 +41,32 @@ export interface LeagueView {
   readonly admin: boolean;
 }
 
+const pickStyleNames = { score: 'Score picks', home_away: 'Home or Away picks' } as const;
+const roleLines = { admin: 'You are admin', co_admin: 'You are co-admin' } as const;
+
+/**
+ * The line under a league's name on wide screens (#723): "10 players · Home or Away picks · You
+ * are admin". A player's role goes without saying.
+ */
+export const leagueMeta = ({
+  players,
+  pickStyle,
+  role,
+}: {
+  readonly players?: number;
+  readonly pickStyle: keyof typeof pickStyleNames;
+  readonly role: 'admin' | 'co_admin' | 'player';
+}): string =>
+  [
+    players === undefined
+      ? undefined
+      : `${String(players)} ${players === 1 ? 'player' : 'players'}`,
+    pickStyleNames[pickStyle],
+    role === 'player' ? undefined : roleLines[role],
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
 /** The league band's props, and nothing more: no membership id or the rest of the pool row. */
 export const leagueOf = (pool: NamedPool): LeagueView => ({
   poolId: pool.poolId,

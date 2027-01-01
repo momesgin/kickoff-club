@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, isNotNull, lt, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 
 import { matches } from '../schema/matches.ts';
 import { picks } from '../schema/picks.ts';
@@ -79,6 +79,8 @@ export interface RoundTurnout {
   readonly stillToPick:
     | readonly { readonly membershipId: string; readonly name: string; readonly picked: number }[]
     | null;
+  /** The players with every match picked, by membership id; null where `stillToPick` is. */
+  readonly pickedAll: readonly string[] | null;
 }
 
 /**
@@ -116,18 +118,24 @@ export const loadRoundTurnout = async (
     })
     .from(progress);
   const { members = 0, players = 0, complete = 0 } = counts ?? {};
-  if (members > listUpTo) return { total, players, complete, stillToPick: null };
+  if (members > listUpTo) return { total, players, complete, stillToPick: null, pickedAll: null };
 
-  const stillToPick = await db
+  const listed = await db
     .select({
       membershipId: progress.membershipId,
       name: progress.name,
       picked: progress.picked,
     })
     .from(progress)
-    .where(and(isNotNull(progress.userId), lt(progress.picked, total)))
+    .where(isNotNull(progress.userId))
     .orderBy(asc(sql`lower(${progress.name})`), asc(progress.membershipId));
-  return { total, players, complete, stillToPick };
+  return {
+    total,
+    players,
+    complete,
+    stillToPick: listed.filter((row) => row.picked < total),
+    pickedAll: listed.filter((row) => row.picked >= total).map((row) => row.membershipId),
+  };
 };
 
 /** Whether a player has picked every match of a round that can be picked. Counts, never reads. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { leagueOf, poolHref, resultsHref } from './current.ts';
+import { leagueMeta, leagueOf, poolHref, resultsHref } from './current.ts';
 
 describe('poolHref', () => {
   it('builds a league tab, the table by default', () => {
@@ -38,5 +38,20 @@ describe('leagueOf', () => {
   it('marks admins and co-admins, who get Manage', () => {
     expect(leagueOf({ ...pool, role: 'admin' }).admin).toBe(true);
     expect(leagueOf({ ...pool, role: 'co_admin' }).admin).toBe(true);
+  });
+});
+
+describe('leagueMeta', () => {
+  it('says how many play, how they pick and your role, as one line (#723)', () => {
+    expect(leagueMeta({ players: 10, pickStyle: 'home_away', role: 'admin' })).toBe(
+      '10 players · Home or Away picks · You are admin',
+    );
+    expect(leagueMeta({ players: 1, pickStyle: 'score', role: 'co_admin' })).toBe(
+      '1 player · Score picks · You are co-admin',
+    );
+  });
+
+  it('leaves out a player’s role, and the count when it isn’t known', () => {
+    expect(leagueMeta({ pickStyle: 'score', role: 'player' })).toBe('Score picks');
   });
 });

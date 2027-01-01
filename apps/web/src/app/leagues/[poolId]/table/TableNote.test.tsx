@@ -22,4 +22,10 @@ describe('TableNote', () => {
       'Last 5 shows each player’s points in their last five rounds. Ties share the place.',
     );
   });
+
+  it('hides the Exact and Result sentence from 68.75rem, where the table has no such columns', () => {
+    render(<TableNote scoreLeague />);
+    expect(styles.untilSide).toBeTruthy();
+    expect(screen.getByText(/Exact counts/).className).toBe(styles.untilSide);
+  });
 });

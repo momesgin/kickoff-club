@@ -8,6 +8,7 @@ import { createTestDatabase, fixtures } from '../testing/index.ts';
 import {
   findMostCorrect,
   findRoundBoardRow,
+  listRoundBoardRowsOf,
   findSeasonTableRow,
   listMemberStandings,
   listMyRoundStandings,
@@ -400,6 +401,14 @@ describe('results queries', () => {
       const mine = await findRoundBoardRow(connection.db, pool.id, second.id, id(1));
       // P001 scored 0, with the 67 others on 0 points after everyone on 9, 2 and 1.
       expect(mine).toMatchObject({ roundPoints: 0, roundRank: 134, position: 134 });
+
+      const some = await listRoundBoardRowsOf(connection.db, pool.id, second.id, [id(1), id(200)]);
+      expect(some).toHaveLength(2);
+      expect(some).toContainEqual(
+        expect.objectContaining({ placeholderName: 'P200', roundPoints: 9, roundRank: 1 }),
+      );
+      expect(some).toContainEqual(expect.objectContaining({ roundPoints: 0, roundRank: 134 }));
+      expect(await listRoundBoardRowsOf(connection.db, pool.id, second.id, [])).toEqual([]);
 
       const picksOfPage = await listRoundPicks(connection.db, pool.id, second.id, []);
       expect(picksOfPage).toEqual([]);

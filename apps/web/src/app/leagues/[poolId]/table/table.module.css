@@ -123,10 +123,22 @@
   font: var(--text-body-strong);
 }
 
-.bottomNav {
+/* The bottom nav, and the assistant's floating button just above it for admins (#723). */
+.bottomBar {
   position: sticky;
   inset-block-end: 0;
   z-index: 1;
+}
+
+/* Room under the last row, so it can scroll clear of the assistant's button. */
+.main.withAssistant {
+  padding-block-end: calc(var(--size-tap) + var(--space-12) + var(--space-24) * 2);
+}
+
+@media (width >= 48rem) {
+  .main.withAssistant {
+    padding-block-end: calc(var(--size-tap) + var(--space-12) + var(--space-40) + var(--space-24));
+  }
 }
 
 @media (width < 48rem) {
@@ -151,4 +163,123 @@
     margin-inline: auto;
     padding: var(--space-24) var(--space-24) var(--space-64);
   }
+}
+
+/* From 68.75rem (#723): the season's facts across the top, then the table with a round's picks
+   beside it, each player's picks in line with their row. The prize and starting points go under
+   both. Narrower screens keep the layout above. */
+@media (width < 68.75rem) {
+  .sideOnly {
+    display: none;
+  }
+}
+
+@media (width >= 68.75rem) {
+  .untilSide {
+    display: none;
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--space-16);
+    max-width: 77.5rem;
+  }
+
+  .side {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-64) * 4), 1fr));
+  }
+
+  .strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-64) * 3), 1fr));
+    gap: var(--space-16);
+    width: 100%;
+    max-width: 77.5rem;
+    margin: var(--space-16) auto 0;
+    padding-inline: var(--space-24);
+  }
+}
+
+.stripFact {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-12) var(--space-16);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.stripFact dt {
+  color: var(--color-text-secondary);
+  font: var(--text-caption);
+}
+
+.stripFact dd {
+  margin: 0;
+  font: var(--text-body-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The two panels' heads are the same height, so the table and the picks start on the same line. */
+.panelHead {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  block-size: var(--size-tap);
+  margin: 0;
+  padding-inline: var(--space-4);
+}
+
+.panelTitle {
+  margin: 0;
+  font: var(--text-heading);
+  letter-spacing: var(--text-heading-letter-spacing);
+}
+
+.picksPanel {
+  display: grid;
+  gap: var(--space-12);
+  align-content: start;
+  min-width: 0;
+}
+
+.roundNav {
+  display: inline-flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.roundName {
+  font: var(--text-body-strong);
+}
+
+.arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--size-tap);
+  block-size: var(--size-tap);
+  color: var(--color-text-primary);
+  border-radius: var(--radius-full);
+}
+
+.arrowLink:hover {
+  background: var(--color-bg-sunken);
+}
+
+/* No round that way: the arrow stays, faded, so the round's name doesn't move. */
+.arrowOff {
+  color: var(--color-text-secondary);
+  opacity: var(--opacity-disabled);
+}
+
+.panelNote {
+  margin: 0;
+  padding: var(--space-16);
+  color: var(--color-text-secondary);
+  font: var(--text-body);
+  background: var(--color-bg-surface);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
 }

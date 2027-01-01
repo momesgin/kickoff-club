@@ -16,6 +16,7 @@ import {
 import { BottomNav, EmptyState, Notice, Pager, StatCard } from '@kickoff/ui';
 import { notFound } from 'next/navigation';
 
+import { offersAssistant } from '../../../../lib/assistant/server.ts';
 import { requireUser } from '../../../../lib/auth/server.ts';
 import { database } from '../../../../lib/db.ts';
 import { refreshScoresForPage } from '../../../../lib/live/index.ts';
@@ -44,6 +45,7 @@ import { LiveRefresh } from '../../../results/LiveRefresh.tsx';
 import styles from '../../../results/results.module.css';
 import { ResultsMatches } from '../../../results/ResultsMatches.tsx';
 import { RoundSwitcher } from '../../../results/RoundSwitcher.tsx';
+import { AssistantButton } from '../manage/assistant/AssistantButton.tsx';
 import { WhoIsIn } from './WhoIsIn.tsx';
 
 import type { RoundSummary } from '../../../../lib/results/view.ts';
@@ -77,14 +79,14 @@ export async function EveryoneScreen({
   await refreshScoresForPage();
   const { db } = database();
   const now = new Date();
-  const { pool } = await loadPool(user.id, poolId);
+  const { pool, pools } = await loadPool(user.id, poolId);
   const league = leagueOf(pool);
   const roundHref = (number: number) => poolHref(pool.poolId, 'everyone', `/${String(number)}`);
 
   const header = (
     <>
       <MainHeader user={{ name: user.name }} active="leagues" bandBelow="phone" />
-      <LeagueBand league={league} active="everyone" />
+      <LeagueBand league={league} active="everyone" leagues={pools} />
     </>
   );
 
@@ -207,11 +209,12 @@ export async function EveryoneScreen({
   const link = (summary: RoundSummary | undefined) =>
     summary && { href: roundHref(summary.number), label: name(summary) };
   const index = rounds.indexOf(round);
+  const assistant = offersAssistant(pool.role);
 
   return (
     <div className={styles.screen}>
       {header}
-      <main className={styles.main}>
+      <main className={[styles.main, assistant && styles.withAssistant].filter(Boolean).join(' ')}>
         <div className={styles.roundSwitcher}>
           <RoundSwitcher
             title={name(round)}
@@ -285,7 +288,11 @@ export async function EveryoneScreen({
           </div>
         </div>
       </main>
-      <BottomNav className={styles.bottomNav} items={mainTabs} active="leagues" linkAs={AppLink} />
+      {/* The bottom nav, and the assistant's floating button just above it for admins (#723). */}
+      <div className={styles.bottomNav}>
+        {assistant && <AssistantButton poolId={pool.poolId} poolName={pool.poolName} />}
+        <BottomNav items={mainTabs} active="leagues" linkAs={AppLink} />
+      </div>
       {round.state === 'live' && <LiveRefresh />}
       {round.nextKickoff && <LiveRefresh from={round.nextKickoff.getTime()} />}
     </div>
