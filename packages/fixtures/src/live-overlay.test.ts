@@ -45,6 +45,9 @@ const sourceOf = (liveScores: LiveScore[] | Error, finishedScores: LiveScore[] |
   return { source, live, finished };
 };
 
+const notStarted = (overrides: Partial<ProviderMatch> = {}) =>
+  match({ status: 'scheduled', score: null, clock: null, ...overrides });
+
 const run = (
   matches: ProviderMatch[],
   { source }: { source: LiveScoresSource },
@@ -63,7 +66,36 @@ describe('withLiveScores', () => {
     expect(result).toEqual(match({ score: { home: 0, away: 1 }, clock: null }));
   });
 
-  it('leaves the status to the provider', async () => {
+  it('turns a match live when the source says so before the provider (#737)', async () => {
+    const [result] = await run([notStarted()], sourceOf([live()]));
+
+    expect(result).toMatchObject({ status: 'live', score: { home: 0, away: 1 }, clock: null });
+  });
+
+  it('turns a match live without a score when the source sends none', async () => {
+    const [result] = await run([notStarted()], sourceOf([live({ score: null })]));
+
+    expect(result).toMatchObject({ status: 'live', score: null });
+  });
+
+  it('leaves a late kickoff alone, and doesn’t ask whether it has finished', async () => {
+    const late = notStarted({ kickoffAt: new Date('2026-12-27T20:00:00Z') });
+    const source = sourceOf([]);
+
+    await expect(run([late], source)).resolves.toEqual([late]);
+    expect(source.finished).not.toHaveBeenCalled();
+  });
+
+  it('never calls a match finished before the provider does', async () => {
+    const [result] = await run(
+      [notStarted()],
+      sourceOf([], [live({ score: { home: 1, away: 1 } })]),
+    );
+
+    expect(result).toMatchObject({ status: 'live', score: { home: 1, away: 1 } });
+  });
+
+  it('leaves the status to the provider once it says live', async () => {
     const [result] = await run([match()], sourceOf([], [live({ score: { home: 1, away: 1 } })]));
 
     expect(result).toMatchObject({ status: 'live', score: { home: 1, away: 1 } });
@@ -99,7 +131,7 @@ describe('withLiveScores', () => {
     expect(source.live).not.toHaveBeenCalled();
   });
 
-  it('never changes a match the provider has finished or not started', async () => {
+  it('never changes a match the provider has finished', async () => {
     const finished = match({ status: 'finished', score: { home: 1, away: 1 }, clock: null });
     const playing = match({
       externalId: 'other',
@@ -138,6 +170,37 @@ describe('withLiveScores', () => {
 
   it('uses the provider’s score for a match the source doesn’t have', async () => {
     await expect(run([match()], sourceOf([]))).resolves.toEqual([match()]);
+  });
+});
+
+describe('withLiveScores when the provider fails', () => {
+  const failing = (): FixturesProvider => ({
+    currentSeason: vi.fn(),
+    matchesBetween: vi.fn(() => Promise.reject(new Error('403'))),
+  });
+  const between = (provider: FixturesProvider) =>
+    provider.matchesBetween('PL', '2026-12-27', '2026-12-27');
+
+  it('puts the source’s live matches on our saved ones (#737)', async () => {
+    const saved = vi.fn(() => Promise.resolve([notStarted({ homeTeamName: 'Crystal Palace' })]));
+    const onProviderError = vi.fn();
+    const provider = withLiveScores(failing(), sourceOf([live()]).source, {
+      saved,
+      onProviderError,
+      now: () => NOW,
+    });
+
+    await expect(between(provider)).resolves.toMatchObject([
+      { status: 'live', score: { home: 0, away: 1 } },
+    ]);
+    expect(saved).toHaveBeenCalledWith('PL', '2026-12-27', '2026-12-27');
+    expect(onProviderError).toHaveBeenCalledOnce();
+  });
+
+  it('fails without saved matches', async () => {
+    const provider = withLiveScores(failing(), sourceOf([live()]).source, { now: () => NOW });
+
+    await expect(between(provider)).rejects.toThrow('403');
   });
 });
 

@@ -8,12 +8,13 @@ export interface LiveScore {
   readonly kickoffAt: Date;
   readonly homeTeamName: string;
   readonly awayTeamName: string;
-  readonly score: Score;
+  /** Null when the source sends none, e.g. just after kickoff. */
+  readonly score: Score | null;
 }
 
 /**
  * A source of live scores that is faster than the fixtures provider but has no matchweeks or
- * clock, so it only adds scores on top of the provider's matches (#603). Each provider is an
+ * clock, so it only says which of the provider's matches are live and their scores (#603, #737). Each provider is an
  * adapter in `adapters/` (ADR 0006).
  */
 export interface LiveScoresSource {

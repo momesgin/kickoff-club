@@ -63,7 +63,7 @@ export type {
   SetStartingPointsResult,
   SetTotalPointsResult,
 } from './manage-members.ts';
-export { hasMatchOn, hasOverdueMatch, listRoundMatches } from './matches.ts';
+export { hasMatchOn, hasOverdueMatch, listMatchesBetween, listRoundMatches } from './matches.ts';
 export type { LiveWindow, RoundMatch } from './matches.ts';
 export { listActiveMembers } from './members.ts';
 export type { ActiveMember } from './members.ts';

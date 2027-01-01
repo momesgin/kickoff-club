@@ -40,14 +40,21 @@ const schema = z
      */
     JOBS_SECRET: optional.pipe(z.string().min(32, 'must be at least 32 characters').optional()),
     /**
+     * The hourly reminders timer's own secret (`infra/reminders-timer`). It opens only
+     * `/api/jobs/reminders`. Generate it the same way as `JOBS_SECRET`, with a different value.
+     */
+    REMINDERS_SECRET: optional.pipe(
+      z.string().min(32, 'must be at least 32 characters').optional(),
+    ),
+    /**
      * football-data.org key. With it, opening a pool page while a match is on brings the scores
      * up to date, at most once a minute (see `lib/live`). Without it, only the scheduled GitHub
      * workflow updates scores. The same key the workflow uses.
      */
     FOOTBALL_DATA_API_KEY: optional,
     /**
-     * Big Balls Sports Data key. With it and `FOOTBALL_DATA_API_KEY`, live scores come from Big
-     * Balls, which is a few minutes faster, and football-data.org stays the backup (#603).
+     * Big Balls Sports Data key. With it and `FOOTBALL_DATA_API_KEY`, live matches and their
+     * scores come from Big Balls, which is a few minutes faster, and football-data.org stays the backup (#603).
      */
     BIGBALLS_API_KEY: optional,
     /**

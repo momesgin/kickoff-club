@@ -53,10 +53,17 @@ jobs:
       - name: Reveal picks and update tables
         if: steps.sync.outputs.changed == 'true'
         run: |
-          curl --fail-with-body --silent --show-error --max-time 120 \
+          # A redirect means APP_URL is an old address: curl calls that a success, but nothing ran.
+          status=$(curl --fail-with-body --silent --show-error --max-time 120 \
             --request POST \
             --header "Authorization: Bearer $JOBS_SECRET" \
-            "$APP_URL/api/jobs/reveal"
+            --output response.txt --write-out '%{http_code}' \
+            "$APP_URL/api/jobs/reveal") || { cat response.txt; exit 1; }
+          cat response.txt
+          if [ "$status" != 200 ]; then
+            echo "::error::The app answered $status, not 200. Check the APP_URL variable."
+            exit 1
+          fi
         env:
           JOBS_SECRET: ${{ secrets.JOBS_SECRET }}
           APP_URL: ${{ vars.APP_URL }}

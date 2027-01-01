@@ -190,22 +190,49 @@ describe('deadline reminders', () => {
     expect(await forRound(round.id)).toEqual([]);
   });
 
-  it('leaves EPL out for a player who never typed a score this season (#471)', async () => {
+  it('reminds a player who is only in EPL and has never picked (#731)', async () => {
+    const { round } = await league([2, 4]);
+    const league2 = await epl(round.seasonId);
+    const newcomer = await player(league2.id);
+
+    expect(await forRound(round.id)).toEqual([
+      expect.objectContaining({
+        userId: newcomer.user.id,
+        leagueNames: ['EPL'],
+        missing: 2,
+        total: 2,
+      }),
+    ]);
+  });
+
+  it('leaves out a player in EPL and a friends’ league who has picked every match (#731)', async () => {
     const { round, matches, pool } = await league([2, 4]);
-    const [first, second] = matches;
     const league2 = await epl(round.seasonId);
     const friend = await player(pool.id);
     await make.membership({ poolId: league2.id, userId: friend.user.id });
-    await pick(friend.user.id, first?.id ?? '');
-    await pick(friend.user.id, second?.id ?? '');
-    // Only in EPL, with no score yet.
-    await player(league2.id);
+    // My picks saves a tap and a score for each match in a Home/Away league.
+    for (const match of matches) {
+      await pick(friend.user.id, match.id);
+      await typeScore(friend.user.id, match.id);
+    }
 
-    // Every tap made, and EPL doesn't count without a score: no reminder for either.
     expect(await forRound(round.id)).toEqual([]);
   });
 
-  it('counts missing scores in EPL once a player has typed one (#471)', async () => {
+  it('leaves EPL out until its first matchweek (#653)', async () => {
+    const { round } = await league([2]);
+    const later = await make.nextRound(round.seasonId, 2);
+    const league2 = await epl(round.seasonId);
+    await connection.db
+      .update(poolRules)
+      .set({ startsFromRoundId: later.id })
+      .where(eq(poolRules.poolId, league2.id));
+    await player(league2.id);
+
+    expect(await forRound(round.id)).toEqual([]);
+  });
+
+  it('counts missing scores in EPL for a player in a friends’ league too (#471)', async () => {
     const { round, matches, pool } = await league([2, 4]);
     const [first] = matches;
     const league2 = await epl(round.seasonId);
