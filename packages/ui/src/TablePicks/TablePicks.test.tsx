@@ -120,4 +120,10 @@ describe('TablePicks', () => {
     expect(screen.getByText('Your place')).toBeTruthy();
     expect(screen.getByRole('rowheader', { name: 'Reza' })).toBeTruthy();
   });
+
+  it('can be scrolled from the keyboard when a round has more matches than fit', () => {
+    render(<TablePicks caption="Picks in Matchweek 24" matches={matches} rows={rows} />);
+    const region = screen.getByRole('region', { name: 'Picks in Matchweek 24' });
+    expect(region.tabIndex).toBe(0);
+  });
 });

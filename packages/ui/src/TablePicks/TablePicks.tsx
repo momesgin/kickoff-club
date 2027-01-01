@@ -184,7 +184,15 @@ export function TablePicks({
 
   return (
     <div className={[styles.card, className].filter(Boolean).join(' ')}>
-      <div className={styles.scroll}>
+      <div
+        className={styles.scroll}
+        role="region"
+        aria-label={caption}
+        // In the tab order so a round with more matches than fit can still be scrolled from the
+        // keyboard, as axe asks of a scrolling region.
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the region is the scroller
+        tabIndex={0}
+      >
         <table className={styles.table}>
           <caption className={a11y.visuallyHidden}>{caption}</caption>
           <thead>

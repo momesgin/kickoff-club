@@ -10,6 +10,12 @@
 /* A round with many matches scrolls sideways inside the card, never the page. */
 .scroll {
   overflow-x: auto;
+  border-radius: var(--radius-md);
+}
+
+.scroll:focus-visible {
+  outline: var(--border-width-ring) solid var(--color-focus-ring);
+  outline-offset: var(--space-2);
 }
 
 .table {
