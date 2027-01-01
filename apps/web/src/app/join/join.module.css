@@ -6,7 +6,13 @@
   color: var(--color-text-primary);
 }
 
-.main {
+/* On phones the info and the button are laid out on the page itself. */
+.panel {
+  display: contents;
+}
+
+.info,
+.gone {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -121,4 +127,122 @@
   margin-inline: auto;
   background: var(--color-bg-page);
   border-block-start: var(--border-width-thin) solid var(--color-border-default);
+}
+
+.wideOnly {
+  display: none;
+}
+
+/* Wide screens (#707): the league and the button as one card in the middle of the page. */
+@media (width >= 48rem) {
+  .phoneOnly {
+    display: none;
+  }
+
+  .wideOnly {
+    display: block;
+  }
+
+  .screen {
+    gap: var(--space-24);
+    padding-block-end: var(--space-24);
+  }
+
+  /* Read out only: the league's name is the title to see. */
+  .hiddenTitle {
+    position: absolute;
+    inline-size: var(--border-width-thin);
+    block-size: var(--border-width-thin);
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  .panel,
+  .gone {
+    flex: none;
+    width: 100%;
+    max-width: calc(var(--space-40) * 12);
+    margin: auto;
+  }
+
+  .panel {
+    display: grid;
+    gap: var(--space-24);
+    padding: var(--space-32);
+    background: var(--color-bg-surface);
+    border: var(--border-width-thin) solid var(--color-border-default);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-overlay);
+  }
+
+  .info {
+    display: grid;
+    gap: var(--space-24);
+    max-width: none;
+    padding: 0;
+  }
+
+  .card,
+  .waiting {
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .card {
+    gap: var(--space-24);
+  }
+
+  .pool {
+    flex-direction: column;
+    gap: var(--space-16);
+  }
+
+  .poolText {
+    justify-items: center;
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .tile {
+    inline-size: calc(var(--space-40) * 2);
+    block-size: calc(var(--space-40) * 2);
+    border-radius: var(--radius-lg);
+  }
+
+  .poolName {
+    max-width: 100%;
+    font: var(--text-title);
+    letter-spacing: var(--text-title-letter-spacing);
+  }
+
+  .rules {
+    padding-block: var(--space-20);
+    border-block: var(--border-width-thin) solid var(--color-border-default);
+  }
+
+  .waiting {
+    gap: var(--space-4);
+    text-wrap: balance;
+  }
+
+  .waitingIcon {
+    display: none;
+  }
+
+  .waitingTitle {
+    font: var(--text-body-strong);
+    letter-spacing: var(--text-body-strong-letter-spacing);
+  }
+
+  .actions {
+    position: static;
+    max-width: none;
+    padding: 0;
+    text-align: center;
+    background: none;
+    border: 0;
+  }
 }
