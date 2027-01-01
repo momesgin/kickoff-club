@@ -3,6 +3,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { PoolList } from './PoolList.tsx';
 
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('./actions.ts', () => ({ joinPublicLeagueAction: vi.fn() }));
 
 // jsdom has <dialog> but not showModal/close; these only toggle `open`.
@@ -140,5 +142,34 @@ describe('PoolList', () => {
     fireEvent.keyDown(menu, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it.each([
+    { screen: 'a phone', wide: false, calls: [] },
+    {
+      screen: 'a wide screen',
+      wide: true,
+      calls: [['/leagues/alpha/manage/members?invite=1', { scroll: false }]],
+    },
+  ])('opens Invite players the right way on $screen (#708)', ({ wide, calls }) => {
+    vi.stubGlobal('matchMedia', () => ({ matches: wide }));
+    push.mockClear();
+    const menu = [
+      { label: 'Invite players', href: '/leagues/alpha/invite', invite: true as const },
+    ];
+    render(<PoolList rows={rows.slice(0, 1).map((row) => ({ ...row, menu }))} shown={1} />);
+    const link = screen.getByRole('link', { name: 'Invite players', hidden: true });
+    expect(link.getAttribute('href')).toBe('/leagues/alpha/invite');
+    // jsdom can't follow links, so a click the app leaves alone stops here.
+    window.addEventListener(
+      'click',
+      (event) => {
+        event.preventDefault();
+      },
+      { once: true },
+    );
+    fireEvent.click(link);
+    expect(push.mock.calls).toEqual(calls);
+    vi.unstubAllGlobals();
   });
 });

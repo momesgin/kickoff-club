@@ -268,6 +268,30 @@ export const CentredDesktop: Story = {
   },
 };
 
+/** Desktop, with a form inside: wider, with a cross to close it (#708). */
+export const MediumWithCloseDesktop: Story = {
+  args: {
+    initiallyOpen: true,
+    size: 'medium',
+    closeButton: true,
+    title: 'Invite players',
+    trigger: 'Add players',
+    render: () => <p>Anyone with the link can ask to join.</p>,
+  },
+  globals: { viewport: { value: 'desktop' } },
+  play: async () => {
+    const sheet = within(document.body).getByRole('dialog', { name: 'Invite players' });
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(dialog()).toBeNull());
+  },
+};
+
+/** Desktop, the widest dialog: room for two columns. */
+export const LargeDesktop: Story = {
+  args: { ...MediumWithCloseDesktop.args, size: 'large', title: 'You and Ali' },
+  globals: { viewport: { value: 'desktop' } },
+};
+
 const weeks = Array.from({ length: 38 }, (_, index) => `Matchweek ${String(38 - index)}`);
 
 /**
