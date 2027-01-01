@@ -31,8 +31,8 @@ export const users = pgTable(
     timeZone: text('time_zone').notNull().default('UTC'),
     /** Set when the person finishes the first sign-in step (name and time zone). */
     onboardedAt: timestamp('onboarded_at', { withTimezone: true }),
-    /** Email the player their picks when they open. On by default; turned off in Settings. */
-    receiptEmails: boolean('receipt_emails').notNull().default(true),
+    /** Email the player their picks when they open. Off until the player turns it on (#715). */
+    receiptEmails: boolean('receipt_emails').notNull().default(false),
     /** Remind before the deadline, only if the person hasn't picked yet (#33). */
     reminder: reminderTiming('reminder').notNull().default('two_hours'),
     /**
@@ -40,8 +40,8 @@ export const users = pgTable(
      * last such time before the deadline. Kept when the player switches back, so it comes back.
      */
     reminderTime: text('reminder_time'),
-    /** Email when everyone's picks open at the deadline (#39). */
-    revealAlerts: boolean('reveal_alerts').notNull().default(true),
+    /** Email when everyone's picks open at the deadline (#39). Off until the player turns it on (#715). */
+    revealAlerts: boolean('reveal_alerts').notNull().default(false),
     /**
      * Whether the season-end email goes to them. No setting changes it any more (#600): it keeps
      * the choice of players who had turned off the old Matchweek recap switch.

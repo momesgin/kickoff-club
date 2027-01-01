@@ -30,16 +30,6 @@ export function EmailOptions({
   return (
     <>
       <SettingsRow
-        control="switch"
-        label="Email me my picks"
-        hint="Your picks when they open. Until the first kickoff, only the device you picked on can show them."
-        checked={emails.receiptEmails}
-        onChange={(receiptEmails) => {
-          onChange({ receiptEmails });
-        }}
-      />
-      <Divider />
-      <SettingsRow
         control="choice"
         label="Deadline reminder"
         hint="Before the deadline, only if you haven't picked yet"
@@ -72,6 +62,16 @@ export function EmailOptions({
           />
         </div>
       )}
+      <Divider />
+      <SettingsRow
+        control="switch"
+        label="Email me my picks"
+        hint="Your picks when they open. Until the first kickoff, only the device you picked on can show them."
+        checked={emails.receiptEmails}
+        onChange={(receiptEmails) => {
+          onChange({ receiptEmails });
+        }}
+      />
       <Divider />
       <SettingsRow
         control="switch"
