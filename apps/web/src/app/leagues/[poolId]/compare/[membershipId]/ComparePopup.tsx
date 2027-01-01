@@ -20,14 +20,14 @@ interface Player {
   readonly name: string;
 }
 
-const OpenCompare = createContext<(player: Player) => void>(() => undefined);
+const OpenCompareContext = createContext<(player: Player) => void>(() => undefined);
 
 /**
  * A name in the table: the compare page on phones, and the popup on wide screens (#709). Goes in
  * the table's `linkAs`, inside a `ComparePopup`.
  */
 export function CompareLink({ href, children, ...props }: LinkProps) {
-  const open = use(OpenCompare);
+  const open = use(OpenCompareContext);
   return (
     <Link
       href={href as Route}
@@ -62,19 +62,19 @@ export function ComparePopup({
   const [player, setPlayer] = useState<Player>();
   const [view, setView] = useState<CompareView | 'loading' | 'failed'>('loading');
   /** The latest request: an answer for a player clicked before is dropped. */
-  const latest = useRef(0);
+  const latestRef = useRef(0);
 
   const load = async (next: Player) => {
-    latest.current += 1;
-    const request = latest.current;
+    latestRef.current += 1;
+    const request = latestRef.current;
     setView('loading');
     const answer = await compareAction(poolId, next.membershipId).catch(() => null);
-    if (request === latest.current) setView(answer ?? 'failed');
+    if (request === latestRef.current) setView(answer ?? 'failed');
   };
 
   const small = view === 'failed' || (view !== 'loading' && view.shared === undefined);
   return (
-    <OpenCompare
+    <OpenCompareContext
       value={(next) => {
         setPlayer(next);
         setOpen(true);
@@ -122,6 +122,6 @@ export function ComparePopup({
           )}
         </Sheet>
       )}
-    </OpenCompare>
+    </OpenCompareContext>
   );
 }
