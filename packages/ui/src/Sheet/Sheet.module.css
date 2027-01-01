@@ -267,6 +267,12 @@
     max-block-size: calc(100dvb - var(--space-64));
   }
 
+  /* The dialog itself scrolls, so what is sticky in the body sticks to it. */
+  .medium .body,
+  .large .body {
+    overflow: visible;
+  }
+
   .medium {
     inline-size: min(calc(var(--space-64) * 8), calc(100vi - var(--space-32)));
   }
@@ -277,12 +283,18 @@
 
   .medium .content,
   .large .content {
-    gap: var(--space-16);
+    gap: 0;
     padding: var(--space-24);
   }
 
+  /* The title and its cross stay at the top while a long dialog scrolls under them. */
   .medium .header,
   .large .header {
-    padding: 0;
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    padding: var(--space-24) var(--space-24) var(--space-16);
+    margin: calc(var(--space-24) * -1) calc(var(--space-24) * -1) 0;
+    background: var(--color-bg-surface);
   }
 }
