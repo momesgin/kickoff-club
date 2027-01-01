@@ -4,7 +4,7 @@ export interface CurrentUser {
   readonly name: string;
   readonly email: string;
   readonly timeZone: string;
-  /** False until the first sign-in step (the name) is done. */
+  /** False until the first sign-in step (name and time zone) is done. */
   readonly onboarded: boolean;
 }
 

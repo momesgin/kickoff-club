@@ -1,4 +1,7 @@
 import { maxNameLength } from '../auth/session.ts';
+import { parseEmailChanges } from '../profile/preferences.ts';
+
+import type { EmailPreferences } from '@kickoff/db';
 
 export interface WelcomeInput {
   name: string;
@@ -59,4 +62,22 @@ export const validateWelcome = (form: FormData): WelcomeResult => {
   return name.ok && timeZone.ok
     ? { ok: true, value: { name: name.value, timeZone: timeZone.value } }
     : { ok: false, errors };
+};
+
+/**
+ * The email choices on the welcome form (#715), sent as JSON in `emails`. The reminder time has a
+ * field of its own. Anything that isn't a valid choice is left out, and the default stays.
+ */
+export const welcomeEmails = (form: FormData): Partial<EmailPreferences> => {
+  const emails = form.get('emails');
+  let chosen: unknown;
+  try {
+    chosen = typeof emails === 'string' ? JSON.parse(emails) : undefined;
+  } catch {
+    chosen = undefined;
+  }
+  return {
+    ...parseEmailChanges(chosen),
+    ...parseEmailChanges({ reminderTime: form.get('reminderTime') }),
+  };
 };

@@ -33,7 +33,7 @@ export default function PrivacyPage() {
               ],
             },
             {
-              name: 'Time zone, which your browser tells the app',
+              name: 'Time zone',
               values: ['To show match times and send reminders at the right time', UNTIL_DELETED],
             },
             {

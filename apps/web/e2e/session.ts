@@ -9,8 +9,7 @@ export interface Player {
 
 /**
  * Signs in with an emailed code, through the same API the sign-in page uses, and does the welcome
- * step on the first visit, which takes the time zone from the browser context. The context keeps
- * the session cookie.
+ * step on the first visit. The browser context keeps the session cookie.
  */
 export const signIn = async (context: BrowserContext, app: App, player: Player) => {
   const headers = { origin: app.url };
@@ -46,8 +45,7 @@ export const signIn = async (context: BrowserContext, app: App, player: Player) 
   if (first === 'none') throw new Error('The welcome page neither showed its form nor moved on.');
   if (first === 'form') {
     await name.fill(player.name);
-    // The browser fills in the time zone once the page's scripts run.
-    await page.locator('[name="timeZone"]:not([value=""])').waitFor({ state: 'attached' });
+    await page.getByLabel('Time zone').selectOption(player.timeZone);
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.waitForURL(left);
   }

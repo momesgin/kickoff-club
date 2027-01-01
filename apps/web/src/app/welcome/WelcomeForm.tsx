@@ -5,10 +5,13 @@ import { useActionState, useId, useState } from 'react';
 
 import { maxNameLength } from '../../lib/auth/session.ts';
 import { useBrowserValue } from '../../lib/browser.ts';
+import { timeZoneCity } from '../../lib/onboarding/time-zones.ts';
+import { EmailOptions } from '../_shared/EmailOptions.tsx';
 import { saveWelcome } from './actions.ts';
 import styles from './welcome.module.css';
 
 import type { TimeZoneOption } from '../../lib/onboarding/time-zones.ts';
+import type { EmailPreferences } from '@kickoff/db';
 
 /** The browser's time zone, or '' when it has none to give: a browser that hides it says UTC. */
 const browserTimeZone = () => {
@@ -17,22 +20,22 @@ const browserTimeZone = () => {
 };
 
 /**
- * Asks for the player's name only. The time zone comes from the browser, and Profile changes it.
- * When the browser doesn't give a zone we know, the form asks for that too, so deadlines never
- * silently show in the wrong zone (#715).
+ * What a new player sets before the first page (#715): a name, the time zone and which emails to
+ * get. The zone and the emails are already filled in, so a name is enough to go on.
  */
 export function WelcomeForm({
   initialName,
+  initialEmails,
   timeZones,
 }: {
   readonly initialName: string;
+  readonly initialEmails: EmailPreferences;
   readonly timeZones: readonly TimeZoneOption[];
 }) {
   const [state, action, pending] = useActionState(saveWelcome, null);
   const [name, setName] = useState(initialName);
-  // The server can't know the zone, so its render neither asks for one nor sends one.
-  const browserZone = useBrowserValue<string | null>(browserTimeZone, null);
-  const askForZone = browserZone === '' || state?.errors.timeZone !== undefined;
+  const [emails, setEmails] = useState(initialEmails);
+  const emailsId = useId();
 
   return (
     <form action={action} className={styles.form}>
@@ -41,13 +44,12 @@ export function WelcomeForm({
           <span className={styles.avatar}>
             <Avatar name={name} you />
           </span>
-          <h1 className={styles.title}>What should we call you?</h1>
-          <p className={styles.text}>
-            Every Kickoff Club player can see this name. A first name or nickname is fine.
-          </p>
+          <h1 className={styles.title}>Welcome to Kickoff Club</h1>
+          <p className={styles.text}>You can change all of this later in your profile.</p>
         </div>
         <TextField
           label="Your name"
+          hint="Every player can see it. A first name or nickname is fine."
           name="name"
           defaultValue={name}
           onChange={(event) => {
@@ -61,12 +63,22 @@ export function WelcomeForm({
           dir="auto"
           error={state?.errors.name}
         />
-        {askForZone ? (
-          <ZoneField timeZones={timeZones} error={state?.errors.timeZone} />
-        ) : (
-          <input type="hidden" name="timeZone" value={browserZone ?? ''} />
-        )}
+        <ZoneField timeZones={timeZones} error={state?.errors.timeZone} />
       </div>
+      <section className={styles.emails} aria-labelledby={emailsId}>
+        <h2 id={emailsId} className={styles.sectionTitle}>
+          Emails and reminders
+        </h2>
+        <div className={styles.rows}>
+          <EmailOptions
+            emails={emails}
+            onChange={(changes) => {
+              setEmails((current) => ({ ...current, ...changes }));
+            }}
+          />
+        </div>
+        <input type="hidden" name="emails" value={JSON.stringify(emails)} />
+      </section>
       <div className={styles.actions}>
         <Button type="submit" fullWidth loading={pending}>
           Continue
@@ -84,7 +96,14 @@ function ZoneField({
   readonly error: string | undefined;
 }) {
   const id = useId();
-  const [zone, setZone] = useState('');
+  // The server can't know the browser's zone, so its render has none chosen.
+  const browserZone = useBrowserValue<string | null>(browserTimeZone, null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const zone = chosen ?? browserZone ?? '';
+  // Some browsers know a zone by another name than the list does (`Europe/Kyiv`, `Europe/Kiev`).
+  // The server finds the one it means.
+  const unlisted = zone !== '' && !timeZones.some((option) => option.value === zone);
+
   return (
     <div className={styles.field}>
       <label className={styles.label} htmlFor={id}>
@@ -97,7 +116,7 @@ function ZoneField({
           required
           value={zone}
           onChange={(event) => {
-            setZone(event.target.value);
+            setChosen(event.target.value);
           }}
           aria-describedby={`${id}-hint`}
           aria-invalid={error ? true : undefined}
@@ -106,6 +125,7 @@ function ZoneField({
           <option value="" disabled>
             Choose your time zone
           </option>
+          {unlisted && <option value={zone}>{timeZoneCity(zone)}</option>}
           {timeZones.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -115,7 +135,7 @@ function ZoneField({
         <Icon name="chevron-down" className={styles.selectIcon} />
       </div>
       <p id={`${id}-hint`} className={styles.hint}>
-        Your browser didn’t tell us. Kickoff times and deadlines use this.
+        Kickoff times, deadlines and reminders use this.
       </p>
       {error && (
         <p className={styles.error} role="alert">

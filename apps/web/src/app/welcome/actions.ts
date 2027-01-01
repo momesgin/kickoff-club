@@ -1,11 +1,11 @@
 'use server';
 
-import { completeOnboarding } from '@kickoff/db';
+import { completeOnboarding, updateEmailPreferences } from '@kickoff/db';
 import { redirect } from 'next/navigation';
 
 import { getCurrentUser } from '../../lib/auth/server.ts';
 import { database } from '../../lib/db.ts';
-import { validateWelcome } from '../../lib/onboarding/validate.ts';
+import { validateWelcome, welcomeEmails } from '../../lib/onboarding/validate.ts';
 
 import type { WelcomeResult } from '../../lib/onboarding/validate.ts';
 
@@ -19,6 +19,10 @@ export async function saveWelcome(_previous: WelcomeState, form: FormData): Prom
   const result = validateWelcome(form);
   if (!result.ok) return { errors: result.errors };
 
-  await completeOnboarding(database().db, { userId: user.id, ...result.value, now: new Date() });
+  const { db } = database();
+  const now = new Date();
+  // First, so a failure here leaves the person on this page to try again.
+  await updateEmailPreferences(db, { userId: user.id, changes: welcomeEmails(form), now });
+  await completeOnboarding(db, { userId: user.id, ...result.value, now });
   redirect('/');
 }
