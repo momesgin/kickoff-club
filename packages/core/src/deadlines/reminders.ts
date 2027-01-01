@@ -70,10 +70,15 @@ const zonedMoment = (
   return wall - zoneOffset(first, timeZone);
 };
 
+const startOfHour = (at: number) => new Date(at - (at % HOUR));
+
 /**
  * The last moment before the deadline when the player's clock shows their chosen time. For a
- * Saturday 12:30 deadline, 18:00 is Friday 18:00 and 09:00 is Saturday 09:00. Always less than a
- * day before the deadline.
+ * Saturday 12:30 deadline, 18:00 is Friday 18:00 and 09:00 is Saturday 09:00.
+ *
+ * Goes back to the start of the UTC hour, because the job runs once an hour, just after it starts:
+ * waiting for the next run could miss the deadline (#728). Players choose whole hours, so this
+ * only moves an older choice like 12:15, or a zone half an hour off like India.
  */
 export function customReminderAt(deadline: Date, { time, timeZone }: CustomReminder): Date | null {
   if (!REMINDER_TIME_PATTERN.test(time)) return null;
@@ -87,8 +92,8 @@ export function customReminderAt(deadline: Date, { time, timeZone }: CustomRemin
     minute,
     timeZone,
   );
-  if (sameDay < deadline.getTime()) return new Date(sameDay);
-  return new Date(
+  if (sameDay < deadline.getTime()) return startOfHour(sameDay);
+  return startOfHour(
     zonedMoment(
       local.getUTCFullYear(),
       local.getUTCMonth(),

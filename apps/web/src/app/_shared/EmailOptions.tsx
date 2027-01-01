@@ -1,6 +1,7 @@
 'use client';
 
-import { Divider, SettingsRow, TextField } from '@kickoff/ui';
+import { Divider, Icon, SettingsRow } from '@kickoff/ui';
+import { useId } from 'react';
 
 import styles from './EmailOptions.module.css';
 
@@ -16,6 +17,15 @@ const reminderOptions = [
 /** The time a custom reminder starts at: the evening before a typical weekend deadline. */
 const DEFAULT_REMINDER_TIME = '18:00';
 
+/** Whole hours only: the reminders go out once an hour (#728). */
+const reminderTimes = Array.from(
+  { length: 24 },
+  (_, hour) => `${String(hour).padStart(2, '0')}:00`,
+);
+
+/** An older choice like 12:15 shows as 12:00, which is when its reminder goes out. */
+const wholeHour = (time: string) => `${time.slice(0, 2)}:00`;
+
 /**
  * The rows that choose which emails a player gets: on the welcome page, which saves them with
  * Continue (#715), and in Profile, which saves each change at once.
@@ -27,6 +37,7 @@ export function EmailOptions({
   readonly emails: EmailPreferences;
   readonly onChange: (changes: Partial<EmailPreferences>) => void;
 }) {
+  const timeId = useId();
   return (
     <>
       <SettingsRow
@@ -46,20 +57,32 @@ export function EmailOptions({
       />
       {emails.reminder === 'custom' && (
         <div className={styles.customTime}>
-          <TextField
-            type="time"
-            name="reminderTime"
-            label="Reminder time"
-            hint="Sent at this time on the deadline day, or the day before if the deadline is earlier. In your time zone."
-            defaultValue={emails.reminderTime ?? DEFAULT_REMINDER_TIME}
-            step={60}
-            required
-            onBlur={(event) => {
-              const reminderTime = event.currentTarget.value;
-              if (/^\d{2}:\d{2}$/u.test(reminderTime) && reminderTime !== emails.reminderTime)
-                onChange({ reminderTime });
-            }}
-          />
+          <label className={styles.label} htmlFor={timeId}>
+            Reminder time
+          </label>
+          <div className={styles.selectWrap}>
+            <select
+              id={timeId}
+              name="reminderTime"
+              value={wholeHour(emails.reminderTime ?? DEFAULT_REMINDER_TIME)}
+              onChange={(event) => {
+                onChange({ reminderTime: event.target.value });
+              }}
+              aria-describedby={`${timeId}-hint`}
+              className={styles.select}
+            >
+              {reminderTimes.map((time) => (
+                <option key={time} value={time}>
+                  {time}
+                </option>
+              ))}
+            </select>
+            <Icon name="chevron-down" className={styles.selectIcon} />
+          </div>
+          <p id={`${timeId}-hint`} className={styles.hint}>
+            Sent at this time on the deadline day, or the day before if the deadline is earlier. In
+            your time zone.
+          </p>
         </div>
       )}
       <Divider />
